@@ -5,7 +5,7 @@
 # compile that makes them, the target and its documents, and the figures
 # the design records.
 # Usage: sh tools/widen_origins_test.sh [GROUP...]   with no group, every group runs;
-# groups: count target
+# groups: count target design
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -212,11 +212,88 @@ group_target() {
   same "the map lists the test" 1 "$(grep -c '^- `tools/widen_origins_test.sh`$' docs/codebase-map.md)"
 }
 
-groups=${*:-count target}
+# change_file NAME: the path of NAME in the change rbs-foundations, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-foundations openspec/changes/archive/*-rbs-foundations; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-foundations/$1"
+}
+
+# roots: the programs the design measures, one per line: bin/carat.rb, the
+# test runner, and a sample of test programs that holds test/domain_buffer.rb,
+# test/editor_motions.rb, and one test of each layer.
+roots() {
+  printf '%s\n' bin/carat.rb test/runner/run_all.rb test/domain_buffer.rb test/editor_motions.rb test/ports_async.rb \
+    test/use_cases_actions.rb test/adapters_hover.rb test/drivers_disk_files.rb test/plugins_explorer.rb
+}
+
+# group_design: the design of the change records, in the section "Widening
+# origins", what make widen-origins and the other compiles printed at
+# d6d4a5f0 and at 5d4a2888: the commands, for each pin and each root one row
+# of the table with a figure in every column (the slots widened, by the side
+# where the value was born, the --strict-rbs errors, the untyped lines of
+# the signatures --emit-rbs prints, the pins not applied or dropped, the
+# builds of an_elab_points), per file and per origin lists of the roots with
+# most slots, the table of the runner's slots by the sprint that owns the
+# file, and the order of the remaining RBS sprints that table names.
+group_design() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(sed -n '/^## Widening origins$/,/^## /p' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c '^## Widening origins$')"
+  same "it names make widen-origins" 1 "$(printf '%s\n' "$sec" | grep -c 'make widen-origins')"
+  same "it names the strict compile" 1 "$(printf '%s\n' "$sec" | grep -c -e '--strict-rbs')"
+  same "it names the types compile" 1 "$(printf '%s\n' "$sec" | grep -c -e '--emit-rbs')"
+  same "it holds the table's head" 1 "$(printf '%s\n' "$sec" | grep -c '^| pin | root | widened | origin test | origin carat | origin toolchain | strict-rbs errors | untyped in types | pins not applied | elab builds |$')"
+  num='[0-9][0-9]*'
+  for pin in d6d4a5f0 5d4a2888; do
+    for root in $(roots); do
+      same "the row of $pin, $root" 1 "$(printf '%s\n' "$sec" | grep -c "^| $pin | $root | $num | $num | $num | $num | $num | $num | $num | $num |\$")"
+    done
+    for root in bin/carat.rb test/runner/run_all.rb test/domain_buffer.rb; do
+      for kind in file origin; do
+        same "the list of $pin, $root, per $kind" 1 "$(printf '%s\n' "$sec" | grep -c -E "^- $pin, $root, per $kind: ([^ ,]+ $num, ){4,}[^ ,]+ $num\$")"
+      done
+    done
+  done
+  same "it holds the head of the sprint table" 1 "$(printf '%s\n' "$sec" | grep -c '^| pin | sprint | slots in its files | slots it starts |$')"
+  for pin in d6d4a5f0 5d4a2888; do
+    for sprint in rbs-foundations rbs-tests rbs-domain rbs-use-cases rbs-adapters rbs-plugins; do
+      same "the sprint row of $pin, $sprint" 1 "$(printf '%s\n' "$sec" | grep -c "^| $pin | $sprint | $num | $num |\$")"
+    done
+  done
+  order=$(printf '%s\n' "$sec" | sed -n 's/^Order of the remaining RBS sprints: \(.*\)\.$/\1/p')
+  same "it states the order once" 1 "$(printf '%s\n' "$order" | grep -c .)"
+  same "the order names the six sprints once each" "rbs-adapters rbs-domain rbs-plugins rbs-strict rbs-tests rbs-use-cases" \
+    "$(printf '%s\n' "$order" | tr ',' '\n' | sed 's/^ *//' | sort | paste -s -d' ' -)"
+  same "rbs-strict is last" "rbs-strict" "$(printf '%s\n' "$order" | tr ',' '\n' | sed 's/^ *//' | tail -n 1)"
+  # The rule of the sprint file: rbs-tests follows this sprint when the test
+  # side starts most of the widened slots of the runner at 5d4a2888, else it
+  # follows the layer sprints, which go in the order of the slots they start.
+  runner=$(printf '%s\n' "$sec" | grep "^| 5d4a2888 | test/runner/run_all.rb | ")
+  total=$(printf '%s\n' "$runner" | awk -F'|' '{ gsub(/ /, "", $4); print $4 }')
+  testside=$(printf '%s\n' "$runner" | awk -F'|' '{ gsub(/ /, "", $5); print $5 }')
+  first=$(printf '%s\n' "$order" | tr ',' '\n' | sed 's/^ *//' | head -n 1)
+  if [ "$((testside * 2))" -gt "${total:-0}" ]; then want_first=rbs-tests; else want_first=notests; fi
+  if [ "$want_first" = rbs-tests ]; then
+    same "the test side starts most of the slots, so rbs-tests comes first" rbs-tests "$first"
+  else
+    same "the carat side starts most of the slots, so rbs-tests does not come first" 0 "$([ "$first" = rbs-tests ] && echo 1 || echo 0)"
+    layers=$(printf '%s\n' "$sec" | grep -E '^\| 5d4a2888 \| rbs-(domain|use-cases|adapters|plugins) \| ' |
+      awk -F'|' '{ gsub(/ /, "", $3); gsub(/ /, "", $5); print $5, $3 }' | sort -k1,1nr -k2,2 | awk '{ print $2 }' | paste -s -d' ' -)
+    same "the layer sprints go in the order of the slots they start" "$layers" \
+      "$(printf '%s\n' "$order" | tr ',' '\n' | sed 's/^ *//' | grep -E '^rbs-(domain|use-cases|adapters|plugins)$' | paste -s -d' ' -)"
+  fi
+}
+
+groups=${*:-count target design}
 for g in $groups; do
   case $g in
     count) group_count ;;
     target) group_target ;;
+    design) group_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
