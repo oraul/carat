@@ -114,13 +114,61 @@ group_deferred() {
   done
 }
 
-groups=${*:-scopes testing doubles deferred}
+# change_file NAME: the path of NAME in the change rbs-foundations, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-foundations openspec/changes/archive/*-rbs-foundations; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-foundations/$1"
+}
+
+# group_figures: main is merged in (the design names the commit of main it
+# merged, which HEAD holds), the pin is the one the Makefile names, and the
+# design records, in the section "The typed test helpers", the rows of make
+# build-baseline at that pin after the typing and the counts of the slots in
+# the test helpers before (at both pins) and after (at the pin), every program
+# measured, with 0 starting in the helpers after; docs/spinel-notes.md records
+# the runner's count before and after.
+group_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(awk '$0 == "## The typed test helpers" { on = 1; print; next } /^## / { on = 0 } on { print }' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## The typed test helpers')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
+  same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
+  if [ -n "$sha" ]; then
+    git merge-base --is-ancestor "$sha" HEAD 2> /dev/null
+    same "HEAD holds that commit" 0 "$?"
+  fi
+  same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
+  num='[0-9][0-9]*'
+  same "the baseline table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '| pin | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |')"
+  for compile in "one test" runner; do
+    for cache in cold warm edit; do
+      same "the baseline row of $pin, $compile, $cache" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| $compile \| $cache \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \|\$")"
+    done
+  done
+  same "the table of the helpers' slots has its head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '| pin | typing | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere | starting in the helpers |')"
+  for root in bin/carat.rb test/runner/run_all.rb test/domain_buffer.rb test/editor_motions.rb test/ports_async.rb test/use_cases_actions.rb test/adapters_hover.rb test/drivers_disk_files.rb test/plugins_explorer.rb; do
+    same "$root after the typing at $pin starts nothing in the helpers" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| after \| $root \| $num \($num, $num\) \| $num \| $num \| 0 \|\$")"
+    for p in d6d4a5f0 5d4a2888; do
+      same "$root before the typing at $p" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $p \| before \| $root \| $num \($num, $num\) \| $num \| $num \| $num \|\$")"
+    done
+  done
+  same "the notes record the runner's count before and after" 1 "$([ "$(grep -c -F -e '3,311' docs/spinel-notes.md)" -gt 0 ] && [ "$(grep -c -F -e '3,258' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-scopes testing doubles deferred figures}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
     testing) group_testing ;;
     doubles) group_doubles ;;
     deferred) group_deferred ;;
+    figures) group_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
