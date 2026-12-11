@@ -24,7 +24,7 @@
 ## 4. The reasons on untyped
 
 - [x] 4.1 Lint fails an untyped in a signature under carat/ whose line carries no reason, with a known good and a known bad row [sprint 4] (test: make test-one T=test/lint_untyped_reasons.rb)
-- [ ] 4.2 Lint holds the number of reasoned untyped in one place and fails when the tree has more [sprint 4] (test: sh tools/untyped_reasons_test.sh count)
+- [x] 4.2 Lint holds the number of reasoned untyped in one place and fails when the tree has more [sprint 4] (test: sh tools/untyped_reasons_test.sh count)
 - [ ] 4.3 Every untyped signature under carat/ is typed or given its reason [sprint 4] (test: sh tools/untyped_reasons_test.sh sweep)
 - [ ] 4.4 docs/conventions.md and docs/spinel-notes.md say the rule and where the count lives [sprint 4] (test: sh tools/untyped_reasons_test.sh docs)
 
