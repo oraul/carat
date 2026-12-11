@@ -12,7 +12,7 @@ This change is outside the roadmap of `docs/architecture.md`: it moves a toolcha
 - Record in the Spinel notes, at the old pin and at the new one, the baseline a later sprint on the build-time bottlenecks starts from: the `SP_TIMING=1` phase figures and the size of the generated C for one editor test and for the runner's build, cold and with a warm cache. This change measures and records; it chases no bottleneck.
 - Recheck every note of `docs/spinel-notes.md` that names a Spinel commit or a measurement at the new pin, and rewrite each note whose fact changed; confirm each concurrency fact of `docs/architecture.md` against Spinel's sources at the new pin.
 - Remove the workarounds the new Spinel no longer needs, each with the test row that fails first, and keep and record those whose pitfall still holds.
-- Adopt the library support the new Spinel brings (the array set operations, join, flatten!, compact, transpose, gsub with a hash, sprintf, Integer.sqrt, the const_defined? mixin splice) where it makes carat's code simpler, each with a test, within every benchmark and analysis budget.
+- Confirm the library support the new Spinel brings (the array set operations, join, flatten!, compact, transpose, gsub with a hash, sprintf, Integer.sqrt, the const_defined? mixin splice) with a reduced probe each, and judge each place it could make carat's code simpler: none is adopted, since a rewrite that keeps behavior has no row that can fail first, and the places left go to `docs/sprints/deferred.md`.
 
 ## Out of scope
 

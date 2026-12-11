@@ -24,3 +24,7 @@
 ## 4. The new Spinel support
 
 - [x] 4.1 Confirm each support the request names at the new pin with a reduced probe and record the probes and what they printed in this change's design [sprint 4] (test: sh tools/spinel_pin_test.sh support-probes)
+
+## 5. Review findings
+
+- [x] 5.1 No task adopts the library support the proposal and sprint promise (finding: No task adopts the library support the proposal and sprint promise) [review] (test: sh tools/spinel_pin_test.sh adoptions)

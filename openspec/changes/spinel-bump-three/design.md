@@ -68,4 +68,22 @@ Each support the request names, confirmed at 5d4a2888 by a reduced probe compile
 - `Integer.sqrt`: confirmed. The probe printed `4` for 17 and `1000` for 1000000.
 - `const_defined?`: confirmed. The probe, a module `Reader` that asks `self.class.const_defined?(:MAX)` and reads `const_get(:MAX)` for a class including a module `Limits` and for one that does not, printed `7`, `0`, `true`, `false`.
 
-The adoption tasks the update step adds name each place of the sprint's list that gets simpler, with its row that fails first.
+## Adoption judgments
+
+Each place the sprint's fourth task lists, and each hand-written loop a search of `carat/` found for the other supports, read at 5d4a2888 against the support confirmed above: adopted or left, with its reason. None is adopted. The sprint asks for a row that fails before each rewrite, and every rewrite below keeps behavior: the escaped set of `VimPattern.escape` is the one Vim's magic mode reads, the joins print what the loops print, and a union keeps the order the loops keep, so no table row can fail first, and `tools/workflow.sh tdd` refuses a test that passes at its red commit. A grep of the source is refused too, so no pin-test group can stand in for the row. The places stay as they are and the sprint's task 4 is entered in `docs/sprints/deferred.md` with them, for a sprint that decides how a behavior-keeping rewrite is proven (for example a lint rule that refuses the hand-written form, as task 3.2 did for `Position.sure`).
+
+- `BufferList#restore_recent` (the deduplicating append, `carat/domain/buffer_list.rb`): left, because the loop stops at `RECENT_LIMIT` and normalizes each path before the test, so an array union would build the whole result and then cut it, and reads no simpler.
+- `BufferWords` (the single deduplicating append, `carat/domain/buffer_words.rb`): left, because it runs once per word of a buffer and `words | [word]` builds an array for each, more allocations for the same one line.
+- `JsonRpcLanguageGateway` (`saved` and the published list, `carat/adapters/json_rpc_language_gateway.rb`): left, because each is one `<<` guarded by `include?`, which a union does not shorten and allocates a new array to do it.
+- `ListTree` (the ignore filter of `walk`, `carat/use_cases/files/list_tree.rb`): left, because the loop stops at the file limit, so a difference would filter every name of a directory the limit never reaches, on the finder's key path whose allocations are budgeted.
+- `Explorer::Tree#visible` (`carat/plugins/explorer/tree.rb`): left, because the test also reads the hidden-file flag per name, so a difference covers half of it and the loop stays.
+- `VimPattern.escape` (`carat/domain/vim_pattern.rb`): left, because a `gsub` with a hash is shorter but builds a regexp match and a hash per search key, and no row can fail first.
+- `Json#write_escape` (`carat/domain/json.rb`): left, because it already uses `format` for the control bytes and the other branches are single appends of a literal, which a hash does not shorten.
+- `FileUri.uri_of` (`carat/domain/file_uri.rb`): left, because it already uses `format("%%%02X", b)` and the loop is the byte test, not an escape the support replaces.
+- `LinePainter#hex_digit` (`carat/adapters/line_painter.rb`): left, because it answers a code point for `put_code`, and `format("%x", value)` builds a string for a painter that runs per cell, then needs `getbyte(0)`.
+- `Keymap#group_key` (`carat/domain/keymap.rb`): left, because `codes.join(" ")` is the one place where the support is plainly simpler, and it keeps behavior, so no row can fail first; it is the first candidate of the deferred entry.
+- `GlobalCommand#listed` and `PrintCommandHandler` (the newline-joined loops of `carat/use_cases/search/global_command.rb` and `carat/use_cases/ex/print_command_handler.rb`): left, because each joins the lines of a range read from the buffer by index, and a join needs the array of those lines built first; the same deferred entry.
+- `flatten!`, `compact`, and `transpose`: none found, because a search of `carat/` for a loop that flattens nested arrays, drops nils, or turns rows into columns finds none; `test/lint.rb` keeps `compact!` and `flatten!` in `LINES_MUTATORS` since the buffer's lines are never mutated in place.
+- `Integer.sqrt`: none found, because no code of `carat/` takes a square root by hand.
+- `const_defined?`: none found, because no module of `carat/` names a constant of a mixin through a splice.
+- The notes and the conventions: unchanged, because none contradicts a supported method (`docs/spinel-notes.md` names no method of this list as unsupported).
