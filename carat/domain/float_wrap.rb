@@ -29,8 +29,10 @@ module Carat
     # column after its last cell, and the hang. It is built again only when
     # piece_key, the integers it was built from, differs from the float's
     # now: the window's top, its size, the buffer's change counters and
-    # line count, and the tabstop. Nothing is allocated once the arrays
-    # have grown to the window.
+    # line count, and the tabstop. The float's own pair is made at its first
+    # build, the float holding the shared empty pair (FloatWindow::NO_PIECES)
+    # until then, and nothing is allocated once the arrays have grown to the
+    # window.
     module FloatWrap
       # The cells of the mark column at the start of every line.
       LEAD = 2
@@ -47,6 +49,10 @@ module Carat
       #: (FloatWindow, LineCache, Integer) -> Array[Integer]
       def self.pieces(float, cache, tabstop)
         return float.pieces if current?(float, tabstop)
+        if float.piece_key.length == 0
+          float.piece_key = Array.new(0, 0)
+          float.pieces = Array.new(0, 0)
+        end
         key = float.piece_key
         window = float.window
         buffer = window.buffer
