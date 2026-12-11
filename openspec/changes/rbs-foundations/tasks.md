@@ -30,7 +30,7 @@
 
 ## 5. The typed test helpers
 
-- [ ] 5.1 The guard counts a widened slot where its chain starts, the file of its last located note: it fails one that starts in the widening scope wherever the slot is located, and counts and prints one that starts outside it even when it is located inside [sprint 5] (test: sh tools/rbs_guard_test.sh origin)
+- [x] 5.1 The guard counts a widened slot where its chain starts, the file of its last located note: it fails one that starts in the widening scope wherever the slot is located, and counts and prints one that starts outside it even when it is located inside [sprint 5] (test: sh tools/rbs_guard_test.sh origin)
 - [ ] 5.2 The guard leaves out the slots Spinel makes itself (the splat parameters `__condr` and `__condk`, a chain of unlocated notes only, a value with no typed form) by a rule that names them, counted and printed apart, never failed [sprint 5] (test: sh tools/rbs_guard_test.sh unplaced)
 - [ ] 5.3 Both scopes name carat/testing.rb, carat/test_support.rb, and carat/doubles/ [sprint 5] (test: sh tools/rbs_helpers_test.sh scopes)
 - [ ] 5.4 No widened slot starts in carat/testing.rb that carat's code controls and no strict-rbs error is located there, for the runner and the measured test programs [sprint 5] (test: sh tools/rbs_helpers_test.sh testing)
