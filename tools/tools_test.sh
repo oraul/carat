@@ -2074,6 +2074,7 @@ expect "build baseline: an unknown group is refused" 2 "^unknown group: nope$" s
 expect "build baseline: the rows group passes" 0 "^ok   build baseline: rows$" sh "$here/build_baseline_test.sh" rows
 expect "build baseline: the compiles group passes" 0 "^ok   build baseline: compiles$" sh "$here/build_baseline_test.sh" compiles
 expect "build baseline: the target group passes" 0 "^ok   build baseline: target$" sh "$here/build_baseline_test.sh" target
+expect "build baseline: the design group passes" 0 "^ok   build baseline: design$" sh "$here/build_baseline_test.sh" design
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
