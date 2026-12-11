@@ -1,6 +1,7 @@
 require_relative "../../plugin_api"
 require_relative "matcher"
 require_relative "safe_text"
+require_relative "wrap"
 
 module Carat
   module Plugins
@@ -417,9 +418,12 @@ module Carat
           SafeText.of(path_at(row))
         end
 
-        # The preview of the row's file from the stored text: height
-        # lines, the row's line in the middle (line number minus height / 2
-        # first), the window moved to start at line 1 near the top and to
+        # The preview of the row's file from the stored text: lines enough
+        # to fill height rows of the wrapping preview float (Wrap: a line
+        # wider than room text cells takes more than one row), the row's
+        # line in the middle, its first row on row height / 2 where the
+        # lines before it fill exactly that many rows, else on the nearest
+        # row above, the window moved to start at line 1 near the top and to
         # end at the file's last line near the end (the last before the
         # store cap when it cut the file), and shorter when the file is. A
         # line the store skipped for being empty shows as an empty line,
@@ -429,9 +433,13 @@ module Carat
         # less the indent the lines share: the smallest number of leading
         # spaces of a line that is not blank, hidden after mark or other, so
         # the least indented line starts on the preview's text column and
-        # every other keeps its indent past it; no file is read.
-        #: (Integer, Integer, String, String) -> Array[String]
-        def preview(row, height, mark, other)
+        # every other keeps its indent past it; no file is read. The indent
+        # is taken over the window of height lines at the row's line less
+        # half of it, and again over the window the rows fit when that
+        # starts on another line; a room under 1 counts every line as one
+        # row.
+        #: (Integer, Integer, String, String, Integer) -> Array[String]
+        def preview(row, height, mark, other, room)
           at = @hits[row]
           @marked = -1
           file = @file_of[at]
@@ -442,24 +450,87 @@ module Carat
           top = wanted - height / 2
           top = last - height + 1 if top > last - height + 1
           top = 1 if top < 1
-          j = at
-          while j > first && @numbers[j - 1] >= top
-            j -= 1
+          indent = shared_indent(index_from(at, first, top), top, top + height, last, stop)
+          fitted = window_top(at, first, stop, height, last, indent, room)
+          if fitted != top
+            top = fitted
+            indent = shared_indent(index_from(at, first, top), top, top + height, last, stop)
           end
-          indent = shared_indent(j, top, top + height, last, stop)
+          j = index_from(at, first, top)
           out = Grep.no_strings
+          used = 0
           n = top
-          while n < top + height && n <= last
+          while n <= last && used < height
             if j < stop && @numbers[j] == n
               @marked = out.length if n == wanted
-              out << dedented(n == wanted ? mark : other, SafeText.of(@texts[j]), indent)
+              text = SafeText.of(@texts[j])
+              used += Wrap.rows(text, indent < text.length ? indent : text.length, room)
+              out << dedented(n == wanted ? mark : other, text, indent)
               j += 1
             else
+              used += 1
               out << ""
             end
             n += 1
           end
           out
+        end
+
+        # The index of the first stored line of the file, which starts at
+        # index first, numbered top or more, found from the row's index at.
+        #: (Integer, Integer, Integer) -> Integer
+        def index_from(at, first, top)
+          j = at
+          j -= 1 while j > first && @numbers[j - 1] >= top
+          j
+        end
+
+        # The first line of the preview window of height rows around the
+        # row's line (index at, last line of the file last): the lines
+        # before it as many as take at most half of height rows, then, when
+        # the lines from it to the file's end leave rows free, more lines
+        # above while they fit, so the window ends on the last line.
+        #: (Integer, Integer, Integer, Integer, Integer, Integer, Integer) -> Integer
+        def window_top(at, first, stop, height, last, indent, room)
+          wanted = @numbers[at]
+          half = height / 2
+          before = 0
+          top = wanted
+          while top > 1
+            used = line_rows(at, first, stop, top - 1, indent, room)
+            break if before + used > half
+            before += used
+            top -= 1
+          end
+          total = before + line_rows(at, first, stop, wanted, indent, room)
+          n = wanted + 1
+          while n <= last && total < height
+            total += line_rows(at, first, stop, n, indent, room)
+            n += 1
+          end
+          return top if n <= last || total >= height
+          while top > 1
+            used = line_rows(at, first, stop, top - 1, indent, room)
+            break if total + used > height
+            total += used
+            top -= 1
+          end
+          top
+        end
+
+        # The rows the line numbered n of the row's file takes in the
+        # preview, less the indent it hides: 1 for a line the store skipped.
+        #: (Integer, Integer, Integer, Integer, Integer, Integer) -> Integer
+        def line_rows(at, first, stop, n, indent, room)
+          k = at
+          if @numbers[at] > n
+            k -= 1 while k >= first && @numbers[k] > n
+          else
+            k += 1 while k < stop && @numbers[k] < n
+          end
+          return 1 if k < first || k >= stop || @numbers[k] != n
+          text = SafeText.of(@texts[k])
+          Wrap.rows(text, indent < text.length ? indent : text.length, room)
         end
 
         # The smallest number of leading spaces over the lines that are not

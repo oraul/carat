@@ -1,26 +1,14 @@
-ok   the preview's text stands at the joint plus 4 at 120
-ok   the preview's text ends two cells before its border at 120
 ok   a short line is whole at 120
-ok   a short line has no mark at 120
-ok   a line exactly as wide as the preview has no mark at 120
-ok   a line a cell too wide ends in a dim ellipsis on the last text cell at 120
-ok   a cut trims the spaces before the mark at 120
-ok   the mark after trimmed spaces is dim at 120
-ok   a wide character at the cut is dropped at 120
-ok   the wide character is nowhere on its row at 120
-ok   the preview's text stands at the joint plus 4 at 160
-ok   the preview's text ends two cells before its border at 160
+ok   a line exactly as wide as the preview has no further row at 120
+ok   a line a cell too wide continues on a row of its own at 120
+ok   a row breaks after the spaces it ends in at 120
+ok   a wide character at the end of a row stays whole and no row ends in an ellipsis at 120
 ok   a short line is whole at 160
-ok   a short line has no mark at 160
-ok   a line exactly as wide as the preview has no mark at 160
-ok   a line a cell too wide ends in a dim ellipsis on the last text cell at 160
-ok   a cut trims the spaces before the mark at 160
-ok   the mark after trimmed spaces is dim at 160
-ok   a wide character at the cut is dropped at 160
-ok   the wide character is nowhere on its row at 160
-ok   the grep preview's hit row has its bar on the joint plus 2
-ok   The grep preview marks a cut hit row: its text ends in the mark on the last text cell
-ok   under NO_COLOR the mark is the plain ellipsis
-ok   under option.icons ascii the mark is three dots ending on the last text cell
+ok   a line exactly as wide as the preview has no further row at 160
+ok   a line a cell too wide continues on a row of its own at 160
+ok   a row breaks after the spaces it ends in at 160
+ok   a wide character at the end of a row stays whole and no row ends in an ellipsis at 160
+ok   The grep preview wraps a hit row: its bar on the joint plus 2, its text from the joint plus 4
+ok   The grep preview wraps a hit row: the rest on the next row after the mark
 ok   A window keeps the clean cut: the line runs to the window's last column and no ellipsis is on its row
-editor_finder_preview_cut: 25 passed, 0 failed
+editor_finder_preview_cut: 13 passed, 0 failed

@@ -2,6 +2,7 @@ require_relative "../../plugin_api"
 require_relative "matcher"
 require_relative "grep"
 require_relative "safe_text"
+require_relative "wrap"
 
 module Carat
   module Plugins
@@ -558,7 +559,9 @@ module Carat
         # its box starting in the list's last column under a drawn border,
         # so the boxes share one edge, which the painter joins with tees,
         # and in the column after it under none; the list's bottom border
-        # holds the picker's keys (FOOTER).
+        # holds the picker's keys (FOOTER). The preview float opens with wrap,
+        # so a line wider than its text cells goes on further rows (the host
+        # wraps it, Wrap counts the rows for the grep preview's centring).
         # A float whose box is unchanged is refilled in place, so typing
         # and moving the highlight keep the floats the finder opened; the
         # grep preview of the line it already shows is left as it is, since
@@ -582,7 +585,7 @@ module Carat
           width = split_width(room, frame, join) if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
-          list = float_at(left, height, width, title)
+          list = float_at(left, height, width, title, false)
           list_box = box_key(list)
           @list_width = width
           rows = list_lines(body)
@@ -598,11 +601,11 @@ module Carat
           end
           empty = @matches.empty?
           preview_title = empty ? "" : (grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path))
-          shown = float_at(left + width + frame - join, height, room - step - width - 2 * frame + join, preview_title)
+          shown = float_at(left + width + frame - join, height, room - step - width - 2 * frame + join, preview_title, true)
           preview_box = box_key(shown)
           line = grep? && !empty ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
-          @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height))
+          @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height, shown.width.to_i - MARK.length))
           style_preview(host)
           @preview_box = preview_box
           @preview_line = line
@@ -693,10 +696,10 @@ module Carat
         # highlight; for a file its first rows, read from the disk, each
         # after SPACE, the empty bar column and the space, so the text
         # stands where the grep preview's text does (design section 9).
-        #: (Carat::PluginApi::Host, Integer) -> Array[String]
-        def preview_lines(host, height)
+        #: (Carat::PluginApi::Host, Integer, Integer) -> Array[String]
+        def preview_lines(host, height, room)
           return [SPACE + ""] if @matches.empty?
-          return @index.preview(@matches[@selected], height, MARK, SPACE) if grep?
+          return @index.preview(@matches[@selected], height, MARK, SPACE, room) if grep?
           read = host.read_file(PluginApi::Paths.absolute(@root, selected_path), height)
           lines = read.ok ? read.lines : [SPACE + read.message]
           return [SPACE + ""] if lines.empty?
@@ -709,10 +712,10 @@ module Carat
           lines
         end
 
-        #: (Integer, Integer, Integer, String) -> PluginApi::FloatOptions
-        def float_at(col, height, width, title)
+        #: (Integer, Integer, Integer, String, bool) -> PluginApi::FloatOptions
+        def float_at(col, height, width, title, wrap)
           width = 1 if width < 1
-          PluginApi::FloatOptions.new(anchor: "editor", row: 2, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false, wrap: false)
+          PluginApi::FloatOptions.new(anchor: "editor", row: 2, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false, wrap: wrap)
         end
 
         # The rows of the matches around the highlight, the highlighted

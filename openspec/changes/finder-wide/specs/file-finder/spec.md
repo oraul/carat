@@ -3,6 +3,9 @@
 - FROM: `### Requirement: The finder and the grep picker stand on row 2, centred`
 - TO: `### Requirement: The finder and the grep picker stand on row 2, as wide as the screen`
 
+- FROM: `### Requirement: A preview line that runs past the last text cell ends in a dim ellipsis`
+- TO: `### Requirement: A float row that runs past the last text cell ends in a dim ellipsis`
+
 ## REMOVED Requirements
 
 ### Requirement: The finder and grep list take a third of the frame
@@ -95,6 +98,63 @@ A row of the file, buffer, and recent pickers whose path, counted in cells, a wi
 - **WHEN** the widest path of the project, 92 cells, is listed at 120 by 36, 160 by 48, and 200 by 50
 - **THEN** the row reads a dim `…` and the path's last 33 cells on columns 5 to 38 at 120, a dim `…` and its last 65 cells on columns 5 to 70 at 160, and the whole path on columns 5 to 96 at 200
 
+### Requirement: A float row that runs past the last text cell ends in a dim ellipsis
+A row of a float that is not a menu and does not wrap, whose text, past the window's left, is wider than the float's text area, SHALL keep its characters on every text cell but the last, trim the spaces it kept at its end (never back past the first text cell), and put one `…` (U+2026) right after the last kept character, so the mark stands on the last text cell at the latest; a wide character that would take the last two cells SHALL be dropped and the mark follow the last character kept; a line exactly as wide as the text area SHALL end on its last cell with no mark; the cell after the text area SHALL stay padding. The mark SHALL be in the dim group on the float layer, painted after the row's tokens, the plain glyph under `NO_COLOR`, and under `option.icons ascii` the three cells `...` ending on the last text cell at the latest. The finder's and the grep's preview floats wrap their lines instead and SHALL show no such mark; a window, the editor or a diff window, SHALL keep the clean cut with no mark.
+
+#### Scenario: A float row past the last text cell ends in a dim ellipsis
+- **WHEN** a float that does not wrap shows a line one cell wider than its text area
+- **THEN** the line's characters end on the cell before the last text cell, the last text cell holds `…` in the dim group on the float layer, and the cell after it is blank
+
+#### Scenario: A line exactly as wide as the float has no mark
+- **WHEN** a float that does not wrap shows a line as wide as its text area
+- **THEN** the line ends on the last text cell and no `…` is on the row
+
+#### Scenario: The mark under NO_COLOR and under ascii
+- **WHEN** a float row is cut under `NO_COLOR` and under `option.icons ascii`
+- **THEN** the mark is the plain `…` in the first and `...` ending on the last text cell at the latest in the second
+
+#### Scenario: A preview row has no ellipsis
+- **WHEN** the finder or the grep picker previews a line wider than its text area
+- **THEN** the line wraps on further rows and no preview row holds `…`
+
+#### Scenario: A window keeps the clean cut
+- **WHEN** a file's line wider than the editor window is shown with wrapping off
+- **THEN** it runs to the window's last text column and no `…` is on its row
+
+### Requirement: A wide screen previews the highlighted file
+When the screen is at least 100 columns wide a second bordered float, right of the list and titled with the highlighted path, SHALL show the first rows of the highlighted file, following the highlight, its lines wrapping as a line of the preview does; a file that cannot be read SHALL show its message as the only row. A narrower screen SHALL show no preview. The grep picker's preview is its own requirement.
+
+#### Scenario: A wide screen shows the preview
+- **WHEN** the screen is 120 columns wide and the highlighted file is `lib/beta.rb` holding `b = 2`
+- **THEN** a float titled `lib/beta.rb` shows `b = 2`
+
+#### Scenario: A narrow screen shows no preview
+- **WHEN** the screen is 80 columns wide and the finder opens
+- **THEN** only the list float shows
+
+### Requirement: The grep preview is centred and clamped at the file's ends
+The preview window SHALL hold as many lines as fill the float's rows, the row's line placed so its first row is the one at the middle, the float's height divided by two, where the lines before it fill exactly that many rows and on the nearest row above it where they cannot (a line that wraps takes more than one row), moved to start at line 1 when that is lower, and to end at the file's last line when it would end later; a file with fewer rows SHALL show whole. A line the picker did not store because it is empty SHALL show as an empty line, the empty lines at the file's end included, and the window SHALL cover no line past the last the picker read of a file.
+
+#### Scenario: The preview is centred on the matched line
+- **WHEN** the highlighted row is line 50 of a file of 100 lines on a 24-row screen
+- **THEN** the preview shows lines 41 to 58 with line 50 the tenth
+
+#### Scenario: The preview is clamped at the file's start and end
+- **WHEN** the highlighted row is line 3, or line 38 of 40, or line 1195 of a file of 1200 lines
+- **THEN** the preview shows lines 1 to 18, 23 to 40, or 1183 to 1200
+
+#### Scenario: The preview ends at the file's last line
+- **WHEN** the highlighted row's file ends in empty lines after its last non-empty line
+- **THEN** the preview shows those empty lines below it
+
+#### Scenario: The preview counts rows
+- **WHEN** the highlighted line runs 120 cells at 120 by 36, and in another file seven lines of 120 cells stand before it
+- **THEN** the hit's first row, its bar on the joint plus 2, is the 15th row of the preview in both, its second row holds the rest after the mark, and the lines before it start on the first row
+
+#### Scenario: A wrapped hit is clamped at the file's ends
+- **WHEN** the highlighted line is line 3, or line 58 of 60, and runs 120 cells
+- **THEN** the preview starts on line 1 with the hit's first row the third, or ends on line 60 on its last row with the hit's first row the 25th
+
 ## ADDED Requirements
 
 ### Requirement: The finder and grep list are as wide as the widest path
@@ -146,3 +206,27 @@ P SHALL be measured once, when the picker opens: the project's files for the fin
 #### Scenario: Typing never moves the wide joint and a resize does
 - **WHEN** the user types a query that leaves only short paths, one match, or none at 160 by 48 on a project whose widest path is 92 cells, and then the screen grows to 200 by 50
 - **THEN** the boxes stay as they were while typing and the joint moves from column 72 to column 98 on the resize
+
+### Requirement: A preview line that runs past the last text cell wraps
+The finder's and the grep picker's preview floats SHALL open with wrap, so a preview line wider than the text room (the float's text cells less the two of its mark column, which hold the bar or two spaces) goes on further rows: each further row starts with a faint `↪` and a space in the mark column (the joint plus 2 and plus 3) and its text on the text column (the joint plus 4) after the hang, min(the line's indent once the shared indent is hidden, 24, floor(room / 2)); a row breaks after the last space or one of `,`, `(`, and `.` within its last 16 cells, else at the last text cell, and a wide character is never split. The mark column is empty on a file preview's rows and a grep preview's unmarked rows, so the wrap costs no text cell, and a grep preview's bar `▎` stays on its line's first row. Rows fill top down and a line whose rows pass the bottom shows the rows that fit; nothing is cut sideways and no preview row ends in `…`. The mark is `>` under `option.icons ascii` and the plain `↪` under `NO_COLOR`.
+
+#### Scenario: A long preview line wraps at 120, 160, and 200
+- **WHEN** the finder previews a file whose second line is four spaces and 100 `a`, at 120 by 36, 160 by 48, and 200 by 50 over a project whose widest path is 92 cells
+- **THEN** the line takes two rows at each size, the first holding four spaces and 68, 76, and 90 `a` from the joint plus 4 and the second the mark on the joint plus 2, the hang of 4, and the rest, and a line of 91 cells takes two rows at 120 and 160 and one at 200
+
+#### Scenario: A line breaks after a space within its last 16 cells
+- **WHEN** a preview line of 60 `x`, a space, and 30 `y` meets a text room of 72 cells, and of 80 cells
+- **THEN** it breaks after the space at 72, the 30 `y` on the next row, and at the last text cell at 80, the first row holding 19 `y` and the next 11
+
+#### Scenario: A continuation hangs by the indent, at most 24
+- **WHEN** a preview line is indented 40 cells and holds 80 `b` at 120 by 36
+- **THEN** its second row holds the mark on the joint plus 2, 24 blank cells of hang, and the rest from the joint plus 28
+
+#### Scenario: The mark is faint, plain under NO_COLOR, and > under ascii
+- **WHEN** a preview line wraps in the dark and light themes, under `NO_COLOR`, and under `option.icons ascii`
+- **THEN** the mark is the faint tone on the float layer, the plain `↪` in the float's own group, and `>`
+
+#### Scenario: The grep preview keeps its bar on the first row
+- **WHEN** the grep picker previews a hit line of 120 cells at 120 by 36
+- **THEN** the bar stands on the joint plus 2 on the line's first row, its rest on a row that starts with the mark, and no row of it ends in `…`
+

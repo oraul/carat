@@ -150,6 +150,11 @@ module AdaptersFloatPainterTest
   # holding the lines, under the icons given, plain when asked, painted in
   # full on a frame of WROWS rows.
   def self.wrapped(lines, width, height, icons, plain)
+    shown(lines, width, height, icons, plain, true)
+  end
+
+  # The same float with wrap as given.
+  def self.shown(lines, width, height, icons, plain, wrap)
     notices = D::Notices.new(message_history: D::MessageHistory.new)
     painter = Carat::Adapters::FloatPainter.new(cache: D::LineCache.new, notices: notices)
     painter.plain = plain
@@ -160,7 +165,7 @@ module AdaptersFloatPainterTest
     spec = D::FloatSpec.new(anchor: "editor", row: 1, col: 1, height: height, width: width, border: true, title: "", z: 50)
     window = D::Window.new(buffer: D::Buffer.new(lines: lines.dup, path: nil, line_ending: "\n"))
     box = D::FloatWindow.new(window: window, spec: spec)
-    box.wrap = true
+    box.wrap = wrap
     box.place(0, 0, WROWS, COLS, true)
     floats.add(box, false)
     s = Setup.new(painter: painter, floats: floats, frame: D::Frame.new(rows: WROWS, cols: COLS))
@@ -189,6 +194,18 @@ module AdaptersFloatPainterTest
     i = 0
     while i < inner.length
       out << (ascii ? " | " + inner[i].to_s + " |" : " │ " + inner[i].to_s + " │")
+      i += 1
+    end
+    out.join("/")
+  end
+
+  # The text rows of the float with no wrap, as wrapped_rows gives them.
+  def self.cut_rows(lines, width, height)
+    rows = shown(lines, width, height, "unicode", false, false).frame.text_rows
+    out = []
+    i = 0
+    while i < height
+      out << rows[2 + i].to_s
       i += 1
     end
     out.join("/")
@@ -234,6 +251,7 @@ module AdaptersFloatPainterTest
     ascii = ["  # short   ", "    aaaaaaaa", ">   aaaaaa  ", "  aaaa      ", "> bbbbbbbbbb", "  z         "]
     t.assert_equal(boxes(ascii, true), wrapped_rows(WRAP_LINES, 12, 6, "ascii", false), "The mark of a wrap float under option.icons ascii is >")
     t.assert_equal([H::MESSAGE_DIM + H::FLOAT_LAYER, H::NORMAL_FLOAT], [wrap_group(false, 4, 3), wrap_group(true, 4, 3)], "The mark is faint on the float layer, in the float's own group under NO_COLOR")
+    t.assert_equal(boxes(["  abcdefghi…", "  z         "], false), cut_rows(["  abcdefghijklmn", "  z"], 12, 2), "A float without wrap cuts a row that runs past its room with a dim ellipsis on the last text cell")
     options = Carat::PluginApi::FloatOptions.new(anchor: "editor", row: 0, col: 0, height: 1, width: 4, border: true, title: "", z: 50, enter: false, wrap: true)
     t.assert_equal([false, true], [Carat::PluginApi::FloatOptions.at(0, 0, 1, 4).wrap, options.wrap], "A float without wrap keeps its paint: FloatOptions.at has wrap false")
     t.assert_equal("2.26", Carat::PluginApi::VERSION, "The plugin API is 2.26")

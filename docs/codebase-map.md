@@ -920,6 +920,7 @@ Rules: `docs/architecture.md`, Plugins.
 - `carat/plugins/finder/matcher.rb`: `Matcher`
 - `carat/plugins/finder/plugin.rb`: `Finder::Plugin`
 - `carat/plugins/finder/safe_text.rb`: `SafeText`
+- `carat/plugins/finder/wrap.rb`: `Wrap`
 
 ### Git signs plugin
 
