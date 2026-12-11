@@ -34,7 +34,7 @@
 - [x] 5.2 The guard leaves out the slots Spinel makes itself (the splat parameters `__condr` and `__condk`, a chain of unlocated notes only, a value with no typed form) by a rule that names them, counted and printed apart, never failed [sprint 5] (test: sh tools/rbs_guard_test.sh unplaced)
 - [x] 5.3 Both scopes name carat/testing.rb, carat/test_support.rb, and carat/doubles/ [sprint 5] (test: sh tools/rbs_helpers_test.sh scopes)
 - [x] 5.4 No widened slot starts in carat/testing.rb that carat's code controls and no strict-rbs error is located there, for the runner and the measured test programs [sprint 5] (test: sh tools/rbs_helpers_test.sh testing)
-- [ ] 5.5 The same for carat/test_support.rb, which holds no method: its scope entry of 5.3 is the whole of it [sprint 5] (dup-of: 5.3)
+- [x] 5.5 The same for carat/test_support.rb, which holds no method: its scope entry of 5.3 is the whole of it [sprint 5] (dup-of: 5.3)
 - [ ] 5.6 The same for carat/doubles/ [sprint 5] (test: sh tools/rbs_helpers_test.sh doubles)
 - [ ] 5.7 One entry of docs/sprints/deferred.md records the slots Spinel makes and the ones an untyped caller elsewhere starts, with their counts per root and pin and the callers [sprint 5] (test: sh tools/rbs_helpers_test.sh deferred)
 - [ ] 5.8 main is merged in, the toolchain is the pin main names, and the design and docs/spinel-notes.md record the rows and the counts before and after at that pin [sprint 5] (test: sh tools/rbs_helpers_test.sh figures)
