@@ -27,6 +27,10 @@
 - **WHEN** a wrap float is drawn under `option.icons ascii` and under `NO_COLOR`
 - **THEN** the mark is `>` in the first and the plain `↪` in the float's own group in the second
 
+#### Scenario: A wrapping float takes no menu row
+- **WHEN** a plugin calls `style_float` with a selected row of 0 or more on a float opened with wrap
+- **THEN** the request fails with "A wrapping float takes no selected row: -1 for none" and changes nothing, since a wrapping float paints every row in `NormalFloat` with no menu row, bar, or mark; -1 with spans is kept
+
 #### Scenario: A float without wrap keeps its paint
 - **WHEN** a float is opened with `FloatOptions.at` or without wrap
 - **THEN** a row that runs past its room is cut as before

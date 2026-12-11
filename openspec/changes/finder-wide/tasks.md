@@ -13,3 +13,7 @@
 
 - [x] 3.1 Ctrl-D and Ctrl-U move the finder's highlight half a page in the files, grep, buffer, and recent lists, the list keeping its own top and the preview following with one read per key [sprint 3] (test: make test-one T=test/editor_finder_page.rb)
 - [x] 3.2 The paging keys are bound in the finder's prompt only, so the command line and the palette keep Ctrl-U as delete line, and ^d ^u page joins the keys in the bottom border [sprint 3] (test: make test-one T=test/editor_finder_page_keys.rb)
+
+## 4. Review findings
+
+- [ ] 4.1 style_float refuses a selected row on a wrapping float (finding: A wrapping float ignores the menu row, its bar, and the float's mark) [review] (test: make test-one T=test/editor_float_wrap_menu.rb)
