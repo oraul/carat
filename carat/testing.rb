@@ -8,7 +8,7 @@ module Carat
     # @rbs @passed: Integer
     # @rbs @failed: Integer
     # @rbs @out: IO
-    # @rbs @row: Array[untyped] # the row of the table being run, genuinely mixed
+    # @rbs @table_row: Array[untyped] # the row of the table being run, genuinely mixed
 
     #: (String) -> void
     def initialize(name)
@@ -16,7 +16,7 @@ module Carat
       @passed = 0
       @failed = 0
       @out = STDOUT
-      @row = []
+      @table_row = []
     end
 
     #: (untyped, untyped, String) -> void # a test table's rows are genuinely mixed
@@ -49,7 +49,7 @@ module Carat
     end
 
     # Runs a table: each row is [label, input, expected]; the block maps an
-    # input to an actual value. The row is held in @row and read through the
+    # input to an actual value. The row is held in @table_row and read through the
     # typed readers cell and list, which take no array, since a `[]` on an
     # untyped receiver costs a rebuild of Spinel's position map per call
     # from 2440954d1 on and an array a reader takes widens it for every
@@ -57,7 +57,7 @@ module Carat
     #: (Array[Array[untyped]]) -> void # a test table's rows are genuinely mixed
     def table(rows)
       rows.each do |row|
-        @row = row
+        @table_row = row
         actual = yield(cell(1))
         assert_equal(cell(2), actual, cell(0))
       end
@@ -71,7 +71,7 @@ module Carat
     #: (Array[Array[untyped]]) -> void # a test table's rows are genuinely mixed
     def cases(rows)
       rows.each do |row|
-        @row = row
+        @table_row = row
         actual = yield(list(1))
         assert_equal(cell(2), actual, cell(0))
       end
@@ -88,12 +88,12 @@ module Carat
 
     #: (Integer) -> Array[untyped] # a test table's rows are genuinely mixed
     def list(index)
-      @row[index]
+      @table_row[index]
     end
 
     #: (Integer) -> untyped # a test table's rows are genuinely mixed
     def cell(index)
-      @row[index]
+      @table_row[index]
     end
 
     #: (String) -> void
