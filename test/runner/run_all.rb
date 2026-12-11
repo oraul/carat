@@ -235,6 +235,7 @@ require_relative "../editor_finder_groups"
 require_relative "../editor_finder_left_cut"
 require_relative "../editor_finder_left_cut_wide"
 require_relative "../editor_finder_preview_cut"
+require_relative "../editor_finder_preview_wrap"
 require_relative "../editor_finder_rows"
 require_relative "../editor_finder_step_cells"
 require_relative "../editor_finder_thirds"
@@ -640,6 +641,7 @@ when "editor_finder_groups" then EditorFinderGroupsTest.main
 when "editor_finder_left_cut" then EditorFinderLeftCutTest.main
 when "editor_finder_left_cut_wide" then EditorFinderLeftCutWideTest.main
 when "editor_finder_preview_cut" then EditorFinderPreviewCutTest.main
+when "editor_finder_preview_wrap" then EditorFinderPreviewWrapTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
 when "editor_finder_step_cells" then EditorFinderStepCellsTest.main
 when "editor_finder_thirds" then EditorFinderThirdsTest.main
