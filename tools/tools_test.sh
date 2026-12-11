@@ -2067,6 +2067,12 @@ expect "architecture map: the thread-kinds group passes" 0 "^ok   architecture m
 expect "architecture map: the deferred-tests group passes" 0 "^ok   architecture map: deferred-tests$" sh "$here/architecture_map_test.sh" deferred-tests
 expect "architecture map: the guard-group group passes" 0 "^ok   architecture map: guard-group$" sh "$here/architecture_map_test.sh" guard-group
 
+# The build-time baseline (tools/build_baseline.sh and its test,
+# tools/build_baseline_test.sh): an unknown group is refused, and each group
+# runs on a stub toolchain and trees it builds itself.
+expect "build baseline: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_baseline_test.sh" nope
+expect "build baseline: the rows group passes" 0 "^ok   build baseline: rows$" sh "$here/build_baseline_test.sh" rows
+
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
 expect "async port: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/async_port_test.sh" nope
