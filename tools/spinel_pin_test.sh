@@ -207,12 +207,14 @@ group_open_notes() {
   done
 }
 
-# group_pin_cites: no note cites the old pin alone, as the pin: a line of
-# docs/spinel-notes.md, of its backlog entries, or of docs/architecture.md,
-# that names it names the new pin too, as a note does that compares the two.
+# group_pin_cites: no note cites the old pin alone, as the pin: a line of a
+# document under docs/ (docs/*.md), of the notes' backlog entries, or of the
+# Makefile, that names it names the new pin too, as a note does that compares
+# the two. A row of the baseline table is keyed by its pin in its first cell,
+# so it is no cite.
 group_pin_cites() {
-  for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md docs/architecture.md; do
-    grep -n -F "$OLD_SHORT" "$file" 2> /dev/null | while IFS= read -r hit; do
+  for file in docs/*.md docs/backlog/docs/spinel-notes.md.md Makefile; do
+    grep -n -F "$OLD_SHORT" "$file" 2> /dev/null | grep -v -E "^[0-9]+:[|] $OLD_SHORT [|] " | while IFS= read -r hit; do
       case $hit in
         *"$NEW_SHORT"*) ;;
         *) echo "fail: $file:${hit%%:*} cites $OLD_SHORT with no $NEW_SHORT"; echo x >> "$cites_marker" ;;
