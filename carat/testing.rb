@@ -53,13 +53,17 @@ module Carat
     # typed readers cell and list, which take no array, since a `[]` on an
     # untyped receiver costs a rebuild of Spinel's position map per call
     # from 2440954d1 on and an array a reader takes widens it for every
-    # test (docs/spinel-notes.md).
+    # test (docs/spinel-notes.md). The label and the expected value are read
+    # before the block runs, so a table or cases run inside the block, which
+    # leaves its own last row in @table_row, does not change them.
     #: (Array[Array[untyped]]) -> void # a test table's rows are genuinely mixed
     def table(rows)
       rows.each do |row|
         @table_row = row
+        label = cell(0)
+        expected = cell(2)
         actual = yield(cell(1))
-        assert_equal(cell(2), actual, cell(0))
+        assert_equal(expected, actual, label)
       end
       nil
     end
@@ -72,8 +76,10 @@ module Carat
     def cases(rows)
       rows.each do |row|
         @table_row = row
+        label = cell(0)
+        expected = cell(2)
         actual = yield(list(1))
-        assert_equal(cell(2), actual, cell(0))
+        assert_equal(expected, actual, label)
       end
       nil
     end
