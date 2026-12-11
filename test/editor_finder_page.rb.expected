@@ -1,0 +1,76 @@
+ok   At 80 by 24 the highlight starts on the first match
+ok   At 80 by 24 Ctrl-D moves 7 and the list's top follows, the highlight keeping row 4
+ok   At 80 by 24 Ctrl-U moves back 7
+ok   At 120 by 36 the highlight starts on the first match
+ok   At 120 by 36 Ctrl-D moves 13 and the list's top follows, the highlight keeping row 4
+ok   At 120 by 36 Ctrl-U moves back 13
+ok   At 160 by 48 the highlight starts on the first match
+ok   At 160 by 48 Ctrl-D moves 19 and the list's top follows, the highlight keeping row 4
+ok   At 160 by 48 Ctrl-U moves back 19
+ok   At 200 by 50 the highlight starts on the first match
+ok   At 200 by 50 Ctrl-D moves 20 and the list's top follows, the highlight keeping row 4
+ok   At 200 by 50 Ctrl-U moves back 20
+ok   Step 1: <C-d> puts match 13 on row 4
+ok   Step 1: <C-d> reads 1 file
+ok   Step 2: <C-d> puts match 26 on row 4
+ok   Step 2: <C-d> reads 1 file
+ok   Step 3: <C-d> puts match 39 on row 4
+ok   Step 3: <C-d> reads 1 file
+ok   Step 4: <C-d> puts match 52 on row 4
+ok   Step 4: <C-d> reads 1 file
+ok   Step 5: <C-d> puts match 65 on row 4
+ok   Step 5: <C-d> reads 1 file
+ok   Step 6: <C-d> puts match 78 on row 9
+ok   Step 6: <C-d> reads 1 file
+ok   Step 7: <C-d> puts match 91 on row 22
+ok   Step 7: <C-d> reads 1 file
+ok   Step 8: <C-d> puts match 99 on row 30
+ok   Step 8: <C-d> reads 1 file
+ok   Step 9: <C-d> puts match 99 on row 30
+ok   Step 9: <C-d> reads 0 file
+ok   Step 10: <C-u> puts match 86 on row 30
+ok   Step 10: <C-u> reads 1 file
+ok   Step 11: <C-u> puts match 73 on row 30
+ok   Step 11: <C-u> reads 1 file
+ok   Step 12: <C-u> puts match 60 on row 30
+ok   Step 12: <C-u> reads 1 file
+ok   Step 13: <C-u> puts match 47 on row 30
+ok   Step 13: <C-u> reads 1 file
+ok   Step 14: <C-u> puts match 34 on row 30
+ok   Step 14: <C-u> reads 1 file
+ok   Step 15: <C-u> puts match 21 on row 25
+ok   Step 15: <C-u> reads 1 file
+ok   Step 16: <C-u> puts match 8 on row 12
+ok   Step 16: <C-u> reads 1 file
+ok   Step 17: <C-u> puts match 0 on row 4
+ok   Step 17: <C-u> reads 1 file
+ok   Step 18: <C-u> puts match 0 on row 4
+ok   Step 18: <C-u> reads 0 file
+ok   The one read of Ctrl-D is the file it lands on, not the 12 it skipped
+ok   Ctrl-U reads the file it lands on
+ok   Five pages back from the end leave match 34 on row 30
+ok   Up moves the highlight to row 29 and leaves the top at 8
+ok   Ctrl-P moves the highlight to row 28
+ok   Ctrl-N down to row 30 scrolls nothing
+ok   Ctrl-N past the last row scrolls by one
+ok   Down past the last row scrolls by one
+ok   With 10 matches Ctrl-D goes from 0 to 9, the last, on row 13
+ok   Ctrl-U goes back to the first
+ok   Six pages down stand on match 78 on row 9
+ok   Typing puts the highlight on the first row of the new matches
+ok   A page of the new matches keeps the highlight on row 4 (top 13)
+ok   Grep starts on its first hit on row 4
+ok   Ctrl-D in grep puts hit 13 on row 4
+ok   The grep preview's bar stands on the hit's line
+ok   Ctrl-U in grep goes back to hit 0
+ok   <Space>fb starts on row 4
+ok   <Space>fb Ctrl-D moves 13, the highlight on row 4
+ok   <Space>fb the second Ctrl-D stands on 26, row 17 at the last top
+ok   <Space>fb the third Ctrl-D stops on the last match, row 30
+ok   <Space>fb Ctrl-U goes back to match 26 on row 30
+ok   <Space>fr starts on row 4
+ok   <Space>fr Ctrl-D moves 13, the highlight on row 4
+ok   <Space>fr the second Ctrl-D stands on 26, row 17 at the last top
+ok   <Space>fr the third Ctrl-D stops on the last match, row 30
+ok   <Space>fr Ctrl-U goes back to match 26 on row 30
+editor_finder_page: 75 passed, 0 failed
