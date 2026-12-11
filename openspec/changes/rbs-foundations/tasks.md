@@ -4,7 +4,7 @@
 
 - [x] 1.1 tools/build_baseline.sh prints a table row from one compile's phase report, its wall seconds, C bytes, and widened count, in the columns of the bump's table [sprint 1] (test: sh tools/build_baseline_test.sh rows)
 - [x] 1.2 tools/build_baseline.sh runs one test and the runner cold, warm, and after a one-line edit, in a copy of the tree with an empty cache directory of its own per root, never touching the worktree [sprint 1] (test: sh tools/build_baseline_test.sh compiles)
-- [ ] 1.3 make build-baseline runs it with the flags of make test-one and make test-build, is listed by make help and in the command table of docs/conventions.md, and docs/spinel-notes.md points to it [sprint 1] (test: sh tools/build_baseline_test.sh target)
+- [x] 1.3 make build-baseline runs it with the flags of make test-one and make test-build, is listed by make help and in the command table of docs/conventions.md, and docs/spinel-notes.md points to it [sprint 1] (test: sh tools/build_baseline_test.sh target)
 - [ ] 1.4 The design records the rows of make build-baseline at d6d4a5f0 and at 5d4a2888 [sprint 1] (test: sh tools/build_baseline_test.sh design)
 
 ## 2. The widening origins
