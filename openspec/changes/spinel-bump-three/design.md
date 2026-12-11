@@ -54,4 +54,18 @@ Candidates left: none other than those above; the lint rules of the `super()`, `
 
 ## Support probes
 
-Filled in by task 4.1.
+Each support the request names, confirmed at 5d4a2888 by a reduced probe compiled with Spinel from a scratch directory (`spinel $(spin flags) PROBE.rb -o PROBE`, then run), the same probes compiled with the shared toolchain of the main checkout at d6d4a5f0 for comparison. All printed the same at both pins and `spinel-doctor` on each reports `clean`, so no support is missing or wrong, and each support is confirmed.
+
+- `Array#|`: confirmed. The probe `[1, 2, 3] | [3, 4]` and `union` printed `[1, 2, 3, 4]` at both pins.
+- `Array#&`: confirmed. The probe `[1, 2, 3] & [3, 4]` and `intersection` printed `[3]`, and `intersect?` printed `true`.
+- `Array#-`: confirmed. The probe `[1, 2, 3] - [3, 4]` and `difference` printed `[1, 2]`.
+- `Array#join`: confirmed. The probe printed `a,b,a` for `["a", "b", "a"].join(",")`, `xy` for `join` with no separator, and `1-2-3` for an array of integers.
+- `Array#flatten!`: confirmed. The probe on `[[1, [2]], [3]]` printed `[1, 2, 3]`.
+- `Array#compact`: confirmed. The probe on `[1, nil, 2, nil]` printed `[1, 2]`.
+- `Array#transpose`: confirmed. The probe on `[[1, 2], [3, 4]]` printed `[[1, 3], [2, 4]]`.
+- `String#gsub with a hash`: confirmed. The probe `"a<b>&".gsub(/[<>&]/, "<" => "&lt;", ">" => "&gt;", "&" => "&amp;")` printed `a&lt;b&gt;&amp;`, and a string pattern with a hash printed `a+b`.
+- `Kernel#sprintf`: confirmed. The probe printed `0A` for `%02X` of 10, `%FF` for `%%%02X` of 255, and `3:x` for `format("%d:%s", 3, "x")`.
+- `Integer.sqrt`: confirmed. The probe printed `4` for 17 and `1000` for 1000000.
+- `const_defined?`: confirmed. The probe, a module `Reader` that asks `self.class.const_defined?(:MAX)` and reads `const_get(:MAX)` for a class including a module `Limits` and for one that does not, printed `7`, `0`, `true`, `false`.
+
+The adoption tasks the update step adds name each place of the sprint's list that gets simpler, with its row that fails first.
