@@ -63,7 +63,7 @@ module EditorFloatsTest
   end
 
   def self.options(anchor, row, col, height, width, border, title, z, enter)
-    API::FloatOptions.new(anchor: anchor, row: row, col: col, height: height, width: width, border: border, title: title, z: z, enter: enter)
+    API::FloatOptions.new(anchor: anchor, row: row, col: col, height: height, width: width, border: border, title: title, z: z, enter: enter, wrap: false)
   end
 
   def self.numbered(count)
@@ -440,7 +440,7 @@ module EditorFloatsTest
       i += 1
     end
     t.assert_equal("Too many floating windows", h.plugins.window_requests.open_float("test", API::FloatOptions.at(0, 0, 1, 1), ["x"]).message, "a tab page holds sixteen floats")
-    t.assert_equal("2.25", API::VERSION, "the plugin API is 2.25")
+    t.assert_equal("2.26", API::VERSION, "the plugin API is 2.26")
 
     # Scenario: An offset out of range is refused.
     h = editor

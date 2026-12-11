@@ -9,7 +9,7 @@ require_relative "../carat/testing"
 # over FakeContainers: a plugin gives a verb and an id and nothing else,
 # the result arrives through on_task, a refusal answers at once and
 # submits nothing, cancel_task ends a request of the plugin's own, and the
-# API's minor version is 2.25.
+# API's minor version is 2.26.
 module PluginsContainerRequestsTest
   ID = "0123456789ab"
   OTHER = "ba9876543210"
@@ -137,7 +137,7 @@ module PluginsContainerRequestsTest
 
     # Scenario "The plugin API is 2.25": the version a plugin of an older 2.x
     # still loads under.
-    t.assert_equal("2.25", Carat::PluginApi::VERSION, "the plugin API is 2.25")
+    t.assert_equal("2.26", Carat::PluginApi::VERSION, "the plugin API is 2.26")
 
     # Scenario "A list answers a row a container": the request answers the
     # task's id, the tick answers the list, and the result of that id holds

@@ -176,7 +176,7 @@ Belongs: windows, the split layout with its nodes, tab pages and their list, fol
 
 Stays out: scrolling, focusing, or closing as an action (use cases) and painting a window (adapters).
 
-Uses: Language service records
+Uses: Frame and display, Language service records
 
 Rules: `docs/architecture.md`, Entities.
 
@@ -184,6 +184,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/float_layer.rb`: `FloatLayer`
 - `carat/domain/float_spec.rb`: `FloatSpec`
 - `carat/domain/float_window.rb`: `FloatWindow`
+- `carat/domain/float_wrap.rb`: `FloatWrap`
 - `carat/domain/folds.rb`: `Folds`
 - `carat/domain/layout.rb`: `Layout`
 - `carat/domain/layout_node.rb`: `LayoutNode`

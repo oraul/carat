@@ -265,6 +265,7 @@ module Carat
         buffer.title = title
         spec = Domain::FloatSpec.new(anchor: String.new(options.anchor.to_s), row: options.row.to_i, col: options.col.to_i, height: options.height.to_i, width: options.width.to_i, border: options.border == true, title: title, z: options.z.to_i)
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
+        float.wrap = options.wrap == true
         outcome = @open_float.call(@state, float, options.enter == true)
         return PluginApi::WindowResponse.failure(outcome.message) unless outcome.ok
         PluginApi::WindowResponse.success("", float.id)

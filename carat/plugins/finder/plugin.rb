@@ -712,7 +712,7 @@ module Carat
         #: (Integer, Integer, Integer, String) -> PluginApi::FloatOptions
         def float_at(col, height, width, title)
           width = 1 if width < 1
-          PluginApi::FloatOptions.new(anchor: "editor", row: 2, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false)
+          PluginApi::FloatOptions.new(anchor: "editor", row: 2, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false, wrap: false)
         end
 
         # The rows of the matches around the highlight, the highlighted

@@ -26,10 +26,15 @@ module Carat
     # "" for none. A barred float (the palette) keeps the two cells at the
     # left of every row's text for the selected row's bar, so the painter
     # draws that bar in the first of them, the mark column, and not in the
-    # padding cell.
+    # padding cell. A wrapping float (wrap, a plugin's open_float option)
+    # shows a line longer than its text room on further rows, the
+    # FloatWrap rules: pieces holds the rows from the window's top, four
+    # integers a row (line, first display column, column after the last,
+    # hang), built again by FloatWrap when the buffer, the top, the size,
+    # or the tabstop in piece_key changed, so a frame builds nothing.
     # A Struct record: mutable, with a reader and a writer per
     # member.
-    class FloatWindow < Struct.new(:window, :spec, :selected, :mark_from, :mark_to, :edge, :centered, :style_count, :border_style, :modal, :footer, :barred, keyword_init: true)
+    class FloatWindow < Struct.new(:window, :spec, :selected, :mark_from, :mark_to, :edge, :centered, :style_count, :border_style, :modal, :footer, :barred, :wrap, :pieces, :piece_key, keyword_init: true)
       # The columns of padding on each side of the text area.
       PAD = 1
       # The cells an editor-anchored box keeps from each side of the area
@@ -51,10 +56,13 @@ module Carat
       # @rbs @modal: bool
       # @rbs @footer: String
       # @rbs @barred: bool
+      # @rbs @wrap: bool
+      # @rbs @pieces: Array[Integer]
+      # @rbs @piece_key: Array[Integer]
 
       #: (window: Window, spec: FloatSpec) -> void
       def initialize(window:, spec:)
-        super(window: window, spec: spec, selected: -1, mark_from: -1, mark_to: -1, edge: spec.edge, centered: false, style_count: 0, border_style: "", modal: false, footer: "", barred: false)
+        super(window: window, spec: spec, selected: -1, mark_from: -1, mark_to: -1, edge: spec.edge, centered: false, style_count: 0, border_style: "", modal: false, footer: "", barred: false, wrap: false, pieces: Array.new(0, 0), piece_key: Array.new(0, 0))
       end
 
       # The columns a box's frame takes beside its text: the padding on
