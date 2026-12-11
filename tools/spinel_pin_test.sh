@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice
+# groups: pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes
 # Run from the repository root.
 set -u
 NEW=5d4a28885c4a22bf633db91e758fa282afafa9c6
@@ -333,6 +333,43 @@ group_workarounds() {
   done
 }
 
+# group_support_probes: the design of the change (spinel-bump-three) lists,
+# under "## Support probes", one line for each support the request names,
+# which says it was confirmed or missing at the new pin and names the probe
+# that judged it and what it printed, and the placeholder is gone.
+group_support_probes() {
+  design=$(ls openspec/changes/spinel-bump-three/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/design.md 2> /dev/null | head -1)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  probed=$(awk 'index($0, "## Support probes") == 1 { on = 1; next } /^#/ { on = 0 } on' "$design")
+  case $probed in
+    *"Filled in by task 4.1"*) echo "fail: $design still holds the placeholder of the support probes"; fail=1 ;;
+  esac
+  for key in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' \
+             'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' \
+             'const_defined?'; do
+    line=$(printf '%s\n' "$probed" | grep -F -- "$key" | head -1)
+    case $line in
+      "") echo "fail: $design probes no support named: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *confirmed*|*missing*) ;;
+      *) echo "fail: the probe of $key says neither confirmed nor missing"; fail=1 ;;
+    esac
+    case $line in
+      *probe*) ;;
+      *) echo "fail: the probe of $key names no probe"; fail=1 ;;
+    esac
+    case $line in
+      *printed*) ;;
+      *) echo "fail: the probe of $key records no output (printed)"; fail=1 ;;
+    esac
+  done
+}
+
 # group_bench_signatures: make bench-budget compiles the key benchmark with
 # its own terminal double, which overrides the port's methods, and prints
 # no Spinel warning: every override declares the one return signature the
@@ -458,7 +495,7 @@ group_poly_slice() {
   fi
 }
 
-groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice}
+groups=${*:-pin header rounds timing baseline facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash poly-slice support-probes}
 cites_marker=$(mktemp)
 trap 'rm -f "$cites_marker"' EXIT
 for g in $groups; do
@@ -480,6 +517,7 @@ for g in $groups; do
     pr-text-whole) group_pr_text_whole ;;
     notes-clash) group_notes_clash ;;
     poly-slice) group_poly_slice ;;
+    support-probes) group_support_probes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
