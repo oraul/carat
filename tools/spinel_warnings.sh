@@ -8,9 +8,12 @@
 # Two kinds of line are scoped, so a layer is held clean while the rest is
 # still being typed. A slot --warn-widen reports ("parameter `x` of `f`
 # widened to untyped", "the return of `f` widened to untyped") fails the
-# build when its location is in the widening scope, the files and the
-# directories (with a trailing slash) that RBS_WIDEN_SCOPE lists; the notes
-# after it, the chain back to the value that widened it, print with it. A
+# build when its chain starts in the widening scope, the files and the
+# directories (with a trailing slash) that RBS_WIDEN_SCOPE lists: it starts
+# where the value that widened it was born, the file of the last note of the
+# chain that has a location, wherever the slot itself is; the notes, the
+# chain back to that value, print with it. A slot that starts outside the
+# scope is counted and printed as outside, though it is located inside. A
 # --strict-rbs error ("spinel: FILE:LINE: --strict-rbs: ...") fails the
 # build when it is located in RBS_STRICT_SCOPE, and so does one with no
 # place. One outside its scope is counted and printed, never failed; an
@@ -52,10 +55,15 @@ STRICT='^spinel: ([^ ]+: )?--strict-rbs: '
 LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 
 # classify FILE...: read the lines of the files and print the lines that
-# fail a build, each once (a missing file has none), with the notes after a
-# slot that fails, then a last line "@counts W S F": the slots outside the
-# widening scope, the --strict-rbs errors outside the strict scope, and the
-# errors that fail.
+# fail a build, each once (a missing file has none), with the notes of a
+# slot that fails, then a last line "@counts W S F": the slots that start
+# outside the widening scope, the --strict-rbs errors outside the strict
+# scope, and the errors that fail.
+#
+# A slot is counted where its chain starts: the file of the last note of its
+# chain that has a location, the hop where the value was born, or the file of
+# the slot itself when it has no note at all. The same slot printed with
+# another chain is another slot.
 classify() {
   cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v strict="${RBS_STRICT_SCOPE:-}" '
     BEGIN { nw = split(widen, W, " "); ns = split(strict, S, " ") }
@@ -69,8 +77,26 @@ classify() {
       }
       return 0
     }
+    # the file of a located line: "spinel: FILE:LINE:COL: ..."
+    function placed(line,    p) {
+      p = substr(line, 9)
+      sub(/:[0-9]+:[0-9]+: .*$/, "", p)
+      return p
+    }
+    # the slot read so far is complete: settle it
+    function flush(    key, i) {
+      if (!open) return
+      open = 0
+      key = head
+      for (i = 1; i <= nn; i++) key = key "\n" nt[i]
+      if (key in seen) return
+      seen[key] = 1
+      if (!inscope(origin, W, nw)) { wout++; return }
+      print head
+      for (i = 1; i <= nn; i++) print nt[i]
+    }
     /^spinel: ([^ ]+: )?--strict-rbs: / {
-      notes = 0
+      flush()
       if ($0 in seen) next
       seen[$0] = 1
       rest = substr($0, 9)
@@ -85,21 +111,28 @@ classify() {
       next
     }
     /^spinel: (.*: )?warning: / {
-      notes = 0
+      flush()
+      if ($0 ~ /^spinel: [^ :]+:[0-9]+:[0-9]+: warning: .*widened to untyped/) {
+        open = 1
+        head = $0
+        origin = placed($0)
+        nn = 0
+        next
+      }
       if ($0 in seen) next
       seen[$0] = 1
-      if ($0 ~ /^spinel: [^ :]+:[0-9]+:[0-9]+: warning: .*widened to untyped/) {
-        p = $2
-        sub(/:[0-9]+:[0-9]+:$/, "", p)
-        if (!inscope(p, W, nw)) { wout++; next }
-        notes = 1
-      }
       print
       next
     }
-    /^spinel: ([^ :]+:[0-9]+:[0-9]+: )?note: / { if (notes) print; next }
-    { notes = 0 }
-    END { printf "@counts %d %d %d\n", wout, sout, sfail }'
+    /^spinel: ([^ :]+:[0-9]+:[0-9]+: )?note: / {
+      if (open) {
+        nt[++nn] = $0
+        if ($0 ~ /^spinel: [^ :]+:[0-9]+:[0-9]+: note: /) origin = placed($0)
+      }
+      next
+    }
+    { flush() }
+    END { flush(); printf "@counts %d %d %d\n", wout, sout, sfail }'
 }
 
 # The files, or standard input for none.
