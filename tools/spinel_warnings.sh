@@ -13,11 +13,14 @@
 # where the value that widened it was born, the file of the last note of the
 # chain that has a location, wherever the slot itself is; the notes, the
 # chain back to that value, print with it. A slot that starts outside the
-# scope is counted and printed as outside, though it is located inside. A
-# --strict-rbs error ("spinel: FILE:LINE: --strict-rbs: ...") fails the
-# build when it is located in RBS_STRICT_SCOPE, and so does one with no
-# place. One outside its scope is counted and printed, never failed; an
-# empty scope fails nothing. The scopes are variables of the Makefile.
+# scope is counted and printed as outside, though it is located inside. The
+# slots Spinel makes itself, and the ones of a signature that says untyped,
+# have no place a layer can type: they are named by the rule of classify,
+# counted apart, and never fail a build. A --strict-rbs error
+# ("spinel: FILE:LINE: --strict-rbs: ...") fails the build when it is
+# located in RBS_STRICT_SCOPE, and so does one with no place. One outside
+# its scope is counted and printed, never failed; an empty scope fails
+# nothing. The scopes are variables of the Makefile.
 #
 # Spinel refuses the whole compile, and writes nothing, when --strict-rbs
 # finds an error anywhere. When the command of run, or the compile of the
@@ -56,14 +59,21 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 
 # classify FILE...: read the lines of the files and print the lines that
 # fail a build, each once (a missing file has none), with the notes of a
-# slot that fails, then a last line "@counts W S F": the slots that start
+# slot that fails, then a last line "@counts W S F M D": the slots that start
 # outside the widening scope, the --strict-rbs errors outside the strict
-# scope, and the errors that fail.
+# scope, the errors that fail, the slots Spinel makes itself, and the slots
+# of a signature that says untyped.
 #
 # A slot is counted where its chain starts: the file of the last note of its
 # chain that has a location, the hop where the value was born, or the file of
-# the slot itself when it has no note at all. The same slot printed with
-# another chain is another slot.
+# the slot itself when it has no note at all. A slot with no place is left out
+# of the scope by the rule that names it: the splat parameters Spinel adds
+# (__condr, __condk), a chain of notes with no location that says it is by
+# construction, never bound, or a synthesized node, a chain that ends at a
+# value Spinel gives no typed form (an array of objects), all of them Spinel's
+# own, and a chain that only says "untraced", which is what Spinel says of an
+# untyped a signature declares (lint holds those, each with its reason).
+# The same slot printed with another chain is another slot.
 classify() {
   cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v strict="${RBS_STRICT_SCOPE:-}" '
     BEGIN { nw = split(widen, W, " "); ns = split(strict, S, " ") }
@@ -84,13 +94,26 @@ classify() {
       return p
     }
     # the slot read so far is complete: settle it
-    function flush(    key, i) {
+    function flush(    made, declared, key, i) {
       if (!open) return
       open = 0
       key = head
       for (i = 1; i <= nn; i++) key = key "\n" nt[i]
       if (key in seen) return
       seen[key] = 1
+      made = 0
+      declared = 0
+      if (head ~ /parameter `__cond[rk]`/) made = 1
+      for (i = 1; i <= nn; i++) if (nt[i] ~ /has no typed form/) made = 1
+      if (!made && nn > 0 && nlocated == 0) {
+        for (i = 1; i <= nn; i++) if (nt[i] ~ /by construction|never bound|synthesized node/) made = 1
+        if (!made) {
+          declared = 1
+          for (i = 1; i <= nn; i++) if (nt[i] !~ /untraced: no record of what widened it/) declared = 0
+        }
+      }
+      if (made) { mout++; return }
+      if (declared) { dout++; return }
       if (!inscope(origin, W, nw)) { wout++; return }
       print head
       for (i = 1; i <= nn; i++) print nt[i]
@@ -117,6 +140,7 @@ classify() {
         head = $0
         origin = placed($0)
         nn = 0
+        nlocated = 0
         next
       }
       if ($0 in seen) next
@@ -127,12 +151,12 @@ classify() {
     /^spinel: ([^ :]+:[0-9]+:[0-9]+: )?note: / {
       if (open) {
         nt[++nn] = $0
-        if ($0 ~ /^spinel: [^ :]+:[0-9]+:[0-9]+: note: /) origin = placed($0)
+        if ($0 ~ /^spinel: [^ :]+:[0-9]+:[0-9]+: note: /) { origin = placed($0); nlocated++ }
       }
       next
     }
     { flush() }
-    END { flush(); printf "@counts %d %d %d\n", wout, sout, sfail }'
+    END { flush(); printf "@counts %d %d %d %d %d\n", wout, sout, sfail, mout, dout }'
 }
 
 # The files, or standard input for none.
@@ -173,6 +197,11 @@ say() {
   s=$(field "$2" 2)
   if [ "$((${w:-0} + ${s:-0}))" -gt 0 ]; then
     echo "$1: ${w:-0} widened slot(s) and ${s:-0} --strict-rbs error(s) outside the scope: counted, not failed" >&2
+  fi
+  m=$(field "$2" 4)
+  d=$(field "$2" 5)
+  if [ "$((${m:-0} + ${d:-0}))" -gt 0 ]; then
+    echo "$1: ${m:-0} widened slot(s) made by Spinel and ${d:-0} declared untyped: counted apart, not failed" >&2
   fi
   [ -z "$lines" ]
 }
