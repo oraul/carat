@@ -431,7 +431,7 @@ module EditorFinderTest
     t.assert_equal([[1, 41, 40, 118], "┬"], [boxes(h), top[40, 1].to_s], "The finder boxes share an edge: the list from column 1, the preview from the list's last column, the shared column, to one before the right edge")
     # Scenario: The finder boxes share an edge without a border.
     h = configured("option.winborder none\n", "<Space>ffbet", 120)
-    t.assert_equal([1, 40, 40, 118], boxes(h), "The finder boxes share an edge without a border: the host's frame closes the gap")
+    t.assert_equal([1, 39, 39, 118], boxes(h), "The finder boxes share an edge without a border: the host's frame closes the gap")
     # Scenario: Space f R resumes the grep picker.
     h = session("<Space>fgb<Esc><Space>fR", 80)
     h.wait

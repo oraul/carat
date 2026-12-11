@@ -53,11 +53,15 @@ module Carat
         EXTRA_GROUP = "PmenuExtra"
         PREVIEW_COLUMNS = 100
         BOX_SPAN = 100_000
-        MAX_ROOM = 140
         # The list's least text width beside a preview: its mark and 34
         # path cells, which the keys in its bottom border need, since the
         # joint cannot stand left of the column after them.
         LIST_FLOOR = 36
+        # The preview's least text cells beside a list as wide as its
+        # paths, where the screen has them, and the two cells before its
+        # text in its window, the mark column and its space.
+        PREVIEW_LEAST = 80
+        PREVIEW_PAD = 2
         # The cell the depth step takes at 24 bits and 256 colors, which the
         # split always counts, so the joint is the same at every depth; the
         # boxes themselves reserve the step the host answers (FloatFrame#step),
@@ -118,6 +122,7 @@ module Carat
         # @rbs @rows: Integer
         # @rbs @cols: Integer
         # @rbs @list_width: Integer
+        # @rbs @widest: Integer
         # @rbs @styled: bool
         # @rbs @matched: bool
         # @rbs @match_group: Integer
@@ -156,6 +161,7 @@ module Carat
           @rows = 24
           @cols = 80
           @list_width = 1
+          @widest = 0
           @styled = false
           @matched = false
           @match_group = 0
@@ -312,6 +318,7 @@ module Carat
           host.message(listing.message, false) unless listing.message.empty?
           @root = root
           @paths = listing.lines
+          @widest = widest_cells(@paths)
           @source = source
           @spaced = Grep.no_strings
           @cuts = Grep.no_ints
@@ -546,10 +553,12 @@ module Carat
         # screen, for the matches and the highlight, sized from the frame
         # the host answers for a bordered float: the host's margin from
         # each screen edge and the cells of the depth step (none where it is
-        # not drawn), the list a third of the frame, the preview the rest,
-        # its box starting in the list's last column under a drawn border, so the boxes share one edge, which
-        # the painter joins with tees, and in the column after it under
-        # none; the list's bottom border holds the picker's keys (FOOTER).
+        # not drawn), the frame as wide as the screen, the list as wide as
+        # the widest path of its listing (split_width), the preview the rest,
+        # its box starting in the list's last column under a drawn border,
+        # so the boxes share one edge, which the painter joins with tees,
+        # and in the column after it under none; the list's bottom border
+        # holds the picker's keys (FOOTER).
         # A float whose box is unchanged is refilled in place, so typing
         # and moving the highlight keep the floats the finder opened; the
         # grep preview of the line it already shows is left as it is, since
@@ -567,8 +576,7 @@ module Carat
           margin = box.margin
           frame = box.box_width(0)
           room = cols - 2 * margin
-          room = MAX_ROOM if room > MAX_ROOM
-          left = margin + (cols - 2 * margin - room) / 2
+          left = margin
           join = box.edge
           width = room - frame - step
           width = split_width(room, frame, join) if preview
@@ -600,14 +608,37 @@ module Carat
           @preview_line = line
         end
 
-        # The text width of the list beside a preview: a third of the room
-        # the two boxes share, one cell of it the step's, never under
-        # LIST_FLOOR. Integer arithmetic on the screen's size alone, so the
-        # joint is the same on every key.
+        # The text width of the list beside a preview: the widest path of
+        # the listing and its mark (@widest + 2), at most what leaves the
+        # preview PREVIEW_LEAST text cells and at most half of what the two
+        # boxes share, one cell of it the step's (inner), never under
+        # LIST_FLOOR, which wins where the most is under it. Integer
+        # arithmetic on the listing read when the picker opened and the
+        # screen's size, so the joint is the same on every key and at every
+        # colour depth.
         #: (Integer, Integer, Integer) -> Integer
         def split_width(room, frame, join)
-          width = (room - 2 * frame + join - STEP) / 3
+          inner = room - 2 * frame + join - STEP
+          most = inner - PREVIEW_LEAST - PREVIEW_PAD
+          half = inner / 2
+          most = half if half < most
+          width = @widest + MARK.length
+          width = most if width > most
           width < LIST_FLOOR ? LIST_FLOOR : width
+        end
+
+        # The widest path of the listing in terminal cells, as the rows
+        # show it: read once when the picker opens, never per key.
+        #: (Array[String]) -> Integer
+        def widest_cells(paths)
+          widest = 0
+          i = 0
+          while i < paths.length
+            cells = SafeText.cells(SafeText.of(paths[i]))
+            widest = cells if cells > widest
+            i += 1
+          end
+          widest
         end
 
         # Shows the typed text on the list float's first row, where the

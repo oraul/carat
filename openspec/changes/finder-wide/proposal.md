@@ -26,6 +26,8 @@ The user said of the finder on a laptop terminal at full screen (120 to 200 colu
 ## Docs left unchanged
 
 - CLAUDE.md, `docs/conventions.md`, `docs/workflow.md`: no hard rule, make target, or workflow step changes.
+- `docs/compatibility.md`: no Neovim command is added or changed; the finder is a plugin of the editor's own.
+- `docs/architecture.md`: no layer, module, or rule changes; the float painter and `FloatOptions` gain an option in later themes inside their layers.
 
 ## Impact
 

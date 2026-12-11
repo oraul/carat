@@ -4,5 +4,7 @@ ok   the finder is placed at 120 by 36
 ok   the grep picker is placed at 120 by 36
 ok   the finder is placed at 160 by 48
 ok   the grep picker is placed at 160 by 48
+ok   the finder is placed at 200 by 50
+ok   the grep picker is placed at 200 by 50
 ok   the finder's list box covers rows 2 to 31
-editor_modal_finder_place: 7 passed, 0 failed
+editor_modal_finder_place: 9 passed, 0 failed
