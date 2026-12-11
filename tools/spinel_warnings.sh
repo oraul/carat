@@ -159,7 +159,7 @@ classify() {
     END { flush(); printf "@counts %d %d %d %d %d\n", wout, sout, sfail, mout, dout }'
 }
 
-# The files named, one after the other; a file that cannot be read adds nothing.
+# The files named, one after the other; one that cannot be read adds none.
 cat_all() {
   for f in "$@"; do cat "$f" 2> /dev/null; done
 }
