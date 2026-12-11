@@ -176,7 +176,7 @@ Belongs: windows, the split layout with its nodes, tab pages and their list, fol
 
 Stays out: scrolling, focusing, or closing as an action (use cases) and painting a window (adapters).
 
-Uses: Language service records
+Uses: Frame and display, Language service records
 
 Rules: `docs/architecture.md`, Entities.
 
@@ -184,6 +184,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/float_layer.rb`: `FloatLayer`
 - `carat/domain/float_spec.rb`: `FloatSpec`
 - `carat/domain/float_window.rb`: `FloatWindow`
+- `carat/domain/float_wrap.rb`: `FloatWrap`
 - `carat/domain/folds.rb`: `Folds`
 - `carat/domain/layout.rb`: `Layout`
 - `carat/domain/layout_node.rb`: `LayoutNode`
@@ -919,6 +920,7 @@ Rules: `docs/architecture.md`, Plugins.
 - `carat/plugins/finder/matcher.rb`: `Matcher`
 - `carat/plugins/finder/plugin.rb`: `Finder::Plugin`
 - `carat/plugins/finder/safe_text.rb`: `SafeText`
+- `carat/plugins/finder/wrap.rb`: `Wrap`
 
 ### Git signs plugin
 
@@ -1148,6 +1150,7 @@ Uses: Editor harness, Entry points
 Rules: docs/conventions.md Testing.
 
 - `test/domain_float_layer.rb`
+- `test/domain_float_window_pieces.rb`
 - `test/domain_folds.rb`
 - `test/domain_layout.rb`
 - `test/domain_slot.rb`
@@ -1303,10 +1306,12 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_left_cut.rb`
 - `test/editor_finder_left_cut_wide.rb`
 - `test/editor_finder_preview_cut.rb`
+- `test/editor_finder_preview_wrap.rb`
 - `test/editor_finder_rows.rb`
 - `test/editor_finder_step_cells.rb`
 - `test/editor_finder_thirds.rb`
 - `test/editor_grep_cut.rb`
+- `test/editor_grep_cut_allocs.rb`
 - `test/editor_grep_number_code.rb`
 - `test/editor_grep_path_column.rb`
 - `test/editor_grep_row_cache.rb`
@@ -1390,6 +1395,10 @@ Rules: docs/conventions.md Testing.
 - `test/editor_git_panel_notes.rb`
 - `test/plugins_void_answers.rb`
 - `test/plugins_syntax_activate.rb`
+- `test/editor_finder_wide.rb`
+- `test/editor_finder_page.rb`
+- `test/editor_finder_page_keys.rb`
+- `test/editor_float_wrap_menu.rb`
 
 ### Language service tests
 

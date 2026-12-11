@@ -152,7 +152,7 @@ module AdaptersDepthStepTest
     want = {
       80 => "rows 3-20 cols 2-78",
       120 => "rows 3-32 cols 2-118",
-      160 => "rows 3-44 cols 11-149"
+      160 => "rows 3-44 cols 2-158"
     }
     palette = {
       80 => "rows 3-19 cols 2-78",

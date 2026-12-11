@@ -12,7 +12,8 @@ require_relative "../carat/testing"
 # folder part stays dim, the name bright, and the matched letters shift with
 # the cut, one in the hidden part showing no span. Checked on the drawn
 # cells at 80 by 24 (P 71), 120 by 36 (P 34, path text 5-38), and 160 by 48
-# (P 42, path text 14-55), columns 0-based.
+# (the list as wide as the widest path, 54 cells, so path text 5-58 and no
+# cut), columns 0-based.
 # Scenario: A path that fits shows whole.
 # Scenario: A path is cut from the left at a slash when the tail fits.
 # Scenario: A path with no slash tail that fits is cut at its last cells.
@@ -114,14 +115,14 @@ module EditorFinderLeftCutTest
     h = picker(36, 120, "<Space>ffa_file")
     t.assert_equal([tail(LONG, 52 - 33), SPACE], [span(h, 4, 5, 38), h.frame.code_at(4, 39)], "the 52-cell path reads … and its last 33 cells on 5-38 at 120")
 
-    # Scenario: A wider list keeps a longer tail: at 160 the 54-cell path
-    # reads …/deeply_nested_fixtures/finder/matcher.rb on 14-55, matcher on
-    # 46-52, and the 52-cell path its last 41 cells on 14-55.
+    # Scenario: A wider list keeps a longer tail: at 160 the list is as
+    # wide as the widest path, 54 cells, so the 54-cell path shows whole
+    # on 5-58 with matcher on 49-55, and the 52-cell path whole on 5-56.
     h = picker(48, 160, "<Space>ffmatcher")
-    t.assert_equal([tail(DEEP, 54 - 41), SPACE], [span(h, 5, 14, 55), h.frame.code_at(5, 56)], "the 54-cell path reads …/deeply_nested_fixtures/finder/matcher.rb on 14-55 at 160")
-    t.assert_equal("mmmmmmm", groups(h, 5, 46, 52), "matcher is marked on 46-52 at 160")
+    t.assert_equal([DEEP, SPACE], [span(h, 5, 5, 58), h.frame.code_at(5, 59)], "the 54-cell path shows whole on 5-58 at 160")
+    t.assert_equal("mmmmmmm", groups(h, 5, 49, 55), "matcher is marked on 49-55 at 160")
     h = picker(48, 160, "<Space>ffa_file")
-    t.assert_equal(tail(LONG, 52 - 41), span(h, 4, 14, 55), "the 52-cell path reads its last 41 cells on 14-55 at 160")
+    t.assert_equal(LONG, span(h, 4, 5, 56), "the 52-cell path shows whole on 5-56 at 160")
 
     # Scenario: The matched letters shift with the cut: matcher is marked
     # on 14-20 at 120, and a term in the hidden part shows no span.
@@ -143,10 +144,10 @@ module EditorFinderLeftCutTest
     h.type("<Space>fb")
     t.assert_equal(tail(DEEP, 36), span(h, 4, 5, 23), "the buffer picker takes the cut")
 
-    # Scenario: A resize rebuilds the cut: 120 to 160 shows the longer tail.
+    # Scenario: A resize rebuilds the cut: 120 to 160 shows the path whole.
     h = picker(36, 120, "<Space>ffmatcher")
     h.resize(48, 160)
-    t.assert_equal(tail(DEEP, 54 - 41), span(h, 5, 14, 55), "a resize rebuilds the cut rows for the new width")
+    t.assert_equal(DEEP, span(h, 5, 5, 58), "a resize rebuilds the cut rows for the new width")
 
     # Scenario: A list without a preview shows every path whole: at 80 by
     # 24 the 54-cell path is on 5-58.

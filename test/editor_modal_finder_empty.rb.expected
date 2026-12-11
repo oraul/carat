@@ -1,5 +1,5 @@
 ok   the finder keeps cols 1-118 and its join at 120 with no match
-ok   the finder keeps cols 10-149 and its join at 160 with no match
+ok   the finder keeps cols 1-158 and its join at 160 with no match
 ok   the preview pane is empty with no match
 ok   typing text no file matches moves no edge at 120
 ok   typing text no file matches moves no edge at 160

@@ -117,18 +117,28 @@ module EditorFinderGrepDedentTest
     want = []
     got = []
     n = top
+    row = first
     while n <= last
-      row = first + n - top
       gap = offset(n, flat)
       text = n == 25 ? "" : text_of(n, flat)
+      rest = ""
       if n == 32
         text = "long_name_" * 10
-        room = c - 1 - gap
-        text = text[0, room] + "…" if text.length > room
+        room = c - gap
+        if text.length > room
+          rest = text[room, text.length - room].to_s
+          text = text[0, room].to_s
+        end
       end
       line = (n == 20 ? "▎" : " ") + " " + " " * gap + text
       want << line.rstrip
       got << span(h, row, j + 2, r - 2).rstrip
+      row += 1
+      unless rest.empty?
+        want << ("↪ " + " " * gap + rest).rstrip
+        got << span(h, row, j + 2, r - 2).rstrip
+        row += 1
+      end
       n += 1
     end
     t.assert_equal(want.join("\n"), got.join("\n"), "The rows of lines #{top} to #{last} start after the indent they do not share, #{label}")
@@ -139,16 +149,16 @@ module EditorFinderGrepDedentTest
 
     # Scenario: A grep preview hides the indent its rows share: every row
     # but the hit's relative indent starts on the joint plus 4; the shown
-    # window is lines 6 to 33 at 120 by 36 and 1 to 40 at 160 by 48.
+    # window is lines 6 to 32 at 120 by 36 (line 32, 100 cells, wraps on two rows) and 1 to 40 at 160 by 48.
     # Scenario: A relative indent stays: line 30 starts two cells in.
     h = picker(36, 120, false, "<Space>fgpreview_title")
-    rows_of(t, h, 6, 33, false, "at 120")
+    rows_of(t, h, 6, 32, false, "at 120")
     h = picker(48, 160, false, "<Space>fgpreview_title")
     rows_of(t, h, 1, 40, false, "at 160")
 
     # Scenario: A preview with an unindented row shifts nothing.
     h = picker(36, 120, true, "<Space>fgpreview_title")
-    rows_of(t, h, 6, 33, true, "with an unindented row at 120")
+    rows_of(t, h, 6, 32, true, "with an unindented row at 120")
     h = picker(48, 160, true, "<Space>fgpreview_title")
     rows_of(t, h, 1, 40, true, "with an unindented row at 160")
 

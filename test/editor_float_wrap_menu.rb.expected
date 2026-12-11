@@ -1,0 +1,4 @@
+ok   A wrapping float refuses a selected row and keeps its style
+ok   A wrapping float takes -1 and spans
+ok   A float without wrap takes a selected row as before
+editor_float_wrap_menu: 3 passed, 0 failed

@@ -193,18 +193,18 @@ module UseCasesPluginsTest
     bad = Probe.new("probe", "3.0", [], ACTIONS, {}, [])
     rig = setup([bad], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([false, "needs API 3.0, the host has 2.25"], [host.enabled?("probe"), host.reason("probe")], "a newer major version is refused with both versions")
-    t.assert_equal(["plugin probe: needs API 3.0, the host has 2.25"], host.errors, "the refusal is recorded")
+    t.assert_equal([false, "needs API 3.0, the host has 2.26"], [host.enabled?("probe"), host.reason("probe")], "a newer major version is refused with both versions")
+    t.assert_equal(["plugin probe: needs API 3.0, the host has 2.26"], host.errors, "the refusal is recorded")
     t.assert_equal([], bad.log, "a refused plugin is not activated")
 
-    minor = Probe.new("probe", "2.26", [], ACTIONS, {}, [])
+    minor = Probe.new("probe", "2.27", [], ACTIONS, {}, [])
     rig = setup([minor], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([false, "needs API 2.26, the host has 2.25"], [host.enabled?("probe"), host.reason("probe")], "a newer minor version is refused, as in A plugin written against 2.10 still loads")
+    t.assert_equal([false, "needs API 2.27, the host has 2.26"], [host.enabled?("probe"), host.reason("probe")], "a newer minor version is refused, as in A plugin written against 2.10 still loads")
     older = Probe.new("probe", "1.3", [], ACTIONS, {}, [])
     rig = setup([older], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([false, "needs API 1.3, the host has 2.25"], [host.enabled?("probe"), host.reason("probe")], "an older major version is refused")
+    t.assert_equal([false, "needs API 1.3, the host has 2.26"], [host.enabled?("probe"), host.reason("probe")], "an older major version is refused")
     same = Probe.new("probe", "2.0", [], ACTIONS, {}, [])
     rig = setup([same], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
@@ -213,26 +213,26 @@ module UseCasesPluginsTest
     last = Probe.new("probe", "2.10", [], ACTIONS, {}, [])
     rig = setup([last], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([true, "", "2.25"], [host.enabled?("probe"), host.reason("probe"), Carat::PluginApi::VERSION], "A plugin written against 2.10 still loads on the 2.25 host")
+    t.assert_equal([true, "", "2.26"], [host.enabled?("probe"), host.reason("probe"), Carat::PluginApi::VERSION], "A plugin written against 2.10 still loads on the 2.26 host")
     # Scenario: A plugin written against 2.11 still loads.
     before = Probe.new("probe", "2.11", [], ACTIONS, {}, [])
     rig = setup([before], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([true, ""], [host.enabled?("probe"), host.reason("probe")], "A plugin written against 2.11 still loads on the 2.25 host")
+    t.assert_equal([true, ""], [host.enabled?("probe"), host.reason("probe")], "A plugin written against 2.11 still loads on the 2.26 host")
     # Scenario: A plugin written against 2.12 still loads, its border bool
     # drawn in option.winborder.
     older_api = Probe.new("probe", "2.12", [], ACTIONS, {}, [])
     rig = setup([older_api], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
     boxed = older_api.host.open_float(A::FloatOptions.at(2, 0, 1, 4), ["y"]).window
-    bare = older_api.host.open_float(A::FloatOptions.new(anchor: "editor", row: 5, col: 0, height: 1, width: 4, border: false, title: "", z: 50, enter: false), ["z"]).window
+    bare = older_api.host.open_float(A::FloatOptions.new(anchor: "editor", row: 5, col: 0, height: 1, width: 4, border: false, title: "", z: 50, enter: false, wrap: false), ["z"]).window
     floats = state.tab.floats
-    t.assert_equal([true, "", [boxed > 0, "rounded", 1], [bare > 0, 0]], [host.enabled?("probe"), host.reason("probe"), [boxed > 0, floats.at(0).style_under(state.options.winborder), floats.at(0).edge], [bare > 0, floats.at(1).edge]], "A plugin written against 2.12 still loads on the 2.25 host: its bordered float in option.winborder, its unbordered one with no edge")
+    t.assert_equal([true, "", [boxed > 0, "rounded", 1], [bare > 0, 0]], [host.enabled?("probe"), host.reason("probe"), [boxed > 0, floats.at(0).style_under(state.options.winborder), floats.at(0).edge], [bare > 0, floats.at(1).edge]], "A plugin written against 2.12 still loads on the 2.26 host: its bordered float in option.winborder, its unbordered one with no edge")
     # Scenario: A plugin requests a border style.
     styler = Probe.new("probe", "2.13", [], ACTIONS, {}, [])
     rig = setup([styler], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    shown = styler.host.open_float(A::FloatOptions.new(anchor: "editor", row: 2, col: 0, height: 1, width: 4, border: false, title: "", z: 50, enter: false), ["y"]).window
+    shown = styler.host.open_float(A::FloatOptions.new(anchor: "editor", row: 2, col: 0, height: 1, width: 4, border: false, title: "", z: 50, enter: false, wrap: false), ["y"]).window
     set = styler.host.set_float_border(shown, "double")
     float = state.tab.floats.at(0)
     t.assert_equal([true, "", true, "double", true], [host.enabled?("probe"), set.message, set.ok, float.style_under(state.options.winborder), float.spec.border], "A plugin requests a border style: a 2.13 plugin's float takes double and a border")

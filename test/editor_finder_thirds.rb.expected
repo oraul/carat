@@ -4,9 +4,9 @@ ok   the bar on 3, a space, the path text from 5
 ok   the preview's title stands on 42
 ok   the preview's right border is on 117
 ok   the preview's code is on 44 and 72 cells wide
-ok   At 160 the list is 44 wide from column 10 and the joint is on 57
-ok   the path text starts on 14 and the tees are on 57
-ok   the preview's code is on 61 and 86 cells wide
+ok   At 160 the list is 36 wide from column 1 and the joint is on 40
+ok   the path text starts on 5 and the tees are on 40
+ok   the preview's code is on 44 and 112 cells wide
 ok   At 100 the list keeps its floor of 36 and the joint is on 40
 ok   the preview's code is on 44 and 52 cells wide at 100
 ok   <Space>fgneedle has the finder's boxes at 120
@@ -27,5 +27,5 @@ ok   typing e in grep leaves the boxes as they were
 ok   typing e in grep leaves the boxes as they were
 ok   typing d in grep leaves the boxes as they were
 ok   typing z in grep leaves the boxes as they were
-ok   A resize from 120 to 160 moves the joint to 57
+ok   A resize from 120 to 160 keeps the joint on 40 and widens the preview
 editor_finder_thirds: 30 passed, 0 failed

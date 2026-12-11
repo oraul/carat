@@ -1,0 +1,18 @@
+ok   On the command line Ctrl-U leaves the command line empty
+ok   After the finder closed Ctrl-U deletes the line again
+ok   At 120 the list's keys, the tee on 40, and the page keys from 42
+ok   At 120 the page keys are dim as the list's, a dash before the tee
+ok   At 160 the list's keys, the tee on 72, and the page keys from 74
+ok   At 160 the page keys are dim as the list's, a dash before the tee
+ok   At 200 the list's keys, the tee on 98, and the page keys from 100
+ok   At 200 the page keys are dim as the list's, a dash before the tee
+ok   At 80 the page keys follow the list's keys on 3 to 49
+ok   At 99, with no preview yet, the page keys follow the list's keys
+ok   At 64 the page keys still fit
+ok   At 63 the page keys are dropped and the list's keys stay
+ok   The grep picker has the list's keys and the page keys
+ok   The buffer picker has the list's keys and the page keys
+ok   The recent picker has the list's keys and the page keys
+ok   A resize to 80 moves the page keys into the list's border
+ok   A resize back to 120 moves them into the preview's border
+editor_finder_page_keys: 17 passed, 0 failed

@@ -21,21 +21,22 @@ module EditorGrepPathColumnTest
   ROOT = "/p"
   LONG = "alpha/beta/gamma/delta/epsilon/zeta.rb"
 
-  # The shown tail of LONG for a path column of 23, 11, and 14 cells (the
-  # third of the text at 80, 120, and 160 columns).
-  CUT = { "80" => "…/delta/epsilon/zeta.rb", "120" => "…on/zeta.rb", "160" => "…silon/zeta.rb" }
+  # The shown tail of LONG for a path column of 23, 11, and 12 cells (the
+  # third of the text at 80 columns, of 36 at 120, and of 40 at 160, where
+  # the list is as wide as LONG, 38 cells, and its mark).
+  CUT = { "80" => "…/delta/epsilon/zeta.rb", "120" => "…on/zeta.rb", "160" => "…lon/zeta.rb" }
 
-  # The three rows of the widest-path scenario: at 120 the list is a third
-  # of the frame, so the 14-cell path is cut to 11 cells.
+  # The three rows of the widest-path scenario: at 120 and 160 the list is
+  # 36 wide, the floor, so the 14-cell path is cut to 11 cells.
   def self.widest_rows(cols)
-    return ["▎ lib/a.rb     1  needle one", "  docs/ide.md  1  needle two", "  …gridlib.rb  1  needle three"] if cols == 120
+    return ["▎ lib/a.rb     1  needle one", "  docs/ide.md  1  needle two", "  …gridlib.rb  1  needle three"] if cols >= 120
     ["▎ lib/a.rb        1  needle one", "  docs/ide.md     1  needle two", "  src/gridlib.rb  1  needle three"]
   end
 
   # The two rows of the scrolling scenario: the path column is the widest
-  # path's, 14 cells, at 120 the third of the list, 11.
+  # path's, 14 cells, at 120 and 160 the third of the list, 11.
   def self.scrolled_rows(cols)
-    return ["▎ a/01.rb      1  needle", "  a/02.rb      1  needle"] if cols == 120
+    return ["▎ a/01.rb      1  needle", "  a/02.rb      1  needle"] if cols >= 120
     ["▎ a/01.rb         1  needle", "  a/02.rb         1  needle"]
   end
 

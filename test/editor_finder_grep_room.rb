@@ -6,22 +6,23 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 #
 # A grep row's path column gives way before its code column gets fewer than
-# 16 cells (docs/design.md section 9): the list is a third of the frame, so
-# at 120 columns its 34 cells after the mark hold the path, the number, two
-# gaps of two cells, and the code, and a wider number narrows the path
-# column, never the code under 16 cells. Checked on the drawn cells of the
-# first row, columns 0-based, the list's text from col 3 (mark 3-4, path
-# from 5 at 120 and from 14 at 160).
+# 16 cells (docs/design.md section 9): the list is 36 wide beside a preview
+# until a path is wider, so at 120 columns its 34 cells after the mark hold
+# the path, the number, two gaps of two cells, and the code, and a wider
+# number narrows the path column, never the code under 16 cells. Checked on
+# the drawn cells of the first row, columns 0-based, the list's text from
+# col 3 (mark 3-4, path from 5).
 # Scenario: The path column gives way to a three-digit number.
 # Scenario: The path column keeps eleven cells with two-digit numbers.
 # Scenario: The path column gives way to a four-digit number.
 # Scenario: The path column gives way to a five-digit number.
-# Scenario: A wider list keeps its third for the path.
+# Scenario: A list as wide as its paths keeps a third for the path.
 module EditorFinderGrepRoomTest
   ROOT = "/p"
   SPACE = 32
   LONG = "lib/long_path_name_here.rb"
   GRID = "src/gridlib.rb"
+  WIDE = "lib/a_path_name_long_enough_to_widen_the_list.rb"
 
   # /p with path holding the needle line on line number, after number - 1
   # empty lines, and a guide file that holds none.
@@ -98,10 +99,11 @@ module EditorFinderGrepRoomTest
     h = picker(36, 120, LONG, 10000)
     check(t, h, LONG, 5, 9, 16, 5, 10000, 38, "at 120 a five-digit number leaves the path 5-13, the number 16-20, the code 23-38")
 
-    # Scenario: A wider list keeps its third for the path: at 160 the path
-    # is 14-27 (14 cells), the number 30-32, the code 35-55 (21 cells).
-    h = picker(48, 160, LONG, 100)
-    check(t, h, LONG, 14, 14, 30, 3, 100, 55, "at 160 a three-digit number leaves the path 14-27, the number 30-32, the code 35-55")
+    # Scenario: A list as wide as its paths keeps a third for the path: at
+    # 160 with a 48-cell path the list is 50 wide, the path 5-20 (16 cells),
+    # the number 23-25, the code 28-52 (25 cells).
+    h = picker(48, 160, WIDE, 100)
+    check(t, h, WIDE, 5, 16, 23, 3, 100, 52, "at 160 a three-digit number leaves the path 5-20, the number 23-25, the code 28-52")
 
     t.finish
   end

@@ -5,19 +5,20 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
-# The finder's and the grep's list take a third of the frame: its text
-# width is wL = (R - 8) / 3 with R = min(cols - 2, 140), never under 36 (34
-# path cells, since the keys in the bottom border run to b+38 and the joint
-# cannot sit left of b+39), the joint on b + wL + 3 and the preview the
-# rest, the same on every key. Checked on the floats' boxes and on the
-# drawn cells at 100 by 36, 120 by 36, and 160 by 48, 0-based.
-# Scenario: The list takes a third of the frame at 120.
-# Scenario: The list takes a third of the frame at 160.
+# The finder's and the grep's list over a project of short paths keep the
+# floor: its text width is 36 whatever the screen (34 path cells, since the
+# keys in the bottom border run to b+38 and the joint cannot sit left of
+# b+39), the joint on b + 36 + 3 and the preview the rest, the same on
+# every key; test/editor_finder_wide.rb has the wider paths. Checked on the
+# floats' boxes and on the drawn cells at 100 by 36, 120 by 36, and 160 by
+# 48, 0-based.
+# Scenario: The list takes its floor at 120.
+# Scenario: A short project keeps the floor at 160.
 # Scenario: The list never gets fewer than 34 path cells.
 # Scenario: Grep and the other pickers share the joint.
 # Scenario: A narrow screen has no preview.
 # Scenario: The frame with no match keeps the joint.
-# Scenario: Typing never moves the joint and a resize does.
+# Scenario: Typing never moves the joint and a resize widens the preview.
 module EditorFinderThirdsTest
   ROOT = "/p"
   SPACE = 32
@@ -80,7 +81,7 @@ module EditorFinderThirdsTest
   def self.main
     t = Carat::Testing.new("editor_finder_thirds")
 
-    # Scenario: The list takes a third of the frame at 120: wL is 36, the
+    # Scenario: The list takes its floor at 120: wL is 36, the
     # list's box from 1 to 40, the joint on 40, the preview's text 74 wide
     # (72 code cells), its right border on 117.
     h = picker(36, 120, "<Space>ffbet")
@@ -92,13 +93,13 @@ module EditorFinderThirdsTest
     f = h.state.tab.floats.at(1)
     t.assert_equal([44, 72], [f.window.col + 2, f.window.width - 2], "the preview's code is on 44 and 72 cells wide")
 
-    # Scenario: The list takes a third of the frame at 160: the list from
-    # 10, wL 44, the joint on 57, the preview's code 86 cells.
+    # Scenario: A short project keeps the floor at 160: the list from 1,
+    # wL 36, the joint on 40, the preview's code 44 to 155, 112 cells.
     h = picker(48, 160, "<Space>ffbet")
-    t.assert_equal([10, 44, 58, 57, 88, 149], boxes(h), "At 160 the list is 44 wide from column 10 and the joint is on 57")
-    t.assert_equal(["lib/beta.rb", "┬", "┴"], [span(h, 4, 14, 24), h.row(2)[57, 1].to_s, h.row(43)[57, 1].to_s], "the path text starts on 14 and the tees are on 57")
+    t.assert_equal([1, 36, 41, 40, 114, 158], boxes(h), "At 160 the list is 36 wide from column 1 and the joint is on 40")
+    t.assert_equal(["lib/beta.rb", "┬", "┴"], [span(h, 4, 5, 15), h.row(2)[40, 1].to_s, h.row(43)[40, 1].to_s], "the path text starts on 5 and the tees are on 40")
     f = h.state.tab.floats.at(1)
-    t.assert_equal([61, 86], [f.window.col + 2, f.window.width - 2], "the preview's code is on 61 and 86 cells wide")
+    t.assert_equal([44, 112], [f.window.col + 2, f.window.width - 2], "the preview's code is on 44 and 112 cells wide")
 
     # Scenario: The list never gets fewer than 34 path cells: at 100 by
     # 36 the room gives a third of 30, the floor of 36 stands, the joint
@@ -118,7 +119,7 @@ module EditorFinderThirdsTest
       h = picker(36, 120, keys)
       t.assert_equal([1, 36, 41, 40, 74, 118], boxes(h), "#{keys} has the finder's boxes at 120")
       h = picker(48, 160, keys)
-      t.assert_equal([10, 44, 58, 57, 88, 149], boxes(h), "#{keys} has the finder's boxes at 160")
+      t.assert_equal([1, 36, 41, 40, 114, 158], boxes(h), "#{keys} has the finder's boxes at 160")
     end
 
     # Scenario: A narrow screen has no preview: at 99 columns and at 80
@@ -133,9 +134,9 @@ module EditorFinderThirdsTest
     h = picker(36, 120, "<Space>ffzzz")
     t.assert_equal([[1, 36, 41, 40, 74, 118], "┬", "┴", "╮"], [boxes(h), h.row(2)[40, 1].to_s, h.row(31)[40, 1].to_s, h.row(2)[117, 1].to_s], "A frame with no match keeps its joint on 40 and its width")
 
-    # Scenario: Typing never moves the joint and a resize does: a query
-    # that matches one file, many, none, and grep's count leave the boxes
-    # as they were; 120 to 160 moves the joint to 57.
+    # Scenario: Typing never moves the joint and a resize widens the preview:
+    # a query that matches one file, many, none, and grep's count leave the
+    # boxes as they were; 120 to 160 keeps the joint on 40.
     h = picker(36, 120, "<Space>ff")
     before = boxes(h)
     typed = ["b", "e", "t", "<BS>", "z", "<BS><BS><BS>"]
@@ -156,7 +157,7 @@ module EditorFinderThirdsTest
     end
     h = picker(36, 120, "<Space>ffbet")
     h.resize(48, 160)
-    t.assert_equal([10, 44, 58, 57, 88, 149], boxes(h), "A resize from 120 to 160 moves the joint to 57")
+    t.assert_equal([1, 36, 41, 40, 114, 158], boxes(h), "A resize from 120 to 160 keeps the joint on 40 and widens the preview")
 
     t.finish
   end

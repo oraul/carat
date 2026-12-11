@@ -33,7 +33,7 @@ module EditorFloatFooterTest
   # Opens a bordered float of the plugin "test", 2 rows by width columns
   # at row 2, column 4, and answers its window id.
   def self.open(h, width, title)
-    options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 2, width: width, border: true, title: title, z: 50, enter: false)
+    options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 2, width: width, border: true, title: title, z: 50, enter: false, wrap: false)
     id = h.plugins.window_requests.open_float("test", options, ["one", "two"]).window
     h.redraw
     id
@@ -89,8 +89,8 @@ module EditorFloatFooterTest
     other = h.plugins.window_requests.set_float_footer("other", id, "x")
     t.assert_equal([false, "No float 99", false, "No float #{id}"], [missing.ok, missing.message, other.ok, other.message], "A bad footer request is refused: an unknown float and another plugin's float fail with No float N")
 
-    # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.25 now).
-    t.assert_equal("2.25", API::VERSION, "the plugin API is 2.25")
+    # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.26 now).
+    t.assert_equal("2.26", API::VERSION, "the plugin API is 2.26")
 
     t.finish
   end

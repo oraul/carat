@@ -34,7 +34,7 @@ module EditorFloatJointTest
   # Opens a bordered float of the plugin "test", 2 rows by width columns
   # at row 2 and the column, and answers its window id.
   def self.open(h, col, width, title)
-    options = API::FloatOptions.new(anchor: "editor", row: 2, col: col, height: 2, width: width, border: true, title: title, z: 50, enter: false)
+    options = API::FloatOptions.new(anchor: "editor", row: 2, col: col, height: 2, width: width, border: true, title: title, z: 50, enter: false, wrap: false)
     id = h.plugins.window_requests.open_float("test", options, ["one", "two"]).window
     h.redraw
     id
@@ -58,7 +58,7 @@ module EditorFloatJointTest
 
     # Scenario: The tee does not depend on which float is drawn last.
     h = configured("")
-    options = API::FloatOptions.new(anchor: "editor", row: 2, col: 17, height: 2, width: 8, border: true, title: "", z: 50, enter: false)
+    options = API::FloatOptions.new(anchor: "editor", row: 2, col: 17, height: 2, width: 8, border: true, title: "", z: 50, enter: false, wrap: false)
     h.plugins.window_requests.open_float("test", options, ["one", "two"])
     open(h, 4, 10, "doc")
     t.assert_equal(["╭ doc ───────┬──────────╮", "│ one        │ one      │", "╰────────────┴──────────╯"], rows(h), "The tee does not depend on which float is drawn last: the right box opened first gives the same rows")

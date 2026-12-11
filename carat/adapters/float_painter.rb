@@ -7,6 +7,7 @@ require_relative "../domain/line_cache"
 require_relative "../domain/options"
 require_relative "../domain/float_layer"
 require_relative "../domain/float_window"
+require_relative "../domain/float_wrap"
 require_relative "../domain/message_history"
 require_relative "../domain/notices"
 require_relative "line_painter"
@@ -584,7 +585,9 @@ module Carat
       def paint_float_row(frame, float, r, tabstop, cols)
         mend_edges(frame, r, float.box_left, float.box_right, cols)
         window = float.window
-        if r >= window.row && r < window.row + window.height
+        if float.wrap
+          paint_wrapped_row(frame, float, r, tabstop) if r >= window.row && r < window.row + window.height
+        elsif r >= window.row && r < window.row + window.height
           x = window.col
           width = window.width
           inner_left = x - Domain::FloatWindow::PAD
@@ -616,6 +619,44 @@ module Carat
           paint_mark(frame, float, r, x, width) if row == 0 && float.marked?
         end
         paint_border_row(frame, float, r) if float.edged?
+      end
+
+      # A row of a wrapping float: the piece of a line the float's pieces
+      # (FloatWrap, built only when stale) give it, or a blank row. The first
+      # piece of a line is painted whole from the text area's first cell,
+      # mark column included; a further piece after the faint mark of a
+      # wrapped row and a space in the mark column and the hang, the
+      # characters from its first display column. Nothing is cut: the
+      # pieces fit the room. The tokens of the line's styles follow, as on
+      # any row.
+      #: (Domain::Frame, Domain::FloatWindow, Integer, Integer) -> void
+      def paint_wrapped_row(frame, float, r, tabstop)
+        window = float.window
+        x = window.col
+        width = window.width
+        frame.blank(r, x - Domain::FloatWindow::PAD, x + width + Domain::FloatWindow::PAD)
+        pieces = Domain::FloatWrap.pieces(float, @cache, tabstop)
+        at = (r - window.row) * Domain::FloatWrap::STRIDE
+        if at + 3 >= pieces.length
+          frame.fill(r, x - Domain::FloatWindow::PAD, x + width + Domain::FloatWindow::PAD, Domain::Highlight::NORMAL_FLOAT)
+          return
+        end
+        line = pieces[at]
+        from = pieces[at + 1]
+        to = pieces[at + 2]
+        hang = pieces[at + 3]
+        buffer = window.buffer
+        decoded = @cache.fetch(buffer.line(line), tabstop)
+        first = from == 0
+        shift = first ? 0 : Domain::FloatWrap::LEAD + hang
+        @lines.paint_text(frame, r, x + shift, decoded, to - from, from)
+        frame.fill(r, x - Domain::FloatWindow::PAD, x + width + Domain::FloatWindow::PAD, Domain::Highlight::NORMAL_FLOAT)
+        if buffer.styled?
+          @lines.paint_tokens(frame, r, x + shift, decoded, to - from, from, buffer.style_at(line, buffer.line(line)).tokens, Domain::Highlight::FLOAT_LAYER, @plain)
+        end
+        return if first
+        group = @plain ? Domain::Highlight::NORMAL_FLOAT : Domain::Highlight::MESSAGE_DIM + Domain::Highlight::FLOAT_LAYER
+        frame.put_code(r, x, @dots ? Domain::FloatWrap::ASCII_MARK : Domain::FloatWrap::MARK, 1, group)
       end
 
       # The cells of a float row's text that keep its characters: all of

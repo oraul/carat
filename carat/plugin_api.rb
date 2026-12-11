@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 25
-    VERSION = "2.25"
+    MINOR = 26
+    VERSION = "2.26"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -226,8 +226,19 @@ module Carat
     # Host#float_frame answers; z from 0 to 1000 stacks it, higher on
     # top; enter makes it the current window. An "editor" box keeps a
     # margin of one cell from the screen's edges and is cut to fit inside
-    # it; a "cursor" box is cut to the screen. A Data value.
-    class FloatOptions < Data.define(:anchor, :row, :col, :height, :width, :border, :title, :z, :enter)
+    # it; a "cursor" box is cut to the screen. wrap (from 2.26) makes the
+    # host wrap a line longer than the text room on further rows: every
+    # line of such a float starts with two cells, its mark column, which a
+    # wrapped row fills with a faint mark and a space (the lines of a
+    # plugin that wants it blank hold two spaces there), and its text
+    # follows after the hang, the line's indent at most 24 cells and half
+    # the room; a row breaks after the last space or one of `, ( .` within
+    # its last 16 cells, else at the last text cell; nothing is cut
+    # sideways. false keeps the cut of a row that runs past the room. A
+    # wrapping float paints every row in NormalFloat, with no menu row,
+    # bar, or mark: style_float refuses a selected row on it, and its
+    # spans are kept. A Data value.
+    class FloatOptions < Data.define(:anchor, :row, :col, :height, :width, :border, :title, :z, :enter, :wrap)
       # @rbs @anchor: String
       # @rbs @row: Integer
       # @rbs @col: Integer
@@ -237,12 +248,13 @@ module Carat
       # @rbs @title: String
       # @rbs @z: Integer
       # @rbs @enter: bool
+      # @rbs @wrap: bool
 
       # Options at an offset from the editor's corner with a border, no
-      # title, z 50, not entered.
+      # title, z 50, not entered, no wrap.
       #: (Integer, Integer, Integer, Integer) -> FloatOptions
       def self.at(row, col, height, width)
-        FloatOptions.new(anchor: "editor", row: row, col: col, height: height, width: width, border: true, title: "", z: 50, enter: false)
+        FloatOptions.new(anchor: "editor", row: row, col: col, height: height, width: width, border: true, title: "", z: 50, enter: false, wrap: false)
       end
     end
 
@@ -979,7 +991,8 @@ module Carat
       # plugin owns, never listed nor written, placed as the FloatOptions
       # say over the current tab page, and returns a WindowResponse with
       # its window id; refused for an unknown anchor, an offset or a z out
-      # of range, a size below 1, or a tab page holding 16 floats.
+      # of range, a size below 1, or a tab page holding 16 floats; a float
+      # opened with wrap (from 2.26) wraps its lines, as FloatOptions says.
       #: (FloatOptions, Array[String]) -> WindowResponse
       def open_float(options, lines)
         raise NotImplementedError, "Host#open_float"
@@ -1026,7 +1039,9 @@ module Carat
       # selected row or a span row outside the float's lines, "Spans are
       # row, column, length, and group" for a length not a multiple of
       # four, "No span at column C length L" for a negative column or a
-      # length below 1, and "No float group N" for any other group; a
+      # length below 1, "A wrapping float takes no selected row: -1 for
+      # none" for a selected row of 0 or more on a float opened with wrap
+      # (2.26), and "No float group N" for any other group; a
       # failed request changes nothing. set_float_lines drops the style.
       # @rbs window: Integer
       # @rbs selected: Integer

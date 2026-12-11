@@ -96,6 +96,7 @@ require_relative "../domain_ex_grammar"
 require_relative "../domain_ex_range"
 require_relative "../domain_filetype"
 require_relative "../domain_float_layer"
+require_relative "../domain_float_window_pieces"
 require_relative "../domain_frame"
 require_relative "../domain_fuzzy_match"
 require_relative "../domain_global"
@@ -234,12 +235,18 @@ require_relative "../editor_finder_grep_stream"
 require_relative "../editor_finder_groups"
 require_relative "../editor_finder_left_cut"
 require_relative "../editor_finder_left_cut_wide"
+require_relative "../editor_finder_page"
+require_relative "../editor_finder_page_keys"
 require_relative "../editor_finder_preview_cut"
+require_relative "../editor_finder_preview_wrap"
 require_relative "../editor_finder_rows"
 require_relative "../editor_finder_step_cells"
 require_relative "../editor_finder_thirds"
+require_relative "../editor_finder_wide"
+require_relative "../editor_float_wrap_menu"
 require_relative "../editor_git_panel_notes"
 require_relative "../editor_grep_cut"
+require_relative "../editor_grep_cut_allocs"
 require_relative "../editor_grep_number_code"
 require_relative "../editor_grep_path_column"
 require_relative "../editor_grep_row_cache"
@@ -500,6 +507,7 @@ when "domain_ex_grammar" then DomainExGrammarTest.main
 when "domain_ex_range" then DomainExRangeTest.main
 when "domain_filetype" then DomainFiletypeTest.main
 when "domain_float_layer" then DomainFloatLayerTest.main
+when "domain_float_window_pieces" then DomainFloatWindowPiecesTest.main
 when "domain_frame" then DomainFrameTest.main
 when "domain_fuzzy_match" then DomainFuzzyMatchTest.main
 when "domain_global" then DomainGlobalTest.main
@@ -638,12 +646,18 @@ when "editor_finder_grep_stream" then EditorFinderGrepStreamTest.main
 when "editor_finder_groups" then EditorFinderGroupsTest.main
 when "editor_finder_left_cut" then EditorFinderLeftCutTest.main
 when "editor_finder_left_cut_wide" then EditorFinderLeftCutWideTest.main
+when "editor_finder_page" then EditorFinderPageTest.main
+when "editor_finder_page_keys" then EditorFinderPageKeysTest.main
 when "editor_finder_preview_cut" then EditorFinderPreviewCutTest.main
+when "editor_finder_preview_wrap" then EditorFinderPreviewWrapTest.main
 when "editor_finder_rows" then EditorFinderRowsTest.main
 when "editor_finder_step_cells" then EditorFinderStepCellsTest.main
 when "editor_finder_thirds" then EditorFinderThirdsTest.main
+when "editor_finder_wide" then EditorFinderWideTest.main
+when "editor_float_wrap_menu" then EditorFloatWrapMenuTest.main
 when "editor_git_panel_notes" then EditorGitPanelNotesTest.main
 when "editor_grep_cut" then EditorGrepCutTest.main
+when "editor_grep_cut_allocs" then EditorGrepCutAllocsTest.main
 when "editor_grep_number_code" then EditorGrepNumberCodeTest.main
 when "editor_grep_path_column" then EditorGrepPathColumnTest.main
 when "editor_grep_row_cache" then EditorGrepRowCacheTest.main

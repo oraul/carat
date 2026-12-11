@@ -6,8 +6,8 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 #
 # A finder or grep picker with no match keeps its frame while the typed
-# text changes (docs/design.md section 9): the box stays centred at its
-# width, the join `┬` on the top border and `┴` on the bottom, the
+# text changes (docs/design.md section 9): the box stays as wide as the
+# screen, the join `┬` on the top border and `┴` on the bottom, the
 # preview pane empty. Checked on the drawn cells at 120 by 36 and 160 by
 # 48; an 80-column screen has no preview, so its frame is the list's own.
 # Scenario: The finder keeps its frame with no match.
@@ -67,10 +67,10 @@ module EditorModalFinderEmptyTest
     t = Carat::Testing.new("editor_modal_finder_empty")
 
     # Scenario "A finder with no match keeps its frame": cols 1-118 at
-    # 120 and 10-149 at 160, the join at the list's last column, two
+    # 120 and 1-158 at 160, the join at the list's last column, two
     # floats, the preview pane empty.
     t.assert_equal("1-118 joint 40 2 floats ┬┴", frame(picker(36, 120, "<Space>ffzzz")), "the finder keeps cols 1-118 and its join at 120 with no match")
-    t.assert_equal("10-149 joint 57 2 floats ┬┴", frame(picker(48, 160, "<Space>ffzzz")), "the finder keeps cols 10-149 and its join at 160 with no match")
+    t.assert_equal("1-158 joint 40 2 floats ┬┴", frame(picker(48, 160, "<Space>ffzzz")), "the finder keeps cols 1-158 and its join at 160 with no match")
     t.assert_equal(true, empty_pane?(picker(36, 120, "<Space>ffzzz")), "the preview pane is empty with no match")
 
     # The frame is the one a match has: typing a match and deleting it

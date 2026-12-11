@@ -2,6 +2,7 @@ require_relative "../../plugin_api"
 require_relative "matcher"
 require_relative "grep"
 require_relative "safe_text"
+require_relative "wrap"
 
 module Carat
   module Plugins
@@ -53,11 +54,15 @@ module Carat
         EXTRA_GROUP = "PmenuExtra"
         PREVIEW_COLUMNS = 100
         BOX_SPAN = 100_000
-        MAX_ROOM = 140
         # The list's least text width beside a preview: its mark and 34
         # path cells, which the keys in its bottom border need, since the
         # joint cannot stand left of the column after them.
         LIST_FLOOR = 36
+        # The preview's least text cells beside a list as wide as its
+        # paths, where the screen has them, and the two cells before its
+        # text in its window, the mark column and its space.
+        PREVIEW_LEAST = 80
+        PREVIEW_PAD = 2
         # The cell the depth step takes at 24 bits and 256 colors, which the
         # split always counts, so the joint is the same at every depth; the
         # boxes themselves reserve the step the host answers (FloatFrame#step),
@@ -78,6 +83,12 @@ module Carat
         NOTHING_TO_RESUME = "No search to resume"
         HINT = "Type to search the files' lines"
         FOOTER = "⏎ open  ^s split  ^v vsplit  ^t tab"
+        # The paging keys: in the preview's bottom border where there is a
+        # preview, else after the list's keys, 2 cells apart, from this
+        # many columns, where the whole line fits; narrower, they drop first.
+        PAGE_KEYS = "^d ^u page"
+        FOOTER_PAGED = "⏎ open  ^s split  ^v vsplit  ^t tab  ^d ^u page"
+        PAGE_COLUMNS = 64
         KEYS = [
           "keymap.cmdline <C-n> plugin.finder.next",
           "keymap.cmdline <Down> plugin.finder.next",
@@ -87,6 +98,8 @@ module Carat
           "keymap.cmdline <C-s> plugin.finder.open_split",
           "keymap.cmdline <C-v> plugin.finder.open_vsplit",
           "keymap.cmdline <C-t> plugin.finder.open_tab",
+          "keymap.cmdline <C-d> plugin.finder.page_down",
+          "keymap.cmdline <C-u> plugin.finder.page_up",
           "keymap.cmdline <C-g> plugin.finder.switch"
         ]
 
@@ -108,9 +121,13 @@ module Carat
         # @rbs @marked_text: String
         # @rbs @matches: Array[Integer]
         # @rbs @selected: Integer
+        # @rbs @top: Integer
+        # @rbs @body: Integer
         # @rbs @list_float: Integer
         # @rbs @prompt_float: Integer
         # @rbs @footer_float: Integer
+        # @rbs @footer_text: String
+        # @rbs @page_float: Integer
         # @rbs @preview_float: Integer
         # @rbs @list_box: Integer
         # @rbs @preview_box: Integer
@@ -118,6 +135,7 @@ module Carat
         # @rbs @rows: Integer
         # @rbs @cols: Integer
         # @rbs @list_width: Integer
+        # @rbs @widest: Integer
         # @rbs @styled: bool
         # @rbs @matched: bool
         # @rbs @match_group: Integer
@@ -146,9 +164,13 @@ module Carat
           @marked_text = ""
           @matches = []
           @selected = 0
+          @top = 0
+          @body = 1
           @list_float = 0
           @prompt_float = 0
           @footer_float = 0
+          @footer_text = ""
+          @page_float = 0
           @preview_float = 0
           @list_box = -1
           @preview_box = -1
@@ -156,6 +178,7 @@ module Carat
           @rows = 24
           @cols = 80
           @list_width = 1
+          @widest = 0
           @styled = false
           @matched = false
           @match_group = 0
@@ -181,6 +204,8 @@ module Carat
               "plugin.finder.word" => "Find a line in the files of the project by the word under the cursor, an empty search when the cursor is on no word",
               "plugin.finder.next" => "Highlight the next file in the finder",
               "plugin.finder.previous" => "Highlight the previous file in the finder",
+              "plugin.finder.page_down" => "Highlight the match half a page of the finder's list down, the list scrolling with it",
+              "plugin.finder.page_up" => "Highlight the match half a page of the finder's list up, the list scrolling with it",
               "plugin.finder.open_split" => "Open the highlighted file in a horizontal split",
               "plugin.finder.open_vsplit" => "Open the highlighted file in a vertical split",
               "plugin.finder.open_tab" => "Open the highlighted file as a tab: a buffer tab under option.gt buffers, a tab page under option.gt tabpages",
@@ -241,6 +266,8 @@ module Carat
           when SWITCH then switch(host)
           when "plugin.finder.next" then move(host, 1)
           when "plugin.finder.previous" then move(host, -1)
+          when "plugin.finder.page_down" then page(host, 1)
+          when "plugin.finder.page_up" then page(host, -1)
           when "plugin.finder.open_split" then pick(host, :split)
           when "plugin.finder.open_vsplit" then pick(host, :vsplit)
           when "plugin.finder.open_tab" then pick(host, :tab)
@@ -312,6 +339,7 @@ module Carat
           host.message(listing.message, false) unless listing.message.empty?
           @root = root
           @paths = listing.lines
+          @widest = widest_cells(@paths)
           @source = source
           @spaced = Grep.no_strings
           @cuts = Grep.no_ints
@@ -416,6 +444,7 @@ module Carat
         #: (String) -> void
         def filter(query)
           @query = query
+          @top = 0
           return filter_lines(query) if grep?
           paths = @paths
           matches = []
@@ -471,6 +500,31 @@ module Carat
           refresh(host)
         end
 
+        # A page key: the highlight and the list's top move half the list's
+        # rows, floor(rows / 2) and at least one, down for 1 and up for -1,
+        # the highlight stopping at the first and the last match and the top
+        # at 0 and at the last full page, so the highlight keeps its screen
+        # row, as Vim's half-page keys keep the cursor's. A key that
+        # changes nothing reads nothing.
+        #: (Carat::PluginApi::Host, Integer) -> void
+        def page(host, direction)
+          half = @body / 2
+          half = 1 if half < 1
+          last = @matches.length - 1
+          selected = @selected + direction * half
+          selected = last if selected > last
+          selected = 0 if selected < 0
+          return if selected == @selected
+          least = @matches.length - @body
+          least = 0 if least < 0
+          top = @top + direction * half
+          top = least if top > least
+          top = 0 if top < 0
+          @selected = selected
+          @top = top
+          refresh(host)
+        end
+
         # A split, vertical split, or tab key: the prompt closes without
         # an answer, then the file opens.
         #: (Carat::PluginApi::Host, Symbol) -> void
@@ -523,6 +577,7 @@ module Carat
           @marked_at = -1
           @matches = []
           @selected = 0
+          @top = 0
         end
 
         #: (Carat::PluginApi::Host) -> void
@@ -539,6 +594,7 @@ module Carat
         def close_preview(host)
           host.close_float(@preview_float) if @preview_float != 0
           @preview_float = 0
+          @page_float = 0
           @preview_line = -1
         end
 
@@ -546,10 +602,14 @@ module Carat
         # screen, for the matches and the highlight, sized from the frame
         # the host answers for a bordered float: the host's margin from
         # each screen edge and the cells of the depth step (none where it is
-        # not drawn), the list a third of the frame, the preview the rest,
-        # its box starting in the list's last column under a drawn border, so the boxes share one edge, which
-        # the painter joins with tees, and in the column after it under
-        # none; the list's bottom border holds the picker's keys (FOOTER).
+        # not drawn), the frame as wide as the screen, the list as wide as
+        # the widest path of its listing (split_width), the preview the rest,
+        # its box starting in the list's last column under a drawn border,
+        # so the boxes share one edge, which the painter joins with tees,
+        # and in the column after it under none; the list's bottom border
+        # holds the picker's keys (FOOTER). The preview float opens with wrap,
+        # so a line wider than its text cells goes on further rows (the host
+        # wraps it, Wrap counts the rows for the grep preview's centring).
         # A float whose box is unchanged is refilled in place, so typing
         # and moving the highlight keep the floats the finder opened; the
         # grep preview of the line it already shows is left as it is, since
@@ -563,25 +623,26 @@ module Carat
           height = @rows - 7 - step
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
+          @body = body
+          keep_top(body)
           preview = cols >= PREVIEW_COLUMNS
           margin = box.margin
           frame = box.box_width(0)
           room = cols - 2 * margin
-          room = MAX_ROOM if room > MAX_ROOM
-          left = margin + (cols - 2 * margin - room) / 2
+          left = margin
           join = box.edge
           width = room - frame - step
           width = split_width(room, frame, join) if preview
           width = 1 if width < 1
           title = grep? ? "#{GREP_TITLE} #{@index.counts}" : "#{list_title} #{@matches.length}/#{@paths.length}"
-          list = float_at(left, height, width, title)
+          list = float_at(left, height, width, title, false)
           list_box = box_key(list)
           @list_width = width
           rows = list_lines(body)
           rows.insert(0, PROMPT + @query)
           @list_float = show_float(host, @list_float, @list_box == list_box, list, rows)
           attach_prompt(host)
-          attach_footer(host)
+          attach_footer(host, preview ? FOOTER : (cols >= PAGE_COLUMNS ? FOOTER_PAGED : FOOTER))
           style_list(host, rows, body)
           @list_box = list_box
           unless preview
@@ -590,24 +651,48 @@ module Carat
           end
           empty = @matches.empty?
           preview_title = empty ? "" : (grep? ? @index.shown_path(@matches[@selected]) : SafeText.of(selected_path))
-          shown = float_at(left + width + frame - join, height, room - step - width - 2 * frame + join, preview_title)
+          shown = float_at(left + width + frame - join, height, room - step - width - 2 * frame + join, preview_title, true)
           preview_box = box_key(shown)
           line = grep? && !empty ? @index.line_at(@matches[@selected]) : -1
           return if line >= 0 && @preview_float != 0 && @preview_box == preview_box && @preview_line == line
-          @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height))
+          @preview_float = show_float(host, @preview_float, @preview_box == preview_box, shown, preview_lines(host, height, shown.width.to_i - MARK.length))
+          attach_page_keys(host)
           style_preview(host)
           @preview_box = preview_box
           @preview_line = line
         end
 
-        # The text width of the list beside a preview: a third of the room
-        # the two boxes share, one cell of it the step's, never under
-        # LIST_FLOOR. Integer arithmetic on the screen's size alone, so the
-        # joint is the same on every key.
+        # The text width of the list beside a preview: the widest path of
+        # the listing and its mark (@widest + 2), at most what leaves the
+        # preview PREVIEW_LEAST text cells and at most half of what the two
+        # boxes share, one cell of it the step's (inner), never under
+        # LIST_FLOOR, which wins where the most is under it. Integer
+        # arithmetic on the listing read when the picker opened and the
+        # screen's size, so the joint is the same on every key and at every
+        # colour depth.
         #: (Integer, Integer, Integer) -> Integer
         def split_width(room, frame, join)
-          width = (room - 2 * frame + join - STEP) / 3
+          inner = room - 2 * frame + join - STEP
+          most = inner - PREVIEW_LEAST - PREVIEW_PAD
+          half = inner / 2
+          most = half if half < most
+          width = @widest + MARK.length
+          width = most if width > most
           width < LIST_FLOOR ? LIST_FLOOR : width
+        end
+
+        # The widest path of the listing in terminal cells, as the rows
+        # show it: read once when the picker opens, never per key.
+        #: (Array[String]) -> Integer
+        def widest_cells(paths)
+          widest = 0
+          i = 0
+          while i < paths.length
+            cells = SafeText.cells(SafeText.of(paths[i]))
+            widest = cells if cells > widest
+            i += 1
+          end
+          widest
         end
 
         # Shows the typed text on the list float's first row, where the
@@ -620,11 +705,22 @@ module Carat
         end
 
         # Gives the list float the keys of the picker in its bottom border,
-        # asked once for each float, as the prompt is.
+        # asked once for each float and text (the paging keys join the text
+        # where there is no preview), as the prompt is.
+        #: (Carat::PluginApi::Host, String) -> void
+        def attach_footer(host, text)
+          return if @list_float == 0 || (@footer_float == @list_float && @footer_text == text)
+          return unless host.set_float_footer(@list_float, text).ok
+          @footer_float = @list_float
+          @footer_text = text
+        end
+
+        # Gives the preview float the paging keys in its bottom border, at
+        # the joint plus 2, asked once for each float.
         #: (Carat::PluginApi::Host) -> void
-        def attach_footer(host)
-          return if @list_float == 0 || @footer_float == @list_float
-          @footer_float = @list_float if host.set_float_footer(@list_float, FOOTER).ok
+        def attach_page_keys(host)
+          return if @preview_float == 0 || @page_float == @preview_float
+          @page_float = @preview_float if host.set_float_footer(@preview_float, PAGE_KEYS).ok
         end
 
         # The list float's title word for the source.
@@ -662,10 +758,10 @@ module Carat
         # highlight; for a file its first rows, read from the disk, each
         # after SPACE, the empty bar column and the space, so the text
         # stands where the grep preview's text does (design section 9).
-        #: (Carat::PluginApi::Host, Integer) -> Array[String]
-        def preview_lines(host, height)
+        #: (Carat::PluginApi::Host, Integer, Integer) -> Array[String]
+        def preview_lines(host, height, room)
           return [SPACE + ""] if @matches.empty?
-          return @index.preview(@matches[@selected], height, MARK, SPACE) if grep?
+          return @index.preview(@matches[@selected], height, MARK, SPACE, room) if grep?
           read = host.read_file(PluginApi::Paths.absolute(@root, selected_path), height)
           lines = read.ok ? read.lines : [SPACE + read.message]
           return [SPACE + ""] if lines.empty?
@@ -678,10 +774,10 @@ module Carat
           lines
         end
 
-        #: (Integer, Integer, Integer, String) -> PluginApi::FloatOptions
-        def float_at(col, height, width, title)
+        #: (Integer, Integer, Integer, String, bool) -> PluginApi::FloatOptions
+        def float_at(col, height, width, title, wrap)
           width = 1 if width < 1
-          PluginApi::FloatOptions.new(anchor: "editor", row: 2, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false)
+          PluginApi::FloatOptions.new(anchor: "editor", row: 2, col: col, height: height, width: width, border: true, title: title, z: Z, enter: false, wrap: wrap)
         end
 
         # The rows of the matches around the highlight, the highlighted
@@ -694,7 +790,7 @@ module Carat
             lines << SPACE + (grep? && @index.idle? ? HINT : EMPTY)
             return lines
           end
-          top = list_top(height)
+          top = @top
           r = top
           while r < top + height && r < matches.length
             lines << (grep? ? @index.row_text(matches[r], r == @selected ? MARK : SPACE, @list_width) : row_text(matches[r], r == @selected))
@@ -800,12 +896,18 @@ module Carat
           i
         end
 
-        # The index of the match on the list float's first row: the
-        # highlight on its last row once it moves past the float's height.
-        #: (Integer) -> Integer
-        def list_top(height)
-          top = @selected - height + 1
-          top < 0 ? 0 : top
+        # Keeps the index of the match on the list float's first row (the
+        # list's own top) where the highlight and the rows allow: at most
+        # the last full page and never past the highlight on either side, so
+        # a key that keeps the highlight in the rows scrolls nothing.
+        #: (Integer) -> void
+        def keep_top(height)
+          least = @matches.length - height
+          least = 0 if least < 0
+          @top = least if @top > least
+          @top = 0 if @top < 0
+          @top = @selected if @selected < @top
+          @top = @selected - height + 1 if @selected > @top + height - 1
         end
 
         # Styles the list float's rows after every fill, which drops the
@@ -827,7 +929,7 @@ module Carat
             style_empty(host) unless grep? && @index.idle?
             return
           end
-          top = list_top(height)
+          top = @top
           row = @selected - top + QUERY_ROWS
           spans = Grep.no_ints
           found = Grep.no_ints

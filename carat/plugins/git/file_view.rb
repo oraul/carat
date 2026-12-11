@@ -322,7 +322,7 @@ module Carat
           @float = 0
           width = 1
           rows.each { |row| width = row.length if row.length > width }
-          options = PluginApi::FloatOptions.new(anchor: "cursor", row: 1, col: anchor_col(host), height: rows.length, width: width, border: true, title: FLOAT_TITLE, z: 50, enter: false)
+          options = PluginApi::FloatOptions.new(anchor: "cursor", row: 1, col: anchor_col(host), height: rows.length, width: width, border: true, title: FLOAT_TITLE, z: 50, enter: false, wrap: false)
           opened = host.open_float(options, rows)
           if opened.ok
             @float = opened.window

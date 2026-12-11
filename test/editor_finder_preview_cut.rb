@@ -5,18 +5,19 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
-# A preview cannot scroll, so a line that runs past its last text cell ends
-# in a dim ellipsis right after the last kept character, trailing spaces
-# trimmed, on the last text cell (r-2) at the latest; an editor window,
-# which can scroll, keeps the clean cut (docs/design.md section 9). Checked
-# on the drawn cells at 120 by 36 and 160 by 48, the preview's columns read
-# from its float, so a change of the split moves nothing here.
-# Scenario: A preview line past the last text cell ends in a dim ellipsis.
-# Scenario: A line exactly as wide as the preview has no mark.
-# Scenario: A cut trims the spaces before the mark.
-# Scenario: A wide character at the cut is dropped.
-# Scenario: The grep preview marks a cut hit row.
-# Scenario: The mark under NO_COLOR and under ascii.
+# A preview cannot scroll, so it wraps (test/editor_finder_preview_wrap.rb)
+# where it used to end a line that runs past its last text cell in a dim
+# ellipsis: no preview row ends in one, a line one cell too wide continues
+# on a row of its own, a line whose spaces fall at the end breaks after
+# them, and a wide character at the end of a row stays whole; an editor
+# window, which can scroll, keeps the clean cut (docs/design.md section 9).
+# Checked on the drawn cells at 120 by 36 and 160 by 48, the preview's
+# columns read from its float, so a change of the split moves nothing here.
+# Scenario: A preview line past the last text cell wraps and ends in no ellipsis.
+# Scenario: A line exactly as wide as the preview has no further row.
+# Scenario: A preview row has no ellipsis.
+# Scenario: A wide character at the end of a row stays whole.
+# Scenario: The grep preview wraps a hit row.
 # Scenario: A window keeps the clean cut.
 module EditorFinderPreviewCutTest
   D = Carat::Domain
@@ -94,10 +95,11 @@ module EditorFinderPreviewCutTest
   def self.main
     t = Carat::Testing.new("editor_finder_preview_cut")
 
-    # Scenario: A preview line past the last text cell ends in a dim
-    # ellipsis (a line of c + 1 cells keeps c - 1 and the mark on the last
-    # text cell), a line exactly as wide as the preview has no mark, a cut
-    # trims the spaces it kept, a wide character at the cut is dropped.
+    # Scenario: A preview line past the last text cell wraps and ends in no
+    # ellipsis (a line of c + 1 cells keeps c on its row and one on the
+    # next, after the mark), a line exactly as wide as the preview has no
+    # further row, a break after the spaces a row ends in, a wide character
+    # at the end of a row stays whole.
     sizes = [[36, 120], [48, 160]]
     sizes.each do |size|
       rows = size[0].to_i
@@ -106,27 +108,17 @@ module EditorFinderPreviewCutTest
       float = preview(h)
       x = float.window.col + 2
       c = float.window.width - 2
-      r = float.box_right - 1
       top = float.window.row
-      t.assert_equal(float.box_left + 4, x, "the preview's text stands at the joint plus 4 at #{cols}")
-      t.assert_equal(r - 1, x + c, "the preview's text ends two cells before its border at #{cols}")
       t.assert_equal("# short", span(h, top, x, x + 6), "a short line is whole at #{cols}")
-      t.assert_equal(0, count_marks(h, top, x, c), "a short line has no mark at #{cols}")
-      # line 2: exactly c cells, no mark, the last b on r-2
-      t.assert_equal(["b" * c, SPACE], [span(h, top + 1, x, r - 2), h.frame.code_at(top + 1, r - 1)], "a line exactly as wide as the preview has no mark at #{cols}")
-      # line 3: c + 1 cells, c - 1 kept and the mark on r-2, r-1 blank
-      t.assert_equal(["c" * (c - 1) + "…", true, SPACE], [span(h, top + 2, x, r - 2), h.frame.hl_at(top + 2, r - 2) == DIM, h.frame.code_at(top + 2, r - 1)], "a line a cell too wide ends in a dim ellipsis on the last text cell at #{cols}")
-      # line 4: spaces trimmed, the mark right after the last d
-      t.assert_equal(["d" * (c - 3) + "…", SPACE, SPACE], [span(h, top + 3, x, x + c - 3), h.frame.code_at(top + 3, r - 2), h.frame.code_at(top + 3, r - 1)], "a cut trims the spaces before the mark at #{cols}")
-      t.assert_equal(DIM, h.frame.hl_at(top + 3, x + c - 3), "the mark after trimmed spaces is dim at #{cols}")
-      # line 5: the wide character is dropped, the mark follows the last e
-      t.assert_equal(["e" * (c - 2) + "…", SPACE, SPACE], [span(h, top + 4, x, x + c - 2), h.frame.code_at(top + 4, r - 2), h.frame.code_at(top + 4, r - 1)], "a wide character at the cut is dropped at #{cols}")
-      t.assert_equal(false, row_has(h, top + 4, x, c, 0x4E2D), "the wide character is nowhere on its row at #{cols}")
+      t.assert_equal(["b" * c, false], [span(h, top + 1, x, x + c - 1), row_has(h, top + 2, float.window.col, 1, 0x21AA)], "a line exactly as wide as the preview has no further row at #{cols}")
+      t.assert_equal(["c" * c, 0x21AA, "c"], [span(h, top + 2, x, x + c - 1), h.frame.code_at(top + 3, float.window.col), span(h, top + 3, x, x)], "a line a cell too wide continues on a row of its own at #{cols}")
+      t.assert_equal(["d" * (c - 3) + "   ", 0x21AA, "tail"], [span(h, top + 4, x, x + c - 1), h.frame.code_at(top + 5, float.window.col), span(h, top + 5, x, x + 3)], "a row breaks after the spaces it ends in at #{cols}")
+      t.assert_equal(["e" * (c - 2) + "中", 0x21AA, "tail", 0], [span(h, top + 6, x, x + c - 1), h.frame.code_at(top + 7, float.window.col), span(h, top + 7, x, x + 3), count_marks(h, top, x, c) + count_marks(h, top + 2, x, c) + count_marks(h, top + 6, x, c)], "a wide character at the end of a row stays whole and no row ends in an ellipsis at #{cols}")
     end
 
-    # Scenario: The grep preview marks a cut hit row: a line of 120 cells
-    # with no indent, its bar on the joint plus 2, its text from the joint
-    # plus 4, the mark on the last text cell.
+    # Scenario: The grep preview wraps a hit row: a line of 120 cells with
+    # no indent, its bar on the joint plus 2 on the first row, its text
+    # from the joint plus 4, the rest after the mark on the next row.
     c = preview_width(36, 120, false)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -137,24 +129,9 @@ module EditorFinderPreviewCutTest
     h.type("<Space>fgneedle")
     float = preview(h)
     x = float.window.col + 2
-    r = float.box_right - 1
     row = bar_row(h, float)
-    t.assert_equal([float.box_left + 2, true], [bar_col(h, row, float), row > 0], "the grep preview's hit row has its bar on the joint plus 2")
-    t.assert_equal(["needle" + "x" * (c - 7) + "…", SPACE], [span(h, row, x, r - 2), h.frame.code_at(row, r - 1)], "The grep preview marks a cut hit row: its text ends in the mark on the last text cell")
-
-    # Scenario: The mark under NO_COLOR and under ascii.
-    h = picker(36, 120, "<Space>ffcut", "", true)
-    float = preview(h)
-    x = float.window.col + 2
-    c = float.window.width - 2
-    r = float.box_right - 1
-    t.assert_equal("c" * (c - 1) + "…", span(h, float.window.row + 2, x, r - 2), "under NO_COLOR the mark is the plain ellipsis")
-    h = picker(36, 120, "<Space>ffcut", "option.icons ascii\n", false)
-    float = preview(h)
-    x = float.window.col + 2
-    c = float.window.width - 2
-    r = float.box_right - 1
-    t.assert_equal(["c" * (c - 3) + "...", SPACE], [span(h, float.window.row + 2, x, r - 2), h.frame.code_at(float.window.row + 2, r - 1)], "under option.icons ascii the mark is three dots ending on the last text cell")
+    t.assert_equal([float.box_left + 2, true, "needle" + "x" * (c - 6)], [bar_col(h, row, float), row > 0, span(h, row, x, x + c - 1)], "The grep preview wraps a hit row: its bar on the joint plus 2, its text from the joint plus 4")
+    t.assert_equal([0x21AA, "x" * (120 - c)], [h.frame.code_at(row + 1, float.window.col), span(h, row + 1, x, x + 120 - c - 1)], "The grep preview wraps a hit row: the rest on the next row after the mark")
 
     # Scenario: A window keeps the clean cut: a line wider than the editor
     # window, wrapping off, runs to the window's last text column.
