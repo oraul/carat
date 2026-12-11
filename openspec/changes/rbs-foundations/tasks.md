@@ -42,4 +42,4 @@
 
 ## 6. The findings of the review, round 1.1
 
-- [ ] 6.1 Guard groups origin and unplaced and the whole of rbs_helpers_test.sh are run by no check (finding: Guard groups origin and unplaced and the whole of rbs_helpers_test.sh are run by no check) [review] (test: sh tools/rbs_review_test.sh wired)
+- [x] 6.1 Guard groups origin and unplaced and the whole of rbs_helpers_test.sh are run by no check (finding: Guard groups origin and unplaced and the whole of rbs_helpers_test.sh are run by no check) [review] (test: sh tools/rbs_review_test.sh wired)
