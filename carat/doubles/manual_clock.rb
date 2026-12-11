@@ -20,11 +20,13 @@ module Carat
       #: (Float) -> void
       def advance(seconds)
         @now += seconds
+        nil
       end
 
       #: (Float) -> void
       def sleep(seconds)
         advance(seconds)
+        nil
       end
     end
   end

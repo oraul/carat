@@ -92,10 +92,12 @@ module Carat
       #: () -> void
       def pass
         @passes += 1
+        nil
       end
 
       # @rbs io: IO
       def wait_readable(io)
+        nil
       end
 
       # @rbs io: IO
@@ -122,6 +124,7 @@ module Carat
 
       #: (Float) -> void
       def sleep(seconds)
+        nil
       end
 
       # @rbs timeout: Float
@@ -131,7 +134,7 @@ module Carat
           task = @queued.shift
           @ids.shift
           @since.shift
-          task.apply(task.run)
+          task.apply(task.run.to_s)
           @applied = true if task.redraw?
         end
         timeout

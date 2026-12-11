@@ -125,13 +125,7 @@ module Carat
       # @rbs path: String
       # @rbs limit: Integer
       def read(path, limit)
-        k = key(path)
-        raise IOError, "Is a directory" if @dirs.key?(k)
-        text = @files[k]
-        raise ArgumentError, "no such file: #{path}" if text.nil?
-        raise IOError, "Not a regular file" if @specials.key?(k)
-        raise IOError, "File too large" if text.bytesize + padding(k) > limit
-        text
+        contents(path, limit)
       end
 
       # Returns the text as read does, raising when a test marked the path a
@@ -140,7 +134,7 @@ module Carat
       # @rbs limit: Integer
       def read_no_link(path, limit)
         raise IOError, "Too many levels of symbolic links" if @links.key?(key(path))
-        read(path, limit)
+        contents(path, limit)
       end
 
       #: (String, String) -> void
@@ -151,6 +145,7 @@ module Carat
         add_dirs(PluginApi::Paths.dirname(k))
         @files[k] = text
         @padding.delete(k)
+        nil
       end
 
       # Puts an empty file at path, raising, as the driver's exclusive
@@ -162,6 +157,7 @@ module Carat
         raise ArgumentError, "File exists: #{path}" if @files.key?(k) || @dirs.key?(k) || @links.key?(k)
         raise ArgumentError, "No such file or directory: #{path}" unless @dirs.key?(PluginApi::Paths.dirname(k))
         @files[k] = ""
+        nil
       end
 
       # Makes the file or directory name in dir, by dir's own path as
@@ -194,6 +190,7 @@ module Carat
         create(path)
         write(path, text)
         @owner_only[key(path)] = ""
+        nil
       end
 
       # Returns whether the file or directory at the path was made by
@@ -271,6 +268,7 @@ module Carat
         raise ArgumentError, "File exists: #{path}" if @files.key?(k) || @dirs.key?(k)
         raise ArgumentError, "No such file or directory: #{path}" unless @dirs.key?(PluginApi::Paths.dirname(k))
         @dirs[k] = ""
+        nil
       end
 
       # Makes a directory as mkdir does, marked owner_only?.
@@ -278,6 +276,7 @@ module Carat
       def mkdir_private(path)
         mkdir(path)
         @owner_only[key(path)] = ""
+        nil
       end
 
       # Moves a file, or a directory with everything under it.
@@ -297,6 +296,7 @@ module Carat
         move_keys(@links, f, t)
         move_keys(@specials, f, t)
         move_keys(@owner_only, f, t)
+        nil
       end
 
       #: (String) -> void
@@ -315,6 +315,7 @@ module Carat
         @links.delete(k)
         @specials.delete(k)
         @owner_only.delete(k)
+        nil
       end
 
       # Returns the working directory.
@@ -330,6 +331,19 @@ module Carat
       end
 
       private
+
+      # The file's text as read answers it, typed, so read and read_no_link
+      # answer a String and not what their family of methods answers.
+      #: (String, Integer) -> String
+      def contents(path, limit)
+        k = key(path)
+        raise IOError, "Is a directory" if @dirs.key?(k)
+        text = @files[k]
+        raise ArgumentError, "no such file: #{path}" if text.nil?
+        raise IOError, "Not a regular file" if @specials.key?(k)
+        raise IOError, "File too large" if text.bytesize + padding(k) > limit
+        text
+      end
 
       #: (String) -> String
       def key(path)
