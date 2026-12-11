@@ -34,7 +34,7 @@ module Carat
       # @rbs @session: LanguageSession
       # @rbs @clock: Ports::ClockPort
       # @rbs @completion: Domain::CompletionRequest
-      # @rbs @items: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @items: Array[untyped] # program objects behind a typed reader
 
       #: (session: LanguageSession) -> void
       def initialize(session:)

@@ -60,7 +60,7 @@ module Carat
       SYNC_FULL = 1
       SYNC_INCREMENTAL = 2
       # @rbs @session: LanguageSession
-      # @rbs @servers: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @servers: Array[untyped] # program objects behind a typed reader
       # @rbs @completions: CompletionClient
       # @rbs @hovers: HoverClient
       # @rbs @definitions: DefinitionClient

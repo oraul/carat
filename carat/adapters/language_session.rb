@@ -35,7 +35,7 @@ module Carat
       # How long a picked candidate's documentation waits for no newer pick.
       SETTLE = 0.1
 
-      # @rbs @servers: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @servers: Array[untyped] # program objects behind a typed reader
       # @rbs @root: String
       # @rbs @escaped: Hash[String, bool]
 
