@@ -19,7 +19,7 @@ This change is outside the roadmap of `docs/architecture.md`: it moves a toolcha
 - Pinning an older Spinel, or raising a budget, to avoid a failure: a failure is fixed in carat's code.
 - Chasing the build-time bottlenecks: a separate sprint analyses them after this bump merges; this change records only the baseline.
 - The containers log view, the log grep, and the wide finder: they wait on this bump.
-- Any item of a queue line or a backlog file other than the notes' own open entries a removal closes: none holds the bump, and `docs/sprints/deferred.md` stays as it is.
+- Any item of a queue line or a backlog file other than the notes' own open entries a removal closes: none holds the bump, and `docs/sprints/deferred.md` gains only the entry of the sprint's task 4 (the adoption places left) and no other.
 
 ## Docs left unchanged
 
