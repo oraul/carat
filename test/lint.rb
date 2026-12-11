@@ -257,11 +257,16 @@ module LintTest
     ""
   end
 
-  # Why a line of code is a public_class_method call, or "": at the pinned
-  # Spinel a method nothing in the program names is dropped with no warning,
-  # with the call or without it, so the call keeps nothing (docs/spinel-notes.md).
+  # Why a line of code is a public_class_method call, or a Position.sure
+  # call or definition, or "": at the pinned Spinel a method nothing in the
+  # program names is dropped with no warning, with the call or without it,
+  # so the call keeps nothing, and a nullable value read after its nil check
+  # is no longer widened at the sites Position.sure served (docs/spinel-notes.md).
   def self.class_method_problem(line)
     code = code_of(line.to_s.strip)
+    if code.include?("Position.sure(") || code.start_with?("def self.sure(")
+      return "Position.sure is gone: read the nullable value after its nil check, as Spinel no longer widens it"
+    end
     return "" unless code.start_with?("public_class_method ") || code.start_with?("public_class_method(")
     "public_class_method keeps nothing: Spinel drops an unnamed method with no warning, with or without it"
   end
