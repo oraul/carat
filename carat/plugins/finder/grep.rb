@@ -278,32 +278,45 @@ module Carat
         end
 
         # The row of the stored line i with the blank mark, in the columns
-        # of a list width cells wide.
+        # of a list width cells wide. It is built in place into one string:
+        # the path, the number's digits, and the text are appended whole and
+        # what a cut hides, the leading blanks of the text included, is taken
+        # out of it, so the cut of a path or of a line, which the narrow
+        # list makes of most rows, and the number allocate no string of
+        # their own.
         #: (Integer, Integer) -> String
         def build_row(i, width)
           file = SafeText.of(@files[@file_of[i]])
           room = path_room(width)
           cut_path = file.length > room
-          file = file[file.length - room + 1, room - 1].to_s if cut_path
+          lost = cut_path ? file.length - room + 1 : 0
           text = SafeText.of(@texts[i])
           lead = Grep.blanks(text)
           room = code_room(width)
           cut = text.length - lead > room
           shown = text.length - lead
           shown = Grep.kept(text, lead, room) if cut
-          text = text[lead, shown].to_s if lead > 0 || cut
+          hidden = text.length - lead - shown
           out = +""
           out << BLANK
-          out << ELLIPSIS if cut_path
-          out << file
-          blanks = path_room(width) - file.length - (cut_path ? 1 : 0) + GAP + @number_width - Grep.digits(@numbers[i])
+          if cut_path
+            out << ELLIPSIS
+            out << file
+            out[BLANK.length + ELLIPSIS.length, lost] = ""
+          else
+            out << file
+          end
+          blanks = path_room(width) - file.length + lost - (cut_path ? 1 : 0) + GAP + @number_width - Grep.digits(@numbers[i])
           while blanks > 0
             out << " "
             blanks -= 1
           end
-          out << @numbers[i].to_s
+          Grep.append_digits(out, @numbers[i])
           out << "  "
+          start = out.length
           out << text
+          out[start + lead + shown, hidden] = "" if hidden > 0
+          out[start, lead] = "" if lead > 0
           out << ELLIPSIS if cut
           out
         end
@@ -608,6 +621,27 @@ module Carat
             count += 1
           end
           count
+        end
+
+        # Appends the decimal digits of n, at least 0, to out in place: its
+        # digits as zeros, each then set to its value, with no String of
+        # n.to_s. setbyte counts bytes, as bytesize does, since out may hold
+        # the multi-byte cut mark of a path.
+        #: (String, Integer) -> void
+        def self.append_digits(out, n)
+          start = out.bytesize
+          count = Grep.digits(n)
+          at = 0
+          while at < count
+            out << "0"
+            at += 1
+          end
+          at = count - 1
+          while at >= 0
+            out.setbyte(start + at, 48 + n % 10)
+            n /= 10
+            at -= 1
+          end
         end
 
         # The spaces a text starts with.
