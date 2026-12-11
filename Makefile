@@ -95,6 +95,13 @@ DIAGNOSE_SKIP ?= behavior
 # compiler, which collects the warnings of every root in DIAGNOSE_LOG.
 SPINEL_WARNINGS := sh tools/spinel_warnings.sh check
 SPINEL_RUN := sh tools/spinel_warnings.sh run
+# The scope of the guard (tools/spinel_warnings.sh): a slot --warn-widen
+# widens to untyped fails a build when it is located in a file or a
+# directory (with its trailing slash) listed here, and is counted and printed
+# when it is anywhere else. A layer's sprint adds its files to the list once
+# they are clean, so nothing there widens again; an empty list fails nothing.
+RBS_WIDEN_SCOPE ?=
+export RBS_WIDEN_SCOPE
 BUILD_LOG    ?= build/release.log
 DIAGNOSE_LOG ?= build/diagnose/warnings.log
 GEN_CONFIG_LOG ?= build/gen-config.log

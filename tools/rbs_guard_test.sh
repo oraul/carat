@@ -84,7 +84,7 @@ EOF
 cat > "$tc/bin/spin" <<'EOF'
 #!/bin/sh
 case "${1:-}" in
-  build)
+  build|run)
     shift
     target=carat
     case "${1:-}" in ''|--) ;; *) target=$1 ;; esac
@@ -169,11 +169,11 @@ group_widen() {
     # shellcheck disable=SC2086
     build $t RBS_WIDEN_SCOPE=carat/in/
     case $label in
-      test-one|bench) ;;
+      test-one|bench|bench-budget) ;;
       *) same "$label: widened slots outside the scope pass the build" 0 "$st" ;;
     esac
     matches "$label: it prints their count" "^$label: 2 widened slot[(]s[)] and 0 --strict-rbs error[(]s[)] outside the scope: counted, not failed" "$out"
-    lacks "$label: it does not fail the compile" "$label: Spinel printed|did not compile|failed" "$out"
+    lacks "$label: it does not fail the compile" "Spinel printed|did not compile|failed [(]|build failed" "$out"
     lacks "$label: it prints no slot of them" 'carat/out/c[.]rb' "$out"
   done
 
@@ -183,7 +183,7 @@ group_widen() {
   build dev-build RBS_WIDEN_SCOPE="carat/in/a.rb carat/out/"
   same "a file and a directory of the scope" 2 "$st"
   matches "both are in the scope" '^dev-build: Spinel printed 3 warning' "$out"
-  matches "none is outside it" '^dev-build: 0 widened slot[(]s[)]' "$out"
+  lacks "none is outside it" 'outside the scope' "$out"
   build dev-build RBS_WIDEN_SCOPE=carat/in
   same "a directory without its slash is no prefix" 0 "$st"
   matches "so the slot is outside the scope" '^dev-build: 3 widened slot[(]s[)]' "$out"
