@@ -59,20 +59,21 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 
 # classify FILE...: read the lines of the files and print the lines that
 # fail a build, each once (a missing file has none), with the notes of a
-# slot that fails, then a last line "@counts W S F M D": the slots that start
-# outside the widening scope, the --strict-rbs errors outside the strict
-# scope, the errors that fail, the slots Spinel makes itself, and the slots
-# of a signature that says untyped.
+# slot that fails, then a last line "@counts W S F M D": the slots that
+# start outside the widening scope, the --strict-rbs errors outside the
+# strict scope, the errors that fail, the slots Spinel makes itself, and the
+# slots of a signature that says untyped.
 #
-# A slot is counted where its chain starts: the file of the last note of its
-# chain that has a location, the hop where the value was born, or the file of
-# the slot itself when it has no note at all. A slot with no place is left out
-# of the scope by the rule that names it: the splat parameters Spinel adds
-# (__condr, __condk), a chain of notes with no location that says it is by
-# construction, never bound, or a synthesized node, a chain that ends at a
-# value Spinel gives no typed form (an array of objects), all of them Spinel's
-# own, and a chain that only says "untraced", which is what Spinel says of an
-# untyped a signature declares (lint holds those, each with its reason).
+# A slot is counted where its chain starts: the file of the last note of
+# its chain that has a location, the hop where the value was born, or the
+# file of the slot itself when it has no note at all. A slot with no place
+# is left out of the scope by the rule that names it: the splat parameters
+# Spinel adds (__condr, __condk), a chain of notes with no location that
+# says it is by construction, never bound, or a synthesized node, a chain
+# that ends at a value Spinel gives no typed form (an array of objects), all
+# of them Spinel's own, and a chain that only says "untraced", which is what
+# Spinel says of an untyped a signature declares (lint holds those, each
+# with its reason).
 # The same slot printed with another chain is another slot.
 classify() {
   cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v strict="${RBS_STRICT_SCOPE:-}" '
