@@ -186,6 +186,7 @@ require_relative "../use_cases/windows/change_folds"
 require_relative "../use_cases/actions/fold_handler"
 require_relative "../use_cases/actions/command_line_edit_handler"
 require_relative "../use_cases/actions/command_line_complete_handler"
+require_relative "../use_cases/actions/hints_handler"
 require_relative "../use_cases/actions/plugin_action_handler"
 require_relative "../use_cases/dispatcher"
 require_relative "../use_cases/handle_key"
@@ -621,6 +622,15 @@ module Carat
         UseCases::CommandLineEditHandler.register(@actions, move_command_line_cursor: UseCases::MoveCommandLineCursor.new, delete_command_line_text: delete_command_line_text)
         @complete_command_line = UseCases::CompleteCommandLine.new(menu: @cmdline_menu, commands: @commands, files: files, palette: @palette, search_prompt: @search_prompt, plugin_ui: @plugin_ui, open_float: @open_float, close_float: @close_float)
         UseCases::CommandLineCompleteHandler.register(@actions, complete_command_line: @complete_command_line)
+        @show_key_hints = UseCases::ShowKeyHints.new(keymap: @keymap, input: @input, actions: @actions, plugins: @plugins, hints: @key_hints, open_float: @open_float, hide_key_hints: @hide_key_hints)
+        @wiring.record("show_key_hints", "keymap", @keymap)
+        @wiring.record("show_key_hints", "input", @input)
+        @wiring.record("show_key_hints", "actions", @actions)
+        @wiring.record("show_key_hints", "plugins", @plugins)
+        @wiring.record("show_key_hints", "hints", @key_hints)
+        @wiring.record("show_key_hints", "open_float", @open_float)
+        @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
+        UseCases::HintsHandler.register(@actions, show_key_hints: @show_key_hints)
         UseCases::PluginActionHandler.register(@actions, plugins: @plugins)
 
         known = known_actions
@@ -635,14 +645,6 @@ module Carat
           i += 1
         end
 
-        @show_key_hints = UseCases::ShowKeyHints.new(keymap: @keymap, input: @input, actions: @actions, plugins: @plugins, hints: @key_hints, open_float: @open_float, hide_key_hints: @hide_key_hints)
-        @wiring.record("show_key_hints", "keymap", @keymap)
-        @wiring.record("show_key_hints", "input", @input)
-        @wiring.record("show_key_hints", "actions", @actions)
-        @wiring.record("show_key_hints", "plugins", @plugins)
-        @wiring.record("show_key_hints", "hints", @key_hints)
-        @wiring.record("show_key_hints", "open_float", @open_float)
-        @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
         @start_screen = Domain::StartScreen.new
         @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.shared_request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
         @frame_presenter = FramePresenter.new(input: @input, plugin_ui: @plugin_ui, cache: @cache, last_search: @last_search, search_prompt: @search_prompt, palette: @palette, start_screen: @start_screen, status_bar: StatusBar.new(plugin_ui: @plugin_ui, slots: @status_slots), tab_bar: TabBar.new(buffers: @buffers), winbar: Winbar.new(symbols: @symbols), float_painter: FloatPainter.new(cache: @cache, notices: @notices))

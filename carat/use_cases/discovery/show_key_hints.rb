@@ -36,7 +36,11 @@ module Carat
     # the editor above the status bar, with
     # `⌫ back  Esc close` in its bottom border. A hints float already
     # shown is closed first through HideKeyHints, which also closes it on
-    # the next key.
+    # the next key. The same dock opens through own_keys (hints.window) over
+    # the root of the focused buffer's own keymap in normal mode, titled with
+    # the buffer's title and with `Esc close` in its border, listing the first
+    # key of each action and none for hints.window itself; a buffer with no
+    # keymap of its own opens none.
     class ShowKeyHints
       Z = 950
       GAP = 2
@@ -46,7 +50,10 @@ module Carat
       MIN_COLUMN = 16
       UNNAMED = "group"
       FOOTER = "⌫ back  Esc close"
-      private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER
+      WINDOW_FOOTER = "Esc close"
+      WINDOW_ACTION = "hints.window"
+      NO_KEYS = "No keys of its own here"
+      private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER, :WINDOW_FOOTER, :WINDOW_ACTION, :NO_KEYS
 
       # @rbs @keymap: Domain::Keymap
       # @rbs @input: Domain::InputState
@@ -86,6 +93,28 @@ module Carat
         open(state, name, texts, labels, marks)
       end
 
+      # Opens the dock over the root of the focused buffer's own keymap in
+      # normal mode, titled with the buffer's title, and returns "" or, for
+      # a buffer with no keys of its own, the message that says so.
+      #: (Domain::EditorState) -> String
+      def own_keys(state)
+        @hide_key_hints.call(state)
+        local = state.buffer.keymap
+        return NO_KEYS if local.nil?
+        none = Array.new(0, 0)
+        node = local.node_at(Domain::Mode::NORMAL, none)
+        return NO_KEYS if node.leaf?
+        marks = Array.new(0, 0)
+        texts = []
+        labels = []
+        own_entries(local, node, texts, labels, marks)
+        open(state, state.buffer.title, texts, labels, marks)
+        floats = state.tab.floats
+        at = floats.index_of(@hints.float_id)
+        floats.at(at).footer = String.new(WINDOW_FOOTER) if at >= 0
+        ""
+      end
+
       private
 
       # The key as the screen draws it and the meaning of each child of
@@ -101,6 +130,29 @@ module Carat
           texts << key_text(code)
           labels << meaning(child, @keymap.group_of(mode, keys + [code]))
           marks << (child.leaf? ? 0 : 1)
+          i += 1
+        end
+      end
+
+      # Like entries over the root of a buffer's own keymap, a key whose
+      # action an earlier key of the node already binds, and the key of
+      # hints.window, left out.
+      #: (Domain::Keymap, Domain::KeymapNode, Array[String], Array[String], Array[Integer]) -> void
+      def own_entries(local, node, texts, labels, marks)
+        children = node.child_keys
+        seen = Array.new(0, "")
+        none = Array.new(0, 0)
+        i = 0
+        while i < children.length
+          code = children[i].to_i
+          child = node.child_named(children[i])
+          name = child.leaf? ? child.value.to_s : ""
+          unless !name.empty? && (name == WINDOW_ACTION || seen.include?(name))
+            texts << key_text(code)
+            labels << meaning(child, local.group_of(Domain::Mode::NORMAL, none + [code]))
+            marks << (child.leaf? ? 0 : 1)
+          end
+          seen << name unless name.empty?
           i += 1
         end
       end

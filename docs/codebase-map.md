@@ -410,6 +410,7 @@ Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions
 - `carat/use_cases/discovery/show_key_hints.rb`: `ShowKeyHints`
 - `carat/use_cases/dispatcher.rb`: `Dispatcher`
 - `carat/use_cases/handle_key.rb`: `HandleKey`
+- `carat/use_cases/actions/hints_handler.rb`: `HintsHandler`
 
 ### Moving and searching
 

@@ -223,6 +223,7 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `layout.toggle_sidebar` | normal | Hide the left sidebar, keeping its view, or show it again with its size and cursor; "No view in the left sidebar" when empty |
 | `layout.toggle_right_sidebar` | normal | Hide or show the right sidebar as `layout.toggle_sidebar` does the left |
 | `layout.toggle_panel` | normal | Hide or show the bottom panel as `layout.toggle_sidebar` does the left sidebar |
+| `hints.window` | normal | Open the key hints dock over the root of the focused buffer's own keymap, titled with the buffer's title (`containers` in the containers panel, the container's name in its log tab), `Esc close` in its border and no back, one entry per action (the first key bound to it; none for `hints.window`); the next key closes the dock and runs; `No keys of its own here` for a buffer with no keymap of its own. Unbound by default: a buffer binds it in its own keymap, and a user may bind it globally |
 
 ## Plugins
 
