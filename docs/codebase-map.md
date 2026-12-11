@@ -1101,6 +1101,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_comments.rb`
 - `test/editor_grammar.rb`
 - `test/editor_key_hints.rb`
+- `test/editor_key_hints_window.rb`
 - `test/editor_key_queue.rb`
 - `test/editor_leader.rb`
 - `test/editor_motions.rb`

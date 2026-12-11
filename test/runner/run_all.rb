@@ -271,6 +271,7 @@ require_relative "../editor_cut_git"
 require_relative "../editor_float_footer"
 require_relative "../editor_float_inset_empty"
 require_relative "../editor_float_inset_hover"
+require_relative "../editor_key_hints_window"
 require_relative "../editor_palette_columns"
 require_relative "../editor_palette_id"
 require_relative "../editor_palette_keys"
@@ -697,6 +698,7 @@ when "editor_cut_git" then EditorCutGitTest.main
 when "editor_float_footer" then EditorFloatFooterTest.main
 when "editor_float_inset_empty" then EditorFloatInsetEmptyTest.main
 when "editor_float_inset_hover" then EditorFloatInsetHoverTest.main
+when "editor_key_hints_window" then EditorKeyHintsWindowTest.main
 when "editor_palette_columns" then EditorPaletteColumnsTest.main
 when "editor_palette_id" then EditorPaletteIdTest.main
 when "editor_palette_keys" then EditorPaletteKeysTest.main

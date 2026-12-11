@@ -1,0 +1,18 @@
+ok   the panel at 80x24
+ok   the panel at 120x36
+ok   the panel at 160x48
+ok   the log tab at 80x24
+ok   the log tab at 120x36
+ok   the log tab at 160x48
+ok   the top border names the log tab
+ok   the bottom border has no back at the root
+ok   the dock shows before the next key
+ok   G closes the dock
+ok   G runs, on the last row
+ok   Esc closes the dock
+ok   Esc does nothing else
+ok   s closes the dock
+ok   s starts the container of the cursor's row
+ok   a file buffer opens no dock
+ok   the message says it has no keys
+editor_key_hints_window: 17 passed, 0 failed
