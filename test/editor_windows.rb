@@ -48,9 +48,9 @@ module EditorWindowsTest
   # The paths shown by the windows in layout order.
   def self.paths(h)
     out = []
-    count = h.windows.length
+    all = h.windows
     i = 0
-    while i < count
+    while i < all.length
       out << Carat::Json.element(all[i], 4)
       i += 1
     end
