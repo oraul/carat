@@ -12,7 +12,7 @@
 
 - [ ] 2.1 carat/domain/vim_pattern.rb starts no widened slot: every void method of the translation returns nil the same way [sprint 1] (test: make test-one T=test/domain_vim_pattern.rb)
 - [ ] 2.2 carat/domain/search.rb, replacement.rb, and substitution.rb start no widened slot: Search.match_at answers a typed SearchMatch or nil, not a MatchData [sprint 1] (test: make test-one T=test/domain_substitute.rb)
-- [ ] 2.3 carat/domain/options.rb and config.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_options_config.rb)
+- [x] 2.3 carat/domain/options.rb and config.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_options_config.rb)
 
 ## 3. The buffers, the windows, and the tables
 
