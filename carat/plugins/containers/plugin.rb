@@ -130,6 +130,7 @@ module Carat
           when "plugin.containers.logs" then follow(host, context.row)
           when "plugin.containers.close" then close(host)
           end
+          nil
         end
 
         #: (Carat::PluginApi::Command) -> void
@@ -137,6 +138,7 @@ module Carat
           host = @host
           return if host.nil?
           start(host)
+          nil
         end
 
         # The panel window's own keys, as keymap lines; the rest fall
@@ -172,6 +174,7 @@ module Carat
           else
             note(host, result.message)
           end
+          nil
         end
 
         private
@@ -193,6 +196,7 @@ module Carat
           else
             note(host, response.message)
           end
+          nil
         end
 
         # Shows the one row of a list that failed or was refused: the
@@ -202,6 +206,7 @@ module Carat
           @ids.clear
           @names.clear
           put(host, [cut(SafeText.of(reason), REASON_CELLS)])
+          nil
         end
 
         # Asks the host to start, stop, or restart the container of the
@@ -215,6 +220,7 @@ module Carat
           else
             host.message("containers: #{SafeText.of(response.message)}", true)
           end
+          nil
         end
 
         # Asks the host to follow the logs of the container of the panel's
@@ -236,6 +242,7 @@ module Carat
           else
             @log_tasks[at] = response.task
           end
+          nil
         end
 
         # Closes the panel and any list in flight for it.
@@ -283,6 +290,7 @@ module Carat
           end
           lines << NONE if lines.empty?
           put(host, lines)
+          nil
         end
 
         # Opens or refreshes the panel with the rows.
@@ -291,6 +299,7 @@ module Carat
           @listed = true
           opened = host.open_scratch(TITLE, panel_side(host), panel_size(host), lines, panel_keymap)
           host.message(opened.message, true) unless opened.ok || opened.message.empty?
+          nil
         end
 
         # The offset of the line break that ends the line starting at from,
