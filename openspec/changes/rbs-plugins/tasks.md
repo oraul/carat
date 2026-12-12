@@ -7,18 +7,17 @@
 
 ## 2. The explorer, containers, and finder plugins
 
-- [ ] 2.1 No widened slot starts in carat/plugins/explorer/ for the explorer test [sprint 1] (test: sh tools/rbs_plugins_test.sh explorer)
-- [ ] 2.2 No widened slot starts in carat/plugins/containers/ for the containers panel test [sprint 1] (test: sh tools/rbs_plugins_test.sh containers)
-- [ ] 2.3 No widened slot starts in carat/plugins/finder/ for the finder test [sprint 1] (test: sh tools/rbs_plugins_test.sh finder)
+- [x] 2.1 No widened slot starts in carat/plugins/explorer/ for the explorer test [sprint 1] (test: sh tools/rbs_plugins_test.sh explorer)
+- [x] 2.2 No widened slot starts in carat/plugins/containers/ for the containers panel test [sprint 1] (test: sh tools/rbs_plugins_test.sh containers)
+- [x] 2.3 No widened slot starts in carat/plugins/finder/ for the finder test [sprint 1] (test: sh tools/rbs_plugins_test.sh finder)
 
-## 3. The tokenizers and the plugin API
+## 3. The tokenizers
 
-- [ ] 3.1 No widened slot starts in carat/plugins/ruby/, carat/plugins/dockerfile/, or carat/plugins/hello/ for the tokenizer tests [sprint 1] (test: sh tools/rbs_plugins_test.sh tokens)
-- [ ] 3.2 No widened slot starts in carat/plugin_api.rb, carat.rb, carat/version.rb, or the generated carat/plugins/registry.rb, which make config-current keeps equal to its generator [sprint 1] (test: sh tools/rbs_plugins_test.sh api)
+- [x] 3.1 No widened slot starts in carat/plugins/ruby/, carat/plugins/dockerfile/, or carat/plugins/hello/ for the Ruby plugin test [sprint 1] (test: sh tools/rbs_plugins_test.sh tokens)
 
 ## 4. The whole layer
 
-- [ ] 4.1 No widened slot starts in the layer for bin/carat.rb or the test runner [sprint 1] (test: sh tools/rbs_plugins_test.sh layer)
+- [ ] 4.1 No widened slot starts in the layer, plugin_api.rb, carat.rb, carat/version.rb, and the generated registry included, for bin/carat.rb or the test runner [sprint 1] (test: sh tools/rbs_plugins_test.sh layer)
 - [ ] 4.2 One entry of docs/sprints/deferred.md records the slots Spinel makes and the callers that start the rest, with counts per root and pin [sprint 1] (test: sh tools/rbs_plugins_test.sh deferred)
 - [ ] 4.3 Every group of the test that needs no compile has a case in tools/tools_test.sh [sprint 1] (test: sh tools/rbs_plugins_test.sh wired)
 - [ ] 4.4 main is merged in, and the design records the baseline rows, the counts of widened slots, and the reasoned untyped before and after, at the pin the Makefile names [sprint 1] (test: sh tools/rbs_plugins_test.sh figures)
