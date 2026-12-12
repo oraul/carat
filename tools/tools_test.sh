@@ -2101,8 +2101,10 @@ expect "rbs guard: the origin group passes" 0 "^ok   rbs guard: origin$" sh -c '
 expect "rbs guard: the unplaced group passes" 0 "^ok   rbs guard: unplaced$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh unplaced' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
-# compile; testing and doubles compile with the real toolchain, so they are
-# left to make check.
+# compile. The groups testing and doubles compile with the real toolchain,
+# which this test does not have, and no stage runs them; the guard of every
+# compile holds the same rule, since both scopes name the helpers, and the
+# two groups are run by hand.
 expect "rbs helpers: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_helpers_test.sh" nope
 expect "rbs helpers: the scopes group passes" 0 "^ok   rbs helpers: scopes$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh scopes' _ "$here/.."
 expect "rbs helpers: the deferred group passes" 0 "^ok   rbs helpers: deferred$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh deferred' _ "$here/.."
