@@ -298,7 +298,7 @@ module Carat
         def put(host, lines)
           @listed = true
           opened = host.open_scratch(TITLE, panel_side(host), panel_size(host), lines, panel_keymap)
-          host.message(opened.message, true) unless opened.ok || opened.message.empty?
+          host.message(opened.message.to_s, true) unless opened.ok || opened.message.empty?
           nil
         end
 

@@ -292,7 +292,7 @@ module Carat
           end
           opened = host.open_scratch(TITLE, side(host), size(host), diff_rows(text), KEYMAP)
           unless opened.ok
-            host.message(opened.message, true)
+            host.message(opened.message.to_s, true)
             return
           end
           note(host)
@@ -338,7 +338,7 @@ module Carat
             @float = opened.window
             note(host)
           else
-            host.message(opened.message, true)
+            host.message(opened.message.to_s, true)
           end
           nil
         end

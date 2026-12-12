@@ -842,7 +842,7 @@ module Carat
           @rows = rows
           fresh = host.scratch_window(TITLE).window == 0
           opened = host.open_scratch(TITLE, panel_side(host), width, lines, panel_keymap)
-          host.message(opened.message, true) unless opened.ok || opened.message.empty?
+          host.message(opened.message.to_s, true) unless opened.ok || opened.message.empty?
           host.move_cursor(first_entry, 0) if fresh && opened.ok && first_entry > 0
         end
 

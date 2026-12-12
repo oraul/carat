@@ -330,15 +330,15 @@ module Carat
           root = host.working_directory.text
           listing = list(host, source, root)
           unless listing.ok
-            host.message(listing.message, true)
+            host.message(listing.message.to_s, true)
             return
           end
           opened = host.live_prompt(PROMPT_ID, PROMPT, query, KEYS)
           unless opened.ok
-            host.message(opened.message, true)
+            host.message(opened.message.to_s, true)
             return
           end
-          host.message(listing.message, false) unless listing.message.empty?
+          host.message(listing.message.to_s, false) unless listing.message.empty?
           @root = root
           @paths = listing.lines
           @widest = widest_cells(@paths)
