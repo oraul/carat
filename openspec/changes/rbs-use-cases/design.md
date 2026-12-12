@@ -23,6 +23,58 @@ Measured at d6d4a5f0 on the tree of main at 50b97154 (the merge of rbs-foundatio
 - A subclass handed to a port method that two callers hand different subclasses (`AsyncPort#submit`) goes through a private method signed with the base type, as `InputController#submit` does.
 - A base that raises (`ActionHandler#call`, `ExHandler#call`) joins `nil` into the return of every handler: the base answers an Outcome, as `FilePort#stat` answers `PathInfo.missing` for the same reason.
 
+## The figures
+
+Measured on 2026-12-12 at d6d4a5f0, the pin this worktree has (the user's decision holds the bump to 5d4a2888 until every RBS sprint has merged, so no figure of this change is taken at 5d4a2888 and every one names its pin), with `make build-baseline`, `make widen-origins`, and the guard's rule against `carat/use_cases/` and `carat/ports/`. The figures before are those of the tree of main at the commit below, taken again here in a detached worktree of that commit, not copied from the design of rbs-foundations; the figures after are those of this change's head. A slot is counted where its chain starts, as the guard counts it.
+
+- main merged in: 50b971542f84634751e7f2b156a6eeabfc8d25be
+- figures taken while the other sprints were open: all of them, on four cores that rbs-domain, rbs-adapters, and rbs-plugins were compiling on too (a load average of 4 to 5 throughout), so the wall seconds of a row compare badly and the analysis milliseconds and the counts compare well; main had not moved since 50b97154, so no figure holds a line of another sprint, and the counts of the paths those sprints own (the slots located in them, and the six this layer shows as started by their callers) are those of main's files, which each of them will lower when it merges
+- reasoned untyped in the layer: 12 before, 10 after
+- reasoned untyped under carat: 143 before, 141 after
+- analysis seconds won back: the runner's an_* is 47,936 ms cold against 46,234 ms before (1.7 seconds, 3.5 percent) and 48,286 ms on the edit row against 47,784, while its warm row reads 54,281 ms before and 47,238 ms after, which is the noise between two rows of one tree, not a win (the cold and warm rows of the same tree differ by up to 6 seconds); one test's an_* is 16,113 ms cold before and 16,885 ms after, 16,892 ms warm before and 16,051 after, so the typing wins back no analysis time of one test that shows, though it removes 188 of its 1,971 slots and 197 of the runner's 3,261
+- re-narrowing rounds won back: none, the fixpoint takes 3 rounds for `bin/carat.rb` and one test and 4 for the runner, and the re-narrowing 2 for each, before and after; the builds of the elaboration (`an_elab_points`) fell from 18 to 17 for the release binary and a test program and stayed at 23 for the runner
+- the guard: the compile of each root with `--strict-rbs` reports 1 error located in the layer before (the list a plugin's request hands, task 5.2) in every root but `test/domain_buffer.rb`, and none after; the errors located outside it are as many after (6, 13 for the runner, 2 for `test/domain_buffer.rb`) as before, which rbs-adapters, rbs-domain, and rbs-plugins fix in their paths
+
+The rows of `make build-baseline`, on four cores shared with the other deliveries of that day, one test being `test/editor_motions.rb` and the edit being one line of `carat/domain/buffer.rb`:
+
+| pin | typing | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | before | one test | cold | 49 | 272 | 16113 | 6847 | 13101 | 32500 | 13812 | 20254865 | 1971 |
+| d6d4a5f0 | before | one test | warm | 36 | 290 | 16892 | 7186 | 13848 | 34012 | 0 | 20254865 | 1971 |
+| d6d4a5f0 | before | one test | edit | 36 | 277 | 16361 | 7031 | 13434 | 33311 | 609 | 20254867 | 1971 |
+| d6d4a5f0 | before | runner | cold | 141 | 626 | 47936 | 17161 | 49316 | 108292 | 25050 | 65670700 | 3261 |
+| d6d4a5f0 | before | runner | warm | 132 | 869 | 54281 | 16955 | 51760 | 120224 | 0 | 65670700 | 3261 |
+| d6d4a5f0 | before | runner | edit | 120 | 657 | 48286 | 18576 | 51928 | 111491 | 440 | 65670702 | 3261 |
+| d6d4a5f0 | after | one test | cold | 44 | 287 | 16885 | 7660 | 13267 | 33498 | 8048 | 20234058 | 1783 |
+| d6d4a5f0 | after | one test | warm | 34 | 289 | 16051 | 7010 | 13286 | 32588 | 0 | 20234058 | 1783 |
+| d6d4a5f0 | after | one test | edit | 36 | 277 | 16208 | 6911 | 12870 | 32602 | 594 | 20234060 | 1783 |
+| d6d4a5f0 | after | runner | cold | 174 | 609 | 46234 | 16294 | 51048 | 108752 | 56258 | 65639932 | 3064 |
+| d6d4a5f0 | after | runner | warm | 120 | 616 | 47238 | 17681 | 54164 | 112199 | 0 | 65639932 | 3064 |
+| d6d4a5f0 | after | runner | edit | 117 | 608 | 47784 | 16334 | 48005 | 108882 | 410 | 65639934 | 3064 |
+
+The slots located in the layer, per root, before the typing (the tree of main) and after it: `located in the layer` is every slot whose warning is in a file of `carat/use_cases/` or `carat/ports/`; `starting in the layer` is what the guard fails (the last located note of the chain is in the layer, and Spinel does not make the slot and no signature declares it untyped), which the typing brought to 0 in every root; `made by Spinel` and `declared untyped` are left out of the count, and `started by a caller elsewhere` is located in the layer but starts in a file of another sprint (the deferred entry names the callers); `strict-rbs errors located` is the errors the compile with `--strict-rbs` reports in the layer; `elab builds` is the `an_elab_points` builds of the compile:
+
+| pin | typing | root | located in the layer | starting in the layer | made by Spinel | declared untyped | started by a caller elsewhere | strict-rbs errors located | elab builds |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | before | bin/carat.rb | 715 | 76 | 577 | 61 | 6 | 1 | 18 |
+| d6d4a5f0 | before | test/runner/run_all.rb | 740 | 91 | 598 | 64 | 6 | 1 | 23 |
+| d6d4a5f0 | before | test/domain_buffer.rb | 379 | 52 | 266 | 59 | 7 | 0 | 18 |
+| d6d4a5f0 | before | test/editor_motions.rb | 730 | 81 | 589 | 64 | 6 | 1 | 18 |
+| d6d4a5f0 | before | test/ports_async.rb | 730 | 81 | 589 | 64 | 6 | 1 | 18 |
+| d6d4a5f0 | before | test/use_cases_actions.rb | 730 | 81 | 589 | 64 | 6 | 1 | 18 |
+| d6d4a5f0 | before | test/adapters_hover.rb | 730 | 81 | 589 | 64 | 6 | 1 | 18 |
+| d6d4a5f0 | before | test/drivers_disk_files.rb | 730 | 81 | 589 | 64 | 6 | 1 | 18 |
+| d6d4a5f0 | before | test/plugins_explorer.rb | 730 | 81 | 589 | 64 | 6 | 1 | 18 |
+| d6d4a5f0 | after | bin/carat.rb | 575 | 0 | 528 | 41 | 6 | 0 | 17 |
+| d6d4a5f0 | after | test/runner/run_all.rb | 613 | 0 | 550 | 57 | 6 | 0 | 23 |
+| d6d4a5f0 | after | test/domain_buffer.rb | 264 | 0 | 218 | 39 | 7 | 0 | 17 |
+| d6d4a5f0 | after | test/editor_motions.rb | 604 | 0 | 541 | 57 | 6 | 0 | 17 |
+| d6d4a5f0 | after | test/ports_async.rb | 604 | 0 | 541 | 57 | 6 | 0 | 17 |
+| d6d4a5f0 | after | test/use_cases_actions.rb | 604 | 0 | 541 | 57 | 6 | 0 | 17 |
+| d6d4a5f0 | after | test/adapters_hover.rb | 604 | 0 | 541 | 57 | 6 | 0 | 17 |
+| d6d4a5f0 | after | test/drivers_disk_files.rb | 604 | 0 | 541 | 57 | 6 | 0 | 17 |
+| d6d4a5f0 | after | test/plugins_explorer.rb | 604 | 0 | 541 | 57 | 6 | 0 | 17 |
+
 ## Risks
 
 - A test of the layer compiles a program for about 45 seconds and the delivery's test-first check runs each twice; the groups are few and each compiles once.
