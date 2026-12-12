@@ -62,6 +62,20 @@ module Carat
         "container list"
       end
 
+      private
+
+      # Ends the child with a cancel and fails the list: the tool did not
+      # answer in time. Answers no output.
+      #: (IO) -> String
+      def unanswered(output)
+        @failure = "#{@argv[0]} did not answer"
+        @output = nil
+        @processes.end_job(output, true)
+        ""
+      end
+
+      public
+
       # Starts the job and reads it to its end, then its exit status;
       # answers the output.
       # @rbs skip
@@ -105,11 +119,14 @@ module Carat
       # Tells the listener each container, then the end.
       # @rbs result: String
       def apply(result)
-        return @listener.done(@failure) unless @failure.empty?
+        unless @failure.empty?
+          @listener.done(@failure)
+          return nil
+        end
         if @status != 0
           note = Domain::ControlText.plain(first_note(result), NOTE_BYTES)
           @listener.done(note.empty? ? "#{@argv[0]} ended with status #{@status}" : "#{@argv[0]} ended with status #{@status}: #{note}")
-          return
+          return nil
         end
         at = 0
         size = result.bytesize
@@ -120,6 +137,7 @@ module Carat
           at = stop + 1
         end
         @listener.done("")
+        nil
       end
 
       # Ends the child of a list cancelled before its end.
@@ -127,9 +145,10 @@ module Carat
       def abandon
         @failure = "the list failed" if @failure.empty?
         output = @output
-        return if output.nil?
+        return nil if output.nil?
         @output = nil
         @processes.end_job(output, true)
+        nil
       end
 
       # A list whose run raised says so.
@@ -139,16 +158,6 @@ module Carat
       end
 
       private
-
-      # Ends the child with a cancel and fails the list: the tool did not
-      # answer in time. Answers no output.
-      #: (IO) -> String
-      def unanswered(output)
-        @failure = "#{@argv[0]} did not answer"
-        @output = nil
-        @processes.end_job(output, true)
-        ""
-      end
 
       # The first line of the text that is not a row, "" when every line is
       # one or empty: what the tool said when it failed.

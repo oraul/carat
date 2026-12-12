@@ -47,6 +47,16 @@ module Carat
         @read = false
       end
 
+      private
+
+      # Hands the task to the async port as its base type.
+      #: (Domain::AsyncTask) -> Integer
+      def submit(task)
+        @tasks.submit(task)
+      end
+
+      public
+
       #: (Domain::ContainerListener) -> Integer
       def list(listener)
         argv = tool_words(listener)
@@ -132,9 +142,10 @@ module Carat
       # Reads container.command from the configuration, once.
       #: () -> void
       def read_setting
-        return if @read
+        return nil if @read
         @read = true
         @words = @config.load.container_command
+        nil
       end
 
       # Tells the listener why nothing ran and answers 0, no task.
@@ -144,11 +155,6 @@ module Carat
         0
       end
 
-      # Hands the task to the async port as its base type.
-      #: (Domain::AsyncTask) -> Integer
-      def submit(task)
-        @tasks.submit(task)
-      end
     end
   end
 end
