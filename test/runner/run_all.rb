@@ -164,6 +164,7 @@ require_relative "../domain_undo_tree"
 require_relative "../domain_utf8"
 require_relative "../domain_vim_pattern"
 require_relative "../doubles_fake_containers"
+require_relative "../doubles_memory_files_override"
 require_relative "../drivers_ansi_terminal"
 require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_ansi_terminal_reply_grows"
@@ -577,6 +578,7 @@ when "domain_undo_tree" then DomainUndoTreeTest.main
 when "domain_utf8" then DomainUtf8Test.main
 when "domain_vim_pattern" then DomainVimPatternTest.main
 when "doubles_fake_containers" then DoublesFakeContainersTest.main
+when "doubles_memory_files_override" then DoublesMemoryFilesOverrideTest.main
 when "drivers_ansi_terminal" then DriversAnsiTerminalTest.main
 when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main

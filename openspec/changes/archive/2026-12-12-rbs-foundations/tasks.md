@@ -87,3 +87,7 @@
 ## 14. The findings of the review, round 1.9
 
 - [x] 14.1 Section 13 repeats the round number 1.4 of section 9 (finding: Section 13 repeats the round number 1.4 of section 9) [review] (test: sh tools/rbs_review_test.sh round-heads)
+
+## 15. The fix of the verify failure
+
+- [ ] 15.1 MemoryFiles#read_no_link reads through read, so a double that overrides read is reached, and the file ports type read_no_link as a String [sprint 5] (test: make test-one T=test/doubles_memory_files_override.rb)

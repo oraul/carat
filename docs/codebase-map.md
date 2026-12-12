@@ -1517,6 +1517,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/ports_async_cancel_raise.rb`
 - `test/domain_container.rb`
 - `test/doubles_fake_containers.rb`
+- `test/doubles_memory_files_override.rb`
 - `test/adapters_command_containers.rb`
 - `test/adapters_command_containers_missing.rb`
 - `test/adapters_command_container_actions.rb`
