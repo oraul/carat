@@ -150,7 +150,7 @@ group_figures() {
     same "the reasoned untyped did not go up" 1 "$([ "$after" -le "$before" ] && echo 1 || echo 0)"
     now=$(sh "$here/untyped_reasons.sh" count carat/adapters carat/drivers)
     same "the reasoned untyped after is the count the tree has" "$after" "$now"
-    same "UNTYPED_REASONS of test/lint.rb holds the count the tree has" "$now" "$(sh "$here/untyped_reasons.sh" held)"
+    same "UNTYPED_REASONS of test/lint.rb holds the count the tree has" "$(sh "$here/untyped_reasons.sh" count carat)" "$(sh "$here/untyped_reasons.sh" held)"
   fi
   same "the notes record the typing of the adapters and the drivers" 1 "$([ "$(grep -c -F -e 'Typing the adapters and the drivers' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }

@@ -1169,7 +1169,7 @@ module LintTest
   # down. A tree with more fails; type a signature or lower the number when
   # the tree has fewer. tools/untyped_reasons.sh holds the same rule with no
   # compile (docs/conventions.md).
-  UNTYPED_REASONS = 143
+  UNTYPED_REASONS = 134
 
   # Why the tree's count of reasoned untyped is over the held one, or "".
   def self.untyped_reasons_problem(found, held)
