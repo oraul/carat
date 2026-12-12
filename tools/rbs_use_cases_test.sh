@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers files scope-strict
+# groups: scope-widen wired events jobs edits handlers files scope-strict strict
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -111,6 +111,28 @@ group_files() {
   widened files "carat/use_cases/plugins/file_requests.rb carat/use_cases/files/rename_path.rb carat/use_cases/files/open_file.rb carat/use_cases/files/delete_path.rb carat/use_cases/files/list_tree.rb carat/use_cases/complete_command_line.rb carat/use_cases/completion/show_completion_docs.rb" test/editor_motions.rb
 }
 
+# group_strict: no --strict-rbs error is located in the layer, for a test
+# program compiled with the flags of the guard: the compile Spinel refuses for
+# an error, whose log holds them all, is read with the guard's own rule
+# against the two paths. A log with no error at all would prove nothing when
+# the compile did not run, so the log must show the analysis reached the
+# checks (it holds the warnings the compile prints before them).
+group_strict() {
+  root=test/editor_motions.rb
+  dir="$work/strict"
+  make -s widen-origins T="$root" WIDEN_DIR="$dir" WIDEN_FLAGS='-c -O 0 --strict-rbs' > /dev/null 2>&1
+  slog=$(ls "$dir"/*.log 2> /dev/null)
+  seen=0
+  [ -n "$slog" ] && seen=$(grep -c -e '^warning: --rbs: ' -e '--strict-rbs: ' "$slog")
+  same "strict: the compile of $root ran its checks" 1 "$([ "$seen" -gt 0 ] && echo 1 || echo 0)"
+  paths="carat/use_cases/ carat/ports/"
+  # shellcheck disable=SC2086
+  got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="$paths" sh "$here/spinel_warnings.sh" check strict $slog 2>&1)
+  st=$?
+  same "strict: no --strict-rbs error is located in $paths ($root)" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -130,7 +152,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen scope-strict wired events jobs edits handlers files}
+groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -141,6 +163,7 @@ for g in $groups; do
     handlers) group_handlers ;;
     files) group_files ;;
     scope-strict) group_scope_strict ;;
+    strict) group_strict ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
