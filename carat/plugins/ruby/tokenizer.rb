@@ -195,6 +195,7 @@ module Carat
             i += 1
           end
           map << col + 1
+          nil
         end
 
         # Appends a token for the bytes [from, to) in a group, joined to the
@@ -220,6 +221,7 @@ module Carat
           out << start
           out << length
           out << id
+          nil
         end
 
         # ------------------------------------------------------------ bytes
@@ -315,6 +317,7 @@ module Carat
             end
           end
           emit(from, size, Groups::COMMENT)
+          nil
         end
 
         # ---------------------------------------------------------- heredoc
