@@ -2112,6 +2112,15 @@ expect "rbs helpers: the scopes group passes" 0 "^ok   rbs helpers: scopes$" sh 
 expect "rbs helpers: the deferred group passes" 0 "^ok   rbs helpers: deferred$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh deferred' _ "$here/.."
 expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh figures' _ "$here/.."
 
+# The typed adapters and drivers (tools/rbs_adapters_test.sh): the groups that
+# need no compile. The group scopes compiles with the real toolchain, which
+# this test does not have, and no stage runs it; the guard of every compile
+# holds the same rule, since the widening scope names the two directories,
+# and the group is run by hand.
+expect "rbs adapters: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_adapters_test.sh" nope
+expect "rbs adapters: the deferred group passes" 0 "^ok   rbs adapters: deferred$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh deferred' _ "$here/.."
+expect "rbs adapters: the figures group passes" 0 "^ok   rbs adapters: figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh figures' _ "$here/.."
+
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
 expect "rbs review: the wired group passes" 0 "^ok   rbs review: wired$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired' _ "$here/.."

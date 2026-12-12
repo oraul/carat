@@ -1698,6 +1698,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/guard_lows_test.sh`
 - `tools/preview_thirds_review_test.sh`
 - `tools/rbs_guard_test.sh`
+- `tools/rbs_adapters_test.sh`
 - `tools/rbs_helpers_test.sh`
 - `tools/rbs_review_test.sh`
 - `tools/reading_look_test.sh`
