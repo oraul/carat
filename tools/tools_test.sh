@@ -2120,6 +2120,7 @@ expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" s
 expect "rbs plugins: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_plugins_test.sh" nope
 expect "rbs plugins: the widen-scope group passes" 0 "^ok   rbs plugins: widen-scope$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh widen-scope' _ "$here/.."
 expect "rbs plugins: the strict-scope group passes" 0 "^ok   rbs plugins: strict-scope$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh strict-scope' _ "$here/.."
+expect "rbs plugins: the untyped group passes" 0 "^ok   rbs plugins: untyped$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh untyped' _ "$here/.."
 expect "rbs plugins: the deferred group passes" 0 "^ok   rbs plugins: deferred$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred' _ "$here/.."
 expect "rbs plugins: the figures group passes" 0 "^ok   rbs plugins: figures$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh figures' _ "$here/.."
 expect "rbs plugins: the wired group passes" 0 "^ok   rbs plugins: wired$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh wired' _ "$here/.."
