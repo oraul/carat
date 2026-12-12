@@ -36,3 +36,8 @@
 ## 7. Review round 2.1
 
 - [x] 7.1 The pitfall blames a builtin class, but the clash is with bench/keys.rb's top-level encode (finding: The pitfall blames a builtin class, but the clash is with bench/keys.rb's top-level encode) [review] (test: sh tools/rbs_plugins_test.sh pitfall-cause)
+
+## 8. The CI checkout
+
+- [ ] 8.1 The foundations figures check does not fail where CI's two-commit checkout lacks the merged commit of main [sprint 2] (test: sh tools/rbs_helpers_test.sh shallow)
+- [ ] 8.2 The plugin figures check does not fail where CI's two-commit checkout lacks the merged commit of main [sprint 2] (test: sh tools/rbs_plugins_test.sh shallow)
