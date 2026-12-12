@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers files scope-strict strict
+# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -133,6 +133,21 @@ group_strict() {
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
 }
 
+# group_reasons: every untyped left in the layer's signatures carries its
+# reason, the layer holds fewer than the 12 it held at 50b97154 (the merge of
+# rbs-foundations), and the count test/lint.rb holds went down from the 143 of
+# that commit, to what the tree has.
+group_reasons() {
+  bare=$(sh "$here/untyped_reasons.sh" bare carat/use_cases carat/ports 2>&1)
+  same "no untyped of the layer lacks its reason" "" "$bare"
+  layer=$(sh "$here/untyped_reasons.sh" count carat/use_cases carat/ports)
+  same "the layer holds fewer reasoned untyped than the 12 it held" 1 "$([ "$layer" -lt 12 ] && echo 1 || echo 0)"
+  held=$(sh "$here/untyped_reasons.sh" held)
+  same "the held count went down from the 143 it held" 1 "$([ "$held" -lt 143 ] && echo 1 || echo 0)"
+  tree=$(sh "$here/untyped_reasons.sh" count carat)
+  same "the held count is the tree's ($tree)" "$tree" "$held"
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -152,7 +167,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict}
+groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -164,6 +179,7 @@ for g in $groups; do
     files) group_files ;;
     scope-strict) group_scope_strict ;;
     strict) group_strict ;;
+    reasons) group_reasons ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
