@@ -72,5 +72,5 @@
 
 ## 11. The findings of the review, round 1.6
 
-- [ ] 11.1 run writes the one-line edit through a symlink at EDIT in the copy (finding: run writes the one-line edit through a symlink at EDIT in the copy) [review] (test: sh tools/build_baseline_test.sh symlink-edit)
+- [x] 11.1 run writes the one-line edit through a symlink at EDIT in the copy (finding: run writes the one-line edit through a symlink at EDIT in the copy) [review] (test: sh tools/build_baseline_test.sh symlink-edit)
 - [ ] 11.2 Groups testing and doubles of rbs_helpers_test.sh are run by no check, though the comment says make check runs them (finding: Groups testing and doubles of rbs_helpers_test.sh are run by no check, though the comment says make check runs them) [review] (test: sh tools/rbs_review_test.sh helpers-comment)
