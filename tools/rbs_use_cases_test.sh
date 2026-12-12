@@ -7,12 +7,14 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired
+# groups: scope-widen wired events
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-rbs-use-cases-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
 
 # same NAME WANT GOT: report a difference between two texts.
 same() {
@@ -44,6 +46,36 @@ group_scope_widen() {
   scope RBS_WIDEN_SCOPE
 }
 
+# widened NAME PATHS ROOT: compile the test program ROOT as the guard does,
+# with --warn-widen (once per run, whatever the groups), and read the log
+# with the guard's own rule against the scope PATHS: a slot that starts
+# there fails. A compile that printed no slot at all proves nothing, so it
+# fails the group.
+widened() {
+  name=$1
+  paths=$2
+  root=$3
+  dir="$work/widen"
+  if [ ! -d "$dir" ]; then
+    make -s widen-origins T="$root" WIDEN_DIR="$dir" > /dev/null 2>&1
+  fi
+  wlog=$(ls "$dir"/*.log 2> /dev/null)
+  seen=0
+  [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
+  same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
+  # shellcheck disable=SC2086
+  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name" $wlog 2>&1)
+  st=$?
+  same "$name: no slot starts in $paths ($root)" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+}
+
+# group_events: the plugin event queue and the methods that flush it, and the
+# router's answers, which end in a bare return.
+group_events() {
+  widened events "carat/use_cases/plugins/plugin_events.rb carat/use_cases/plugins/plugin_router.rb" test/editor_motions.rb
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -63,11 +95,12 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen wired}
+groups=${*:-scope-widen wired events}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
     wired) group_wired ;;
+    events) group_events ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
