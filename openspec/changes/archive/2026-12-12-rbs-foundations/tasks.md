@@ -90,4 +90,4 @@
 
 ## 15. The fix of the verify failure
 
-- [ ] 15.1 MemoryFiles#read_no_link reads through read, so a double that overrides read is reached, and the file ports type read_no_link as a String [sprint 5] (test: make test-one T=test/doubles_memory_files_override.rb)
+- [x] 15.1 MemoryFiles#read_no_link reads through read, so a double that overrides read is reached, and the file ports type read_no_link as a String [sprint 5] (test: make test-one T=test/doubles_memory_files_override.rb)
