@@ -2112,6 +2112,15 @@ expect "rbs helpers: the scopes group passes" 0 "^ok   rbs helpers: scopes$" sh 
 expect "rbs helpers: the deferred group passes" 0 "^ok   rbs helpers: deferred$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh deferred' _ "$here/.."
 expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh figures' _ "$here/.."
 
+# The typed plugin layer (tools/rbs_plugins_test.sh): the groups that need no
+# compile. The groups that compile (git, explorer, containers, finder, tokens,
+# layer) use the real toolchain, which this test does not have; the guard of
+# every compile holds the same rule, since the widening scope names the layer,
+# and they are run by hand.
+expect "rbs plugins: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_plugins_test.sh" nope
+expect "rbs plugins: the widen-scope group passes" 0 "^ok   rbs plugins: widen-scope$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh widen-scope' _ "$here/.."
+expect "rbs plugins: the wired group passes" 0 "^ok   rbs plugins: wired$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh wired' _ "$here/.."
+
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
 expect "rbs review: the wired group passes" 0 "^ok   rbs review: wired$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired' _ "$here/.."
