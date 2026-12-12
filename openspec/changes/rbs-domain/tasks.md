@@ -3,7 +3,7 @@
 ## 1. The readers and the boundary: json, manifest check, keymap
 
 - [x] 1.1 The design records the baseline rows and the layer's slot counts at d6d4a5f0 before the typing [sprint 1] (test: sh tools/rbs_domain_test.sh before)
-- [ ] 1.2 carat/domain/json.rb starts no widened slot: the parsed value is read by Json.field and Json.element in place, and two void methods of the parser end in nil [sprint 1] (test: make test-one T=test/json.rb)
+- [x] 1.2 carat/domain/json.rb starts no widened slot: the parsed value is read by Json.field and Json.element in place, and two void methods of the parser end in nil [sprint 1] (test: make test-one T=test/json.rb)
 - [ ] 1.3 carat/domain/manifest_check.rb starts no widened slot: the manifest's untyped members are converted once into typed maps and lists before the rules read them [sprint 1] (test: make test-one T=test/domain_plugin_manifest.rb)
 - [ ] 1.4 carat/domain/keymap.rb starts no widened slot: Keymap#add_lines ends in nil [sprint 1] (test: make test-one T=test/domain_keymap.rb)
 
