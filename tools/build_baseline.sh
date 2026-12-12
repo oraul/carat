@@ -107,8 +107,8 @@ real() {
 # toolchain, the Spinel checkout, the worktrees of the deliveries), and
 # not a directory of the tree elsewhere. A place outside the tree, a
 # system directory among them, is refused too, since run empties DIR. EDIT
-# does not start with / and has no .. component, so the edit stays in the
-# copy.
+# does not start with / and has no .. component, and is no symlink and
+# has none among its directories, so the edit stays in the copy.
 check_values() {
   [ -n "$2" ] || refuse DIR "$2" "it is empty"
   case $2 in
@@ -123,6 +123,12 @@ check_values() {
   case /$3/ in
     */../*) refuse EDIT "$3" "it holds a .. component" ;;
   esac
+  p=$1
+  links=$(printf '%s\n' "$3" | tr / '\n' | while IFS= read -r part; do
+    p=$p/$part
+    [ ! -L "$p" ] || echo link
+  done)
+  [ -z "$links" ] || refuse EDIT "$3" "it is or holds a symlink"
   case $2 in /*) d=$2 ;; *) d=$1/$2 ;; esac
   d=$(canon "$d")
   s=$(canon "$1")
