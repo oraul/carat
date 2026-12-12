@@ -28,3 +28,7 @@
 - [x] 5.2 No strict-rbs error is located in the layer or names it, for bin/carat.rb and the programs measured [sprint 2] (gone: ! sh tools/rbs_plugins_test.sh strict)
 - [x] 5.3 Every untyped left in the layer's signatures carries its reason, and the layer holds fewer than at the start, with the count of test/lint.rb lowered to match [sprint 2] (test: sh tools/rbs_plugins_test.sh untyped)
 - [x] 5.4 docs/conventions.md and docs/spinel-notes.md say the scopes name the layer and what typing it taught [sprint 2] (test: sh tools/rbs_plugins_test.sh docs)
+
+## 6. The key benchmark
+
+- [ ] 6.1 No strict-rbs error is located in the layer or names it for the key benchmark compile of bench-budget [sprint 2] (test: sh tools/rbs_plugins_test.sh strict-bench)
