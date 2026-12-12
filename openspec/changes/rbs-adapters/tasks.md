@@ -15,6 +15,7 @@
 - [x] 1.11 The widening scope names carat/adapters/ and carat/drivers/ whole and no widened slot starts there for bin/carat.rb, the test runner, and the test programs measured [sprint 1] (test: sh tools/rbs_adapters_test.sh scopes)
 - [x] 1.12 The design records the layer's --warn-widen count, its reasoned untyped count, and the baseline rows before and after at d6d4a5f0, with the analysis seconds and the runner's rounds won back [sprint 1] (test: sh tools/rbs_adapters_test.sh figures)
 - [x] 1.13 One entry of docs/sprints/deferred.md records what the typing leaves in the layer, with counts per root [sprint 1] (test: sh tools/rbs_adapters_test.sh deferred)
+- [x] 1.14 The sweep's recorded count of reasoned untyped is a ceiling of the tree's count, not an equality, so a layer that lowers the count passes [sprint 1] (test: sh tools/untyped_reasons_test.sh docs)
 
 ## 2. Fix every signature the code contradicts in the adapters and the drivers
 
