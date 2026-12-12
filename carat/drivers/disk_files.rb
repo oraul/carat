@@ -38,6 +38,7 @@ module Carat
       #: (String) -> void
       def create(path)
         File.open(path, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW).close
+        nil
       end
 
       # Creates the file name, or the directory when directory, in dir by
