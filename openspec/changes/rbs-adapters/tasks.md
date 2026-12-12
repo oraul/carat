@@ -14,7 +14,7 @@
 - [x] 1.10 The same for carat/adapters/editor_assembly.rb, carat/adapters/input_controller.rb, and carat/drivers/ansi_terminal.rb [sprint 1] (test: make test-one T=test/adapters_assembly.rb)
 - [x] 1.11 The widening scope names carat/adapters/ and carat/drivers/ whole and no widened slot starts there for bin/carat.rb, the test runner, and the test programs measured [sprint 1] (test: sh tools/rbs_adapters_test.sh scopes)
 - [x] 1.12 The design records the layer's --warn-widen count, its reasoned untyped count, and the baseline rows before and after at d6d4a5f0, with the analysis seconds and the runner's rounds won back [sprint 1] (test: sh tools/rbs_adapters_test.sh figures)
-- [ ] 1.13 One entry of docs/sprints/deferred.md records what the typing leaves in the layer, with counts per root [sprint 1] (test: sh tools/rbs_adapters_test.sh deferred)
+- [x] 1.13 One entry of docs/sprints/deferred.md records what the typing leaves in the layer, with counts per root [sprint 1] (test: sh tools/rbs_adapters_test.sh deferred)
 
 ## 2. Fix every signature the code contradicts in the adapters and the drivers
 
