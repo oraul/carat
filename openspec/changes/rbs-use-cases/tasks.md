@@ -31,4 +31,4 @@
 - [x] 6.2 The design records the layer's counts, the reasoned untyped, the baseline rows before and after, and the figures taken while the other sprints were open [sprint 1] (test: sh tools/rbs_use_cases_test.sh figures)
 - [x] 6.3 The notes say what typing the use cases and ports taught, the map lists the test of the layer, and the conventions name the layer among the clean ones [sprint 2] (test: sh tools/rbs_use_cases_test.sh docs)
 - [x] 6.4 The docs group of the reasons test holds the held count to the figure the sweep recorded, not equal to it, so the typing can lower it [sprint 2] (test: sh tools/untyped_reasons_test.sh docs)
-- [ ] 6.5 The docs group's new check hard-codes 143 and ties nothing to the design's recorded figure (finding: The docs group's new check hard-codes 143 and ties nothing to the design's recorded figure) [review] (test: sh tools/untyped_reasons_test.sh figure)
+- [x] 6.5 The docs group's new check hard-codes 143 and ties nothing to the design's recorded figure (finding: The docs group's new check hard-codes 143 and ties nothing to the design's recorded figure) [review] (test: sh tools/untyped_reasons_test.sh figure)
