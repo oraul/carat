@@ -8,7 +8,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen-scope git explorer containers finder tokens
+# groups: widen-scope git explorer containers finder tokens layer
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -101,7 +101,14 @@ group_tokens() {
   starts tokens "carat/plugins/ruby/ carat/plugins/dockerfile/ carat/plugins/hello/" test/plugins_ruby.rb
 }
 
-groups=${*:-widen-scope git explorer containers finder tokens}
+# group_layer: the whole layer, for the editor and for the test runner,
+# which loads every test and so every double of the host.
+group_layer() {
+  starts layer-bin "$LAYER" bin/carat.rb
+  starts layer-runner "$LAYER" test/runner/run_all.rb
+}
+
+groups=${*:-widen-scope git explorer containers finder tokens layer}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -110,6 +117,7 @@ for g in $groups; do
     containers) group_containers ;;
     finder) group_finder ;;
     tokens) group_tokens ;;
+    layer) group_layer ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
