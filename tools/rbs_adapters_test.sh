@@ -93,6 +93,13 @@ group_deferred() {
   for root in $roots; do
     same "the row of $root at d6d4a5f0" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| d6d4a5f0 \| $root \| $num \| $num \| $num \|\$")"
   done
+  # the counts are the design's rows after the typing, once
+  design=$(change_file design.md)
+  for root in $roots; do
+    want=$(awk -F' [|] ' -v root="$root" '$1 == "| d6d4a5f0" && $2 == "after" && $3 == root { print $5 " | " $6 " | " $7 }' "$design")
+    got=$(printf '%s\n' "$body" | sed -n "s/^| d6d4a5f0 | $(printf '%s' "$root" | sed 's/[./]/[&]/g') | \(.*\) |\$/\1/p")
+    same "the row of $root is the design's row after the typing" "$want" "$got"
+  done
   for f in $(printf '%s\n' "$body" | grep -o -E '`(carat|test|tools)/[A-Za-z0-9_./]*[.]rb`' | tr -d '`' | sort -u); do
     same "the file $f exists" 1 "$([ -f "$f" ] && echo 1 || echo 0)"
   done
