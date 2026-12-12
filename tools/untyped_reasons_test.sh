@@ -6,7 +6,7 @@
 # and the tree may not have more; the sweep that gave every untyped its
 # reason; and the documents that say the rule and where the count lives.
 # Usage: sh tools/untyped_reasons_test.sh [GROUP...]   with no group, every group runs;
-# groups: count sweep docs figure
+# groups: count sweep docs figure wired
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -185,13 +185,27 @@ group_figure() {
   done
 }
 
-groups=${*:-count sweep docs figure}
+# dispatched: the groups of this script's final case statement.
+dispatched() {
+  sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/untyped_reasons_test.sh"
+}
+
+# group_wired: each group of this script has a case of tools/tools_test.sh
+# that runs it from the root, which make tools-test and CI run.
+group_wired() {
+  for g in $(dispatched); do
+    same "tools/tools_test.sh runs untyped_reasons_test.sh $g" 1 "$(grep -c -F -e "sh tools/untyped_reasons_test.sh $g' _" tools/tools_test.sh)"
+  done
+}
+
+groups=${*:-count sweep docs figure wired}
 for g in $groups; do
   case $g in
     count) group_count ;;
     sweep) group_sweep ;;
     docs) group_docs ;;
     figure) group_figure ;;
+    wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
