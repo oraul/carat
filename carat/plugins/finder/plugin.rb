@@ -623,7 +623,7 @@ module Carat
         def refresh(host)
           cols = @cols
           box = host.float_frame(true)
-          step = box.step
+          step = box.step.to_i
           height = @rows - 7 - step
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
@@ -943,6 +943,7 @@ module Carat
             r += 1
           end
           host.style_float(@list_float, row, spans)
+          nil
         end
 
         # Styles the list float's one sentence, EMPTY, dim, with no row
@@ -951,6 +952,7 @@ module Carat
         def style_empty(host)
           return unless @dimmed
           host.style_float(@list_float, -1, [QUERY_ROWS, SPACE.length, EMPTY.length, @extra_group])
+          nil
         end
 
         # Appends the spans of one row of the list at the screen row of the
@@ -1032,6 +1034,7 @@ module Carat
           row = @index.marked_row
           return if row < 0
           host.style_float(@preview_float, -1, [row, 0, 1, @match_group])
+          nil
         end
 
         # Opens the path, relative to the working directory, in the

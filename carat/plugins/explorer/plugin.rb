@@ -292,7 +292,7 @@ module Carat
           tree.build(host)
           opened = host.open_scratch(TITLE, side(host), width(host), tree_lines(host, tree), keymap)
           unless opened.ok
-            host.message(opened.message, true) unless opened.message.empty?
+            host.message(opened.message.to_s, true) unless opened.message.empty?
             return
           end
           mark_current(host, tree)
