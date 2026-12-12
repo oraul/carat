@@ -286,12 +286,12 @@ module Carat
         kind = KINDS[name]
         if kind.nil?
           config.note(line, "unknown option #{name}")
-          return
+          return nil
         end
         words = line.words
         unless RcValue.valid?(words, kind)
           config.note(line, "#{line.key} #{RcValue.expectation(kind)}")
-          return
+          return nil
         end
         word = words[0].to_s
         message = problem(name, line.key, word)
@@ -300,6 +300,7 @@ module Carat
         else
           config.note(line, message)
         end
+        nil
       end
 
       # What a line setting the option to a word of its kind notes, named
@@ -374,6 +375,7 @@ module Carat
         when "gt" then self.gt = word
         when "winborder" then self.winborder = word
         end
+        nil
       end
 
       # The option's value as a configuration line words it: "true" or
