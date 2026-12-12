@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits
+# groups: scope-widen wired events jobs edits handlers
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -88,6 +88,14 @@ group_edits() {
   widened edits "carat/use_cases/plugins/buffer_requests.rb carat/use_cases/plugins/plugin_syntax.rb" test/editor_motions.rb
 }
 
+# group_handlers: the key handler, the dispatcher, the ex runner, the bases
+# of the handlers, the completion popup, and the match tally, whose
+# methods end in a bare return or a modifier, and whose handlers answer a
+# mix of an Outcome and the raising base's nil.
+group_handlers() {
+  widened handlers "carat/use_cases/handle_key.rb carat/use_cases/dispatcher.rb carat/use_cases/ex/execute_ex.rb carat/use_cases/ex/ex_handler.rb carat/use_cases/actions/action_handler.rb carat/use_cases/completion/open_completion_popup.rb carat/use_cases/completion/show_completion.rb carat/use_cases/concerns/reporting.rb carat/use_cases/search/jump_to_match.rb" test/editor_motions.rb
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -107,7 +115,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen wired events jobs edits}
+groups=${*:-scope-widen wired events jobs edits handlers}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -115,6 +123,7 @@ for g in $groups; do
     events) group_events ;;
     jobs) group_jobs ;;
     edits) group_edits ;;
+    handlers) group_handlers ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
