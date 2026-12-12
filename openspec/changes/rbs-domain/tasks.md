@@ -1,0 +1,38 @@
+# Tasks
+
+## 1. The readers and the boundary: json, manifest check, keymap
+
+- [ ] 1.1 The design records the baseline rows and the layer's slot counts at d6d4a5f0 before the typing [sprint 1] (test: sh tools/rbs_domain_test.sh before)
+- [ ] 1.2 carat/domain/json.rb starts no widened slot: the parsed value is read by Json.field and Json.element in place, and two void methods of the parser end in nil [sprint 1] (test: make test-one T=test/json.rb)
+- [ ] 1.3 carat/domain/manifest_check.rb starts no widened slot: the manifest's untyped members are converted once into typed maps and lists before the rules read them [sprint 1] (test: make test-one T=test/domain_plugin_manifest.rb)
+- [ ] 1.4 carat/domain/keymap.rb starts no widened slot: Keymap#add_lines ends in nil [sprint 1] (test: make test-one T=test/domain_keymap.rb)
+
+## 2. The patterns and the options
+
+- [ ] 2.1 carat/domain/vim_pattern.rb starts no widened slot: every void method of the translation returns nil the same way [sprint 1] (test: make test-one T=test/domain_vim_pattern.rb)
+- [ ] 2.2 carat/domain/search.rb, replacement.rb, and substitution.rb start no widened slot: Search.match_at answers a typed SearchMatch or nil, not a MatchData [sprint 1] (test: make test-one T=test/domain_substitute.rb)
+- [ ] 2.3 carat/domain/options.rb and config.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_options_config.rb)
+
+## 3. The buffers, the windows, and the tables
+
+- [ ] 3.1 carat/domain/buffer.rb and window.rb start no widened slot: the fold lists are typed and the void methods end in nil [sprint 1] (test: make test-one T=test/domain_folds.rb)
+- [ ] 3.2 carat/domain/slot.rb, buffer_list.rb, and history.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_slot.rb)
+- [ ] 3.3 carat/domain/identity_table.rb, syntax_table.rb, syntax_cache.rb, and completion_list.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_syntax_cache.rb)
+- [ ] 3.4 carat/domain/last_change.rb, motions.rb, and sentence_starts.rb start no widened slot [sprint 1] (test: make test-one T=test/editor_motions.rb)
+
+## 4. The reading text and the requests
+
+- [ ] 4.1 carat/domain/markdown_text.rb, docs_text.rb, and reading_links.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_reading_links.rb)
+- [ ] 4.2 carat/domain/completion_docs.rb, definition_request.rb, fuzzy_match.rb, buffer_words.rb, and plugin_ui.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_fuzzy_match.rb)
+
+## 5. The layer in the scope, and the figures
+
+- [ ] 5.1 The widening scope of the guard names carat/domain/ whole, each file of the groups before it having been added by its own task, and a compile of bin/carat.rb, the runner, and a test program starts no widened slot there [sprint 1] (test: sh tools/rbs_domain_test.sh scope)
+- [ ] 5.2 The design records the baseline rows and the layer's slot counts at d6d4a5f0 after the typing, with the analysis seconds and the runner's re-narrowing rounds won back [sprint 1] (test: sh tools/rbs_domain_test.sh after)
+- [ ] 5.3 docs/sprints/deferred.md records what the guard leaves out of the layer, with counts per root and pin, and the callers that start the rest [sprint 1] (test: sh tools/rbs_domain_test.sh deferred)
+- [ ] 5.4 docs/spinel-notes.md, docs/conventions.md, docs/codebase-map.md, and docs/queue-feature.md say what the layer's typing taught and which scope names it [sprint 1] (test: sh tools/rbs_domain_test.sh docs)
+
+## 6. The strict scope
+
+- [ ] 6.1 The strict scope of the guard names carat/domain/, so a compile fails on a strict-rbs error located there, and none is located there at d6d4a5f0 or after the typing [sprint 2] (test: sh tools/rbs_domain_test.sh strict)
+- [ ] 6.2 The design records the strict-rbs errors located in the layer at every root measured, before and after, and the errors the layer's signatures draw from callers in other layers [sprint 2] (test: sh tools/rbs_domain_test.sh strict-design)
