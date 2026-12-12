@@ -106,7 +106,7 @@ module Carat
       # conflicts. Anything but a list of strings adds nothing.
       #: (untyped, String, String) -> void # a plugin's binding lines are any value until checked
       def add_lines(lines, leader, owner)
-        return unless lines.is_a?(Array)
+        return nil unless lines.is_a?(Array)
         none = Keymap.no_actions
         lines.each do |item|
           text = item.to_s
@@ -119,6 +119,7 @@ module Carat
             errors << "#{text}: #{problem}" unless problem.empty?
           end
         end
+        nil
       end
 
       # Adds the configuration's keymap lines in order, so a later line
