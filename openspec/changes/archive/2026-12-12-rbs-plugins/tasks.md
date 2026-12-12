@@ -32,3 +32,7 @@
 ## 6. The key benchmark
 
 - [x] 6.1 No strict-rbs error is located in the layer or names it for the key benchmark compile of bench-budget [sprint 2] (test: sh tools/rbs_plugins_test.sh strict-bench)
+
+## 7. Review round 2.1
+
+- [ ] 7.1 The pitfall blames a builtin class, but the clash is with bench/keys.rb's top-level encode (finding: The pitfall blames a builtin class, but the clash is with bench/keys.rb's top-level encode) [review] (test: sh tools/rbs_plugins_test.sh pitfall-cause)
