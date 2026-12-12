@@ -2128,6 +2128,16 @@ expect "rbs review: the helpers-comment group passes" 0 "^ok   rbs review: helpe
 expect "rbs review: the testing-wrap group passes" 0 "^ok   rbs review: testing-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh testing-wrap' _ "$here/.."
 expect "rbs review: the round-heads group passes" 0 "^ok   rbs review: round-heads$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh round-heads' _ "$here/.."
 
+# The typed use cases and ports (tools/rbs_use_cases_test.sh): the groups that
+# need no compile. The groups that compile (events, jobs, handlers, edits,
+# files, strict) use the real toolchain, which this test does not have; the
+# guard of every compile holds the same rule, since both scopes name the
+# layer, and `sh tools/rbs_use_cases_test.sh wired` fails when a group that
+# needs no compile has no case here.
+expect "rbs use cases: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_use_cases_test.sh" nope
+expect "rbs use cases: the scope-widen group passes" 0 "^ok   rbs use cases: scope-widen$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh scope-widen' _ "$here/.."
+expect "rbs use cases: the wired group passes" 0 "^ok   rbs use cases: wired$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh wired' _ "$here/.."
+
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
 # tools/untyped_reasons_test.sh): an unknown group is refused, and each group
 # passes.
