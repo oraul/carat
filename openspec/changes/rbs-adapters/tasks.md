@@ -1,0 +1,21 @@
+# Tasks
+
+## 1. Type every slot Spinel widens in the adapters and the drivers
+
+- [ ] 1.1 No widened slot starts in carat/drivers/process_runner.rb, runtime_queue.rb, or socket_channel.rb: the pipe ends are read through typed locals, the queue pops a typed message, a method that ends in a statement of a kind of its own ends in nil [sprint 1] (test: make test-one T=test/drivers_process_runner.rb)
+- [ ] 1.2 The same for carat/drivers/fiber_runner.rb, with the cancel and finish parameters its callers widen [sprint 1] (test: make test-one T=test/drivers_fiber_runner.rb)
+- [ ] 1.3 The same for carat/drivers/disk_files.rb [sprint 1] (test: make test-one T=test/drivers_disk_files.rb)
+- [ ] 1.4 The same for carat/adapters/json_rpc_language_gateway.rb and carat/adapters/language_session.rb, whose JSON values are converted to typed values at the boundary [sprint 1] (test: make test-one T=test/adapters_language_gateway.rb)
+- [ ] 1.5 The same for the language clients (completion, hover, definition, signature, and symbol clients, and the symbol outline) [sprint 1] (test: make test-one T=test/adapters_signature.rb)
+- [ ] 1.6 The same for the container adapters (container_listing, container_outcome, command_containers) [sprint 1] (test: make test-one T=test/adapters_command_containers.rb)
+- [ ] 1.7 The same for carat/adapters/idle_task.rb and carat/adapters/reading_pacer.rb, whose async port calls end in nil [sprint 1] (test: make test-one T=test/adapters_idle_tasks.rb)
+- [ ] 1.8 The same for carat/adapters/reading_rebuild.rb [sprint 1] (test: make test-one T=test/drivers_reading_rebuild.rb)
+- [ ] 1.9 The same for the painters (painted_rows, status_bar, frame_presenter, screen_presenter) [sprint 1] (test: make test-one T=test/adapters_frame_presenter.rb)
+- [ ] 1.10 The same for carat/adapters/editor_assembly.rb, carat/adapters/input_controller.rb, and carat/drivers/ansi_terminal.rb [sprint 1] (test: make test-one T=test/adapters_assembly.rb)
+- [ ] 1.11 The widening scope names carat/adapters/ and carat/drivers/ whole and no widened slot starts there for bin/carat.rb, the test runner, and the test programs measured [sprint 1] (test: sh tools/rbs_adapters_test.sh scopes)
+- [ ] 1.12 The design records the layer's --warn-widen count, its reasoned untyped count, and the baseline rows before and after at d6d4a5f0, with the analysis seconds and the runner's rounds won back [sprint 1] (test: sh tools/rbs_adapters_test.sh figures)
+- [ ] 1.13 One entry of docs/sprints/deferred.md records what the typing leaves in the layer, with counts per root [sprint 1] (test: sh tools/rbs_adapters_test.sh deferred)
+
+## 2. Fix every signature the code contradicts in the adapters and the drivers
+
+Planned; the tasks of this theme are written when the first theme is applied and the --strict-rbs errors of the layer are measured.

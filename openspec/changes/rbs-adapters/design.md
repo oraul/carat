@@ -1,0 +1,13 @@
+# Design
+
+## Context
+
+The sprint file `docs/sprints/sprint.20261211T110414Z.md` has two tasks: type every slot Spinel widens in `carat/adapters/` and `carat/drivers/` (`rbs-adapters-unwidened`) and fix every signature of the two directories that the code contradicts (`rbs-adapters-strict`). Two themes, one per task, in that order; a start applies one theme. Theme 1 has tasks 1.1 to 1.10, one per group of files that a test program of the layer reaches, a red commit for each that adds the group's files to the widening scope of the guard (`RBS_WIDEN_SCOPE` in the Makefile) so a compile of that test fails on each slot widened there, then 1.11 to 1.13, the whole directories in the scope, the figures, and what is left.
+
+## Decisions
+
+- The toolchain (the user's decision, not asked again): the change is developed and measured on the toolchain the worktree has, Spinel d6d4a5f0; the bump to 5d4a2888 is held until every RBS sprint has merged, so every figure names its pin.
+- Parallel with the other layer sprints (the user's decisions of 2026-12-11 and 2026-12-12, "So you can make the sprint in parallel", "keep 4 deliveries in parallel", "Go"): rbs-use-cases (`carat/use_cases/`, `carat/ports/`), rbs-plugins (`carat/plugins/`, `carat/plugin_api.rb`, `carat.rb`, `carat/version.rb`), and rbs-domain (`carat/domain/`) run beside this one, which keeps to `carat/adapters/` and `carat/drivers/`. It starts from main as it is, merges origin/main before the archive and again before the push whenever main moved, and resolves a conflict test first: the guard's path lists in the Makefile, `docs/queue-feature.md`, and the figures of `docs/spinel-notes.md`. The figures taken while the other sprints were open are named under Figures.
+- What the zero covers (the user's decision of 2026-12-11, "Exclude Spinel's slots"): the widened slots and the `--strict-rbs` errors that carat's code controls and that start in the two directories. A slot Spinel generates itself (the splat parameters `__condr` and `__condk`, a chain with no place, a value with no typed form) is left out by the guard's rule for that kind of slot, never by a raised number; a slot a caller in another sprint's paths starts is counted where it starts. What is left is recorded with counts in `docs/sprints/deferred.md`.
+- Where a slot starts is the file of the last located note of its chain (rbs-foundations), so a method of the layer called with an untyped JSON value is typed by converting the value at the call site, in the layer, and a method that returns the value of a call on an override family returns nil or a typed value of its own.
+- Work set aside goes in a temporary WIP commit, never a bare `git stash`, since the deliveries share the stash stack.
