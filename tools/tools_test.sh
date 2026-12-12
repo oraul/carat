@@ -2080,6 +2080,7 @@ expect "build baseline: the bare-dirs group passes" 0 "^ok   build baseline: bar
 expect "build baseline: the outside-dirs group passes" 0 "^ok   build baseline: outside-dirs$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh outside-dirs' _ "$here/.."
 expect "build baseline: the symlink-dirs group passes" 0 "^ok   build baseline: symlink-dirs$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh symlink-dirs' _ "$here/.."
 expect "build baseline: the symlink-edit group passes" 0 "^ok   build baseline: symlink-edit$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh symlink-edit' _ "$here/.."
+expect "build baseline: the edit-left-out group passes" 0 "^ok   build baseline: edit-left-out$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh edit-left-out' _ "$here/.."
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count

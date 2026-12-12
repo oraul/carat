@@ -6,7 +6,7 @@
 # file it refuses.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
 # groups: rows compiles target design refusals bare-dirs outside-dirs symlink-dirs
-#         symlink-edit
+#         symlink-edit edit-left-out
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -452,7 +452,31 @@ group_symlink_edit() {
   plant=
 }
 
-groups=${*:-rows compiles target design refusals bare-dirs outside-dirs symlink-dirs symlink-edit}
+# plant_left_out: the files of group edit-left-out, made in the tree of
+# refuse: one under each directory the copy of the tree leaves out.
+plant_left_out() {
+  mkdir -p dist .git/sub
+  for f in build/e.rb tmp/toolchain/e.rb dist/e.rb .git/sub/e.rb; do
+    echo "# a file the copy lacks" > "$f"
+  done
+}
+
+# group_edit_left_out: run refuses an EDIT whose first component is .git,
+# build, tmp, or dist, however it is spelled, since the copy of the tree
+# leaves those out, so the edit would fail inside the copy and the edit
+# rows would be plain recompiles that report a figure never measured. The
+# files exist in the tree, so only the check can refuse them.
+group_edit_left_out() {
+  [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
+  stub_toolchain
+  plant=plant_left_out
+  for edit in build/e.rb ./build/e.rb build//e.rb tmp/toolchain/e.rb dist/e.rb .git/sub/e.rb ./.git/sub/e.rb; do
+    refuse "the left-out EDIT $edit" build/baseline "$edit"
+  done
+  plant=
+}
+
+groups=${*:-rows compiles target design refusals bare-dirs outside-dirs symlink-dirs symlink-edit edit-left-out}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
@@ -464,6 +488,7 @@ for g in $groups; do
     outside-dirs) group_outside_dirs ;;
     symlink-dirs) group_symlink_dirs ;;
     symlink-edit) group_symlink_edit ;;
+    edit-left-out) group_edit_left_out ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
