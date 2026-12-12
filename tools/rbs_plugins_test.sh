@@ -8,7 +8,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen-scope git explorer containers finder tokens layer
+# groups: widen-scope git explorer containers finder tokens layer wired
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -108,7 +108,20 @@ group_layer() {
   starts layer-runner "$LAYER" test/runner/run_all.rb
 }
 
-groups=${*:-widen-scope git explorer containers finder tokens layer}
+# group_wired: each group of this script that needs no compile has a case of
+# tools/tools_test.sh that runs it from the root, and so has an unknown group;
+# the groups that compile with the real toolchain, which make tools-test does
+# not have, are left out and run by hand.
+group_wired() {
+  compiling=" git explorer containers finder tokens layer "
+  for g in $(sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_plugins_test.sh"); do
+    case "$compiling" in *" $g "*) continue ;; esac
+    same "tools/tools_test.sh runs rbs_plugins_test.sh $g" 1 "$(grep -c -F -e "sh tools/rbs_plugins_test.sh $g' _" tools/tools_test.sh)"
+  done
+  same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
+}
+
+groups=${*:-widen-scope git explorer containers finder tokens layer wired}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -118,6 +131,7 @@ for g in $groups; do
     finder) group_finder ;;
     tokens) group_tokens ;;
     layer) group_layer ;;
+    wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
