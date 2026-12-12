@@ -6,7 +6,7 @@
 # and the tree may not have more; the sweep that gave every untyped its
 # reason; and the documents that say the rule and where the count lives.
 # Usage: sh tools/untyped_reasons_test.sh [GROUP...]   with no group, every group runs;
-# groups: count sweep docs
+# groups: count sweep docs figure
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -165,12 +165,32 @@ group_docs() {
   same "it records the rules that read a signature" 1 "$(printf '%s\n' "$sec" | grep -c '^- Readers: ')"
 }
 
-groups=${*:-count sweep docs}
+# group_figure: the docs group reads the figure the design recorded, it does
+# not hold one of its own: on a copy of the design that records one less than
+# the held count the docs group fails, and on copies that record the held
+# count and one more it passes.
+group_figure() {
+  held=$(sh "$script" held)
+  src=$(change_file design.md)
+  if [ ! -f "$src" ]; then echo "fail: $src does not exist"; fail=1; return; fi
+  for delta in -1 0 1; do
+    n=$((held + delta))
+    sed "s/Sweep: [0-9][0-9]* reasoned untyped/Sweep: $n reasoned untyped/" "$src" > "$work/design.$n.md"
+    UNTYPED_DESIGN="$work/design.$n.md" sh "$0" docs > /dev/null 2>&1
+    got=$?
+    want=0
+    [ "$delta" -lt 0 ] && want=1
+    same "the docs group on a design that records $n, the held count being $held" "$want" "$got"
+  done
+}
+
+groups=${*:-count sweep docs figure}
 for g in $groups; do
   case $g in
     count) group_count ;;
     sweep) group_sweep ;;
     docs) group_docs ;;
+    figure) group_figure ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
