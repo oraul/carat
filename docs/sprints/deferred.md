@@ -150,3 +150,24 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 | d6d4a5f0 | test/adapters_hover.rb | 145 (84, 61) | 10 | 6 |
 | d6d4a5f0 | test/drivers_disk_files.rb | 147 (86, 61) | 10 | 6 |
 | d6d4a5f0 | test/plugins_explorer.rb | 145 (84, 61) | 10 | 6 |
+
+## The slots Spinel makes and the callers that start the rest in the use cases and ports
+
+- From: the delivery of rbs-use-cases, tasks 1 and 2 of `docs/sprints/sprint.20261211T110413Z.md`, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
+- Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answer above, no sprint task
+- Heading: The slots Spinel makes and the callers that start the rest in the use cases and ports
+- Where: `carat/use_cases/` and `carat/ports/`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rule that names them; the callers `carat/domain/last_change.rb` (the returns of `measure` and `add_text`), `carat/domain/buffer.rb` (`begin_history`), and `carat/adapters/editor_assembly.rb` (the `id` of a running task it hands `cancel`), which the use cases and the port of `carat/ports/async_port.rb` only forward
+- Accepted when: compile-root-cause finds out which of the slots Spinel makes (the splat parameters `__condr` and `__condk` it adds to a method, and the returns of the methods it versions, a synthesized node with no source) a change of Spinel or of the shape of a carat method removes, and rbs-domain and rbs-adapters, each for the callers it owns, type the values that start the rest, so the slots of a signature that says untyped can be lowered with `UNTYPED_REASONS`
+- Entry: after the typing no widened slot that carat's code controls starts in the layer, for the release binary, the runner, and every program measured (the table of the design, 0), and no `--strict-rbs` error is located there. What is left is of three kinds, counted at d6d4a5f0 on 2026-12-12 for each root below. Made by Spinel, left out of the guard's count by its rule: the splat parameters `__condr` and `__condk` (430 in the release binary, 446 in the runner, 440 in a test program, one pair per method of the layer that takes a block or a splat), and the returns Spinel synthesizes for the methods it versions or whose notes end at a value with no typed form (98 in the release binary, 104 in the runner, 101 in a test program, 24 in `test/domain_buffer.rb`; 149 in a test program before the typing, so the typing of the layer removed 48 of them). Declared untyped, counted apart by the guard and held by lint with their reasons: the pinned lists of program objects behind a typed reader, the JSON values a plugin sends, and the edit list, which Spinel reports as untraced (41 in the release binary, 57 in the runner and in a test program, 39 in `test/domain_buffer.rb`). Started by a caller elsewhere, a slot located in a file of the layer whose chain was born in another sprint's files: the return of `start` of `carat/use_cases/history/walk_history.rb` (the `begin_history` of `carat/domain/buffer.rb`), of `measure` of `carat/use_cases/dispatcher.rb`, and of `note` of `carat/use_cases/completion/accept_completion.rb` (`measure` and `add_text` of `carat/domain/last_change.rb`), each born where a method of the domain returns a mix of kinds ("no untyped input"), and the `id` that `carat/adapters/editor_assembly.rb` hands the `cancel` of `carat/ports/async_port.rb` from `@tasks.running`, an array of `RunningTask` objects with no typed form (seen only in `test/domain_buffer.rb`): 6 in every root, 7 in `test/domain_buffer.rb`, each counted where it starts, which is a file of rbs-domain or rbs-adapters (rbs-plugins owns none of them). The figures at 5d4a2888 are not taken: the bump is held until every RBS sprint has merged, so every figure names d6d4a5f0.
+
+| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |
+| --- | --- | --- | --- | --- |
+| d6d4a5f0 | bin/carat.rb | 528 (430, 98) | 41 | 6 |
+| d6d4a5f0 | test/runner/run_all.rb | 550 (446, 104) | 57 | 6 |
+| d6d4a5f0 | test/domain_buffer.rb | 218 (194, 24) | 39 | 7 |
+| d6d4a5f0 | test/editor_motions.rb | 541 (440, 101) | 57 | 6 |
+| d6d4a5f0 | test/ports_async.rb | 541 (440, 101) | 57 | 6 |
+| d6d4a5f0 | test/use_cases_actions.rb | 541 (440, 101) | 57 | 6 |
+| d6d4a5f0 | test/adapters_hover.rb | 541 (440, 101) | 57 | 6 |
+| d6d4a5f0 | test/drivers_disk_files.rb | 541 (440, 101) | 57 | 6 |
+| d6d4a5f0 | test/plugins_explorer.rb | 541 (440, 101) | 57 | 6 |
