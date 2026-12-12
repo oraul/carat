@@ -8,7 +8,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen-scope
+# groups: widen-scope git
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -50,10 +50,38 @@ group_widen_scope() {
   names_layer RBS_WIDEN_SCOPE
 }
 
-groups=${*:-widen-scope}
+# starts NAME PATHS ROOT: compile the program ROOT with --warn-widen as the
+# guard's widening compile does, and read the log with the guard's own rule
+# against the scope PATHS: a slot that starts there fails. A compile that
+# printed no slot at all proves nothing, so it fails the group too.
+starts() {
+  name=$1
+  paths=$2
+  root=$3
+  dir="$work/$name"
+  make -s widen-origins T="$root" WIDEN_DIR="$dir/widen" > /dev/null 2>&1
+  wlog=$(ls "$dir"/widen/*.log 2> /dev/null)
+  seen=0
+  [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
+  same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
+  # shellcheck disable=SC2086
+  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name" $wlog 2>&1)
+  st=$?
+  same "$name: no slot starts in $paths ($root)" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+}
+
+# group_git: the git panel and its helpers, the blame and diff views, and the
+# signs, for the test of the git panel.
+group_git() {
+  starts git "carat/plugins/git/ carat/plugins/git_signs/" test/editor_git_panel.rb
+}
+
+groups=${*:-widen-scope git}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
+    git) group_git ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
