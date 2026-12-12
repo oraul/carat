@@ -105,8 +105,9 @@ SPINEL_RUN := sh tools/spinel_warnings.sh run
 # directory (with its trailing slash) listed here, wherever the slot is
 # located, and is counted and printed when it starts anywhere else. A layer's
 # sprint adds its files to the list once they are clean, so nothing there
-# widens again; an empty list fails nothing. The test helpers are in it.
-RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/
+# widens again; an empty list fails nothing. The test helpers, the use
+# cases, and the ports are in it.
+RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/use_cases/ carat/ports/
 export RBS_WIDEN_SCOPE
 # The same for --strict-rbs errors, which Spinel locates in the file of the
 # annotation or of the call that contradicts it (a call is located at the
