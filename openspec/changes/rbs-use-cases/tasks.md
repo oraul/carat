@@ -9,7 +9,7 @@
 
 - [x] 2.1 No widened slot starts in the plugin event queue, the router's answers, and the methods that flush it: they end in nil, and the queue's round is read through a typed reader that takes no list [sprint 1] (test: sh tools/rbs_use_cases_test.sh events)
 - [x] 2.2 No widened slot starts in the program reads and jobs: the output and the text the ports answer are read through pinned instance variables, and a job reaches the async port as its base type [sprint 1] (test: sh tools/rbs_use_cases_test.sh jobs)
-- [ ] 2.3 No widened slot starts in the buffer edits and the syntax tokens: the edit list is read through a typed reader that takes no list, and a plugin's returned state is read in place [sprint 1] (test: sh tools/rbs_use_cases_test.sh edits)
+- [x] 2.3 No widened slot starts in the buffer edits and the syntax tokens: the edit list is read through a typed reader that takes no list, and a plugin's returned state is read in place [sprint 1] (test: sh tools/rbs_use_cases_test.sh edits)
 
 ## 3. Keys, ex commands, and completion
 
