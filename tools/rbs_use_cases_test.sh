@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events
+# groups: scope-widen wired events jobs
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -76,6 +76,12 @@ group_events() {
   widened events "carat/use_cases/plugins/plugin_events.rb carat/use_cases/plugins/plugin_router.rb" test/editor_motions.rb
 }
 
+# group_jobs: the program reads and jobs, which hand the process port's
+# answers to the use cases, and the async port a job.
+group_jobs() {
+  widened jobs "carat/use_cases/plugins/program_read.rb carat/use_cases/plugins/program_job.rb carat/use_cases/plugins/git_requests.rb" test/editor_motions.rb
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -95,12 +101,13 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen wired events}
+groups=${*:-scope-widen wired events jobs}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
     wired) group_wired ;;
     events) group_events ;;
+    jobs) group_jobs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
