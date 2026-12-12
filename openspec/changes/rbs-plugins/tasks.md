@@ -2,7 +2,7 @@
 
 ## 1. The widening scope and the git plugins
 
-- [ ] 1.1 The widening scope names carat/plugins/, carat/plugin_api.rb, carat.rb, and carat/version.rb, so a build fails on a slot widened there [sprint 1] (test: sh tools/rbs_plugins_test.sh widen-scope)
+- [x] 1.1 The widening scope names carat/plugins/, carat/plugin_api.rb, carat.rb, and carat/version.rb, so a build fails on a slot widened there [sprint 1] (test: sh tools/rbs_plugins_test.sh widen-scope)
 - [ ] 1.2 No widened slot starts in carat/plugins/git/ or carat/plugins/git_signs/ for the git panel test [sprint 1] (test: sh tools/rbs_plugins_test.sh git)
 
 ## 2. The explorer, containers, and finder plugins
