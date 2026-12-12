@@ -40,4 +40,4 @@
 ## 8. The CI checkout
 
 - [x] 8.1 The foundations figures check does not fail where CI's two-commit checkout lacks the merged commit of main [sprint 2] (test: sh tools/rbs_helpers_test.sh shallow)
-- [ ] 8.2 The plugin figures check does not fail where CI's two-commit checkout lacks the merged commit of main [sprint 2] (test: sh tools/rbs_plugins_test.sh shallow)
+- [x] 8.2 The plugin figures check does not fail where CI's two-commit checkout lacks the merged commit of main [sprint 2] (test: sh tools/rbs_plugins_test.sh shallow)
