@@ -9,7 +9,7 @@
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
-#         strict untyped deferred wired figures
+#         strict untyped docs deferred wired figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -171,6 +171,26 @@ group_untyped() {
   same "UNTYPED_REASONS of test/lint.rb is at most $limit" 1 "$([ "$held" -le "$limit" ] && echo 1 || echo 0)"
 }
 
+# group_docs: docs/conventions.md and docs/spinel-notes.md say both scopes
+# name the layer, and docs/spinel-notes.md says what typing it taught and
+# what the strict scope sees.
+group_docs() {
+  row=$(grep -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)
+  scope=$(grep -F -e 'both scopes name the test helpers' docs/spinel-notes.md)
+  for path in $LAYER; do
+    same "docs/conventions.md names $path in the scopes row" 1 "$(printf '%s\n' "$row" | grep -c -F -e "\`$path\`")"
+    same "docs/spinel-notes.md names $path in the scopes line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e "\`$path\`")"
+  done
+  taught=$(grep -F -e '- What typing the plugin layer taught: ' docs/spinel-notes.md)
+  same "docs/spinel-notes.md says what typing the plugin layer taught" 1 "$(printf '%s\n' "$taught" | grep -c .)"
+  for word in nil NodeList "--strict-rbs"; do
+    same "what typing the plugin layer taught names $word" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  figures=$(grep -F -e '- Typing the plugin layer (' docs/spinel-notes.md)
+  same "docs/spinel-notes.md gives the figures of the plugin layer at the pin" 1 "$([ "$(printf '%s\n' "$figures" | grep -c -F -e "$pin")" -gt 0 ] && echo 1 || echo 0)"
+}
+
 # entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
 entry() {
   awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
@@ -283,7 +303,7 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict untyped deferred wired figures}
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict untyped docs deferred wired figures}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -296,6 +316,7 @@ for g in $groups; do
     layer) group_layer ;;
     strict) group_strict ;;
     untyped) group_untyped ;;
+    docs) group_docs ;;
     deferred) group_deferred ;;
     wired) group_wired ;;
     figures) group_figures ;;
