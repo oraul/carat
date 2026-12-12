@@ -15,6 +15,32 @@ The sprint file `docs/sprints/sprint.20261211T110412Z.md` has two tasks: type ev
 - `Search.match_at` answers a `SearchMatch` or nil (task 2.2): Spinel meets a `MatchData` with `nil` into `untyped`, and cannot pin the type, so a small record holds the match and answers `begin`, `end`, `size`, and `taken?` as the callers read them; the callers in the adapters and the use cases read `begin(0)`, `end(0)`, and `nil?` and need no change.
 - Review findings are applied test first as the contributor's rules say; each is a `[review]` task of `tasks.md`.
 
+## Figures before the typing
+
+Measured on 2026-12-12 at d6d4a5f0 on the tree of main at 50b97154, on four cores shared with the other deliveries of that day (a row is a measurement of its session; the analysis milliseconds, the rounds, the C bytes, and the counts are the figures that compare). The rows are those of `make build-baseline`, one test being `test/editor_motions.rb` and the edit a comment line inserted after the first line of `carat/domain/buffer.rb` in a copy of the tree.
+
+| pin | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | one test | cold | 97 | 550 | 25838 | 11246 | 17574 | 48156 | 45206 | 20252063 | 1971 |
+| d6d4a5f0 | one test | warm | 53 | 517 | 25059 | 9731 | 18297 | 48507 | 0 | 20252063 | 1971 |
+| d6d4a5f0 | one test | edit | 46 | 328 | 23202 | 10931 | 16655 | 43022 | 640 | 20252065 | 1971 |
+| d6d4a5f0 | runner | cold | 204 | 644 | 50257 | 17459 | 55092 | 119338 | 76401 | 65667554 | 3261 |
+| d6d4a5f0 | runner | warm | 126 | 627 | 51933 | 19582 | 53989 | 117861 | 0 | 65667554 | 3261 |
+| d6d4a5f0 | runner | edit | 124 | 639 | 51697 | 18182 | 51630 | 115277 | 463 | 65667556 | 3261 |
+
+The analysis of the runner, cold, took 104,393 ms in all, its fixpoint 4 rounds and its re-narrowing 2 rounds; one test took 42,962 ms, its fixpoint 3 rounds and its re-narrowing 2 rounds.
+
+The slots of the layer per root, from `make widen-origins` and the guard's rule with `carat/domain/` in its scope: `widened` is the number of slots printed, `located` those in a file of the layer, `starting` the distinct ones whose chain starts there (what the guard fails), and `strict-rbs errors` those the compile with `--strict-rbs` printed that are located in the layer. The layer holds 156 files and 45 reasoned untyped signature lines in 19 of them.
+
+| pin | typing | root | widened | located in the layer | starting in the layer | strict-rbs errors in the layer |
+| --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | before | bin/carat.rb | 1809 | 217 | 90 | 0 |
+| d6d4a5f0 | before | test/runner/run_all.rb | 3261 | 220 | 90 | 0 |
+| d6d4a5f0 | before | test/domain_buffer.rb | 1163 | 196 | 73 | 0 |
+| d6d4a5f0 | before | test/editor_motions.rb | 1971 | 218 | 90 | 0 |
+
+The strict-rbs errors the compiles print (7 for bin/carat.rb and test/editor_motions.rb, 2 for test/domain_buffer.rb, 14 distinct for the runner) are located in `carat/plugins/git/plugin.rb`, `carat/adapters/json_rpc_language_gateway.rb`, `carat/adapters/editor_assembly.rb`, `carat/use_cases/plugins/file_requests.rb`, `test/`, and the root of the runner: none in the layer. Two of them name a signature of the layer, `LineDelta.change` taking `Array[String]` where `JsonRpcLanguageGateway` passes an untyped list, located at the call; they belong to the adapters sprint.
+
 ## Risks
 
 - A compile is a minute or two for one test and more for the runner, on shared cores, so the tasks are grouped by file and each red and fix is one compile of one test.
