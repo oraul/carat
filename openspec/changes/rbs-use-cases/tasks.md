@@ -32,4 +32,4 @@
 - [x] 6.3 The notes say what typing the use cases and ports taught, the map lists the test of the layer, and the conventions name the layer among the clean ones [sprint 2] (test: sh tools/rbs_use_cases_test.sh docs)
 - [x] 6.4 The docs group of the reasons test holds the held count to the figure the sweep recorded, not equal to it, so the typing can lower it [sprint 2] (test: sh tools/untyped_reasons_test.sh docs)
 - [x] 6.5 The docs group's new check hard-codes 143 and ties nothing to the design's recorded figure (finding: The docs group's new check hard-codes 143 and ties nothing to the design's recorded figure) [review] (test: sh tools/untyped_reasons_test.sh figure)
-- [ ] 6.6 The new figure group of untyped_reasons_test.sh is not run by make tools-test or CI (finding: The new figure group of untyped_reasons_test.sh is not run by make tools-test or CI) [review] (test: sh tools/untyped_reasons_test.sh wired)
+- [x] 6.6 The new figure group of untyped_reasons_test.sh is not run by make tools-test or CI (finding: The new figure group of untyped_reasons_test.sh is not run by make tools-test or CI) [review] (test: sh tools/untyped_reasons_test.sh wired)
