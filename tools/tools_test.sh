@@ -2150,6 +2150,8 @@ expect "untyped reasons: an unknown group is refused" 2 "^unknown group: nope$" 
 expect "untyped reasons: the count group passes" 0 "^ok   untyped reasons: count$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh count' _ "$here/.."
 expect "untyped reasons: the sweep group passes" 0 "^ok   untyped reasons: sweep$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh sweep' _ "$here/.."
 expect "untyped reasons: the docs group passes" 0 "^ok   untyped reasons: docs$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh docs' _ "$here/.."
+expect "untyped reasons: the figure group passes" 0 "^ok   untyped reasons: figure$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh figure' _ "$here/.."
+expect "untyped reasons: the wired group passes" 0 "^ok   untyped reasons: wired$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh wired' _ "$here/.."
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
