@@ -9,7 +9,7 @@
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
-#         strict untyped docs deferred wired figures
+#         strict strict-bench untyped docs deferred wired figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -125,7 +125,20 @@ group_layer() {
 # was declared fails the group too. A compile that never ran proves nothing,
 # so it fails the group.
 group_strict() {
-  for root in $ROOTS; do
+  strict_roots "$ROOTS"
+}
+
+# group_strict_bench: the same for the key benchmark, whose compile is the
+# one bench-budget runs and whose analysis of the tokenizer differs from the
+# editor's and the tests' (the bare call of a method named encode came back
+# untyped there, so the return of the tokenizer contradicted its signature).
+group_strict_bench() {
+  strict_roots "bench/keys.rb"
+}
+
+# strict_roots ROOTS: the check of group_strict on each root of the list.
+strict_roots() {
+  for root in $1; do
     name=$(printf '%s' "$root" | tr '/.' '__')
     dir="$work/strict-$name"
     make -s widen-origins T="$root" WIDEN_DIR="$dir" WIDEN_FLAGS='-c -O 0 --strict-rbs' > /dev/null 2>&1
@@ -295,7 +308,7 @@ group_figures() {
 # the groups that compile with the real toolchain, which make tools-test does
 # not have, are left out and run by hand.
 group_wired() {
-  compiling=" git explorer containers finder tokens layer strict "
+  compiling=" git explorer containers finder tokens layer strict strict-bench "
   for g in $(sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_plugins_test.sh"); do
     case "$compiling" in *" $g "*) continue ;; esac
     same "tools/tools_test.sh runs rbs_plugins_test.sh $g" 1 "$(grep -c -F -e "sh tools/rbs_plugins_test.sh $g' _" tools/tools_test.sh)"
@@ -303,7 +316,7 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict untyped docs deferred wired figures}
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench untyped docs deferred wired figures}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -315,6 +328,7 @@ for g in $groups; do
     tokens) group_tokens ;;
     layer) group_layer ;;
     strict) group_strict ;;
+    strict-bench) group_strict_bench ;;
     untyped) group_untyped ;;
     docs) group_docs ;;
     deferred) group_deferred ;;
