@@ -13,7 +13,7 @@
 
 ## 3. Keys, ex commands, and completion
 
-- [ ] 3.1 No widened slot starts in the key handler, the dispatcher, the ex commands, the handler bases, and the completion popup: their methods end in nil, and the bases of the handlers answer an Outcome [sprint 1] (test: sh tools/rbs_use_cases_test.sh handlers)
+- [x] 3.1 No widened slot starts in the key handler, the dispatcher, the ex commands, the handler bases, and the completion popup: their methods end in nil, and the bases of the handlers answer an Outcome [sprint 1] (test: sh tools/rbs_use_cases_test.sh handlers)
 
 ## 4. The file port's answers
 
