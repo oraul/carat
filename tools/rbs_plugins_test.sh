@@ -254,6 +254,16 @@ part() {
   printf '%s\n' "$1" | awk -v from="$2" -v to="$3" '$0 == from { on = 1; next } to != "" && $0 == to { on = 0 } on { print }'
 }
 
+# holds SHA: HEAD holds the commit SHA. A checkout marked shallow that lacks
+# the commit (CI's, with two commits of history) cannot say, so it counts as
+# holding it; a checkout that has the commit, or the whole history, is asked.
+holds() {
+  git merge-base --is-ancestor "$1" HEAD 2> /dev/null && return 0
+  [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" = true ] || return 1
+  git cat-file -e "$1^{commit}" 2> /dev/null && return 1
+  return 0
+}
+
 # group_figures: main is merged in (the design names the commit of main it
 # merged, which HEAD holds), the pin is the one the Makefile names, and the
 # design records, in the section "The typed plugin layer", the rows of make
@@ -271,7 +281,7 @@ group_figures() {
   sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
   same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
   if [ -n "$sha" ]; then
-    git merge-base --is-ancestor "$sha" HEAD 2> /dev/null
+    holds "$sha"
     same "HEAD holds that commit" 0 "$?"
   fi
   same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
