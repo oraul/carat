@@ -6,7 +6,7 @@
 - [x] 1.2 carat/domain/json.rb starts no widened slot: the parsed value is read by Json.field and Json.element in place, and two void methods of the parser end in nil [sprint 1] (test: make test-one T=test/json.rb)
 - [x] 1.3 carat/domain/manifest_check.rb starts no widened slot: the rules take the manifest and read each untyped member in a local [sprint 1] (test: make test-one T=test/domain_plugin_manifest.rb)
 - [x] 1.4 carat/domain/keymap.rb starts no widened slot: Keymap#add_lines ends in nil [sprint 1] (test: make test-one T=test/domain_keymap.rb)
-- [ ] 1.5 The sweep's test reads the count the foundations design recorded, 143, and holds the tree's count to it or below, since the layers' typing lowers the held count [sprint 1] (test: sh tools/untyped_reasons_test.sh docs)
+- [x] 1.5 The sweep's test reads the count the foundations design recorded, 143, and holds the tree's count to it or below, since the layers' typing lowers the held count [sprint 1] (test: sh tools/untyped_reasons_test.sh docs)
 
 ## 2. The patterns and the options
 
