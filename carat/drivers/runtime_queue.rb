@@ -16,13 +16,16 @@ module Carat
       #: (Domain::ServiceMessage) -> void
       def push(message)
         @queue.push(message)
+        nil
       end
 
       # The oldest message, or nil when there is none.
       # @rbs skip
       def pop
         return nil if @queue.empty?
-        @queue.pop
+        message = @queue.pop
+        return message if message.is_a?(Domain::ServiceMessage)
+        nil
       end
     end
   end
