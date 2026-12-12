@@ -17,7 +17,7 @@
 
 ## 4. The file port's answers
 
-- [ ] 4.1 No widened slot starts where the file port's answers (a text, a path, a list of names) cross into the use cases [sprint 1] (test: sh tools/rbs_use_cases_test.sh files)
+- [x] 4.1 No widened slot starts where the file port's answers (a text, a path, a list of names) cross into the use cases [sprint 1] (test: sh tools/rbs_use_cases_test.sh files)
 
 ## 5. The strict checks
 
