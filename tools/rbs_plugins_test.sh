@@ -9,7 +9,7 @@
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
-#         strict strict-bench untyped docs deferred wired figures
+#         strict strict-bench pitfall-cause untyped docs deferred wired figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -303,6 +303,17 @@ group_figures() {
   same "the design says what the typing won back" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- Analysis won back: .*re-narrowing rounds')"
 }
 
+# group_pitfall_cause: the pitfall the key benchmark compile taught names its
+# cause, a top-level method of a root (bench/keys.rb's encode) that the
+# tokenizer's method shared a name with, and no builtin class, which has no
+# encode.
+group_pitfall_cause() {
+  taught=$(grep -F -e '- What typing the plugin layer taught: ' docs/spinel-notes.md)
+  same "the pitfall names bench/keys.rb" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e 'bench/keys.rb')" -gt 0 ] && echo 1 || echo 0)"
+  same "the pitfall names the top-level method" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e 'top-level')" -gt 0 ] && echo 1 || echo 0)"
+  same "the pitfall does not blame a builtin class" 0 "$(printf '%s\n' "$taught" | grep -c -F -e 'named after a method of a builtin class')"
+}
+
 # group_wired: each group of this script that needs no compile has a case of
 # tools/tools_test.sh that runs it from the root, and so has an unknown group;
 # the groups that compile with the real toolchain, which make tools-test does
@@ -316,7 +327,7 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench untyped docs deferred wired figures}
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -329,6 +340,7 @@ for g in $groups; do
     layer) group_layer ;;
     strict) group_strict ;;
     strict-bench) group_strict_bench ;;
+    pitfall-cause) group_pitfall_cause ;;
     untyped) group_untyped ;;
     docs) group_docs ;;
     deferred) group_deferred ;;
