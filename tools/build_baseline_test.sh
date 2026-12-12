@@ -6,6 +6,7 @@
 # file it refuses.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
 # groups: rows compiles target design refusals bare-dirs outside-dirs symlink-dirs
+#         symlink-edit
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -425,7 +426,33 @@ group_symlink_dirs() {
   plant=
 }
 
-groups=${*:-rows compiles target design refusals bare-dirs outside-dirs symlink-dirs}
+# plant_edit_links: the links of group symlink-edit, made in the tree of
+# refuse: carat/lout.rb points to outside.rb above the tree, carat/lin.rb
+# to a file of the tree, and carat/ldir to a directory of the tree.
+plant_edit_links() {
+  ln -s "$PWD/../outside.rb" carat/lout.rb
+  ln -s "$PWD/carat/domain/buffer.rb" carat/lin.rb
+  ln -s "$PWD/carat/domain" carat/ldir
+}
+
+# group_symlink_edit: run refuses an EDIT that is a symlink, or has one
+# among its directories, since cp -R keeps links in the copy and the
+# one-line edit would be written through the link into the file it points
+# to, which can be a file of the tree it was started from. Each case keeps
+# what the link points to as it was.
+group_symlink_edit() {
+  [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
+  stub_toolchain
+  plant=plant_edit_links
+  for edit in carat/lout.rb carat/lin.rb carat/ldir/buffer.rb; do
+    refuse "the linked EDIT $edit" build/baseline "$edit"
+    same "the linked EDIT $edit: the file outside is as it was" "outside" "$(cat "$box/outside.rb")"
+    same "the linked EDIT $edit: the file of the tree is as it was" "0" "$(grep -c 'build-baseline' "$box/tree/carat/domain/buffer.rb")"
+  done
+  plant=
+}
+
+groups=${*:-rows compiles target design refusals bare-dirs outside-dirs symlink-dirs symlink-edit}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
@@ -436,6 +463,7 @@ for g in $groups; do
     bare-dirs) group_bare_dirs ;;
     outside-dirs) group_outside_dirs ;;
     symlink-dirs) group_symlink_dirs ;;
+    symlink-edit) group_symlink_edit ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
