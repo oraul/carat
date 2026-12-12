@@ -107,7 +107,8 @@ real() {
 # toolchain, the Spinel checkout, the worktrees of the deliveries), and
 # not a directory of the tree elsewhere. A place outside the tree, a
 # system directory among them, is refused too, since run empties DIR. EDIT
-# does not start with / and has no .. component, and is no symlink and
+# does not start with / and has no .. component, does not start in .git,
+# build, tmp, or dist (the copy leaves them out), and is no symlink and
 # has none among its directories, so the edit stays in the copy.
 check_values() {
   [ -n "$2" ] || refuse DIR "$2" "it is empty"
@@ -122,6 +123,10 @@ check_values() {
   esac
   case /$3/ in
     */../*) refuse EDIT "$3" "it holds a .. component" ;;
+  esac
+  case $(canon "/$3") in
+    /.git|/.git/*|/build|/build/*|/tmp|/tmp/*|/dist|/dist/*)
+      refuse EDIT "$3" "the copy of the tree leaves out .git, build, tmp, and dist" ;;
   esac
   p=$1
   links=$(printf '%s\n' "$3" | tr / '\n' | while IFS= read -r part; do
@@ -201,8 +206,11 @@ run() {
     mkdir -p "$cache"
     for state in cold warm edit; do
       if [ "$state" = edit ]; then
-        cp "$tree/$edit" "$dir/edit.orig"
-        awk 'NR == 1 { print; print "# build-baseline: a one-line edit"; next } { print }' "$dir/edit.orig" > "$tree/$edit"
+        cp "$tree/$edit" "$dir/edit.orig" &&
+          awk 'NR == 1 { print; print "# build-baseline: a one-line edit"; next } { print }' "$dir/edit.orig" > "$tree/$edit" || {
+          echo "build-baseline: the edit of $edit failed in the copy" >&2
+          exit 1
+        }
       fi
       rm -f "$dir/cbytes"
       log=$dir/$name-$state.log
@@ -212,7 +220,10 @@ run() {
       (cd "$tree" && SP_TIMING=1 SPINEL_CACHE_DIR="$cache" SPINEL_SKIP_BUILD_IF="$hook" spinel $flags "$root" "$@" -o "$dir/out/$name") 2> "$log"
       status=$?
       end=$(date +%s)
-      [ "$state" != edit ] || mv "$dir/edit.orig" "$tree/$edit"
+      [ "$state" != edit ] || mv "$dir/edit.orig" "$tree/$edit" || {
+        echo "build-baseline: the edit of $edit was not undone in the copy" >&2
+        exit 1
+      }
       if [ "$status" != 0 ]; then
         tail -n 20 "$log" >&2
         echo "build-baseline: $root did not compile" >&2
