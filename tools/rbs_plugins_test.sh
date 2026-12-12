@@ -8,7 +8,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen-scope git explorer
+# groups: widen-scope git explorer containers
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -83,12 +83,19 @@ group_explorer() {
   starts explorer "carat/plugins/explorer/" test/plugins_explorer.rb
 }
 
-groups=${*:-widen-scope git explorer}
+# group_containers: the container panel and its answers, for the
+# containers panel test.
+group_containers() {
+  starts containers "carat/plugins/containers/" test/editor_containers_panel.rb
+}
+
+groups=${*:-widen-scope git explorer containers}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
     git) group_git ;;
     explorer) group_explorer ;;
+    containers) group_containers ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
