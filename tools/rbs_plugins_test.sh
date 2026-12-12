@@ -8,7 +8,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen-scope git explorer containers finder tokens layer wired
+# groups: widen-scope git explorer containers finder tokens layer deferred wired
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -108,6 +108,40 @@ group_layer() {
   starts layer-runner "$LAYER" test/runner/run_all.rb
 }
 
+# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+entry() {
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+}
+
+# ROOTS: the programs measured, as the groups above compile them.
+ROOTS="bin/carat.rb test/runner/run_all.rb test/plugins_explorer.rb test/editor_git_panel.rb test/editor_containers_panel.rb test/editor_finder.rb test/plugins_ruby.rb"
+
+# group_deferred: what the typing leaves is one entry of docs/sprints/deferred.md,
+# for compile-root-cause and for the sprints that own the hosts the plugins
+# call: the slots Spinel makes (the splat parameters __condr and __condk and the
+# other slots no signature can name), the slots of a signature that says
+# untyped, and the ones an untyped caller elsewhere starts, with their counts per
+# root at the pin, every file it names present.
+group_deferred() {
+  title="The slots Spinel makes and the callers that start the rest in the plugin layer"
+  body=$(entry "$title")
+  same "deferred.md holds the entry" 1 "$(printf '%s\n' "$body" | grep -c -x -F "## $title")"
+  for field in From Source Heading Where "Accepted when" Entry; do
+    same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"
+  done
+  for word in __condr __condk compile-root-cause rbs-use-cases rbs-adapters; do
+    same "the entry names $word" 1 "$([ "$(printf '%s\n' "$body" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c -x -F '| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |')"
+  num='[0-9][0-9]*'
+  for root in $ROOTS; do
+    same "the row of $root at d6d4a5f0" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| d6d4a5f0 \| $root \| $num \($num, $num\) \| $num \| $num \|\$")"
+  done
+  for f in $(printf '%s\n' "$body" | grep -o -E '`(carat|test|tools)/[A-Za-z0-9_./]*[.]rb`' | tr -d '`' | sort -u); do
+    same "the file $f exists" 1 "$([ -f "$f" ] && echo 1 || echo 0)"
+  done
+}
+
 # group_wired: each group of this script that needs no compile has a case of
 # tools/tools_test.sh that runs it from the root, and so has an unknown group;
 # the groups that compile with the real toolchain, which make tools-test does
@@ -121,7 +155,7 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope git explorer containers finder tokens layer wired}
+groups=${*:-widen-scope git explorer containers finder tokens layer deferred wired}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -131,6 +165,7 @@ for g in $groups; do
     finder) group_finder ;;
     tokens) group_tokens ;;
     layer) group_layer ;;
+    deferred) group_deferred ;;
     wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
