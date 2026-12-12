@@ -2128,6 +2128,11 @@ expect "rbs review: the helpers-comment group passes" 0 "^ok   rbs review: helpe
 expect "rbs review: the testing-wrap group passes" 0 "^ok   rbs review: testing-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh testing-wrap' _ "$here/.."
 expect "rbs review: the round-heads group passes" 0 "^ok   rbs review: round-heads$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh round-heads' _ "$here/.."
 
+# The RBS typing of the domain layer (tools/rbs_domain_test.sh): the groups
+# that need no compile; the file groups are proved by make test-one.
+expect "rbs domain: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_domain_test.sh" nope
+expect "rbs domain: the before group passes" 0 "^ok   rbs domain: before$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh before' _ "$here/.."
+
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
 # tools/untyped_reasons_test.sh): an unknown group is refused, and each group
 # passes.
