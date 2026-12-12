@@ -31,4 +31,4 @@
 
 ## 6. The key benchmark
 
-- [ ] 6.1 No strict-rbs error is located in the layer or names it for the key benchmark compile of bench-budget [sprint 2] (test: sh tools/rbs_plugins_test.sh strict-bench)
+- [x] 6.1 No strict-rbs error is located in the layer or names it for the key benchmark compile of bench-budget [sprint 2] (test: sh tools/rbs_plugins_test.sh strict-bench)
