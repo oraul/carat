@@ -10,7 +10,7 @@
 - [x] 1.6 The same for the container adapters (container_listing, container_outcome, command_containers) [sprint 1] (test: make test-one T=test/adapters_command_containers.rb)
 - [x] 1.7 The same for carat/adapters/idle_task.rb and carat/adapters/reading_pacer.rb, whose async port calls end in nil [sprint 1] (test: make test-one T=test/adapters_idle_tasks.rb)
 - [x] 1.8 The same for carat/adapters/reading_rebuild.rb [sprint 1] (test: make test-one T=test/drivers_reading_rebuild.rb)
-- [ ] 1.9 The same for the painters (painted_rows, status_bar, frame_presenter, screen_presenter) [sprint 1] (test: make test-one T=test/adapters_frame_presenter.rb)
+- [x] 1.9 The same for the painters (painted_rows, status_bar, frame_presenter, screen_presenter) [sprint 1] (test: make test-one T=test/adapters_status_bar.rb)
 - [ ] 1.10 The same for carat/adapters/editor_assembly.rb, carat/adapters/input_controller.rb, and carat/drivers/ansi_terminal.rb [sprint 1] (test: make test-one T=test/adapters_assembly.rb)
 - [ ] 1.11 The widening scope names carat/adapters/ and carat/drivers/ whole and no widened slot starts there for bin/carat.rb, the test runner, and the test programs measured [sprint 1] (test: sh tools/rbs_adapters_test.sh scopes)
 - [ ] 1.12 The design records the layer's --warn-widen count, its reasoned untyped count, and the baseline rows before and after at d6d4a5f0, with the analysis seconds and the runner's rounds won back [sprint 1] (test: sh tools/rbs_adapters_test.sh figures)
