@@ -9,7 +9,7 @@
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
-#         strict deferred wired figures
+#         strict untyped deferred wired figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -146,6 +146,31 @@ group_strict() {
   done
 }
 
+# UNTYPED_BASE: the reasoned untyped the whole tree held (UNTYPED_REASONS of
+# test/lint.rb) at the base of this change, main at 50b97154.
+UNTYPED_BASE=143
+
+# group_untyped: every untyped left in the layer's signatures carries its
+# reason, the layer holds fewer than at the start (the design counts both),
+# and the count of test/lint.rb went down by at least what the layer won.
+group_untyped() {
+  # shellcheck disable=SC2086
+  bare=$(sh "$here/untyped_reasons.sh" bare carat/plugins carat/plugin_api.rb carat.rb carat/version.rb 2>&1)
+  same "no untyped of the layer lacks its reason" "" "$bare"
+  design=$(change_file design.md)
+  untyped=$(sed -n 's/^- Reasoned untyped in the layer: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p' "$design")
+  same "the design counts the reasoned untyped before and after" 1 "$([ -n "$untyped" ] && echo 1 || echo 0)"
+  [ -n "$untyped" ] || return
+  before=${untyped%% *}
+  after=${untyped#* }
+  now=$(sh "$here/untyped_reasons.sh" count carat/plugins carat/plugin_api.rb carat.rb carat/version.rb)
+  same "the layer's reasoned untyped is the design's after" "$after" "$now"
+  same "the layer holds fewer reasoned untyped than at the start" 1 "$([ "$now" -lt "$before" ] && echo 1 || echo 0)"
+  held=$(sh "$here/untyped_reasons.sh" held)
+  limit=$((UNTYPED_BASE - before + now))
+  same "UNTYPED_REASONS of test/lint.rb is at most $limit" 1 "$([ "$held" -le "$limit" ] && echo 1 || echo 0)"
+}
+
 # entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
 entry() {
   awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
@@ -258,7 +283,7 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict deferred wired figures}
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict untyped deferred wired figures}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -270,6 +295,7 @@ for g in $groups; do
     tokens) group_tokens ;;
     layer) group_layer ;;
     strict) group_strict ;;
+    untyped) group_untyped ;;
     deferred) group_deferred ;;
     wired) group_wired ;;
     figures) group_figures ;;
