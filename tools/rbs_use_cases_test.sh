@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred figures
+# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred figures docs
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -231,6 +231,32 @@ group_figures() {
   same "the design names the figures taken while the other sprints were open" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- figures taken while the other sprints were open: ")" -gt 0 ] && echo 1 || echo 0)"
 }
 
+# group_docs: the notes say what typing the use cases and the ports taught
+# and record the layer's counts before and after (the runner's, as the
+# design's table has them), the map lists the test of the layer, and the
+# conventions and the notes name the layer in both scopes of the guard.
+group_docs() {
+  notes=docs/spinel-notes.md
+  taught=$(grep -F -e '- What typing the use cases and ports taught: ' "$notes")
+  same "the notes have the lesson line" 1 "$(printf '%s\n' "$taught" | grep -c .)"
+  for word in 'bare `return`' 'ends in `nil`' 'pinned instance variable' 'Outcome'; do
+    same "the lesson says $word" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  figs=$(grep -F -e '- Typing the use cases and ports (carat/use_cases/, carat/ports/) at ' "$notes")
+  same "the notes have the figures line" 1 "$(printf '%s\n' "$figs" | grep -c .)"
+  design=$(change_file design.md)
+  row=$(sed -n 's/^| [0-9a-f]* | before | test\/runner\/run_all.rb | [0-9]* | \([0-9]*\) |.*$/\1/p' "$design" | head -n 1)
+  same "the design has the runner's count before" 1 "$([ -n "$row" ] && echo 1 || echo 0)"
+  same "the figures line says the runner's slots starting in the layer went from $row to 0" 1 "$([ "$(printf '%s\n' "$figs" | grep -c -F -e "from $row to 0")" -gt 0 ] && echo 1 || echo 0)"
+  same "the map lists the test of the layer" 1 "$(grep -c -x -F -e '- `tools/rbs_use_cases_test.sh`' docs/codebase-map.md)"
+  for path in carat/use_cases/ carat/ports/; do
+    row=$(grep -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)
+    same "the conventions name $path in the scopes row" 1 "$([ "$(printf '%s\n' "$row" | grep -c -F -e "$path")" -gt 0 ] && echo 1 || echo 0)"
+    guard=$(grep -F -e 'both scopes name the test helpers' "$notes")
+    same "the notes name $path in the scopes bullet" 1 "$([ "$(printf '%s\n' "$guard" | grep -c -F -e "$path")" -gt 0 ] && echo 1 || echo 0)"
+  done
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -250,7 +276,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred figures}
+groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred figures docs}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -265,6 +291,7 @@ for g in $groups; do
     reasons) group_reasons ;;
     deferred) group_deferred ;;
     figures) group_figures ;;
+    docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
