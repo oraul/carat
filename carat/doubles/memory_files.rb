@@ -130,11 +130,10 @@ module Carat
 
       # Returns the text as read does, raising when a test marked the path a
       # link, as the driver's open with NOFOLLOW does.
-      # @rbs path: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> String
       def read_no_link(path, limit)
         raise IOError, "Too many levels of symbolic links" if @links.key?(key(path))
-        contents(path, limit)
+        read(path, limit)
       end
 
       #: (String, String) -> void
@@ -332,8 +331,9 @@ module Carat
 
       private
 
-      # The file's text as read answers it, typed, so read and read_no_link
-      # answer a String and not what their family of methods answers.
+      # The file's text as read answers it, typed, so read answers a String
+      # to the callers inside this class; read_no_link calls read itself, so
+      # a double that overrides read is reached by both.
       #: (String, Integer) -> String
       def contents(path, limit)
         k = key(path)
