@@ -8,6 +8,7 @@ module Carat
     # @rbs @passed: Integer
     # @rbs @failed: Integer
     # @rbs @out: IO
+    # @rbs @table_row: Array[untyped] # the row of the table being run, genuinely mixed
 
     #: (String) -> void
     def initialize(name)
@@ -15,9 +16,10 @@ module Carat
       @passed = 0
       @failed = 0
       @out = STDOUT
+      @table_row = []
     end
 
-    #: (untyped, untyped, String) -> void
+    #: (untyped, untyped, String) -> void # a test table's rows are genuinely mixed
     def assert_equal(expected, actual, label)
       if expected == actual
         pass(label)
@@ -26,7 +28,7 @@ module Carat
       end
     end
 
-    #: (untyped, String) -> void
+    #: (untyped, String) -> void # a test table's rows are genuinely mixed
     def assert_true(value, label)
       value ? pass(label) : fail(label, "expected true, got #{value.inspect}")
     end
@@ -47,28 +49,40 @@ module Carat
     end
 
     # Runs a table: each row is [label, input, expected]; the block maps an
-    # input to an actual value. The rows are read through the typed element
-    # reader cell, since a `[]` on an untyped receiver costs a rebuild of
-    # Spinel's position map per call from 2440954d1 on
-    # (docs/spinel-notes.md).
-    #: (Array[Array[untyped]]) -> void
+    # input to an actual value. The row is held in @table_row and read
+    # through the typed readers cell and list, which take no array, since a
+    # `[]` on an untyped receiver costs a rebuild of Spinel's position map
+    # per call from 2440954d1 on and an array a reader takes widens it for
+    # every test (docs/spinel-notes.md). The label and the expected value
+    # are read before the block runs, so a table or cases run inside the
+    # block, which leaves its own last row in @table_row, does not change
+    # them.
+    #: (Array[Array[untyped]]) -> void # a test table's rows are genuinely mixed
     def table(rows)
       rows.each do |row|
-        actual = yield(cell(row, 1))
-        assert_equal(cell(row, 2), actual, cell(row, 0))
+        @table_row = row
+        label = cell(0)
+        expected = cell(2)
+        actual = yield(cell(1))
+        assert_equal(expected, actual, label)
       end
+      nil
     end
 
     # Runs a table whose every input is an array literal: as table, the block
     # getting the input typed as an array, so the block's `input[i]` reads are
     # on a typed receiver. The signature is trusted, so a table with any other
     # input uses table.
-    #: (Array[Array[untyped]]) -> void
+    #: (Array[Array[untyped]]) -> void # a test table's rows are genuinely mixed
     def cases(rows)
       rows.each do |row|
-        actual = yield(list(row, 1))
-        assert_equal(cell(row, 2), actual, cell(row, 0))
+        @table_row = row
+        label = cell(0)
+        expected = cell(2)
+        actual = yield(list(1))
+        assert_equal(expected, actual, label)
       end
+      nil
     end
 
     #: () -> void
@@ -79,14 +93,14 @@ module Carat
 
     private
 
-    #: (Array[untyped], Integer) -> Array[untyped]
-    def list(row, index)
-      row[index]
+    #: (Integer) -> Array[untyped] # a test table's rows are genuinely mixed
+    def list(index)
+      @table_row[index]
     end
 
-    #: (Array[untyped], Integer) -> untyped
-    def cell(row, index)
-      row[index]
+    #: (Integer) -> untyped # a test table's rows are genuinely mixed
+    def cell(index)
+      @table_row[index]
     end
 
     #: (String) -> void

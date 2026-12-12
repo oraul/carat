@@ -36,11 +36,13 @@ module Carat
       #: () -> void
       def answer
         @containers.answer(@verb, @id, @listener)
+        nil
       end
 
       #: () -> void
       def abandon
         @containers.note_cancelled("#{@verb} #{@id}")
+        nil
       end
 
       # @rbs skip

@@ -21,8 +21,7 @@ module Carat
 
       # Returns the text as read does, opened with NOFOLLOW, so the open
       # itself fails when path is a symbolic link.
-      # @rbs path: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> String
       def read_no_link(path, limit)
         read_open(path, File::RDONLY | File::NONBLOCK | File::NOFOLLOW, limit)
       end

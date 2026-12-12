@@ -41,7 +41,7 @@ module Carat
       end
 
       # Notes the language of a server whose capabilities offer definition.
-      #: (Domain::LanguageServer, untyped) -> void
+      #: (Domain::LanguageServer, untyped) -> void # a JSON value of a language server's message is mixed
       def offer(server, caps)
         defines = Json.field(caps, "definitionProvider")
         @definition.languages << server.language if (defines == true || defines.is_a?(Hash)) && !@definition.offers?(server.language)
@@ -49,7 +49,7 @@ module Carat
 
       # Reads the answer to the definition request in flight, true when id is
       # that request, sent to this server's language.
-      #: (Domain::LanguageServer, untyped, untyped) -> bool
+      #: (Domain::LanguageServer, untyped, untyped) -> bool # a JSON value of a language server's message is mixed
       def settled?(server, id, result)
         return false unless @definition.sent_id != 0 && id == @definition.sent_id && server.language == @definition.language
         defined(result)
@@ -101,7 +101,7 @@ module Carat
       # DefinitionRequest::LIMIT, marked arrived; an error, a null, or an
       # answer to an ask a newer one replaced keeps none, the stale one
       # unmarked.
-      #: (untyped) -> void
+      #: (untyped) -> void # a JSON value of a language server's message is mixed
       def defined(result)
         ask = @definition
         ask.sent_id = 0
@@ -121,7 +121,7 @@ module Carat
 
       # Adds one Location or LocationLink whose URI is a file's and whose
       # start is two non-negative integers; anything else is skipped.
-      #: (untyped) -> void
+      #: (untyped) -> void # a JSON value of a language server's message is mixed
       def add_target(item)
         return unless item.is_a?(Hash)
         uri = Json.field(item, "targetUri")

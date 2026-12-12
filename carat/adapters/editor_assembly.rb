@@ -363,7 +363,7 @@ module Carat
       attr_reader :follow_palette #: UseCases::FollowPalette
       attr_reader :wiring #: WiringLedger
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, plugin_list: Array[untyped]) -> void
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, plugin_list: Array[untyped]) -> void # the plugin list is the generated registry's
       def initialize(terminal:, clock:, files:, config:, processes:, messages:, completions:, tasks:, containers:, plugin_list:)
         @wiring = WiringLedger.new
         @terminal = terminal

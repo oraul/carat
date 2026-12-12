@@ -10,7 +10,7 @@ module Carat
     class FloatLayer
       LIMIT = 16
 
-      # @rbs @floats: Array[untyped]
+      # @rbs @floats: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @focus: Integer
 
       #: () -> void

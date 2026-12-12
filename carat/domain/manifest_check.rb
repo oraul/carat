@@ -55,7 +55,7 @@ module Carat
 
       # Each filetype is lowercase letters, digits, and underscores
       # starting with a letter, as a plugin name.
-      #: (untyped) -> Array[String]
+      #: (untyped) -> Array[String] # a parsed manifest value is genuinely mixed
       def self.check_filetypes(filetypes)
         problems = []
         filetypes.each do |type|
@@ -70,7 +70,7 @@ module Carat
       end
 
       # Whether the value is a list of strings.
-      #: (untyped) -> bool
+      #: (untyped) -> bool # a parsed manifest value is genuinely mixed
       def self.string_list?(value)
         return false unless value.is_a?(Array)
         value.each { |item| return false unless item.is_a?(String) }
@@ -78,7 +78,7 @@ module Carat
       end
 
       # Whether the value is a hash from strings to strings.
-      #: (untyped) -> bool
+      #: (untyped) -> bool # a parsed manifest value is genuinely mixed
       def self.string_hash?(value)
         return false unless value.is_a?(Hash)
         value.each do |key, item|
@@ -112,7 +112,7 @@ module Carat
         problems
       end
 
-      #: (String, untyped) -> Array[String]
+      #: (String, untyped) -> Array[String] # a parsed manifest value is genuinely mixed
       def self.check_actions(name, actions)
         problems = []
         prefix = "plugin.#{name}."
@@ -124,7 +124,7 @@ module Carat
         problems
       end
 
-      #: (untyped) -> Array[String]
+      #: (untyped) -> Array[String] # a parsed manifest value is genuinely mixed
       def self.check_commands(commands)
         problems = []
         commands.each do |command, abbreviation|
@@ -139,7 +139,7 @@ module Carat
 
       # Event names are strings; a symbol, as API 1.1 spelled them, is
       # read as its name.
-      #: (untyped) -> Array[String]
+      #: (untyped) -> Array[String] # a parsed manifest value is genuinely mixed
       def self.check_events(events)
         problems = []
         return problems unless events.is_a?(Array)
@@ -153,7 +153,7 @@ module Carat
       # The bindings, keymap lines, must bind without errors, and a value
       # that is an action name must be one of the plugin's own actions; a
       # key sequence to replay is accepted as it is.
-      #: (untyped, untyped) -> Array[String]
+      #: (untyped, untyped) -> Array[String] # a parsed manifest value is genuinely mixed
       def self.check_bindings(actions, bindings)
         problems = []
         keymap = Keymap.from_lines(bindings, " ")
@@ -178,7 +178,7 @@ module Carat
       # as API 1.1 spelled it, a symbol, and a default of that type; a line
       # that does not read, one for another plugin, a typed option with no
       # line, and a line with no type are all reported.
-      #: (String, untyped, untyped) -> Array[String]
+      #: (String, untyped, untyped) -> Array[String] # a parsed manifest value is genuinely mixed
       def self.check_options(name, options, option_types)
         problems = []
         prefix = "plugin.#{name}."

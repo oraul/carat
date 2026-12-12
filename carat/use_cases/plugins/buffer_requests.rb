@@ -76,7 +76,7 @@ module Carat
       # request comes from an action bound to a key). Should applying still
       # raise, the records it made are undone and the request fails. The
     # closed transaction keeps the cursors on the buffer inside its text.
-      #: (String, Integer, Array[untyped]) -> PluginApi::Response
+      #: (String, Integer, Array[untyped]) -> PluginApi::Response # the edit list is the plugin API's
       def edit_buffer(name, id, edits)
         buffer = buffer_for(id)
         return PluginApi::Response.failure("No buffer #{id}") if buffer.nil?
@@ -158,7 +158,7 @@ module Carat
         @buffers.with_id(id)
       end
 
-      #: (Domain::Buffer, Array[untyped]) -> void
+      #: (Domain::Buffer, Array[untyped]) -> void # the edit list is the plugin API's
       def apply(buffer, edits)
         i = edits.length - 1
         while i >= 0
@@ -178,7 +178,7 @@ module Carat
       end
 
       # One item of the list, checked to be an Edit by the caller.
-      #: (Array[untyped], Integer) -> PluginApi::Edit
+      #: (Array[untyped], Integer) -> PluginApi::Edit # the element reader of a pinned list
       def edit_item(edits, i)
         edits[i]
       end

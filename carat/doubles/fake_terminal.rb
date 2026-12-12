@@ -62,11 +62,13 @@ module Carat
       #: (String) -> void
       def answer_background(word)
         @background = word
+        nil
       end
 
       #: (String) -> void
       def push(bytes)
         @queue << bytes
+        nil
       end
 
       # The bytes of every write, in order.
@@ -101,16 +103,19 @@ module Carat
       def write(bytes)
         @output << bytes
         @writes << bytes
+        nil
       end
 
       #: () -> void
       def enter
         @entered += 1
+        nil
       end
 
       #: () -> void
       def leave
         @left += 1
+        nil
       end
     end
   end

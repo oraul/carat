@@ -315,7 +315,7 @@ module Carat
       # One read of at most READ_CHUNK bytes: the bytes, :wait_readable when
       # none can be read yet, nil at the end of file or when the handle
       # cannot be read.
-      #: (IO) -> untyped
+      #: (IO) -> untyped # bytes, :wait_readable, or nil
       def read_chunk(io)
         begin
           io.read_nonblock(READ_CHUNK, exception: false)

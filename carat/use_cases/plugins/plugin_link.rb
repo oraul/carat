@@ -55,7 +55,7 @@ module Carat
 
       # Returns a Response.
       # @rbs buffer: Integer
-      # @rbs edits: Array[untyped]
+      # @rbs edits: Array[untyped] # the edit list is the plugin API's
       def edit_buffer(buffer, edits)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -76,7 +76,7 @@ module Carat
       # @rbs side: String
       # @rbs width: Integer
       # @rbs lines: Array[String]
-      # @rbs bindings: untyped
+      # @rbs bindings: untyped # keymap lines a plugin gives, checked as strings
       def open_scratch(title, side, width, lines, bindings)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?

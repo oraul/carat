@@ -1517,6 +1517,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/ports_async_cancel_raise.rb`
 - `test/domain_container.rb`
 - `test/doubles_fake_containers.rb`
+- `test/doubles_memory_files_override.rb`
 - `test/adapters_command_containers.rb`
 - `test/adapters_command_containers_missing.rb`
 - `test/adapters_command_container_actions.rb`
@@ -1554,9 +1555,11 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint_map_tree.rb`
 - `test/lint_records.rb`
 - `test/lint_threads.rb`
+- `test/lint_untyped_reasons.rb`
 - `test/lint_uses.rb`
 - `test/runner/run_all.rb`
 - `test/smoke_editor.rb`
+- `test/testing_nested_table.rb`
 
 ## Tools and build
 
@@ -1574,6 +1577,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `Makefile`
 - `spin.toml`
 - `tools/analysis_budget.sh`
+- `tools/build_baseline.sh`
 - `tools/metrics.sh`
 - `tools/noruby/ruby`
 - `tools/run_tests.sh`
@@ -1581,6 +1585,8 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/spinel/spinel_rt_responds_generated.h`
 - `tools/spinel_checkout.sh`
 - `tools/spinel_warnings.sh`
+- `tools/untyped_reasons.sh`
+- `tools/widen_origins.sh`
 
 ### Benchmarks
 
@@ -1678,6 +1684,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/async_port_test.sh`
 - `tools/backlog_sweep_test.sh`
 - `tools/backlog_sweeps_sprint_test.sh`
+- `tools/build_baseline_test.sh`
 - `tools/code_band_docs_test.sh`
 - `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`
@@ -1690,6 +1697,9 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/preview_thirds_review_test.sh`
+- `tools/rbs_guard_test.sh`
+- `tools/rbs_helpers_test.sh`
+- `tools/rbs_review_test.sh`
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_rewrite_test.sh`
@@ -1697,6 +1707,8 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/sprint_refs_test.sh`
 - `tools/tools_backlog_test.sh`
 - `tools/tools_test.sh`
+- `tools/untyped_reasons_test.sh`
+- `tools/widen_origins_test.sh`
 - `tools/workflow_test.sh`
 
 ## Documents

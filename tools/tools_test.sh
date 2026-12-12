@@ -1875,15 +1875,15 @@ cat > "$tc/bin/spinel" <<EOF
 #!/bin/sh
 out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
-[ -n "\$out" ] && : > "\$out"
+[ -n "\$out" ] && { : > "\$out"; chmod +x "\$out"; }
 [ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
 [ -n "\${STUB_CLEAN:-}" ] || echo "$WARNING" >&2
 exit \${STUB_STATUS:-0}
 EOF
 cat > "$tc/bin/spin" <<'EOF'
 #!/bin/sh
+[ "$1" = build ] && [ "${2:-}" = carat-gen-config ] && exec spinel bin/carat-gen-config.rb -o "$STUB_OUT/gen-config"
 [ "$1" = build ] && exec spinel bin/carat.rb -o "$STUB_OUT/carat"
-[ "$1" = run ] && exec spinel bin/carat-gen-config.rb -o "$STUB_OUT/gen-config"
 exit 0
 EOF
 cat > "$tc/bin/spinel-doctor" <<'EOF'
@@ -1919,7 +1919,7 @@ expect "spinel warnings: a warning fails make types" 2 "^types: Spinel printed 1
 expect "spinel warnings: make types passes without a warning" 0 "^$" stub_make types STUB_CLEAN=1
 expect "spinel warnings: a warning fails make gen-config" 2 "^gen-config: Spinel printed 1 warning" stub_make gen-config
 expect "spinel warnings: a failed make gen-config removes the binary, so the next one compiles again" 1 "^$" test -e "$tc/out/gen-config"
-expect "spinel warnings: make gen-config passes without a warning" 0 "^spin run carat-gen-config$" stub_make gen-config STUB_CLEAN=1
+expect "spinel warnings: make gen-config passes without a warning" 0 "^spin build carat-gen-config, then run it$" stub_make gen-config STUB_CLEAN=1
 printf 'spinel-timing: phase=analysis ms=1.0\nanalysis budget: warning: slow\n' > "$tc/out/clean.log"
 expect "spinel warnings: check passes timing lines and other warnings" 0 "^$" \
   sh "$here/spinel_warnings.sh" check label "$tc/out/clean.log" "$tc/out/missing.log"
@@ -2066,6 +2066,75 @@ expect "architecture map: the queue-groups group passes" 0 "^ok   architecture m
 expect "architecture map: the thread-kinds group passes" 0 "^ok   architecture map: thread-kinds$" sh "$here/architecture_map_test.sh" thread-kinds
 expect "architecture map: the deferred-tests group passes" 0 "^ok   architecture map: deferred-tests$" sh "$here/architecture_map_test.sh" deferred-tests
 expect "architecture map: the guard-group group passes" 0 "^ok   architecture map: guard-group$" sh "$here/architecture_map_test.sh" guard-group
+
+# The build-time baseline (tools/build_baseline.sh and its test,
+# tools/build_baseline_test.sh): an unknown group is refused, and each group
+# runs on a stub toolchain and trees it builds itself.
+expect "build baseline: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_baseline_test.sh" nope
+expect "build baseline: the rows group passes" 0 "^ok   build baseline: rows$" sh "$here/build_baseline_test.sh" rows
+expect "build baseline: the compiles group passes" 0 "^ok   build baseline: compiles$" sh "$here/build_baseline_test.sh" compiles
+expect "build baseline: the target group passes" 0 "^ok   build baseline: target$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh target' _ "$here/.."
+expect "build baseline: the design group passes" 0 "^ok   build baseline: design$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh design' _ "$here/.."
+expect "build baseline: the refusals group passes" 0 "^ok   build baseline: refusals$" sh "$here/build_baseline_test.sh" refusals
+expect "build baseline: the bare-dirs group passes" 0 "^ok   build baseline: bare-dirs$" sh "$here/build_baseline_test.sh" bare-dirs
+expect "build baseline: the outside-dirs group passes" 0 "^ok   build baseline: outside-dirs$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh outside-dirs' _ "$here/.."
+expect "build baseline: the symlink-dirs group passes" 0 "^ok   build baseline: symlink-dirs$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh symlink-dirs' _ "$here/.."
+expect "build baseline: the symlink-edit group passes" 0 "^ok   build baseline: symlink-edit$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh symlink-edit' _ "$here/.."
+expect "build baseline: the edit-left-out group passes" 0 "^ok   build baseline: edit-left-out$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh edit-left-out' _ "$here/.."
+expect "build baseline: the space-tree group passes" 0 "^ok   build baseline: space-tree$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh space-tree' _ "$here/.."
+
+# The widening origins (tools/widen_origins.sh and its test,
+# tools/widen_origins_test.sh): an unknown group is refused, and the count
+# group runs on a fixed output and a stub toolchain.
+expect "widen origins: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/widen_origins_test.sh" nope
+expect "widen origins: the count group passes" 0 "^ok   widen origins: count$" sh "$here/widen_origins_test.sh" count
+expect "widen origins: the target group passes" 0 "^ok   widen origins: target$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh target' _ "$here/.."
+expect "widen origins: the design group passes" 0 "^ok   widen origins: design$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh design' _ "$here/.."
+expect "widen origins: the queue group passes" 0 "^ok   widen origins: queue$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh queue' _ "$here/.."
+
+# The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
+# group is refused, and each group passes.
+expect "rbs guard: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_guard_test.sh" nope
+expect "rbs guard: the widen group passes" 0 "^ok   rbs guard: widen$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh widen' _ "$here/.."
+expect "rbs guard: the strict group passes" 0 "^ok   rbs guard: strict$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh strict' _ "$here/.."
+expect "rbs guard: the targets group passes" 0 "^ok   rbs guard: targets$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh targets' _ "$here/.."
+expect "rbs guard: the design group passes" 0 "^ok   rbs guard: design$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh design' _ "$here/.."
+expect "rbs guard: the origin group passes" 0 "^ok   rbs guard: origin$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh origin' _ "$here/.."
+expect "rbs guard: the unplaced group passes" 0 "^ok   rbs guard: unplaced$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh unplaced' _ "$here/.."
+
+# The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
+# compile. The groups testing and doubles compile with the real toolchain,
+# which this test does not have, and no stage runs them; the guard of every
+# compile holds the same rule, since both scopes name the helpers, and the
+# two groups are run by hand.
+expect "rbs helpers: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_helpers_test.sh" nope
+expect "rbs helpers: the scopes group passes" 0 "^ok   rbs helpers: scopes$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh scopes' _ "$here/.."
+expect "rbs helpers: the deferred group passes" 0 "^ok   rbs helpers: deferred$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh deferred' _ "$here/.."
+expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh figures' _ "$here/.."
+
+# What the review of rbs-foundations found (tools/rbs_review_test.sh).
+expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
+expect "rbs review: the wired group passes" 0 "^ok   rbs review: wired$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired' _ "$here/.."
+expect "rbs review: the release group passes" 0 "^ok   rbs review: release$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh release' _ "$here/.."
+expect "rbs review: the copy-comment group passes" 0 "^ok   rbs review: copy-comment$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh copy-comment' _ "$here/.."
+expect "rbs review: the cat-comment group passes" 0 "^ok   rbs review: cat-comment$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh cat-comment' _ "$here/.."
+expect "rbs review: the baseline group passes" 0 "^ok   rbs review: baseline$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh baseline' _ "$here/.."
+expect "rbs review: the gateway-pins group passes" 0 "^ok   rbs review: gateway-pins$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh gateway-pins' _ "$here/.."
+expect "rbs review: the guard-wrap group passes" 0 "^ok   rbs review: guard-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh guard-wrap' _ "$here/.."
+expect "rbs review: the notes-row group passes" 0 "^ok   rbs review: notes-row$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh notes-row' _ "$here/.."
+expect "rbs review: the wired-more group passes" 0 "^ok   rbs review: wired-more$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired-more' _ "$here/.."
+expect "rbs review: the baseline-wrap group passes" 0 "^ok   rbs review: baseline-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh baseline-wrap' _ "$here/.."
+expect "rbs review: the helpers-comment group passes" 0 "^ok   rbs review: helpers-comment$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh helpers-comment' _ "$here/.."
+expect "rbs review: the testing-wrap group passes" 0 "^ok   rbs review: testing-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh testing-wrap' _ "$here/.."
+expect "rbs review: the round-heads group passes" 0 "^ok   rbs review: round-heads$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh round-heads' _ "$here/.."
+
+# The reasons on untyped (tools/untyped_reasons.sh and its test,
+# tools/untyped_reasons_test.sh): an unknown group is refused, and each group
+# passes.
+expect "untyped reasons: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/untyped_reasons_test.sh" nope
+expect "untyped reasons: the count group passes" 0 "^ok   untyped reasons: count$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh count' _ "$here/.."
+expect "untyped reasons: the sweep group passes" 0 "^ok   untyped reasons: sweep$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh sweep' _ "$here/.."
+expect "untyped reasons: the docs group passes" 0 "^ok   untyped reasons: docs$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh docs' _ "$here/.."
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.

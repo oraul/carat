@@ -22,7 +22,7 @@ module Carat
     class Error < StandardError
     end
 
-    #: (String) -> untyped
+    #: (String) -> untyped # JSON values are genuinely mixed
     def self.parse(text)
       Parser.new(text: text).parse
     end
@@ -35,7 +35,7 @@ module Carat
 
     # The member key of an object; nil when value is not an object or holds
     # no such member.
-    #: (untyped, String) -> untyped
+    #: (untyped, String) -> untyped # JSON values are genuinely mixed
     def self.field(value, key)
       return nil unless value.is_a?(Hash)
       object_field(value, key)
@@ -43,7 +43,7 @@ module Carat
 
     # The element at index of an array; nil when value is not an array or
     # the index is outside it.
-    #: (untyped, Integer) -> untyped
+    #: (untyped, Integer) -> untyped # JSON values are genuinely mixed
     def self.element(value, index)
       return nil unless value.is_a?(Array)
       array_element(value, index)
@@ -51,7 +51,7 @@ module Carat
 
     # The value at a dotted path of members, a segment of digits an array
     # index ("params.contentChanges.0.text"); nil when a step finds none.
-    #: (untyped, String) -> untyped
+    #: (untyped, String) -> untyped # JSON values are genuinely mixed
     def self.reach(value, path)
       at = value
       path.split(".").each do |segment|
@@ -60,12 +60,12 @@ module Carat
       at
     end
 
-    #: (Hash[String, untyped], String) -> untyped
+    #: (Hash[String, untyped], String) -> untyped # JSON values are genuinely mixed
     def self.object_field(object, key)
       object[key]
     end
 
-    #: (Array[untyped], Integer) -> untyped
+    #: (Array[untyped], Integer) -> untyped # JSON values are genuinely mixed
     def self.array_element(list, index)
       list[index]
     end
@@ -82,14 +82,14 @@ module Carat
       true
     end
 
-    #: (untyped) -> String
+    #: (untyped) -> String # JSON values are genuinely mixed
     def self.generate(value)
       out = +""
       Writer.new(out: out, pretty: false).write(value, 0)
       out
     end
 
-    #: (untyped) -> String
+    #: (untyped) -> String # JSON values are genuinely mixed
     def self.pretty_generate(value)
       out = +""
       Writer.new(out: out, pretty: true).write(value, 0)
@@ -112,7 +112,7 @@ module Carat
         @depth = 0
       end
 
-      #: () -> untyped
+      #: () -> untyped # JSON values are genuinely mixed
       def parse
         skip_whitespace
         value = parse_value
@@ -142,7 +142,7 @@ module Carat
         end
       end
 
-      #: () -> untyped
+      #: () -> untyped # JSON values are genuinely mixed
       def parse_value
         b = peek
         if b == 123 # {
@@ -182,7 +182,7 @@ module Carat
         error("nesting too deep") if @depth > MAX_DEPTH
       end
 
-      #: () -> Hash[String, untyped]
+      #: () -> Hash[String, untyped] # JSON values are genuinely mixed
       def parse_object
         @pos += 1
         descend
@@ -216,7 +216,7 @@ module Carat
         end
       end
 
-      #: () -> Array[untyped]
+      #: () -> Array[untyped] # JSON values are genuinely mixed
       def parse_array
         @pos += 1
         descend
@@ -375,7 +375,7 @@ module Carat
         @pretty = pretty
       end
 
-      #: (untyped, Integer) -> void
+      #: (untyped, Integer) -> void # JSON values are genuinely mixed
       def write(value, depth)
         if value.nil?
           @out << "null"
@@ -405,7 +405,7 @@ module Carat
         @out << ("  " * depth)
       end
 
-      #: (Array[untyped], Integer) -> void
+      #: (Array[untyped], Integer) -> void # JSON values are genuinely mixed
       def write_array(value, depth)
         if value.empty?
           @out << "[]"
@@ -423,7 +423,7 @@ module Carat
         @out << "]"
       end
 
-      #: (Hash[untyped, untyped], Integer) -> void
+      #: (Hash[untyped, untyped], Integer) -> void # JSON values are genuinely mixed
       def write_object(value, depth)
         if value.empty?
           @out << "{}"

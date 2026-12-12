@@ -7,7 +7,7 @@ module Carat
     # by the server's record, the file's buffers, and the status slots'
     # counts, with a typed reader so no caller casts an element.
     class DiagnosticList
-      # @rbs @items: Array[untyped]
+      # @rbs @items: Array[untyped] # a list of program objects behind a typed reader
 
       #: () -> void
       def initialize

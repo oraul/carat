@@ -32,28 +32,33 @@ module Carat
       #: () -> void
       def resize
         @resized = true
+        nil
       end
 
       #: () -> void
       def terminate
         @terminated = true
+        nil
       end
 
       # Sets the resize flag when terminated? is asked the polls-th time.
       #: (Integer) -> void
       def resize_after(polls)
         @resize_at = polls
+        nil
       end
 
       # Ends the loop when terminated? has been asked polls times.
       #: (Integer) -> void
       def terminate_after(polls)
         @limit = polls
+        nil
       end
 
       #: () -> void
       def install
         @installs += 1
+        nil
       end
 
       # Returns the terminate flag, set by terminate or by reaching the
@@ -76,6 +81,7 @@ module Carat
       def acknowledge_resize
         @acknowledged += 1 if @resized
         @resized = false
+        nil
       end
     end
   end

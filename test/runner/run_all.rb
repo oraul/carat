@@ -164,6 +164,7 @@ require_relative "../domain_undo_tree"
 require_relative "../domain_utf8"
 require_relative "../domain_vim_pattern"
 require_relative "../doubles_fake_containers"
+require_relative "../doubles_memory_files_override"
 require_relative "../drivers_ansi_terminal"
 require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_ansi_terminal_reply_grows"
@@ -283,6 +284,7 @@ require_relative "../editor_git_bytes"
 require_relative "../editor_git_commit"
 require_relative "../editor_recent_base"
 require_relative "../editor_slots_close"
+require_relative "../lint_untyped_reasons"
 require_relative "../plugins_container_requests"
 require_relative "../plugins_container_requests_disable"
 require_relative "../plugins_containers_table"
@@ -290,6 +292,7 @@ require_relative "../plugins_dockerfile_state"
 require_relative "../plugins_dockerfile_tokens"
 require_relative "../plugins_syntax_activate"
 require_relative "../plugins_void_answers"
+require_relative "../testing_nested_table"
 require_relative "../use_cases_docs_surface"
 require_relative "../use_cases_git_transport"
 require_relative "../use_cases_git_transport_env"
@@ -575,6 +578,7 @@ when "domain_undo_tree" then DomainUndoTreeTest.main
 when "domain_utf8" then DomainUtf8Test.main
 when "domain_vim_pattern" then DomainVimPatternTest.main
 when "doubles_fake_containers" then DoublesFakeContainersTest.main
+when "doubles_memory_files_override" then DoublesMemoryFilesOverrideTest.main
 when "drivers_ansi_terminal" then DriversAnsiTerminalTest.main
 when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
 when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
@@ -694,6 +698,7 @@ when "editor_git_bytes" then EditorGitBytesTest.main
 when "editor_git_commit" then EditorGitCommitTest.main
 when "editor_recent_base" then EditorRecentBaseTest.main
 when "editor_slots_close" then EditorSlotsCloseTest.main
+when "lint_untyped_reasons" then LintUntypedReasonsTest.main
 when "plugins_container_requests" then PluginsContainerRequestsTest.main
 when "plugins_container_requests_disable" then PluginsContainerRequestsDisableTest.main
 when "plugins_containers_table" then PluginsContainersTableTest.main
@@ -701,6 +706,7 @@ when "plugins_dockerfile_state" then PluginsDockerfileStateTest.main
 when "plugins_dockerfile_tokens" then PluginsDockerfileTokensTest.main
 when "plugins_syntax_activate" then PluginsSyntaxActivateTest.main
 when "plugins_void_answers" then PluginsVoidAnswersTest.main
+when "testing_nested_table" then TestingNestedTableTest.main
 when "use_cases_docs_surface" then UseCasesDocsSurfaceTest.main
 when "use_cases_git_transport" then UseCasesGitTransportTest.main
 when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main

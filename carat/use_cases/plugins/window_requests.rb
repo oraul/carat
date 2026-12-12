@@ -71,7 +71,7 @@ module Carat
       # one already shown there; one shown only in another tab page, or
       # kept by a hidden slot, is shown in the slot here too. A new buffer takes the syntax named after
       # the plugin when the plugin tokenizes that filetype.
-      #: (String, String, String, Integer, Array[String], untyped) -> PluginApi::WindowResponse
+      #: (String, String, String, Integer, Array[String], untyped) -> PluginApi::WindowResponse # keymap lines a plugin gives, checked as strings
       def open_scratch(name, title, side, width, lines, bindings)
         return PluginApi::WindowResponse.failure("No side #{side}: left, right, or bottom") unless PluginApi::SIDES.include?(side)
         state = @state

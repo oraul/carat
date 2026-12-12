@@ -25,7 +25,7 @@ module Carat
       # @rbs @state: Domain::EditorState
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @format_reading: UseCases::FormatReading
-      # @rbs @jobs: Array[untyped]
+      # @rbs @jobs: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @ids: Array[Integer]
 
       attr_reader :state #: Domain::EditorState

@@ -9,7 +9,7 @@ module Carat
     # leaf window its rectangle; split, close, equalize, and neighbour work
     # from the rectangles of the last arrange. A Struct record.
     class Layout < Struct.new(:nodes, :root, keyword_init: true)
-      # @rbs @nodes: Array[untyped]
+      # @rbs @nodes: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @root: Integer
 
       LEAF_MIN_HEIGHT = 2

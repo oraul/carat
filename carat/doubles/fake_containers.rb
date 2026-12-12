@@ -28,13 +28,13 @@ module Carat
       # @rbs @failure: String
       # @rbs @refusal: String
       # @rbs @held: bool
-      # @rbs @waiting: Array[untyped]
+      # @rbs @waiting: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @log_ids: Array[String]
       # @rbs @log_lines: Array[String]
       # @rbs @log_statuses: Array[Integer]
       # @rbs @streams: Array[String]
       # @rbs @open_ids: Array[String]
-      # @rbs @open_listeners: Array[untyped]
+      # @rbs @open_listeners: Array[untyped] # a list of program objects behind a typed reader
 
       # Every request that was accepted, as its verb and its id (list has
       # none), in the order asked.
@@ -98,13 +98,15 @@ module Carat
       #: () -> void
       def release
         @held = false
-        waiting = @waiting
-        @waiting = []
+        count = @waiting.length
         i = 0
-        while i < waiting.length
-          call_at(waiting, i).answer
+        while i < count
+          call = waiting_first
+          @waiting.shift
+          call.answer
           i += 1
         end
+        nil
       end
 
       # Gives the container's logs: the lines its request answers, then
@@ -149,6 +151,7 @@ module Carat
           i += 1
         end
         keep(kept)
+        nil
       end
 
       #: (Domain::ContainerListener) -> Integer
@@ -184,6 +187,7 @@ module Carat
         else
           call.answer
         end
+        nil
       end
 
       # Tells the listener what the script says of the request.
@@ -201,6 +205,7 @@ module Carat
           end
         end
         listener.done(@failure)
+        nil
       end
 
       # Notes a request cancelled before its tick.
@@ -233,9 +238,9 @@ module Carat
         @tasks.submit(task)
       end
 
-      #: (Array[untyped], Integer) -> FakeContainerCall
-      def call_at(list, i)
-        list[i]
+      #: () -> FakeContainerCall # the element reader of a pinned list
+      def waiting_first
+        @waiting[0]
       end
 
       #: (Integer) -> Domain::ContainerListener
@@ -254,6 +259,7 @@ module Carat
         end
         @open_ids = ids
         @open_listeners = listeners
+        nil
       end
 
       # Each scripted line of the container's logs, then the end; a
@@ -273,6 +279,7 @@ module Carat
           text.split("\n").each { |line| listener.line(line) } unless text.empty?
         end
         listener.ended(status, @failure)
+        nil
       end
     end
   end

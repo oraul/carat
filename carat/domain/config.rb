@@ -115,7 +115,7 @@ module Carat
       # builtin element type (docs/spinel-notes.md), so the lines are read
       # through line_at, typed RcLine, and counted by count, never through
       # the member from another file.
-      # @rbs @settings: Array[untyped]
+      # @rbs @settings: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @problems: Array[String]
       # @rbs @orders: Array[Integer]
       # @rbs @files: Integer

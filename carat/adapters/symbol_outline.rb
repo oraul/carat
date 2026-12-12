@@ -19,13 +19,13 @@ module Carat
       DEPTH_LIMIT = 8
       NAME_LIMIT = 40
 
-      #: (untyped, Domain::SymbolRequest) -> void
+      #: (untyped, Domain::SymbolRequest) -> void # a JSON value of a language server's message is mixed
       def self.read(result, symbols)
         symbols.restart
         walk(result, symbols, 1) if result.is_a?(Array)
       end
 
-      #: (untyped, Domain::SymbolRequest, Integer) -> void
+      #: (untyped, Domain::SymbolRequest, Integer) -> void # a JSON value of a language server's message is mixed
       def self.walk(list, symbols, depth)
         i = 0
         while i < list.length && symbols.count < LIMIT
@@ -39,7 +39,7 @@ module Carat
       end
 
       # Keeps one item when it has a string name and a valid range.
-      #: (untyped, Domain::SymbolRequest) -> void
+      #: (untyped, Domain::SymbolRequest) -> void # a JSON value of a language server's message is mixed
       def self.keep(item, symbols)
         name = Json.field(item, "name")
         return unless name.is_a?(String)
@@ -55,7 +55,7 @@ module Carat
       end
 
       # The line of a position, -1 when it has none.
-      #: (untyped) -> Integer
+      #: (untyped) -> Integer # a JSON value of a language server's message is mixed
       def self.line_of(position)
         return -1 unless position.is_a?(Hash)
         line = Json.field(position, "line")

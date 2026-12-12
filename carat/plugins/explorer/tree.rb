@@ -21,7 +21,7 @@ module Carat
         # @rbs @show_hidden: bool
         # @rbs @ignore: Array[String]
         # @rbs @marked: String
-        # @rbs @nodes: Array[untyped]
+        # @rbs @nodes: Array[untyped] # a list of program objects behind a typed reader
         # @rbs @git: GitState
         # @rbs @width: Integer
         # @rbs @dot: String
@@ -243,7 +243,7 @@ module Carat
 
         # The visible entries of dir as nodes, directories first, each
         # group sorted by name ignoring case.
-        #: (PluginApi::Host, String, Integer) -> Array[untyped]
+        #: (PluginApi::Host, String, Integer) -> Array[untyped] # a list of program objects behind a typed reader
         def children(host, dir, depth)
           out = []
           listing = host.list_dir(dir)
@@ -276,7 +276,7 @@ module Carat
           out
         end
 
-        #: (Array[untyped], Integer) -> Node
+        #: (Array[untyped], Integer) -> Node # the element reader of a pinned list
         def child(list, i)
           list[i]
         end

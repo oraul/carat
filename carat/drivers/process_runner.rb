@@ -47,7 +47,7 @@ module Carat
 
       # @rbs @messages: Ports::MessageQueuePort
       # @rbs @pids: Array[Integer]
-      # @rbs @outboxes: Array[untyped]
+      # @rbs @outboxes: Array[untyped] # an outbox holds strings and the nil that ends it
       # @rbs @open: Array[bool]
       # @rbs @timed_out: bool
       # @rbs @outputs: Array[IO]
@@ -270,7 +270,7 @@ module Carat
       # and a name that starts with a minus (Ports::ProcessPort) removed
       # from the environment the child inherits, as a nil value does for
       # Process.spawn.
-      #: (Hash[String, String]) -> Hash[String, untyped]
+      #: (Hash[String, String]) -> Hash[String, untyped] # a nil value unsets a variable, the others are strings
       def child_environment(environment)
         changed = {}
         environment.each do |name, value|
@@ -394,7 +394,7 @@ module Carat
         Thread.new { pump(handle, output) }
       end
 
-      #: (IO, untyped) -> void
+      #: (IO, untyped) -> void # an outbox holds strings and the nil that ends it
       def write_input(input, outbox)
         Thread.new { drain(input, outbox) }
       end
@@ -432,7 +432,7 @@ module Carat
 
       # Queues bytes, or the nil that ends the writer, on an outbox;
       # false when the writer closed it after a failed write.
-      #: (untyped, String?) -> bool
+      #: (untyped, String?) -> bool # an outbox holds strings and the nil that ends it
       def post(outbox, bytes)
         return false if outbox.closed?
         outbox.push(bytes)
@@ -444,7 +444,7 @@ module Carat
       # The writer thread: writes the outbox until a nil or a broken pipe,
       # then closes the child's input; a broken pipe closes the outbox
       # too, so write answers false from then on.
-      #: (IO, untyped) -> void
+      #: (IO, untyped) -> void # an outbox holds strings and the nil that ends it
       def drain(input, outbox)
         while true
           bytes = outbox.pop

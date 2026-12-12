@@ -35,6 +35,7 @@ module Carat
       #: (Domain::Buffer) -> void
       def saved(buffer)
         @saves << buffer.id
+        nil
       end
 
       # Answers false: nothing waits.
@@ -45,6 +46,7 @@ module Carat
 
       #: () -> void
       def stop
+        nil
       end
     end
   end

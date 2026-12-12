@@ -31,7 +31,7 @@ module Carat
       attr_reader :tabs #: Domain::TabList
 
       # @rbs @registry: PluginRegistry
-      # @rbs @queue: Array[untyped]
+      # @rbs @queue: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @announced: Hash[String, String]
       # @rbs @flushing: bool
       # @rbs @last_buffer: Integer
@@ -162,7 +162,7 @@ module Carat
         @registry
       end
 
-      #: (Array[untyped], Integer) -> PendingEvent
+      #: (Array[untyped], Integer) -> PendingEvent # the element reader of a pinned list
       def pending_at(batch, i)
         batch[i]
       end

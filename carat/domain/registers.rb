@@ -21,7 +21,7 @@ module Carat
     class Registers < Struct.new(:unnamed, :named, :numbered, :small, :inserted, :command_line, :search, keyword_init: true)
       # @rbs @unnamed: RegisterEntry?
       # @rbs @named: Hash[String, RegisterEntry]
-      # @rbs @numbered: Array[untyped]
+      # @rbs @numbered: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @small: RegisterEntry?
       # @rbs @inserted: String
       # @rbs @command_line: String

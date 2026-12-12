@@ -30,7 +30,7 @@ module Carat
 
       # config is the Domain::Config, which the harness serves
       # through a FixedConfig.
-      #: (files: MemoryFiles, config: Domain::Config, rows: Integer, cols: Integer, plugins: Array[untyped]) -> void
+      #: (files: MemoryFiles, config: Domain::Config, rows: Integer, cols: Integer, plugins: Array[untyped]) -> void # the plugin list is the generated registry's
       def initialize(files:, config:, rows:, cols:, plugins:)
         @files = files
         @clock = ManualClock.new
@@ -52,7 +52,7 @@ module Carat
       end
 
       # A harness over the default configuration with the given plugins.
-      #: (MemoryFiles, Integer, Integer, Array[untyped]) -> EditorHarness
+      #: (MemoryFiles, Integer, Integer, Array[untyped]) -> EditorHarness # the plugin list is the generated registry's
       def self.with_plugins(files, rows, cols, plugins)
         new(files: files, config: FixedConfig.defaults, rows: rows, cols: cols, plugins: plugins)
       end
@@ -190,7 +190,7 @@ module Carat
 
       # Every window of the current tab page in layout order, each as
       # [row, col, text rows, columns, path or "", cursor row, cursor col].
-      #: () -> Array[Array[untyped]]
+      #: () -> Array[Array[untyped]] # a row of cells of several types
       def windows
         layout = @assembly.state.tab.layout
         ids = layout.leaves

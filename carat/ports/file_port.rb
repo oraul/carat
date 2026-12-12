@@ -19,8 +19,7 @@ module Carat
       # Returns the text as read does, but raises when path is a symbolic
       # link at the open, so a path checked by stat and swapped for a link
       # before the read is refused, not followed.
-      # @rbs path: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> String
       def read_no_link(path, limit)
         raise NotImplementedError, "FilePort#read_no_link"
       end

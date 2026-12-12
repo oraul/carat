@@ -100,7 +100,7 @@ module Carat
       # @rbs @owner: String
       # @rbs @title: String
       # @rbs @keymap: Keymap?
-      # @rbs @sign_layers: Array[untyped]
+      # @rbs @sign_layers: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @changes: Integer
       # @rbs @id: Integer
       # @rbs @transaction: Transaction?
@@ -118,9 +118,9 @@ module Carat
       # @rbs @styles: SyntaxLines
       # @rbs @readonly: bool
       # @rbs @listed: bool
-      # @rbs @fold_lists: Array[untyped]
-      # @rbs @marked_folds: Array[untyped]
-      # @rbs @marked_fold_copies: Array[untyped]
+      # @rbs @fold_lists: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @marked_folds: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @marked_fold_copies: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @marked_row: Integer
       # @rbs @outline: Array[String]
       # @rbs @levels: Array[Integer]

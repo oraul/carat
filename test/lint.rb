@@ -266,6 +266,55 @@ module LintTest
     "public_class_method keeps nothing: Spinel drops an unnamed method with no warning, with or without it"
   end
 
+  # The type a line of carat/ code signs, "" when it signs none: what follows
+  # `#:` on a signature line or a trailing one of an attr_*, and what follows
+  # `# @rbs` on a pin or a parameter line. The reason of an untyped is a
+  # second `#` after it, which Spinel reads as an ordinary comment
+  # (docs/spinel-notes.md).
+  def self.signed_text(stripped)
+    return stripped[2, stripped.length].to_s if stripped.start_with?("#:")
+    return stripped[7, stripped.length].to_s if stripped.start_with?("# @rbs ")
+    if stripped.start_with?("attr_")
+      at = stripped.index(" #: ")
+      return at.nil? ? "" : stripped[at + 4, stripped.length].to_s
+    end
+    ""
+  end
+
+  # Whether a line signs an untyped: the word, in a type of its own, not the
+  # part of a longer name.
+  def self.signs_untyped?(stripped)
+    text = signed_text(stripped)
+    at = text.index("#")
+    type = at.nil? ? text : text[0, at].to_s
+    type.split(/[^A-Za-z_]+/).include?("untyped")
+  end
+
+  # Whether a line gives the untyped it signs a reason: a `#` after the type
+  # followed by a word.
+  def self.reasoned?(stripped)
+    text = signed_text(stripped)
+    at = text.index("#")
+    return false if at.nil?
+    !text[at + 1, text.length].to_s.strip.empty?
+  end
+
+  # Whether a line signs an untyped and gives its reason.
+  def self.untyped_reasoned?(line)
+    stripped = line.strip
+    signs_untyped?(stripped) && reasoned?(stripped)
+  end
+
+  # Why a line of carat/ code signs an untyped with no reason, or "": an
+  # untyped in a signature is genuinely mixed or typed, and says which in a
+  # short reason (docs/conventions.md).
+  def self.untyped_reason_problem(line)
+    stripped = line.strip
+    return "" unless signs_untyped?(stripped)
+    return "" if reasoned?(stripped)
+    "untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"
+  end
+
   def self.source_files
     files = []
     files.concat(Dir.glob("carat.rb"))
@@ -1115,6 +1164,19 @@ module LintTest
   }
   ELEMENT_READER = "#: (Array[untyped], Integer) -> "
 
+  # The number of untyped in a signature under carat/ that give a reason
+  # (untyped_reason_problem): the one place it is held, and it only goes
+  # down. A tree with more fails; type a signature or lower the number when
+  # the tree has fewer. tools/untyped_reasons.sh holds the same rule with no
+  # compile (docs/conventions.md).
+  UNTYPED_REASONS = 143
+
+  # Why the tree's count of reasoned untyped is over the held one, or "".
+  def self.untyped_reasons_problem(found, held)
+    return "" if found <= held
+    "the tree has #{found} reasoned untyped, more than the #{held} held in UNTYPED_REASONS: type the signature instead"
+  end
+
   # Whether a signature line takes an Array[untyped] that is not the
   # element reader's.
   def self.untyped_parameter?(stripped)
@@ -1123,14 +1185,17 @@ module LintTest
     params = arrow.nil? ? stripped : stripped[0, arrow].to_s
     return false unless params.include?("Array[untyped]")
     return true unless stripped.start_with?(ELEMENT_READER)
-    returned = stripped[ELEMENT_READER.length, stripped.length].to_s
+    returned = stripped[ELEMENT_READER.length, stripped.length].to_s.split("#")[0].to_s.strip
     returned == "void" || returned.include?("untyped")
   end
 
   # The member a line pins as Array[untyped], "" when it pins none.
   def self.untyped_pin(stripped)
-    return "" unless stripped.start_with?("# @rbs @") && stripped.end_with?(": Array[untyped]")
-    stripped["# @rbs @".length, stripped.length - "# @rbs @".length - ": Array[untyped]".length].to_s
+    return "" unless stripped.start_with?("# @rbs @")
+    at = stripped.index(" # ")
+    pinned = at.nil? ? stripped : stripped[0, at].to_s
+    return "" unless pinned.end_with?(": Array[untyped]")
+    pinned["# @rbs @".length, pinned.length - "# @rbs @".length - ": Array[untyped]".length].to_s
   end
 
   # Whether code assigns name on a receiver other than self.
@@ -1252,7 +1317,7 @@ module LintTest
       next unless stripped.start_with?("attr_reader :") && stripped.include?("#:")
       name = stripped.split("#:")[0].to_s.sub("attr_reader :", "").strip
       next if name.include?(",")
-      readers << NamedType.new(name: name, type: stripped.split("#:")[1].to_s.strip.split("::").last.to_s)
+      readers << NamedType.new(name: name, type: stripped.split("#:")[1].to_s.split("#")[0].to_s.strip.split("::").last.to_s)
     end
     readers
   end
@@ -1726,7 +1791,7 @@ module LintTest
         if problem.empty? && stripped.start_with?("def ")
           returns = ""
           above = i > 0 ? lines[i - 1].strip : ""
-          returns = above.split("->").last.to_s.strip if above.start_with?("#:") && above.include?("->")
+          returns = above.split("->").last.to_s.split("#")[0].to_s.strip if above.start_with?("#:") && above.include?("->")
           problem = method_problem(path, stripped, returns, text)
           problem = constructor_problem(stripped) if problem.empty? && keywords
         end
@@ -1905,11 +1970,15 @@ module LintTest
     # no blank line) contains a line starting with "#:" or "# @rbs".
     # An attr_reader, attr_writer or attr_accessor needs a trailing "#:" type.
     missing = []
+    reasoned_found = 0
     Dir.glob("carat/**/*.rb").sort.each do |path|
       next if path == "carat/domain/default_config.rb"
       lines = File.read(path).lines
       lines.each_with_index do |line, i|
         stripped = line.strip
+        reasoned_found += 1 if untyped_reasoned?(stripped)
+        problem = untyped_reason_problem(stripped)
+        missing << "#{path}:#{i + 1}: #{problem}" unless problem.empty?
         if stripped.start_with?("def ") || stripped.start_with?("private def ") || stripped.start_with?("protected def ")
           indent = line[/\A */].length
           covered = false
@@ -1927,10 +1996,13 @@ module LintTest
         end
       end
     end
+    problem = untyped_reasons_problem(reasoned_found, UNTYPED_REASONS)
+    missing << "carat/: #{problem}" unless problem.empty?
     missing.each { |m| STDOUT.puts m }
 
     # The rules themselves, against a line each must refuse and one each must
     # let through, so a broken rule fails here instead of passing silently.
+    t.assert_equal(["", "", "the tree has 144 reasoned untyped, more than the 143 held in UNTYPED_REASONS: type the signature instead"], [untyped_reasons_problem(142, 143), untyped_reasons_problem(143, 143), untyped_reasons_problem(144, 143)], "the count of reasoned untyped")
     t.assert_equal([true, true, false, false], [plugin_reference?("x = Carat::Domain::Buffer.new"), plugin_reference?("UseCases::PluginHost"), plugin_reference?("# Domain:: in a comment"), plugin_reference?("Carat::PluginApi::Paths.join(a, b)")], "the plugin reference rule")
     t.assert_equal(["a concern has no instance variables", "a concern has no constructor", "a concern does not extend", "a concern has no included hook", "a concern does not define methods at run time", ""], [concern_problem("@count += 1"), concern_problem("def initialize"), concern_problem("extend Other"), concern_problem("included do"), concern_problem("define_method(:x) { }"), concern_problem("registry.enter(entry.name)")], "the concern rules")
     t.assert_equal(true, host_methods.length >= 27 && host_methods.include?("open_in_split") && link_methods.include?("open_in_tab"), "the link coverage rule reads both classes")
@@ -2024,7 +2096,7 @@ module LintTest
     t.assert_equal(["test/b.rb is in no group of docs/codebase-map.md", "test/b.rb.expected is in no group of docs/codebase-map.md", "docs/codebase-map.md names carat/gone.rb, which does not exist"], map_problems(["carat.rb", "carat/a.rb", "test/a.rb", "test/a.rb.expected", "test/b.rb", "test/b.rb.expected"], map_spans("- `carat.rb` and `carat/a.rb`: x, `test/a.rb`, `carat/gone.rb`, `carat/use_cases/`, `test/NAME.rb`, `make test`")), "the code map rule")
     t.assert_equal(true, map_files.include?("tools/noruby/ruby") && map_files.include?("test/runner/run_all.rb") && !map_files.include?("tools/noruby"), "the code map rule reads files in subdirectories and no directory")
     t.assert_equal([true, true, false, true, false, false, false], [untyped_parameter?("#: (Domain::Buffer, Array[untyped]) -> void"), untyped_parameter?("#: (files: MemoryFiles, plugins: Array[untyped]) -> void"), untyped_parameter?("#: (Array[untyped], Integer) -> PendingEvent"), untyped_parameter?("#: (Array[untyped], Integer) -> untyped"), untyped_parameter?("#: () -> Array[untyped]"), untyped_parameter?("# @rbs @items: Array[untyped]"), untyped_parameter?("#: (Array[String]) -> void")], "the untyped parameter rule")
-    t.assert_equal(["styles", "", true, false, false, false, true], [untyped_pin("# @rbs @styles: Array[untyped]"), untyped_pin("# @rbs @row: Integer"), list_assignment?("buffer.styles = docs.styles", "styles"), list_assignment?("self.styles = Array.new(0, nil)", "styles"), list_assignment?("x = buffer.styles", "styles"), list_assignment?("ok = buffer.styles == other", "styles"), list_assignment?("myself.styles = x", "styles")], "the shared list rule")
+    t.assert_equal(["styles", "styles", "", true, false, false, false, true], [untyped_pin("# @rbs @styles: Array[untyped]"), untyped_pin("# @rbs @styles: Array[untyped] # a list of program objects"), untyped_pin("# @rbs @row: Integer"), list_assignment?("buffer.styles = docs.styles", "styles"), list_assignment?("self.styles = Array.new(0, nil)", "styles"), list_assignment?("x = buffer.styles", "styles"), list_assignment?("ok = buffer.styles == other", "styles"), list_assignment?("myself.styles = x", "styles")], "the shared list rule")
     t.assert_equal(0, violations.length, "no lint violations")
     t.assert_equal(0, missing.length, "every method and attribute has an inline RBS signature")
     t.finish
