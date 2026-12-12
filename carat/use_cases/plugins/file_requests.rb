@@ -89,7 +89,7 @@ module Carat
         names = [""]
         names.clear
         begin
-          @files.list(path).each { |entry| names << entry }
+          @files.list(path).each { |entry| names << entry.to_s }
         rescue StandardError => error
           return PluginApi::Response.failure(error.message)
         end
