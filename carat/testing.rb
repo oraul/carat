@@ -49,13 +49,14 @@ module Carat
     end
 
     # Runs a table: each row is [label, input, expected]; the block maps an
-    # input to an actual value. The row is held in @table_row and read through the
-    # typed readers cell and list, which take no array, since a `[]` on an
-    # untyped receiver costs a rebuild of Spinel's position map per call
-    # from 2440954d1 on and an array a reader takes widens it for every
-    # test (docs/spinel-notes.md). The label and the expected value are read
-    # before the block runs, so a table or cases run inside the block, which
-    # leaves its own last row in @table_row, does not change them.
+    # input to an actual value. The row is held in @table_row and read
+    # through the typed readers cell and list, which take no array, since a
+    # `[]` on an untyped receiver costs a rebuild of Spinel's position map
+    # per call from 2440954d1 on and an array a reader takes widens it for
+    # every test (docs/spinel-notes.md). The label and the expected value
+    # are read before the block runs, so a table or cases run inside the
+    # block, which leaves its own last row in @table_row, does not change
+    # them.
     #: (Array[Array[untyped]]) -> void # a test table's rows are genuinely mixed
     def table(rows)
       rows.each do |row|
