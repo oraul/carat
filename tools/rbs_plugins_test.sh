@@ -8,8 +8,8 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen-scope git explorer containers finder tokens layer deferred wired
-#         figures
+# groups: widen-scope strict-scope git explorer containers finder tokens layer
+#         deferred wired figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -49,6 +49,12 @@ names_layer() {
 # a slot widened there.
 group_widen_scope() {
   names_layer RBS_WIDEN_SCOPE
+}
+
+# group_strict_scope: the strict scope names the layer, so a build fails on a
+# strict-rbs error located there.
+group_strict_scope() {
+  names_layer RBS_STRICT_SCOPE
 }
 
 # starts NAME PATHS ROOT: compile the program ROOT with --warn-widen as the
@@ -221,10 +227,11 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope git explorer containers finder tokens layer deferred wired figures}
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer deferred wired figures}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
+    strict-scope) group_strict_scope ;;
     git) group_git ;;
     explorer) group_explorer ;;
     containers) group_containers ;;
