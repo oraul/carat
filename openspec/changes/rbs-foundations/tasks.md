@@ -83,3 +83,7 @@
 ## 13. The findings of the review, round 1.4
 
 - [x] 13.1 A comment line added to Testing#table runs to 82 columns (finding: A comment line added to Testing#table runs to 82 columns) [review] (test: sh tools/rbs_review_test.sh testing-wrap)
+
+## 14. The findings of the review, round 1.8
+
+- [ ] 14.1 Section 13 repeats the round number 1.4 of section 9 (finding: Section 13 repeats the round number 1.4 of section 9) [review] (test: sh tools/rbs_review_test.sh round-heads)

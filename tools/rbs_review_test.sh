@@ -8,7 +8,7 @@
 # The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
 # groups: wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row
-#         wired-more baseline-wrap helpers-comment testing-wrap
+#         wired-more baseline-wrap helpers-comment testing-wrap round-heads
 # Run from the repository root.
 set -u
 fail=0
@@ -181,7 +181,14 @@ group_testing_wrap() {
   same "the comment lines of carat/testing.rb within 80 columns" "" "$long"
 }
 
-groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row wired-more baseline-wrap helpers-comment testing-wrap}
+# group_round_heads: the headings of tasks.md that name a round of the
+# review ("The findings of the review, round N") name each round once.
+group_round_heads() {
+  twice=$(grep -o '^## [0-9]*\. The findings of the review, round .*' "$(change_file tasks.md)" | sed 's/^## [0-9]*\. //' | sort | uniq -d)
+  same "no round of the review is named by two headings" "" "$twice"
+}
+
+groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row wired-more baseline-wrap helpers-comment testing-wrap round-heads}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
@@ -196,6 +203,7 @@ for g in $groups; do
     baseline-wrap) group_baseline_wrap ;;
     helpers-comment) group_helpers_comment ;;
     testing-wrap) group_testing_wrap ;;
+    round-heads) group_round_heads ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
