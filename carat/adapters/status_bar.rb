@@ -285,6 +285,7 @@ module Carat
         cursor = window.cursor
         add(POSITION, (position_cells(cursor) > POSITION_CELLS ? position_cells(cursor) : POSITION_CELLS) + 2, -1) unless reading || scratch
         add(PERCENT, PERCENT_CELLS + 2, -1) unless scratch
+        nil
       end
 
       #: (Integer, Integer, Integer) -> void
