@@ -8,7 +8,7 @@
 # The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
 # groups: wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row
-#         wired-more baseline-wrap
+#         wired-more baseline-wrap helpers-comment
 # Run from the repository root.
 set -u
 fail=0
@@ -161,7 +161,19 @@ group_baseline_wrap() {
   done
 }
 
-groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row wired-more baseline-wrap}
+# group_helpers_comment: the comment above the cases of
+# tools/rbs_helpers_test.sh in tools/tools_test.sh does not say that make
+# check runs the groups testing and doubles, which no stage runs; it says
+# the guard of every compile holds their rule and that they are run by hand.
+group_helpers_comment() {
+  block=$(awk '/^# The typed test helpers/ { on = 1 } on && /^#/ { print; next } on { exit }' tools/tools_test.sh | sed 's/^# *//' | tr '\n' ' ')
+  same "the comment does not name make check" 0 "$(printf '%s\n' "$block" | grep -c 'make check')"
+  same "the comment says the guard of every compile holds the rule" 1 "$(printf '%s\n' "$block" | grep -c 'guard of every compile')"
+  same "the comment says the two groups are run by hand" 1 "$(printf '%s\n' "$block" | grep -c 'run by hand')"
+  same "no wiring says make check runs them" 0 "$(grep -c 'rbs_helpers_test.sh testing' Makefile tools/gates.sh | grep -vc ':0$')"
+}
+
+groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row wired-more baseline-wrap helpers-comment}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
@@ -174,6 +186,7 @@ for g in $groups; do
     notes-row) group_notes_row ;;
     wired-more) group_wired_more ;;
     baseline-wrap) group_baseline_wrap ;;
+    helpers-comment) group_helpers_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
