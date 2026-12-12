@@ -682,7 +682,7 @@ module Carat
         running = @tasks.running
         i = 0
         while i < running.length
-          @tasks.cancel(running[i].id)
+          @tasks.cancel(running[i].id.to_i)
           i += 1
         end
         save_recent_files
