@@ -272,6 +272,7 @@ module Carat
           when "plugin.finder.open_vsplit" then pick(host, :vsplit)
           when "plugin.finder.open_tab" then pick(host, :tab)
           end
+          nil
         end
 
         # The typed text changed: filter again from the first row.
@@ -315,6 +316,7 @@ module Carat
           close(host)
           return if input.cancelled || path.empty?
           open_path(host, path, :edit, line, column)
+          nil
         end
 
         private
@@ -473,6 +475,7 @@ module Carat
             k -= 1
           end
           @matches = matches
+          nil
         end
 
         # Searches the lines for the query: one row per kept line, best first.
@@ -535,6 +538,7 @@ module Carat
           host.close_prompt
           close(host)
           open_path(host, path, how, line, column) unless path.empty?
+          nil
         end
 
         #: () -> String
@@ -1049,11 +1053,13 @@ module Carat
           return unless opened.ok && line > 0
           moved = host.move_cursor(line - 1, column)
           host.message(moved.message, true) unless moved.ok
+          nil
         end
 
         #: (Carat::PluginApi::Host, Carat::PluginApi::WindowResponse) -> void
         def report(host, response)
           host.message(response.message, true) unless response.ok
+          nil
         end
       end
     end
