@@ -9,6 +9,7 @@
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope git explorer containers finder tokens layer deferred wired
+#         figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -142,6 +143,71 @@ group_deferred() {
   done
 }
 
+# change_file NAME: the path of NAME in the change rbs-plugins, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-plugins openspec/changes/archive/*-rbs-plugins; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-plugins/$1"
+}
+
+# part TEXT FROM TO: the lines of TEXT after the line FROM and before the line
+# TO (the end when TO is empty).
+part() {
+  printf '%s\n' "$1" | awk -v from="$2" -v to="$3" '$0 == from { on = 1; next } to != "" && $0 == to { on = 0 } on { print }'
+}
+
+# group_figures: main is merged in (the design names the commit of main it
+# merged, which HEAD holds), the pin is the one the Makefile names, and the
+# design records, in the section "The typed plugin layer", the rows of make
+# build-baseline at that pin before and after the typing, the counts of the
+# slots in the layer before and after, every program measured, with 0 starting
+# in the layer after, the reasoned untyped before and after, what the typing
+# won back, and which figures were taken while the other sprints were open.
+group_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(awk '$0 == "## The typed plugin layer" { on = 1; print; next } /^## / { on = 0 } on { print }' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## The typed plugin layer')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
+  same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
+  if [ -n "$sha" ]; then
+    git merge-base --is-ancestor "$sha" HEAD 2> /dev/null
+    same "HEAD holds that commit" 0 "$?"
+  fi
+  same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
+  same "the design says which figures were taken while the other sprints were open" 1 "$(printf '%s\n' "$sec" | grep -c '^- Figures taken while the other sprints were open: ')"
+  num='[0-9][0-9]*'
+  head='| pin | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |'
+  before=$(part "$sec" 'Rows before the typing:' 'Rows after the typing:')
+  after=$(part "$sec" 'Rows after the typing:' '')
+  for when in before after; do
+    if [ "$when" = before ]; then rows=$before; else rows=$after; fi
+    same "the baseline table's head, $when the typing" 1 "$(printf '%s\n' "$rows" | grep -c -x -F "$head")"
+    for compile in "one test" runner; do
+      for cache in cold warm edit; do
+        same "the baseline row of $pin, $compile, $cache, $when the typing" 1 "$(printf '%s\n' "$rows" | grep -c -E -e "^\| $pin \| $compile \| $cache \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \|\$")"
+      done
+    done
+  done
+  same "the table of the layer's slots has its head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '| pin | typing | root | widened | in the layer | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere | starting in the layer |')"
+  for root in $ROOTS; do
+    same "$root before the typing at $pin" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| before \| $root \| $num \| $num \| $num \($num, $num\) \| $num \| $num \| $num \|\$")"
+    same "$root after the typing at $pin starts nothing in the layer" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| after \| $root \| $num \| $num \| $num \($num, $num\) \| $num \| $num \| 0 \|\$")"
+  done
+  untyped=$(printf '%s\n' "$sec" | sed -n 's/^- Reasoned untyped in the layer: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p')
+  same "the design counts the reasoned untyped before and after" 1 "$([ -n "$untyped" ] && echo 1 || echo 0)"
+  if [ -n "$untyped" ]; then
+    same "the layer holds no more reasoned untyped than before" 1 "$([ "${untyped#* }" -le "${untyped%% *}" ] && echo 1 || echo 0)"
+    now=$(sh "$here/untyped_reasons.sh" count carat/plugins carat/plugin_api.rb carat.rb carat/version.rb)
+    same "the reasoned untyped after is the layer's count" "${untyped#* }" "$now"
+  fi
+  same "the design says what the typing won back" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- Analysis won back: .*re-narrowing rounds')"
+}
+
 # group_wired: each group of this script that needs no compile has a case of
 # tools/tools_test.sh that runs it from the root, and so has an unknown group;
 # the groups that compile with the real toolchain, which make tools-test does
@@ -155,7 +221,7 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope git explorer containers finder tokens layer deferred wired}
+groups=${*:-widen-scope git explorer containers finder tokens layer deferred wired figures}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -167,6 +233,7 @@ for g in $groups; do
     layer) group_layer ;;
     deferred) group_deferred ;;
     wired) group_wired ;;
+    figures) group_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
