@@ -161,8 +161,7 @@ group_docs() {
   sec=$(sed -n '/^## The reasons on untyped$/,/^## /p' "$design")
   same "it records the form the reason takes" 1 "$(printf '%s\n' "$sec" | grep -c '^- Form: ')"
   same "it records the forms Spinel refused" 1 "$(printf '%s\n' "$sec" | grep -c 'inline RBS syntax error')"
-  same "it records the count the sweep found" 1 "$(printf '%s\n' "$sec" | grep -c "$(sh "$script" count carat) reasoned untyped")"
-  same "it records the count the sweep found, which the held count never exceeds" 1 "$(printf '%s\n' "$sec" | grep -c "143 reasoned untyped" | awk -v held="$(sh "$script" held)" '{print ($1 > 0 && held <= 143)}')"
+  same "it records the count the sweep found, which the held count never exceeds, since the typing of the layers lowers it" 1 "$(printf '%s\n' "$sec" | grep -c "143 reasoned untyped" | awk -v held="$(sh "$script" held)" '{print ($1 > 0 && held <= 143)}')"
   same "it records the rules that read a signature" 1 "$(printf '%s\n' "$sec" | grep -c '^- Readers: ')"
 }
 
