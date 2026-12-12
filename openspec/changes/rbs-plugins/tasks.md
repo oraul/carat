@@ -26,5 +26,5 @@
 
 - [x] 5.1 The strict scope names carat/plugins/, carat/plugin_api.rb, carat.rb, and carat/version.rb, so a build fails on a strict-rbs error located there [sprint 2] (test: sh tools/rbs_plugins_test.sh strict-scope)
 - [x] 5.2 No strict-rbs error is located in the layer or names it, for bin/carat.rb and the programs measured [sprint 2] (gone: ! sh tools/rbs_plugins_test.sh strict)
-- [ ] 5.3 Every untyped left in the layer's signatures carries its reason, and the layer holds fewer than at the start, with the count of test/lint.rb lowered to match [sprint 2] (test: sh tools/rbs_plugins_test.sh untyped)
+- [x] 5.3 Every untyped left in the layer's signatures carries its reason, and the layer holds fewer than at the start, with the count of test/lint.rb lowered to match [sprint 2] (test: sh tools/rbs_plugins_test.sh untyped)
 - [ ] 5.4 docs/conventions.md and docs/spinel-notes.md say the scopes name the layer and what typing it taught [sprint 2] (test: sh tools/rbs_plugins_test.sh docs)
