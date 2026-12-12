@@ -10,6 +10,7 @@
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
+#         shallow
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -327,7 +328,31 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures}
+# group_shallow: CI checks out two commits, so a commit of main that the design
+# names can be absent from a checkout whose history is cut; its figures check
+# then cannot say whether HEAD holds the commit and does not fail on it, while
+# a checkout with the whole history still fails for a commit it does not hold.
+# The group runs the figures group in two temporary repositories holding the
+# design, the Makefile, and the notes: one marked shallow, one not.
+group_shallow() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  repo="$work/shallow"
+  mkdir -p "$repo/openspec/changes/rbs-plugins" "$repo/docs"
+  cp "$design" "$repo/openspec/changes/rbs-plugins/design.md"
+  cp Makefile "$repo/Makefile"
+  cp docs/spinel-notes.md "$repo/docs/spinel-notes.md"
+  git -c init.defaultBranch=main init -q "$repo"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m 'chore: seed'
+  full=$(cd "$repo" && sh "$here/rbs_plugins_test.sh" figures 2>&1)
+  same "a checkout with the whole history fails for a commit it does not hold" 1 "$(printf '%s\n' "$full" | grep -c -x -F 'fail: HEAD holds that commit')"
+  git -C "$repo" rev-parse HEAD > "$repo/.git/shallow"
+  cut=$(cd "$repo" && sh "$here/rbs_plugins_test.sh" figures 2>&1)
+  same "a shallow checkout lacking the commit does not fail on it" 0 "$(printf '%s\n' "$cut" | grep -c -x -F 'fail: HEAD holds that commit')"
+}
+
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -346,6 +371,7 @@ for g in $groups; do
     deferred) group_deferred ;;
     wired) group_wired ;;
     figures) group_figures ;;
+    shallow) group_shallow ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
