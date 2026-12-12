@@ -162,6 +162,8 @@ group_docs() {
   same "it records the form the reason takes" 1 "$(printf '%s\n' "$sec" | grep -c '^- Form: ')"
   same "it records the forms Spinel refused" 1 "$(printf '%s\n' "$sec" | grep -c 'inline RBS syntax error')"
   same "it records the count the sweep found" 1 "$(printf '%s\n' "$sec" | grep -c "$(sh "$script" count carat) reasoned untyped")"
+  found=$(printf '%s\n' "$sec" | grep -o -E '[0-9]+ reasoned untyped' | head -n 1 | grep -o -E '^[0-9]+')
+  same "the sweep's recorded count is a ceiling of the tree's, which only goes down" 1 "$([ -n "$found" ] && [ "$(sh "$script" count carat)" -le "$found" ] && echo 1 || echo 0)"
   same "it records the rules that read a signature" 1 "$(printf '%s\n' "$sec" | grep -c '^- Readers: ')"
 }
 
