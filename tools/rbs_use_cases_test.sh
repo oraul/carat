@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred
+# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -185,6 +185,52 @@ group_deferred() {
   done
 }
 
+# group_figures: main is merged in (the design names the commit of main it
+# merged, which HEAD holds), the pin is the one the Makefile names, and the
+# design records, in the section "The figures", the rows of make
+# build-baseline at that pin before and after the typing, the counts of the
+# slots located in the layer, per root, before and after (0 starting there
+# and 0 strict-rbs errors located there after), the reasoned untyped before
+# and after (the after counts are the tree's), the analysis seconds and the
+# re-narrowing rounds the typing won back, and the figures taken while the
+# other sprints were open.
+group_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(awk '$0 == "## The figures" { on = 1; print; next } /^## / { on = 0 } on { print }' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## The figures')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
+  same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
+  if [ -n "$sha" ]; then
+    git merge-base --is-ancestor "$sha" HEAD 2> /dev/null
+    same "HEAD holds that commit" 0 "$?"
+  fi
+  same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
+  num='[0-9][0-9]*'
+  same "the baseline table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '| pin | typing | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |')"
+  for typing in before after; do
+    for compile in "one test" runner; do
+      for cache in cold warm edit; do
+        same "the baseline row of $typing, $compile, $cache" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| $typing \| $compile \| $cache \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \|\$")"
+      done
+    done
+  done
+  same "the layer table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '| pin | typing | root | located in the layer | starting in the layer | made by Spinel | declared untyped | started by a caller elsewhere | strict-rbs errors located | elab builds |')"
+  for root in $roots; do
+    same "$root after the typing starts nothing in the layer and has no strict-rbs error there" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| after \| $root \| $num \| 0 \| $num \| $num \| $num \| 0 \| $num \|\$")"
+    same "$root before the typing" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| before \| $root \| $num \| $num \| $num \| $num \| $num \| $num \| $num \|\$")"
+  done
+  layer=$(sh "$here/untyped_reasons.sh" count carat/use_cases carat/ports)
+  same "the design records the layer's reasoned untyped, the tree's" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- reasoned untyped in the layer: 12 before, $layer after")"
+  tree=$(sh "$here/untyped_reasons.sh" count carat)
+  same "the design records the reasoned untyped under carat, the tree's" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- reasoned untyped under carat: 143 before, $tree after")"
+  same "the design records the analysis seconds won back" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- analysis seconds won back: ")" -gt 0 ] && echo 1 || echo 0)"
+  same "the design records the re-narrowing rounds won back" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- re-narrowing rounds won back: ")" -gt 0 ] && echo 1 || echo 0)"
+  same "the design names the figures taken while the other sprints were open" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- figures taken while the other sprints were open: ")" -gt 0 ] && echo 1 || echo 0)"
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -204,7 +250,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred}
+groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred figures}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -218,6 +264,7 @@ for g in $groups; do
     strict) group_strict ;;
     reasons) group_reasons ;;
     deferred) group_deferred ;;
+    figures) group_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

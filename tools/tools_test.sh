@@ -2140,6 +2140,7 @@ expect "rbs use cases: the scope-strict group passes" 0 "^ok   rbs use cases: sc
 expect "rbs use cases: the reasons group passes" 0 "^ok   rbs use cases: reasons$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh reasons' _ "$here/.."
 expect "rbs use cases: the wired group passes" 0 "^ok   rbs use cases: wired$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh wired' _ "$here/.."
 expect "rbs use cases: the deferred group passes" 0 "^ok   rbs use cases: deferred$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh deferred' _ "$here/.."
+expect "rbs use cases: the figures group passes" 0 "^ok   rbs use cases: figures$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh figures' _ "$here/.."
 
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
 # tools/untyped_reasons_test.sh): an unknown group is refused, and each group
