@@ -8,7 +8,7 @@
 # The nesting of Testing#table is test/testing_nested_table.rb.
 # Usage: sh tools/rbs_review_test.sh [GROUP...]   with no group, every group runs;
 # groups: wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row
-#         wired-more baseline-wrap helpers-comment
+#         wired-more baseline-wrap helpers-comment testing-wrap
 # Run from the repository root.
 set -u
 fail=0
@@ -173,7 +173,15 @@ group_helpers_comment() {
   same "no wiring says make check runs them" 0 "$(grep -c 'rbs_helpers_test.sh testing' Makefile tools/gates.sh | grep -vc ':0$')"
 }
 
-groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row wired-more baseline-wrap helpers-comment}
+# group_testing_wrap: the prose comment lines of carat/testing.rb keep to
+# 80 columns; the annotation lines (# @rbs and #:) are left out, since a
+# signature and its reason are one line.
+group_testing_wrap() {
+  long=$(awk '/^ *# @rbs / || /^ *#:/ { next } /^ *#/ && length($0) > 80 { print FNR ": " $0 }' carat/testing.rb)
+  same "the comment lines of carat/testing.rb within 80 columns" "" "$long"
+}
+
+groups=${*:-wired release copy-comment cat-comment baseline gateway-pins guard-wrap notes-row wired-more baseline-wrap helpers-comment testing-wrap}
 for g in $groups; do
   case $g in
     wired) group_wired ;;
@@ -187,6 +195,7 @@ for g in $groups; do
     wired-more) group_wired_more ;;
     baseline-wrap) group_baseline_wrap ;;
     helpers-comment) group_helpers_comment ;;
+    testing-wrap) group_testing_wrap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

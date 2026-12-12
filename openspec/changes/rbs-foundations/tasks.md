@@ -79,3 +79,7 @@
 
 - [x] 12.1 An EDIT inside build/, tmp/, dist/ or .git passes check_values but is not in the copy, so the edit rows are plain recompiles (finding: An EDIT inside build/, tmp/, dist/ or .git passes check_values but is not in the copy, so the edit rows are plain recompiles) [review] (test: sh tools/build_baseline_test.sh edit-left-out)
 - [x] 12.2 check_values packs the tree path into a space-separated pair, so a tree path with a space is always refused with a wrong reason (finding: check_values packs the tree path into a space-separated pair, so a tree path with a space is always refused with a wrong reason) [review] (test: sh tools/build_baseline_test.sh space-tree)
+
+## 13. The findings of the review, round 1.4
+
+- [ ] 13.1 A comment line added to Testing#table runs to 82 columns (finding: A comment line added to Testing#table runs to 82 columns) [review] (test: sh tools/rbs_review_test.sh testing-wrap)
