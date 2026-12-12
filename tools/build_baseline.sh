@@ -97,6 +97,23 @@ real() {
   resolved=$(canon "$(cd "${r:-/}" && pwd -P)$rest")
 }
 
+# check_pair D S NAME: refuse the canonical absolute directory D, which
+# the user gave as NAME, unless it lies strictly below the build/ or tmp/
+# of the tree S, also canonical. D and S are two arguments, since a path
+# may hold a space.
+check_pair() {
+  case "$2/" in
+    "$1"/*) refuse DIR "$3" "it is the tree or holds it" ;;
+  esac
+  case "$1/" in
+    "$2"/tmp/.*) refuse DIR "$3" "it lies in a hidden directory of tmp/" ;;
+    "$2"/build/?*/|"$2"/tmp/?*/) ;;
+    "$2"/build/|"$2"/tmp/) refuse DIR "$3" "it is build/ or tmp/ itself" ;;
+    "$2"/*) refuse DIR "$3" "it lies in the tree outside build/ and tmp/" ;;
+    *) refuse DIR "$3" "it lies outside the tree, not below its build/ or tmp/" ;;
+  esac
+}
+
 # check_values SRC DIR EDIT: stop before anything is removed or written
 # unless DIR is a place run may empty and EDIT a file inside the copy. DIR
 # holds only A-Za-z0-9._/- and no .. component, so it names one place. It
@@ -140,20 +157,8 @@ check_values() {
   real "$d" "$2"
   dp=$resolved
   sp=$(canon "$(cd "$1" && pwd -P)")
-  for pair in "$d $s" "$dp $sp"; do
-    dd=${pair% *}
-    ss=${pair#* }
-    case "$ss/" in
-      "$dd"/*) refuse DIR "$2" "it is the tree or holds it" ;;
-    esac
-    case "$dd/" in
-      "$ss"/tmp/.*) refuse DIR "$2" "it lies in a hidden directory of tmp/" ;;
-      "$ss"/build/?*/|"$ss"/tmp/?*/) ;;
-      "$ss"/build/|"$ss"/tmp/) refuse DIR "$2" "it is build/ or tmp/ itself" ;;
-      "$ss"/*) refuse DIR "$2" "it lies in the tree outside build/ and tmp/" ;;
-      *) refuse DIR "$2" "it lies outside the tree, not below its build/ or tmp/" ;;
-    esac
-  done
+  check_pair "$d" "$s" "$2"
+  check_pair "$dp" "$sp" "$2"
 }
 
 # run TEST ROOT EDIT DIR FLAGS...: the six compiles. The tree is copied
