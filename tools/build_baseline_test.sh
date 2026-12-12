@@ -6,7 +6,7 @@
 # file it refuses.
 # Usage: sh tools/build_baseline_test.sh [GROUP...]   with no group, every group runs;
 # groups: rows compiles target design refusals bare-dirs outside-dirs symlink-dirs
-#         symlink-edit edit-left-out
+#         symlink-edit edit-left-out space-tree
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -476,7 +476,41 @@ group_edit_left_out() {
   plant=
 }
 
-groups=${*:-rows compiles target design refusals bare-dirs outside-dirs symlink-dirs symlink-edit edit-left-out}
+# space_run DIR: the baseline over a tree whose path holds a space, in
+# "$work/my box/my tree", started with DIR; its standard output is in
+# $work/out and standard error in $work/err, its status in $?.
+space_run() {
+  fake_tree
+  box="$work/my box"
+  rm -rf "$box"
+  mkdir -p "$box"
+  mv "$work/tree" "$box/my tree"
+  (cd "$box/my tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
+    sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$1" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+}
+
+# group_space_tree: the checks of run read the path of the tree as one
+# value, so a tree under a path with a space runs a DIR below its build/
+# and refuses the others for their own reasons, not for a reading of the
+# path cut at the space.
+group_space_tree() {
+  [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
+  stub_toolchain
+  space_run build/other
+  same "a tree with a space: DIR build/other runs" 0 "$?"
+  same "a tree with a space: it prints the head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
+  space_run build
+  same "a tree with a space: DIR build is refused" 2 "$?"
+  same "a tree with a space: DIR build is build/ itself" 1 "$(grep -c "^build-baseline: refusing DIR 'build': it is build/ or tmp/ itself\$" "$work/err")"
+  space_run carat
+  same "a tree with a space: DIR carat is refused" 2 "$?"
+  same "a tree with a space: DIR carat is in the tree" 1 "$(grep -c "^build-baseline: refusing DIR 'carat': it lies in the tree outside build/ and tmp/\$" "$work/err")"
+  space_run /nowhere/else
+  same "a tree with a space: an absolute DIR outside is refused" 2 "$?"
+  same "a tree with a space: it lies outside" 1 "$(grep -c "^build-baseline: refusing DIR '/nowhere/else': it lies outside the tree" "$work/err")"
+}
+
+groups=${*:-rows compiles target design refusals bare-dirs outside-dirs symlink-dirs symlink-edit edit-left-out space-tree}
 for g in $groups; do
   case $g in
     rows) group_rows ;;
@@ -489,6 +523,7 @@ for g in $groups; do
     symlink-dirs) group_symlink_dirs ;;
     symlink-edit) group_symlink_edit ;;
     edit-left-out) group_edit_left_out ;;
+    space-tree) group_space_tree ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
