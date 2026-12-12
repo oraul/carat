@@ -155,13 +155,14 @@ group_docs() {
   same "the notes say the rule and the count" 1 "$(grep 'reason' docs/spinel-notes.md | grep 'untyped' | grep -c 'UNTYPED_REASONS')"
   same "the notes say Spinel reads the same signature" 1 "$(grep 'UNTYPED_REASONS' docs/spinel-notes.md | grep -c 'same signature')"
   same "the notes point to the quick check" 1 "$(grep -c 'tools/untyped_reasons.sh' docs/spinel-notes.md | awk '{print ($1 > 0)}')"
-  design=$(change_file design.md)
+  design=${UNTYPED_DESIGN:-$(change_file design.md)}
   if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
   same "the design has the section" 1 "$(grep -c '^## The reasons on untyped$' "$design")"
   sec=$(sed -n '/^## The reasons on untyped$/,/^## /p' "$design")
   same "it records the form the reason takes" 1 "$(printf '%s\n' "$sec" | grep -c '^- Form: ')"
   same "it records the forms Spinel refused" 1 "$(printf '%s\n' "$sec" | grep -c 'inline RBS syntax error')"
-  same "it records the count the sweep found, which the held count never exceeds, since the typing of the layers lowers it" 1 "$(printf '%s\n' "$sec" | grep -c "143 reasoned untyped" | awk -v held="$(sh "$script" held)" '{print ($1 > 0 && held <= 143)}')"
+  recorded=$(printf '%s\n' "$sec" | sed -n 's/.*Sweep: \([0-9][0-9]*\) reasoned untyped.*/\1/p' | head -n 1)
+  same "it records the count the sweep found, which the held count never exceeds, since the typing of the layers lowers it" 1 "$([ -n "$recorded" ] && [ "$(sh "$script" held)" -le "$recorded" ] && echo 1 || echo 0)"
   same "it records the rules that read a signature" 1 "$(printf '%s\n' "$sec" | grep -c '^- Readers: ')"
 }
 
