@@ -35,4 +35,4 @@
 
 ## 7. Review round 2.1
 
-- [ ] 7.1 The pitfall blames a builtin class, but the clash is with bench/keys.rb's top-level encode (finding: The pitfall blames a builtin class, but the clash is with bench/keys.rb's top-level encode) [review] (test: sh tools/rbs_plugins_test.sh pitfall-cause)
+- [x] 7.1 The pitfall blames a builtin class, but the clash is with bench/keys.rb's top-level encode (finding: The pitfall blames a builtin class, but the clash is with bench/keys.rb's top-level encode) [review] (test: sh tools/rbs_plugins_test.sh pitfall-cause)
