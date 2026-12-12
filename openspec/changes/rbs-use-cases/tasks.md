@@ -29,4 +29,4 @@
 
 - [x] 6.1 One entry of docs/sprints/deferred.md records the slots Spinel makes and the ones an untyped caller in another sprint's paths starts, with their counts per root and pin [sprint 1] (test: sh tools/rbs_use_cases_test.sh deferred)
 - [x] 6.2 The design records the layer's counts, the reasoned untyped, the baseline rows before and after, and the figures taken while the other sprints were open [sprint 1] (test: sh tools/rbs_use_cases_test.sh figures)
-- [ ] 6.3 The notes say what typing the use cases and ports taught, the map lists the test of the layer, and the conventions name the layer among the clean ones [sprint 2] (test: sh tools/rbs_use_cases_test.sh docs)
+- [x] 6.3 The notes say what typing the use cases and ports taught, the map lists the test of the layer, and the conventions name the layer among the clean ones [sprint 2] (test: sh tools/rbs_use_cases_test.sh docs)
