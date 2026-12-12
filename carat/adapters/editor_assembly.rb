@@ -686,6 +686,7 @@ module Carat
           i += 1
         end
         save_recent_files
+        nil
       end
 
       # Renders the state at the given size and writes it to the terminal:
@@ -745,10 +746,10 @@ module Carat
       # convenience.
       #: () -> void
       def save_recent_files
-        home = @files.home
+        home = @files.home.to_s
         path = Domain::RecentFilesText.location(home)
         text = Domain::RecentFilesText.render(@buffers.recent)
-        return if path.empty? || text.empty?
+        return nil if path.empty? || text.empty?
         temporary = "#{path}.tmp"
         begin
           make_state_directories(home)
@@ -758,6 +759,7 @@ module Carat
         rescue StandardError
           remove_leftover(temporary)
         end
+        nil
       end
 
       # Removes what is at path, a symbolic link included, which stat sees
@@ -768,8 +770,9 @@ module Carat
         begin
           @files.delete(path) if @files.stat(path).exists
         rescue StandardError
-          return
+          return nil
         end
+        nil
       end
 
       # Makes the directories of the state file below home that are not
@@ -785,6 +788,7 @@ module Carat
           @files.mkdir_private(dir) unless @files.exist?(dir)
           i += 1
         end
+        nil
       end
 
       # The action names a binding may use: every name the action table

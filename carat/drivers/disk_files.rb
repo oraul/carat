@@ -29,6 +29,7 @@ module Carat
       #: (String, String) -> void
       def write(path, text)
         File.write(path, text)
+        nil
       end
 
       # Creates the empty file with O_CREAT and O_EXCL, which fail on any
@@ -96,6 +97,7 @@ module Carat
         ensure
           file.close
         end
+        nil
       end
 
       # Returns whether path exists.
@@ -156,17 +158,20 @@ module Carat
       #: (String) -> void
       def mkdir(path)
         Dir.mkdir(path)
+        nil
       end
 
       # Makes the directory with mode 0700.
       #: (String) -> void
       def mkdir_private(path)
         Dir.mkdir(path, 0700)
+        nil
       end
 
       #: (String, String) -> void
       def rename(from, to)
         File.rename(from, to)
+        nil
       end
 
       # A real directory is removed with rmdir, which refuses one with
@@ -179,6 +184,7 @@ module Carat
         else
           File.delete(path)
         end
+        nil
       end
 
       # Returns the working directory.
