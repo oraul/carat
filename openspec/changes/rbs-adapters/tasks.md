@@ -5,7 +5,7 @@
 - [x] 1.1 No widened slot starts in carat/drivers/process_runner.rb, runtime_queue.rb, or socket_channel.rb: the pipe ends are read through typed locals, the queue pops a typed message, a method that ends in a statement of a kind of its own ends in nil [sprint 1] (test: make test-one T=test/drivers_process_runner.rb)
 - [x] 1.2 The same for carat/drivers/fiber_runner.rb, with the cancel and finish parameters its callers widen [sprint 1] (test: make test-one T=test/drivers_fiber_runner.rb)
 - [x] 1.3 The same for carat/drivers/disk_files.rb [sprint 1] (test: make test-one T=test/drivers_disk_files.rb)
-- [ ] 1.4 The same for carat/adapters/json_rpc_language_gateway.rb and carat/adapters/language_session.rb, whose JSON values are converted to typed values at the boundary [sprint 1] (test: make test-one T=test/adapters_language_gateway.rb)
+- [x] 1.4 The same for carat/adapters/json_rpc_language_gateway.rb and carat/adapters/language_session.rb, whose JSON values are converted to typed values at the boundary [sprint 1] (test: make test-one T=test/adapters_language_gateway.rb)
 - [ ] 1.5 The same for the language clients (completion, hover, definition, signature, and symbol clients, and the symbol outline) [sprint 1] (test: make test-one T=test/adapters_signature.rb)
 - [ ] 1.6 The same for the container adapters (container_listing, container_outcome, command_containers) [sprint 1] (test: make test-one T=test/adapters_command_containers.rb)
 - [ ] 1.7 The same for carat/adapters/idle_task.rb and carat/adapters/reading_pacer.rb, whose async port calls end in nil [sprint 1] (test: make test-one T=test/adapters_idle_tasks.rb)
