@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers files
+# groups: scope-widen wired events jobs edits handlers files scope-strict
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -44,6 +44,12 @@ scope() {
 # fails on a slot that starts there.
 group_scope_widen() {
   scope RBS_WIDEN_SCOPE
+}
+
+# group_scope_strict: the strict scope names the layer, so every compile
+# fails on a --strict-rbs error located there.
+group_scope_strict() {
+  scope RBS_STRICT_SCOPE
 }
 
 # widened NAME PATHS ROOT: compile the test program ROOT as the guard does,
@@ -124,7 +130,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen wired events jobs edits handlers files}
+groups=${*:-scope-widen scope-strict wired events jobs edits handlers files}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -134,6 +140,7 @@ for g in $groups; do
     edits) group_edits ;;
     handlers) group_handlers ;;
     files) group_files ;;
+    scope-strict) group_scope_strict ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
