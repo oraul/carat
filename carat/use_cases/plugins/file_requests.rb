@@ -118,7 +118,7 @@ module Carat
         return PluginApi::Response.failure("rows must be 1 to #{MAX_ROWS}") if rows < 1 || rows > MAX_ROWS
         text = ""
         begin
-          text = @files.read(path, READ_LIMIT)
+          text = @files.read(path, READ_LIMIT).to_s
         rescue StandardError => error
           return PluginApi::Response.failure(error.message)
         end

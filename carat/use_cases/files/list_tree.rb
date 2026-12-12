@@ -23,8 +23,8 @@ module Carat
 
       #: (String, Array[String], Integer) -> Array[String]
       def call(root, ignore, limit)
-        real_root = @files.real_path(root)
-        names = @files.list(root)
+        real_root = @files.real_path(root).to_s
+        names = entries(root)
         out = [""]
         out.clear
         walk(root, "", names, ignore, real_root, limit, out)
@@ -60,6 +60,14 @@ module Carat
           out << relative
         end
         out
+      end
+
+      # The directory's names; raises when it cannot be read. The port's
+      # families answer a mix of kinds, so the answer is read through a
+      # method that pins the list.
+      #: (String) -> Array[String]
+      def entries(dir)
+        @files.list(dir)
       end
 
       # What the port says about the path, missing when it cannot stat it.
