@@ -1,0 +1,167 @@
+#!/bin/sh
+# Tests the typed adapters and drivers: the guard's widening scope names
+# carat/adapters/ and carat/drivers/ whole, and no widened slot that carat's
+# code controls starts in them, for a compile of bin/carat.rb, of the test
+# runner, and of each test program measured, with the flags of the guard; the
+# design records the figures at the pin main names; and what the typing leaves
+# in the two directories, which Spinel makes or an untyped caller elsewhere
+# starts, is one entry of docs/sprints/deferred.md.
+# Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
+# groups: scopes deferred figures
+# Run from the repository root. The compiling group uses the toolchain of
+# PREFIX, as the Makefile does.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-rbs-adapters-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+roots='bin/carat.rb test/runner/run_all.rb test/domain_buffer.rb test/editor_motions.rb test/ports_async.rb test/use_cases_actions.rb test/adapters_hover.rb test/drivers_disk_files.rb test/plugins_explorer.rb'
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# make_var NAME: the value of the Makefile variable NAME.
+make_var() {
+  make -pn 2> /dev/null | sed -n "s/^$1 *[:?]*= *//p" | head -n 1
+}
+
+# starts NAME ROOT: compile ROOT as the guard does, with --warn-widen, and
+# read the log with the guard's own rule against the scope of the two
+# directories: a slot that starts there fails. A compile that printed no slot
+# at all proves nothing, so it fails the group.
+starts() {
+  name=$1
+  root=$2
+  dir="$work/$name"
+  make -s widen-origins T="$root" WIDEN_DIR="$dir" > /dev/null 2>&1
+  log=$(ls "$dir"/*.log 2> /dev/null)
+  seen=0
+  [ -n "$log" ] && seen=$(grep -c 'widened to untyped' "$log")
+  same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] || [ "$root" = bin/carat.rb ] && echo 1 || echo 0)"
+  # shellcheck disable=SC2086
+  got=$(RBS_WIDEN_SCOPE="carat/adapters/ carat/drivers/" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name" $log 2>&1)
+  st=$?
+  same "$name: no slot starts in carat/adapters/ or carat/drivers/ ($root)" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+}
+
+# group_scopes: the widening scope names the two directories, each once, and
+# no file inside them, then every root measured starts nothing there.
+group_scopes() {
+  val=$(make_var RBS_WIDEN_SCOPE)
+  for path in carat/adapters/ carat/drivers/; do
+    same "RBS_WIDEN_SCOPE names $path" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F "$path")"
+  done
+  same "RBS_WIDEN_SCOPE names no file of the two directories" 0 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -E '^carat/(adapters|drivers)/.')"
+  [ "$fail" -eq 0 ] || return 0
+  for root in $roots; do
+    starts "$(printf '%s' "$root" | tr '/.' '__')" "$root"
+  done
+}
+
+# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+entry() {
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+}
+
+# group_deferred: what the typing leaves is one entry of docs/sprints/deferred.md,
+# for compile-root-cause and for the sprints that own the callers: the slots
+# Spinel makes (the splat parameters __condr and __condk and the other slots no
+# signature can name), the slots of a signature that says untyped, and the
+# ones an untyped caller elsewhere starts, with their counts per root at the
+# pin, every file it names present.
+group_deferred() {
+  title="The slots Spinel makes and the callers that start the rest in the adapters and the drivers"
+  body=$(entry "$title")
+  same "deferred.md holds the entry" 1 "$(printf '%s\n' "$body" | grep -c -x -F "## $title")"
+  for field in From Source Heading Where "Accepted when" Entry; do
+    same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"
+  done
+  for word in __condr __condk compile-root-cause rbs-strict rbs-use-cases rbs-plugins; do
+    same "the entry names $word" 1 "$([ "$(printf '%s\n' "$body" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c '^| pin | root | made by Spinel | declared untyped | started by a caller elsewhere |$')"
+  num='[0-9][0-9]*'
+  for root in $roots; do
+    same "the row of $root at d6d4a5f0" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| d6d4a5f0 \| $root \| $num \| $num \| $num \|\$")"
+  done
+  for f in $(printf '%s\n' "$body" | grep -o -E '`(carat|test|tools)/[A-Za-z0-9_./]*[.]rb`' | tr -d '`' | sort -u); do
+    same "the file $f exists" 1 "$([ -f "$f" ] && echo 1 || echo 0)"
+  done
+}
+
+# change_file NAME: the path of NAME in the change rbs-adapters, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-adapters openspec/changes/archive/*-rbs-adapters; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-adapters/$1"
+}
+
+# group_figures: main is merged in (the design names the commit of main it
+# merged, which HEAD holds), the pin is the one the Makefile names, and the
+# design records, in the section "The typed adapters and drivers", the rows of
+# make build-baseline at that pin before and after the typing, the slots of
+# the two directories per root before and after (0 starting there after,
+# every root measured), and the reasoned untyped of the two directories,
+# which did not go up.
+group_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(awk '$0 == "## The typed adapters and drivers" { on = 1; print; next } /^## / { on = 0 } on { print }' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## The typed adapters and drivers')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
+  same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
+  if [ -n "$sha" ]; then
+    git merge-base --is-ancestor "$sha" HEAD 2> /dev/null
+    same "HEAD holds that commit" 0 "$?"
+  fi
+  same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
+  num='[0-9][0-9]*'
+  same "the baseline table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '| pin | typing | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |')"
+  for typing in before after; do
+    for compile in "one test" runner; do
+      for cache in cold warm edit; do
+        same "the baseline row of $pin, $typing, $compile, $cache" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| $typing \| $compile \| $cache \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \|\$")"
+      done
+    done
+  done
+  same "the table of the slots has its head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '| pin | typing | root | located in the layer | made by Spinel | declared untyped | started by a caller elsewhere | starting in the layer | analysis ms | re-narrowing rounds |')"
+  for root in $roots; do
+    same "$root before the typing at $pin" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| before \| $root \| $num \| $num \| $num \| $num \| $num \| $num \| $num \|\$")"
+    same "$root after the typing at $pin starts nothing in the layer" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| after \| $root \| $num \| $num \| $num \| $num \| 0 \| $num \| $num \|\$")"
+  done
+  line=$(printf '%s\n' "$sec" | sed -n 's/^- reasoned untyped in carat\/adapters\/ and carat\/drivers\/: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p' | head -n 1)
+  same "the design counts the reasoned untyped before and after" 1 "$([ -n "$line" ] && echo 1 || echo 0)"
+  if [ -n "$line" ]; then
+    before=${line% *}
+    after=${line#* }
+    same "the reasoned untyped did not go up" 1 "$([ "$after" -le "$before" ] && echo 1 || echo 0)"
+    now=$(sh "$here/untyped_reasons.sh" count carat/adapters carat/drivers)
+    same "the reasoned untyped after is the count the tree has" "$after" "$now"
+  fi
+  same "the notes record the typing of the adapters and the drivers" 1 "$([ "$(grep -c -F -e 'Typing the adapters and the drivers' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-scopes deferred figures}
+for g in $groups; do
+  case $g in
+    scopes) group_scopes ;;
+    deferred) group_deferred ;;
+    figures) group_figures ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   rbs adapters: $groups"; fi
+exit "$fail"
