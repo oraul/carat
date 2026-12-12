@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers
+# groups: scope-widen wired events jobs edits handlers files
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -96,6 +96,15 @@ group_handlers() {
   widened handlers "carat/use_cases/handle_key.rb carat/use_cases/dispatcher.rb carat/use_cases/ex/execute_ex.rb carat/use_cases/ex/ex_handler.rb carat/use_cases/actions/action_handler.rb carat/use_cases/completion/open_completion_popup.rb carat/use_cases/completion/show_completion.rb carat/use_cases/concerns/reporting.rb carat/use_cases/search/jump_to_match.rb" test/editor_motions.rb
 }
 
+# group_files: where the file port's answers (a text, a path, a list of
+# names) and the completion port's documentation text cross into the use
+# cases: a family of a driver, a double, and a raising base answers
+# untyped, so each answer is converted, or read through a typed method,
+# where it is taken.
+group_files() {
+  widened files "carat/use_cases/plugins/file_requests.rb carat/use_cases/files/rename_path.rb carat/use_cases/files/open_file.rb carat/use_cases/files/delete_path.rb carat/use_cases/files/list_tree.rb carat/use_cases/complete_command_line.rb carat/use_cases/completion/show_completion_docs.rb" test/editor_motions.rb
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -115,7 +124,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen wired events jobs edits handlers}
+groups=${*:-scope-widen wired events jobs edits handlers files}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -124,6 +133,7 @@ for g in $groups; do
     jobs) group_jobs ;;
     edits) group_edits ;;
     handlers) group_handlers ;;
+    files) group_files ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
