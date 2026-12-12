@@ -44,11 +44,13 @@ module Carat
         false
       end
 
-      # Runs the action and returns the Outcome to report.
+      # Runs the action and returns the Outcome to report. The base answers a
+      # failure rather than raising: a raising base joins its nil into the
+      # return of every handler, which widens the outcome every caller reports.
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)
-        raise NotImplementedError, "ActionHandler#call"
+        Outcome.failure("ActionHandler#call: not implemented")
       end
     end
   end
