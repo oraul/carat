@@ -23,7 +23,7 @@
 
 - [x] 5.1 The strict scope of the guard names carat/use_cases/ and carat/ports/, so every compile fails on a strict-rbs error located there [sprint 2] (test: sh tools/rbs_use_cases_test.sh scope-strict)
 - [x] 5.2 No strict-rbs error is located in the layer: the list a plugin's request hands is copied typed [sprint 2] (test: sh tools/rbs_use_cases_test.sh strict)
-- [ ] 5.3 Every untyped left in the layer's signatures carries its reason, the count of them went down, and so did the count the lint holds [sprint 2] (test: sh tools/rbs_use_cases_test.sh reasons)
+- [x] 5.3 Every untyped left in the layer's signatures carries its reason, the count of them went down, and so did the count the lint holds [sprint 2] (test: sh tools/rbs_use_cases_test.sh reasons)
 
 ## 6. What is left, the figures, and the notes
 
