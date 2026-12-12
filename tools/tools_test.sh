@@ -2111,6 +2111,7 @@ expect "rbs helpers: an unknown group is refused" 2 "^unknown group: nope$" sh "
 expect "rbs helpers: the scopes group passes" 0 "^ok   rbs helpers: scopes$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh scopes' _ "$here/.."
 expect "rbs helpers: the deferred group passes" 0 "^ok   rbs helpers: deferred$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh deferred' _ "$here/.."
 expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh figures' _ "$here/.."
+expect "rbs helpers: the shallow group passes" 0 "^ok   rbs helpers: shallow$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh shallow' _ "$here/.."
 
 # The typed plugin layer (tools/rbs_plugins_test.sh): the groups that need no
 # compile. The groups that compile (git, explorer, containers, finder, tokens,
