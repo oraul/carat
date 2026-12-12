@@ -19,7 +19,7 @@
 
 - [x] 4.1 No widened slot starts in the layer, plugin_api.rb, carat.rb, carat/version.rb, and the generated registry included, for bin/carat.rb or the test runner [sprint 1] (test: sh tools/rbs_plugins_test.sh layer)
 - [ ] 4.2 One entry of docs/sprints/deferred.md records the slots Spinel makes and the callers that start the rest, with counts per root and pin [sprint 1] (test: sh tools/rbs_plugins_test.sh deferred)
-- [ ] 4.3 Every group of the test that needs no compile has a case in tools/tools_test.sh [sprint 1] (test: sh tools/rbs_plugins_test.sh wired)
+- [x] 4.3 Every group of the test that needs no compile has a case in tools/tools_test.sh [sprint 1] (test: sh tools/rbs_plugins_test.sh wired)
 - [ ] 4.4 main is merged in, and the design records the baseline rows, the counts of widened slots, and the reasoned untyped before and after, at the pin the Makefile names [sprint 1] (test: sh tools/rbs_plugins_test.sh figures)
 
 ## 5. The strict scope
