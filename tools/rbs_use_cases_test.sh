@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons
+# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -148,6 +148,43 @@ group_reasons() {
   same "the held count is the tree's ($tree)" "$tree" "$held"
 }
 
+# change_file NAME: the path of NAME in the change rbs-use-cases, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-use-cases openspec/changes/archive/*-rbs-use-cases; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-use-cases/$1"
+}
+
+# roots: the nine programs every RBS sprint measures.
+roots="bin/carat.rb test/runner/run_all.rb test/domain_buffer.rb test/editor_motions.rb test/ports_async.rb test/use_cases_actions.rb test/adapters_hover.rb test/drivers_disk_files.rb test/plugins_explorer.rb"
+
+# group_deferred: one entry of docs/sprints/deferred.md records the slots
+# located in the layer that carat's code does not control or that an untyped
+# caller in another sprint's paths starts, with their counts per root at the
+# pin the toolchain is on, and names the callers.
+group_deferred() {
+  title="The slots Spinel makes and the callers that start the rest in the use cases and ports"
+  body=$(awk -v t="## $title" '$0 == t { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md)
+  same "deferred.md holds the entry" 1 "$(printf '%s\n' "$body" | grep -c -x -F "## $title")"
+  for field in From Source Heading Where "Accepted when" Entry; do
+    same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"
+  done
+  for word in __condr __condk compile-root-cause rbs-adapters rbs-plugins rbs-domain; do
+    same "the entry names $word" 1 "$([ "$(printf '%s\n' "$body" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c -x -F '| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |')"
+  num='[0-9][0-9]*'
+  for root in $roots; do
+    same "the row of $root at d6d4a5f0" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| d6d4a5f0 \| $root \| $num \($num, $num\) \| $num \| $num \|\$")"
+  done
+  same "the entry names a caller of another sprint's paths" 1 "$([ "$(printf '%s\n' "$body" | grep -c -E 'carat/(domain|adapters|drivers|plugins)/[A-Za-z0-9_/]*[.]rb')" -gt 0 ] && echo 1 || echo 0)"
+  for f in $(printf '%s\n' "$body" | grep -o -E '`(carat|test|tools)/[A-Za-z0-9_./]*[.]rb`' | tr -d '`' | sort -u); do
+    same "the file $f exists" 1 "$([ -f "$f" ] && echo 1 || echo 0)"
+  done
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -167,7 +204,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons}
+groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -180,6 +217,7 @@ for g in $groups; do
     scope-strict) group_scope_strict ;;
     strict) group_strict ;;
     reasons) group_reasons ;;
+    deferred) group_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
