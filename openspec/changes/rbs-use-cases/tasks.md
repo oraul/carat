@@ -2,7 +2,7 @@
 
 ## 1. The scope of the guard and the test of the layer
 
-- [ ] 1.1 The widening scope of the guard names carat/use_cases/ and carat/ports/, so every compile fails on a slot widened that starts there [sprint 1] (test: sh tools/rbs_use_cases_test.sh scope-widen)
+- [x] 1.1 The widening scope of the guard names carat/use_cases/ and carat/ports/, so every compile fails on a slot widened that starts there [sprint 1] (test: sh tools/rbs_use_cases_test.sh scope-widen)
 - [ ] 1.2 Every group of the layer's test that needs no compile has a case in tools/tools_test.sh, which make tools-test and CI run [sprint 1] (test: sh tools/rbs_use_cases_test.sh wired)
 
 ## 2. The plugin host
