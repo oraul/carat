@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen
+# groups: scope-widen wired
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -44,10 +44,30 @@ group_scope_widen() {
   scope RBS_WIDEN_SCOPE
 }
 
-groups=${*:-scope-widen}
+# dispatched: the groups of this script's final case statement.
+dispatched() {
+  sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
+}
+
+# group_wired: each group of this script that needs no compile has a case of
+# tools/tools_test.sh that runs it from the root, which make tools-test and
+# CI run; the groups that compile with the real toolchain are left to the
+# guard of every compile, which holds the same rule once the scopes name the
+# layer.
+group_wired() {
+  for g in $(dispatched); do
+    case $g in
+      events|jobs|handlers|edits|files|strict) continue ;;
+    esac
+    same "tools/tools_test.sh runs rbs_use_cases_test.sh $g" 1 "$(grep -c -F -e "sh tools/rbs_use_cases_test.sh $g' _" tools/tools_test.sh)"
+  done
+}
+
+groups=${*:-scope-widen wired}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
+    wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
