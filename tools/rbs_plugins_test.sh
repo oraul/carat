@@ -9,7 +9,7 @@
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
-#         deferred wired figures
+#         strict deferred wired figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -113,6 +113,37 @@ group_tokens() {
 group_layer() {
   starts layer-bin "$LAYER" bin/carat.rb
   starts layer-runner "$LAYER" test/runner/run_all.rb
+}
+
+# group_strict: no --strict-rbs error is located in the layer or names it,
+# for every program measured. Each root is compiled with --strict-rbs as the
+# guard's compile is (Spinel refuses the compile for an error and its log
+# holds them all), and the log is read with the guard's own rule against the
+# layer as the strict scope, which fails an error located there or with no
+# place; Spinel locates a contradicted call at the root of the compile
+# (line 0), so a line that names a path of the layer as the place a signature
+# was declared fails the group too. A compile that never ran proves nothing,
+# so it fails the group.
+group_strict() {
+  for root in $ROOTS; do
+    name=$(printf '%s' "$root" | tr '/.' '__')
+    dir="$work/strict-$name"
+    make -s widen-origins T="$root" WIDEN_DIR="$dir" WIDEN_FLAGS='-c -O 0 --strict-rbs' > /dev/null 2>&1
+    slog=$(ls "$dir"/*.log 2> /dev/null)
+    ran=0
+    [ -n "$slog" ] && ran=$(grep -c 'phase=frontend' "$slog")
+    same "strict: the compile of $root ran" 1 "$([ "$ran" -gt 0 ] && echo 1 || echo 0)"
+    # shellcheck disable=SC2086
+    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="$LAYER" sh "$here/spinel_warnings.sh" check "strict $root" $slog 2>&1)
+    st=$?
+    same "strict: no error is located in the layer ($root)" 0 "$st"
+    [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+    for path in $LAYER; do
+      pat=$(printf '%s' "$path" | sed 's/[.]/[.]/g')
+      named=$([ -n "$slog" ] && grep -E -e '^spinel: .*--strict-rbs: ' $slog | grep -c -E -e "(^|[ :(])$pat")
+      same "strict: no error names $path ($root)" 0 "${named:-0}"
+    done
+  done
 }
 
 # entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
@@ -219,7 +250,7 @@ group_figures() {
 # the groups that compile with the real toolchain, which make tools-test does
 # not have, are left out and run by hand.
 group_wired() {
-  compiling=" git explorer containers finder tokens layer "
+  compiling=" git explorer containers finder tokens layer strict "
   for g in $(sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_plugins_test.sh"); do
     case "$compiling" in *" $g "*) continue ;; esac
     same "tools/tools_test.sh runs rbs_plugins_test.sh $g" 1 "$(grep -c -F -e "sh tools/rbs_plugins_test.sh $g' _" tools/tools_test.sh)"
@@ -227,7 +258,7 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer deferred wired figures}
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict deferred wired figures}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -238,6 +269,7 @@ for g in $groups; do
     finder) group_finder ;;
     tokens) group_tokens ;;
     layer) group_layer ;;
+    strict) group_strict ;;
     deferred) group_deferred ;;
     wired) group_wired ;;
     figures) group_figures ;;
