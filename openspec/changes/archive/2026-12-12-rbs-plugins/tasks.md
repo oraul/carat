@@ -49,3 +49,8 @@
 ## 10. The generated plugin
 
 - [x] 10.1 The plugin that make new-plugin writes widens the return of its on_action, which fails the build of generators-check in CI [sprint 2] (test: sh tools/rbs_plugins_test.sh generated-plugin)
+
+## 11. Review round 1.1
+
+- [ ] 11.1 The pitfall says no builtin class has an encode, but Spinel's runtime lists one (finding: The pitfall says no builtin class has an encode, but Spinel's runtime lists one) [review] (test: sh tools/rbs_plugins_test.sh pitfall-builtin)
+- [ ] 11.2 The Testing section counts one code-review finding, but the tasks hold two [review] findings (finding: The Testing section counts one code-review finding, but the tasks hold two [review] findings) [review] (test: sh tools/rbs_plugins_test.sh pr-findings)
