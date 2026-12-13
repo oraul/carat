@@ -11,7 +11,7 @@
 # group holds the design to the errors and the reasoned untyped it records.
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes deferred figures strict strict-figures blank-ends
-#         wired-blank-ends
+#         wired-blank-ends wired-recorded
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -254,7 +254,13 @@ group_wired_blank_ends() {
   same "tools/tools_test.sh runs rbs_adapters_test.sh blank-ends" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh blank-ends' _" tools/tools_test.sh)"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends}
+# group_wired_recorded: tools/tools_test.sh runs the group recorded of
+# tools/untyped_reasons_test.sh from the root.
+group_wired_recorded() {
+  same "tools/tools_test.sh runs untyped_reasons_test.sh recorded" 1 "$(grep -c -F -e "sh tools/untyped_reasons_test.sh recorded' _" tools/tools_test.sh)"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -264,6 +270,7 @@ for g in $groups; do
     strict-figures) group_strict_figures ;;
     blank-ends) group_blank_ends ;;
     wired-blank-ends) group_wired_blank_ends ;;
+    wired-recorded) group_wired_recorded ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
