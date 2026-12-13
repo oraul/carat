@@ -543,10 +543,11 @@ gates:
 stages:
 	@echo $(FAST_STAGES)
 
-## check-stage: run one stage of CHECK_STAGES as make check runs it, e.g. make check-stage S=docs-lint
+## check-stage: run one stage of CHECK_STAGES as make check runs it, e.g. make check-stage S=docs-lint; S=diagnose, a stage until build-repeats, only says it is none and passes, because the verify of a delivery runs the stages of main's copy of tools/workflow.sh, which names it until this change is on main
 check-stage:
-	@case " $(CHECK_STAGES) " in *" $(S) "*) ;; *) echo "usage: make check-stage S=STAGE, one of: $(CHECK_STAGES)" >&2; exit 2 ;; esac
-	@$(MAKE) --no-print-directory $(S)
+	@case "$(S)" in diagnose) echo "diagnose: no longer a stage, run make diagnose by hand"; exit 0 ;; esac; \
+	case " $(CHECK_STAGES) " in *" $(S) "*) ;; *) echo "usage: make check-stage S=STAGE, one of: $(CHECK_STAGES)" >&2; exit 2 ;; esac; \
+	$(MAKE) --no-print-directory $(S)
 
 ## check: every stage, the push's FAST_STAGES and the ones CI runs besides, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, generators-check, no-cruby, bench-budget, metrics, tools-test, and gates
 check: $(CHECK_STAGES)
