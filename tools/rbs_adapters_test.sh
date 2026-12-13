@@ -11,7 +11,7 @@
 # group holds the design to the errors and the reasoned untyped it records.
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes deferred figures strict strict-figures blank-ends
-#         wired-blank-ends wired-recorded
+#         wired-blank-ends wired-recorded blank-ends-comment
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -260,7 +260,14 @@ group_wired_recorded() {
   same "tools/tools_test.sh runs untyped_reasons_test.sh recorded" 1 "$(grep -c -F -e "sh tools/untyped_reasons_test.sh recorded' _" tools/tools_test.sh)"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded}
+# group_blank_ends_comment: the comment above group_blank_ends names no check
+# of origin/main, which the group never reads.
+group_blank_ends_comment() {
+  block=$(awk '/^#/ { print; next } /^group_blank_ends\(\) \{/ { exit } { n = 0 }' tools/rbs_adapters_test.sh | tail -n 4)
+  same "the comment of group_blank_ends names no origin/main" 0 "$(printf '%s\n' "$block" | grep -c -F 'origin/main')"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -271,6 +278,7 @@ for g in $groups; do
     blank-ends) group_blank_ends ;;
     wired-blank-ends) group_wired_blank_ends ;;
     wired-recorded) group_wired_recorded ;;
+    blank-ends-comment) group_blank_ends_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
