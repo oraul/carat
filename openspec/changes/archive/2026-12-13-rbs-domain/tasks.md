@@ -51,4 +51,4 @@
 
 - [x] 9.1 The queue file stays within the feature lane's budget with the line that says the sprint typed the layer [sprint 1] (test: sh tools/rbs_domain_test.sh queue-budget)
 - [x] 9.2 The backlog sweep's buffer-list-slots group reads keep_views(page, out), the helper the typing of the layer renamed [sprint 1] (test: sh tools/rbs_domain_test.sh sweep-slots)
-- [ ] 9.3 The use cases test holds the tree's reasoned untyped to the count its design recorded or below, since the typing of the other layers lowers it [sprint 1] (test: sh tools/rbs_domain_test.sh use-cases-figures)
+- [x] 9.3 The use cases test holds the tree's reasoned untyped to the count its design recorded or below, since the typing of the other layers lowers it [sprint 1] (test: sh tools/rbs_domain_test.sh use-cases-figures)
