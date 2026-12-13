@@ -3,7 +3,7 @@
 ## 1. The inline RBS rule reads every program
 
 - [x] 1.1 The lint rule of inline RBS reads test/, bench/, and bin/ besides carat/, the programs not yet signed named in one list that only shrinks [sprint 1] (test: make test-one T=test/lint.rb)
-- [ ] 1.2 bench/keys.rb signs every method and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh bench)
+- [x] 1.2 bench/keys.rb signs every method and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh bench)
 
 ## 2. Sign the test programs
 
