@@ -7,6 +7,7 @@
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
 #   metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat
+#   review-repeat-strict
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -38,6 +39,16 @@ stub_toolchain() {
   cat > "$tc/bin/spinel" <<'STUB'
 #!/bin/sh
 out=
+# STUB_REFUSE_STRICT: refuse the whole compile for --strict-rbs, as Spinel does
+# for an error outside the scope: one error line, nothing written, status 1.
+if [ -n "${STUB_REFUSE_STRICT:-}" ]; then
+  for a in "$@"; do
+    if [ "$a" = --strict-rbs ]; then
+      echo 'spinel: x.rb:1: --strict-rbs: a stub error outside the scope' >&2
+      exit 1
+    fi
+  done
+fi
 while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
 [ -n "$out" ] && { : > "$out"; chmod +x "$out"; }
 analysis=${STUB_ANALYSIS_MS:-1000}
@@ -837,7 +848,24 @@ group_review_ratio_repeat() {
   same "a report checked with no repeat command fails over its bound, as before" 1 "$?"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat}
+# group_review_repeat_strict: Spinel refuses a whole compile for a --strict-rbs
+# error outside the scope, as it does the runner's, and the wrapper compiles
+# the first time again without the flag; the repeat is made without the flag
+# too, or it is refused and never counts.
+group_review_repeat_strict() {
+  stub_toolchain
+  repeated test-build 6300 5900 STUB_REFUSE_STRICT=1
+  same "make test-build passes when the repeat is within 6.2 on a refusing spinel" 0 "$?"
+  same "and the repeat ran" yes "$(cat "$work/ran")"
+  same "and says both ratios" 1 "$(grep -c 'ratio 6[.]30 over .*repeated.*ratio 5[.]90' "$work/out")"
+  repeated test-build 6300 6400 STUB_REFUSE_STRICT=1
+  same "make test-build fails when both compiles are over 6.2 on a refusing spinel" 2 "$?"
+  same "and the repeat ran" yes "$(cat "$work/ran")"
+}
+
+
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -859,6 +887,7 @@ for g in $groups; do
     budget-figures) group_budget_figures ;;
     review-test-files-dir) group_review_test_files_dir ;;
     review-ratio-repeat) group_review_ratio_repeat ;;
+    review-repeat-strict) group_review_repeat_strict ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
