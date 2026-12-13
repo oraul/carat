@@ -54,4 +54,4 @@ The red of task 1.14 removed nothing and added an assertion the tree already met
 
 ## 8. Findings of review round 1.6
 
-- [ ] 8.1 The wired-publish-open group has no case in tools_test.sh, so rbs_review_test.sh wired fails (finding: The wired-publish-open group has no case in tools_test.sh, so rbs_review_test.sh wired fails): tools/tools_test.sh runs the group wired-publish-open of the adapters test after the publish-open case, so every dispatched group has its case [review] (test: sh tools/rbs_review_test.sh wired)
+- [x] 8.1 The wired-publish-open group has no case in tools_test.sh, so rbs_review_test.sh wired fails (finding: The wired-publish-open group has no case in tools_test.sh, so rbs_review_test.sh wired fails): tools/tools_test.sh runs the group wired-publish-open of the adapters test after the publish-open case, so every dispatched group has its case [review] (test: sh tools/rbs_review_test.sh wired)
