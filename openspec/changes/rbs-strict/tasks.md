@@ -23,4 +23,4 @@
 ## 4. Review findings
 
 - [x] 4.1 The bundled-file rule matches /lib/spinel/ anywhere in an origin path (finding: The bundled-file rule matches /lib/spinel/ anywhere in an origin path) [review] (test: sh tools/rbs_strict_test.sh anchor)
-- [ ] 4.2 The guard still narrows itself when RBS_WIDEN_SCOPE is set in the environment (finding: The guard still narrows itself when RBS_WIDEN_SCOPE is set in the environment) [review] (test: sh tools/rbs_strict_test.sh ignore)
+- [x] 4.2 The guard still narrows itself when RBS_WIDEN_SCOPE is set in the environment (finding: The guard still narrows itself when RBS_WIDEN_SCOPE is set in the environment) [review] (test: sh tools/rbs_strict_test.sh ignore)
