@@ -2084,6 +2084,11 @@ expect "build baseline: the symlink-edit group passes" 0 "^ok   build baseline: 
 expect "build baseline: the edit-left-out group passes" 0 "^ok   build baseline: edit-left-out$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh edit-left-out' _ "$here/.."
 expect "build baseline: the space-tree group passes" 0 "^ok   build baseline: space-tree$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh space-tree' _ "$here/.."
 
+# The build-repeats test (tools/build_repeats_test.sh): an unknown group is
+# refused, and each group runs on a stub toolchain or reads the files it names.
+expect "build repeats: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_repeats_test.sh" nope
+expect "build repeats: the unresolved-dev group passes" 0 "^ok   build repeats: unresolved-dev$" sh "$here/build_repeats_test.sh" unresolved-dev
+
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count
 # group runs on a fixed output and a stub toolchain.

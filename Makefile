@@ -170,12 +170,14 @@ UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timi
 # $(call dev_compile,LABEL,ROOT,OUTPUT,FAILURE) compiles ROOT with DEV_FLAGS
 # into OUTPUT, with Spinel's phase report in OUTPUT.timing, fails with
 # "LABEL: FAILURE" or on a warning (tools/spinel_warnings.sh), and prints
-# the unit summary.
+# the unit summary. It sets SPINEL_WARN_UNRESOLVED, so Spinel prints a
+# warning line for each unresolved call or constant, which the same guard
+# fails: the leg of make diagnose that finds them, in the compile itself.
 define dev_compile
 	@mkdir -p $(dir $(3))
 	@rm -f $(3)
 	@echo "spinel $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)"
-	@SP_TIMING=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)
+	@SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)
 	@$(UNIT_SUMMARY) $(3).timing
 endef
 # The canonical stage list: make check runs it in order, and CI runs the
