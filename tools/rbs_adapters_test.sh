@@ -5,9 +5,11 @@
 # runner, and of each test program measured, with the flags of the guard; the
 # design records the figures at the pin main names; and what the typing leaves
 # in the two directories, which Spinel makes or an untyped caller elsewhere
-# starts, is one entry of docs/sprints/deferred.md.
+# starts, is one entry of docs/sprints/deferred.md. The strict group holds the
+# same for the guard's strict scope: it names the two directories whole, and no
+# --strict-rbs error is located in them for any root measured.
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
-# groups: scopes deferred figures
+# groups: scopes deferred figures strict
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -64,6 +66,43 @@ group_scopes() {
   [ "$fail" -eq 0 ] || return 0
   for root in $roots; do
     starts "$(printf '%s' "$root" | tr '/.' '__')" "$root"
+  done
+}
+
+# strict_errors NAME ROOT: compile ROOT as the guard does, with --strict-rbs
+# (and -c, so no C is compiled), and read the log with the guard's own rule
+# against the strict scope of the two directories: an error located there
+# fails. Spinel refuses a compile that holds an error anywhere and prints
+# only the errors, so the log is what is read; an empty log proves nothing and
+# fails the group.
+strict_errors() {
+  name=$1
+  root=$2
+  dir="$work/$name"
+  make -s widen-origins T="$root" WIDEN_DIR="$dir" WIDEN_FLAGS="-c -O 0 --warn-widen --strict-rbs" > /dev/null 2>&1
+  log=$(ls "$dir"/*.log 2> /dev/null)
+  seen=0
+  [ -n "$log" ] && seen=$(wc -c < "$log" | tr -d ' ')
+  same "$name: the compile of $root printed a log" 1 "$([ "$seen" -gt 0 ] && echo 1 || echo 0)"
+  # shellcheck disable=SC2086
+  got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="carat/adapters/ carat/drivers/" sh "$here/spinel_warnings.sh" check "$name" $log 2>&1)
+  st=$?
+  same "$name: no --strict-rbs error is located in carat/adapters/ or carat/drivers/ ($root)" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+}
+
+# group_strict: the strict scope names the two directories, each once, and no
+# file inside them, then every root measured has no --strict-rbs error
+# located there.
+group_strict() {
+  val=$(make_var RBS_STRICT_SCOPE)
+  for path in carat/adapters/ carat/drivers/; do
+    same "RBS_STRICT_SCOPE names $path" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F "$path")"
+  done
+  same "RBS_STRICT_SCOPE names no file of the two directories" 0 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -E '^carat/(adapters|drivers)/.')"
+  [ "$fail" -eq 0 ] || return 0
+  for root in $roots; do
+    strict_errors "strict_$(printf '%s' "$root" | tr '/.' '__')" "$root"
   done
 }
 
@@ -162,12 +201,13 @@ group_figures() {
   same "the notes record the typing of the adapters and the drivers" 1 "$([ "$(grep -c -F -e 'Typing the adapters and the drivers' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-scopes deferred figures}
+groups=${*:-scopes deferred figures strict}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
     deferred) group_deferred ;;
     figures) group_figures ;;
+    strict) group_strict ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

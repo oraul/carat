@@ -2113,10 +2113,10 @@ expect "rbs helpers: the deferred group passes" 0 "^ok   rbs helpers: deferred$"
 expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh figures' _ "$here/.."
 
 # The typed adapters and drivers (tools/rbs_adapters_test.sh): the groups that
-# need no compile. The group scopes compiles with the real toolchain, which
-# this test does not have, and no stage runs it; the guard of every compile
-# holds the same rule, since the widening scope names the two directories,
-# and the group is run by hand.
+# need no compile. The groups scopes and strict compile with the real
+# toolchain, which this test does not have, and no stage runs them; the guard
+# of every compile holds the same rules, since the widening scope and the
+# strict scope name the two directories, and the groups are run by hand.
 expect "rbs adapters: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_adapters_test.sh" nope
 expect "rbs adapters: the deferred group passes" 0 "^ok   rbs adapters: deferred$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh deferred' _ "$here/.."
 expect "rbs adapters: the figures group passes" 0 "^ok   rbs adapters: figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh figures' _ "$here/.."
