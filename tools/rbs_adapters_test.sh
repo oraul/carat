@@ -261,10 +261,16 @@ group_wired_recorded() {
   same "tools/tools_test.sh runs untyped_reasons_test.sh recorded" 1 "$(grep -c -F -e "sh tools/untyped_reasons_test.sh recorded' _" tools/tools_test.sh)"
 }
 
+# comment_above NAME FILE: the contiguous comment lines right above the
+# function NAME of FILE, none of an earlier block.
+comment_above() {
+  awk -v name="$1" '/^#/ { buf = buf $0 "\n"; next } index($0, name "() {") == 1 { printf "%s", buf; exit } { buf = "" }' "$2"
+}
+
 # group_blank_ends_comment: the comment above group_blank_ends names no check
 # of origin/main, which the group never reads.
 group_blank_ends_comment() {
-  block=$(awk '/^#/ { print; next } /^group_blank_ends\(\) \{/ { exit } { n = 0 }' tools/rbs_adapters_test.sh | tail -n 4)
+  block=$(comment_above group_blank_ends tools/rbs_adapters_test.sh)
   same "the comment of group_blank_ends names no origin/main" 0 "$(printf '%s\n' "$block" | grep -c -F 'origin/main')"
 }
 
