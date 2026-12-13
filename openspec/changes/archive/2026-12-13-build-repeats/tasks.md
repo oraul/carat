@@ -52,3 +52,7 @@
 - [x] 8.1 The five review groups of build_repeats_test.sh are not run by make tools-test (finding: The five review groups of build_repeats_test.sh are not run by make tools-test) [review] (test: sh tools/build_repeats_test.sh review-tools-rows)
 - [x] 8.2 A red run that never started is memoized as a failing red (finding: A red run that never started is memoized as a failing red) [review] (test: sh tools/workflow_test.sh review-red-unstarted)
 - [x] 8.3 record names its temp file by $$, which both background proofs share (finding: record names its temp file by $$, which both background proofs share) [review] (test: sh tools/workflow_test.sh review-record-temp)
+
+## 9. Verify failure
+
+- [ ] 9.1 make check-stage S=diagnose passes with a notice, since the verify of a delivery runs the stages of main's copy of tools/workflow.sh, which still names diagnose (test: sh tools/build_repeats_test.sh verify-retired)
