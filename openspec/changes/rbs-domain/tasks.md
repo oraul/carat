@@ -35,7 +35,7 @@
 
 ## 6. The strict scope
 
-- [ ] 6.1 The strict scope of the guard names carat/domain/, so a compile fails on a strict-rbs error located there, and none is located there at d6d4a5f0 or after the typing [sprint 2] (test: sh tools/rbs_domain_test.sh strict)
+- [x] 6.1 The strict scope of the guard names carat/domain/, so a compile fails on a strict-rbs error located there, and none is located there at d6d4a5f0 or after the typing [sprint 2] (test: sh tools/rbs_domain_test.sh strict)
 - [ ] 6.2 The design records the strict-rbs errors located in the layer at every root measured, before and after, and the errors the layer's signatures draw from callers in other layers [sprint 2] (test: sh tools/rbs_domain_test.sh strict-design)
 
 ## 7. The guard's rule for a parameter that a signature declares untyped
