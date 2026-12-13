@@ -35,3 +35,8 @@
 - [x] 5.4 tools/build_baseline.sh has a true analysis column, the analysis phase itself [sprint 5] (test: sh tools/build_repeats_test.sh baseline-analysis)
 - [x] 5.5 The Makefile comment says the measured 28 s, and the peak memory is recorded through make [sprint 5] (test: sh tools/build_repeats_test.sh budget-memory)
 - [x] 5.6 The design records the figures each bound was set from, at d6d4a5f0 and 5d4a2888 [sprint 5] (test: sh tools/build_repeats_test.sh budget-figures)
+
+## 6. Review round 1.1
+
+- [ ] 6.1 The runner's ratio bound 6.2 sits 2 percent over the highest figure the design records (finding: The runner's ratio bound 6.2 sits 2 percent over the highest figure the design records) [review] (test: sh tools/build_repeats_test.sh review-ratio-repeat)
+- [ ] 6.2 Running 4 tests at once exposes tests that create the shared build/test-files directory by check-then-mkdir (finding: Running 4 tests at once exposes tests that create the shared build/test-files directory by check-then-mkdir) [review] (test: sh tools/build_repeats_test.sh review-test-files-dir)
