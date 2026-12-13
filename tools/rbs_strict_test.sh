@@ -7,7 +7,7 @@
 # build runs against a stub toolchain, with every output in a temporary
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard, once, runner-once, header, measures
+# groups: guard, once, runner-once, header, measures, probes
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -382,7 +382,42 @@ group_measures() {
   rm -rf "$here/../$bdir"
 }
 
-all_groups="guard once runner-once header measures"
+# group_probes: a check run by make compiles a probe that widens a slot and
+# one that hands a typed parameter an untyped value, through the guard with the flags of every
+# compile, and fails unless each fails, and a clean probe that passes; a flag
+# dropped from RBS_FLAGS turns the check red, and make tools-test runs it.
+group_probes() {
+  root=$(cd "$here/.." && pwd)
+  real_make() {
+    out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory -C "$root" "$@" 2>&1)
+    st=$?
+  }
+  real_make rbs-probes
+  same "make rbs-probes passes with both flags" 0 "$st"
+  matches "the widening probe fails the guard" '^rbs-probes: widen[.]rb fails the guard: ' "$out"
+  matches "the contradicting probe fails the guard" '^rbs-probes: contradict[.]rb fails the guard: ' "$out"
+  matches "the clean probe passes the guard" '^rbs-probes: clean[.]rb passes the guard' "$out"
+  real_make rbs-probes RBS_FLAGS=--strict-rbs
+  same "dropping --warn-widen turns the check red" 2 "$st"
+  matches "it names the widening probe" 'widen[.]rb compiled' "$out"
+  real_make rbs-probes RBS_FLAGS=--warn-widen
+  same "dropping --strict-rbs turns the check red" 2 "$st"
+  matches "it names the flag" 'RBS_FLAGS lacks --strict-rbs' "$out"
+  real_make rbs-probes RBS_FLAGS=
+  same "dropping both turns the check red" 2 "$st"
+  matches "it names the probes that compiled" 'contradict[.]rb compiled' "$out"
+  # a guard that counts and does not fail: the stub spinel widens a slot in the
+  # clean probe, which must fail the check
+  reset
+  printf '%s\n' "$WIDE" > "$tc/out/stderr.txt"
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_OUT="$tc/out" make -s --no-print-directory -C "$root" PREFIX="$tc" rbs-probes 2>&1)
+  same "a clean probe that widens a slot turns the check red" 2 "$?"
+  matches "it names the clean probe" 'clean[.]rb' "$out"
+  dry=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory -C "$root" tools-test 2>&1)
+  matches "make tools-test runs the probes" 'rbs_probes[.]sh' "$dry"
+}
+
+all_groups="guard once runner-once header measures probes"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -391,6 +426,7 @@ for g in $groups; do
     runner-once) group_runner_once ;;
     header) group_header ;;
     measures) group_measures ;;
+    probes) group_probes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
