@@ -46,3 +46,8 @@
 ## 8. Review findings
 
 - [x] 8.1 reasoned() splits a def's parameters on every comma, not at depth 1 (finding: reasoned() splits a def's parameters on every comma, not at depth 1) [review] (test: sh tools/rbs_guard_test.sh reasoned-defaults)
+
+## 9. The verify failure after the merge of origin/main
+
+- [ ] 9.1 The queue file stays within the feature lane's budget with the line that says the sprint typed the layer [sprint 1] (test: sh tools/rbs_domain_test.sh queue-budget)
+- [ ] 9.2 The backlog sweep's buffer-list-slots group reads keep_views(page, out), the helper the typing of the layer renamed [sprint 1] (test: sh tools/rbs_domain_test.sh sweep-slots)
