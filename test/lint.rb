@@ -2002,6 +2002,34 @@ module LintTest
 
     # The rules themselves, against a line each must refuse and one each must
     # let through, so a broken rule fails here instead of passing silently.
+    # The inline RBS rule reads every Ruby file Spinel compiles: carat/, and
+    # the programs of test/, bench/, and bin/. A known bad row for each of
+    # them, before the rule can read the real tree.
+    sample = ["module X\n", "  def self.a(x)\n", "    x\n", "  end\n", "end\n"]
+    signed = ["module X\n", "  #: (Integer) -> Integer\n", "  def self.a(x)\n", "    x\n", "  end\n", "  attr_reader :n #: Integer\n", "end\n"]
+    reasonless = ["module X\n", "  #: (untyped) -> Integer\n", "  def self.a(x)\n", "    0\n", "  end\n", "end\n"]
+    attr_only = ["class X\n", "  attr_accessor :n\n", "end\n"]
+    inline_rows = []
+    ["carat/domain/x.rb", "test/x.rb", "bench/x.rb", "bin/x.rb", "test/runner/x.rb"].each do |where|
+      inline_rows << inline_rbs_problems(where, sample)
+      inline_rows << inline_rbs_problems(where, reasonless)
+      inline_rows << inline_rbs_problems(where, attr_only)
+      inline_rows << inline_rbs_problems(where, signed)
+    end
+    bad_def = ["x.rb:2: def self.a(x) has no inline RBS signature"]
+    bad_reason = ["x.rb:2: untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"]
+    bad_attr = ["x.rb:2: attr_accessor :n has no trailing #: type"]
+    want_rows = []
+    ["carat/domain/x.rb", "test/x.rb", "bench/x.rb", "bin/x.rb", "test/runner/x.rb"].each do |where|
+      want_rows << bad_def.map { |row| row.sub("x.rb", where) }
+      want_rows << bad_reason.map { |row| row.sub("x.rb", where) }
+      want_rows << bad_attr.map { |row| row.sub("x.rb", where) }
+      want_rows << []
+    end
+    t.assert_equal(want_rows, inline_rows, "an unsigned def, an attr with no type, and an untyped with no reason fail in carat/, test/, bench/, bin/, and test/runner/")
+    t.assert_equal([true, true, true, true, false, false, false], [inline_rbs_path?("carat/domain/x.rb"), inline_rbs_path?("test/x.rb"), inline_rbs_path?("test/runner/run_all.rb"), inline_rbs_path?("bench/keys.rb"), inline_rbs_path?("tools/x.rb"), inline_rbs_path?("carat.rb"), inline_rbs_path?("test/x.rb.expected")], "the paths the inline RBS rule reads")
+    debt = ["test/domain_", "bench/keys.rb"]
+    t.assert_equal([false, false, false, false, true, true], [inline_rbs_debt?("bin/carat.rb", debt), inline_rbs_debt?("test/runner/run_all.rb", debt), inline_rbs_debt?("carat/domain/x.rb", debt), inline_rbs_debt?("bench/other.rb", debt), inline_rbs_debt?("test/domain_buffer.rb", debt), inline_rbs_debt?("bench/keys.rb", debt)], "the signing debt names programs, never the layers")
     t.assert_equal(["", "", "the tree has 144 reasoned untyped, more than the 143 held in UNTYPED_REASONS: type the signature instead"], [untyped_reasons_problem(142, 143), untyped_reasons_problem(143, 143), untyped_reasons_problem(144, 143)], "the count of reasoned untyped")
     t.assert_equal([true, true, false, false], [plugin_reference?("x = Carat::Domain::Buffer.new"), plugin_reference?("UseCases::PluginHost"), plugin_reference?("# Domain:: in a comment"), plugin_reference?("Carat::PluginApi::Paths.join(a, b)")], "the plugin reference rule")
     t.assert_equal(["a concern has no instance variables", "a concern has no constructor", "a concern does not extend", "a concern has no included hook", "a concern does not define methods at run time", ""], [concern_problem("@count += 1"), concern_problem("def initialize"), concern_problem("extend Other"), concern_problem("included do"), concern_problem("define_method(:x) { }"), concern_problem("registry.enter(entry.name)")], "the concern rules")
