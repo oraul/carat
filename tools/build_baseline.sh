@@ -4,9 +4,12 @@
 # A row holds the pin of the toolchain that ran it, the compile (one test or
 # the runner), the cache (cold, warm, or after a one-line edit), the wall
 # seconds, and the milliseconds of the phases of SP_TIMING=1's report:
-# frontend, the sum of every an_ phase, an_cls_facts, analysis_fixpoint,
-# codegen_program, and cc_compile; then the bytes of the C the compile
-# generated and the number of slots --warn-widen printed.
+# frontend, the sum of every an_ phase, the analysis phase itself (the
+# whole of Spinel's analysis, which the sum is not: the an_ phases leave out
+# the passes of analysis_fixpoint and analysis_renarrow, so it reads as
+# about half of it), an_cls_facts, analysis_fixpoint, codegen_program, and
+# cc_compile; then the bytes of the C the compile generated and the number
+# of slots --warn-widen printed.
 #
 # Usage:
 #   tools/build_baseline.sh header
@@ -31,8 +34,8 @@ usage() {
 }
 
 header() {
-  echo "| pin | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |"
-  echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+  echo "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |"
+  echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
 }
 
 # row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED
@@ -50,8 +53,8 @@ row() {
     }
     function fmt(name) { return seen[name] ? sprintf("%.0f", val[name]) : "?" }
     END {
-      printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n", pin, compile, cache, wall, \
-        fmt("frontend"), has_an ? sprintf("%.0f", an) : "?", fmt("an_cls_facts"), fmt("analysis_fixpoint"), \
+      printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n", pin, compile, cache, wall, \
+        fmt("frontend"), has_an ? sprintf("%.0f", an) : "?", fmt("analysis"), fmt("an_cls_facts"), fmt("analysis_fixpoint"), \
         fmt("codegen_program"), fmt("cc_compile"), cbytes, widened
     }' "$5"
 }
