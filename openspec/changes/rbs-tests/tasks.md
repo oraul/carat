@@ -10,7 +10,7 @@
 - [x] 2.1 Every method of the domain, ports, config, json, testing, and doubles tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-domain)
 - [x] 2.2 Every method of the adapters tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-adapters)
 - [x] 2.3 Every method of the use case, drivers, plugins, docs, and smoke tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-use)
-- [ ] 2.4 Every method of the editor tests whose name starts with a to e is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-editor-ae)
+- [x] 2.4 Every method of the editor tests whose name starts with a to e is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-editor-ae)
 - [ ] 2.5 Every method of the editor tests whose name starts with f is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-editor-f)
 - [ ] 2.6 Every method of the editor tests whose name starts with g to z is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-editor-gz)
 - [ ] 2.7 Every method of the lint tests is signed and the signing debt is gone from test/lint.rb [sprint 1] (test: sh tools/rbs_tests_test.sh sign-lint)
