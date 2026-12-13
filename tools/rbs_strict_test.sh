@@ -8,7 +8,7 @@
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
-# deferred, tighten, figures
+# deferred, tighten, figures, anchor
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -680,7 +680,41 @@ group_figures() {
   same "docs/spinel-notes.md holds the table's head once" 1 "$(grep -c -x -F "$FIG_BASE_HEAD" docs/spinel-notes.md)"
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures"
+# group_anchor: the rule of the bundled files is anchored to the toolchain's
+# own lib/spinel/ directory: a path that holds lib/spinel/ only above the
+# repository root (a checkout under /x/lib/spinel/), or a relative path, or a
+# path in the repository outside its tmp/ directory is carat's own code, and
+# its slot fails; a path under lib/spinel/ outside the repository, or under
+# the repository's tmp/ (the default toolchain prefix), is bundled.
+group_anchor() {
+  root="$work/lib/spinel/carat"
+  mkdir -p "$root/tools"
+  cp "$script" "$root/tools/spinel_warnings.sh"
+  mine="$root/tools/spinel_warnings.sh"
+  slot() {
+    printf 'spinel: %s:7:3: warning: parameter `e` of `each` widened to untyped (boxed poly slow path)\n' "$1"
+    printf 'spinel: %s:7:3: note: passed `v` is untyped\n' "$1"
+    printf 'spinel: %s:8:3: note: from `w` is untyped -- born here: no untyped input\n' "$1"
+  }
+  slot "$root/carat/a.rb" > "$work/under_root.log"
+  slot "$root/lib/spinel/a.rb" > "$work/under_root_lib.log"
+  slot "lib/spinel/a.rb" > "$work/relative.log"
+  slot "$root/tmp/.toolchain/lib/spinel/builtins/enumerable.rb" > "$work/prefix.log"
+  slot "/opt/tc/lib/spinel/builtins/enumerable.rb" > "$work/outside.log"
+  got=$(sh "$mine" check anchor "$work/under_root.log" 2>&1)
+  same "a slot in a checkout under a lib/spinel/ directory fails" 1 "$?"
+  matches "and is printed" "^spinel: $root/carat/a[.]rb:7:3: warning: parameter" "$got"
+  got=$(sh "$mine" check anchor "$work/under_root_lib.log" 2>&1)
+  same "a slot in the repository's own lib/spinel/ fails" 1 "$?"
+  got=$(sh "$mine" check anchor "$work/relative.log" 2>&1)
+  same "a slot in a relative path fails" 1 "$?"
+  got=$(sh "$mine" check anchor "$work/prefix.log" 2>&1)
+  same "a slot in the toolchain under the repository's tmp/ is bundled" 0 "$?"
+  got=$(sh "$mine" check anchor "$work/outside.log" 2>&1)
+  same "a slot in a toolchain outside the repository is bundled" 0 "$?"
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -695,6 +729,7 @@ for g in $groups; do
     deferred) group_deferred ;;
     tighten) group_tighten ;;
     figures) group_figures ;;
+    anchor) group_anchor ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

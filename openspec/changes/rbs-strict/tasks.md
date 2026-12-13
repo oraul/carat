@@ -19,3 +19,7 @@
 - [x] 3.2 One entry of docs/sprints/deferred.md records the slots born in the toolchain's bundled files, with counts per root and pin [sprint 2] (test: sh tools/rbs_strict_test.sh deferred)
 - [x] 3.3 The notes and the design record the baseline rows, the widened counts, and the phases the bump regressed, at the pin the Makefile names [sprint 2] (test: sh tools/rbs_strict_test.sh figures)
 - [x] 3.4 ANALYSIS_ROUNDS is 1, the figure both roots measure, and never raised [sprint 2] (test: sh tools/rbs_strict_test.sh tighten)
+
+## 4. Review findings
+
+- [ ] 4.1 The bundled-file rule matches /lib/spinel/ anywhere in an origin path (finding: The bundled-file rule matches /lib/spinel/ anywhere in an origin path) [review] (test: sh tools/rbs_strict_test.sh anchor)
