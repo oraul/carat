@@ -16,14 +16,15 @@ Types every slot Spinel widens to untyped that starts in carat/adapters/ and car
 - Document the figures: the design records the widened and strict counts, the untyped count (64 before, 55 after), and the baseline rows before and after at d6d4a5f0, and docs/spinel-notes.md names the shapes that widened and the fix.
 - Record in docs/sprints/deferred.md what the typing leaves in the two directories with counts per root: the slots Spinel makes, the ones of a signature that says untyped, and the ones an untyped caller in another layer starts.
 - Pass a merged-in commit a shallow clone lacks: the figures checks of rbs_helpers_test.sh and rbs_adapters_test.sh read HEAD's ancestry through holds_commit, which CI's two-commit checkout cannot answer, so it passes there and still fails in a whole clone for a commit it does not hold.
+- Prove the strict group of rbs_use_cases_test.sh ran its compile from the analysis timing line a clean compile always prints, not from a strict error line the merged tree no longer has, and hold it with the compiling group use-cases-strict of the adapters test.
 - Archive the change as openspec/changes/archive/2026-12-13-rbs-adapters, with no delta spec since no editor behavior changes.
 
 ---
 
 ## Testing
 
-- Run sh tools/workflow.sh tdd for the change: every one of the 34 tasks (1.1 to 11.2) is confirmed, each failing test commit red before its fix and green after it.
-- Run the security review of the worktree diff against origin/main in each review round: its findings, with the code review's, became the review tasks 3.1 to 11.2, each closed with its own test, and none is left open.
+- Run sh tools/workflow.sh tdd for the change: every one of the 35 tasks (1.1 to 12.1) is confirmed, each failing test commit red before its fix and green after it.
+- Run the security review of the worktree diff against origin/main in each review round: its findings, with the code review's, became the review tasks 3.1 to 12.1, each closed with its own test, and none is left open.
 - Run the code review of the worktree diff against origin/main in each review round: the findings of rounds 1.1 to 1.6 and 2.1 and of the round 1.1 after the CI failure were all applied test first, and the last round before the archive ended with no finding.
 - Compare the baseline rows of make build-baseline at d6d4a5f0 before and after the typing: the runner's --warn-widen count goes from 3,261 to 3,107 and its cold analysis from 58,462 ms to 50,259 ms, one test's from 1,971 to 1,844 and from 20,337 ms to 17,098 ms, at 2 re-narrowing rounds before and after.
 - Compile bin/carat.rb, the test runner, and seven test programs with the guard on: no widened slot and no --strict-rbs error starts in the two directories any more, where 121 slots started in bin/carat.rb and 127 in the runner before the typing.
