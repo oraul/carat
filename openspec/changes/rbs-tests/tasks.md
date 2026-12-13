@@ -1,0 +1,42 @@
+# Tasks
+
+## 1. The inline RBS rule reads every program
+
+- [ ] 1.1 The lint rule of inline RBS reads test/, bench/, and bin/ besides carat/, the programs not yet signed named in one list that only shrinks [sprint 1] (test: make test-one T=test/lint.rb)
+- [ ] 1.2 bench/keys.rb signs every method and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh bench)
+
+## 2. Sign the test programs
+
+- [ ] 2.1 Every method of the domain, ports, config, json, testing, and doubles tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-domain)
+- [ ] 2.2 Every method of the adapters tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-adapters)
+- [ ] 2.3 Every method of the use case, drivers, plugins, docs, and smoke tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-use)
+- [ ] 2.4 Every method of the editor tests whose name starts with a to e is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-editor-ae)
+- [ ] 2.5 Every method of the editor tests whose name starts with f is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-editor-f)
+- [ ] 2.6 Every method of the editor tests whose name starts with g to z is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-editor-gz)
+- [ ] 2.7 Every method of the lint tests is signed and the signing debt is gone from test/lint.rb [sprint 1] (test: sh tools/rbs_tests_test.sh sign-lint)
+
+## 3. The reasons and the docs
+
+- [ ] 3.1 The reasoned untyped of test/, bench/, and bin/ is held by a budget that only goes down, and no untyped there lacks its reason [sprint 1] (test: sh tools/rbs_tests_test.sh untyped)
+- [ ] 3.2 docs/conventions.md and docs/spinel-notes.md say the rule reads the programs, the debt is gone, and what signing them taught [sprint 1] (test: sh tools/rbs_tests_test.sh docs-rule)
+
+## 4. No widened slot starts in a program
+
+- [ ] 4.1 No widened slot starts in bench/ or bin/ for the key benchmark and bin/carat.rb [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-bin)
+- [ ] 4.2 No widened slot starts in the domain, ports, config, json, testing, and doubles tests for the runner [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-domain)
+- [ ] 4.3 No widened slot starts in the adapters tests for the runner [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-adapters)
+- [ ] 4.4 No widened slot starts in the use case, drivers, plugins, docs, and smoke tests for the runner [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-use)
+- [ ] 4.5 No widened slot starts in the editor tests for the runner [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-editor)
+- [ ] 4.6 No widened slot starts in the lint tests, or anywhere in test/ or test/runner/, for the runner and for a named test of each group [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-all)
+
+## 5. The scopes
+
+- [ ] 5.1 No strict-rbs error is located in test/, bench/, or bin/ or names them, for the programs measured [sprint 2] (gone: ! sh tools/rbs_tests_test.sh strict)
+- [ ] 5.2 The widening scope names test/, bench/, and bin/, so a build fails on a slot started there [sprint 2] (test: sh tools/rbs_tests_test.sh widen-scope)
+- [ ] 5.3 The strict scope names test/, bench/, and bin/, so a build fails on a strict-rbs error located there [sprint 2] (test: sh tools/rbs_tests_test.sh strict-scope)
+
+## 6. What is left and the figures
+
+- [ ] 6.1 One entry of docs/sprints/deferred.md records the slots Spinel makes and the callers elsewhere that start the rest, with counts per root and pin [sprint 2] (test: sh tools/rbs_tests_test.sh deferred)
+- [ ] 6.2 Every group of the test that needs no compile has a case in tools/tools_test.sh [sprint 2] (test: sh tools/rbs_tests_test.sh wired)
+- [ ] 6.3 main is merged in, and the design records the baseline rows, the counts of widened slots, the runner's re-narrowing rounds, and the reasoned untyped before and after, at the pin the Makefile names [sprint 2] (test: sh tools/rbs_tests_test.sh figures)
