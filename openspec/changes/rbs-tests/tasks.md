@@ -32,7 +32,7 @@
 ## 5. The scopes
 
 - [ ] 5.1 No strict-rbs error is located in test/, bench/, or bin/ or names them, for the programs measured [sprint 2] (gone: ! sh tools/rbs_tests_test.sh strict)
-- [ ] 5.2 The widening scope names test/, bench/, and bin/, so a build fails on a slot started there [sprint 2] (test: sh tools/rbs_tests_test.sh widen-scope)
+- [x] 5.2 The widening scope names test/, bench/, and bin/, so a build fails on a slot started there [sprint 2] (test: sh tools/rbs_tests_test.sh widen-scope)
 - [ ] 5.3 The strict scope names test/, bench/, and bin/, so a build fails on a strict-rbs error located there [sprint 2] (test: sh tools/rbs_tests_test.sh strict-scope)
 
 ## 6. What is left and the figures
