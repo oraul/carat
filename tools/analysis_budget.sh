@@ -29,11 +29,19 @@
 #   tools/analysis_budget.sh --fields REPORT
 #       prints the analysis milliseconds and the re-narrowing rounds of a
 #       report, "?" for one that is absent (tools/metrics.sh reads them)
+#   tools/analysis_budget.sh --counts REPORT
+#       prints the counts that depend on the sources and the compiler and not
+#       on the machine, as "TOTAL SETTLE WRITES": the rounds of the fixpoint
+#       and of the re-narrowing together, the slots the pass
+#       an_settle_seed_boxes changed, and the calls of the pass
+#       infer_write_types, "?" for one that is absent (tools/metrics.sh
+#       compares them with main)
 set -eu
 
 # The value of a key=value field on the line of a phase or of a pass, "?"
 # when absent.
 field() {
+  [ -f "$1" ] || { echo "?"; return; }
   awk -v phase="$2" -v key="$3" '
     index($0, "phase=" phase " ") || index($0, "pass=" phase " ") { for (i = 1; i <= NF; i++) if (index($i, key "=") == 1) { print substr($i, length(key) + 2); found = 1; exit } }
     END { if (!found) print "?" }' "$1"
@@ -41,6 +49,18 @@ field() {
 
 if [ "${1:-}" = "--fields" ] && [ "$#" -eq 2 ]; then
   echo "$(field "$2" analysis ms) $(field "$2" analysis_renarrow rounds)"
+  exit 0
+fi
+
+if [ "${1:-}" = "--counts" ] && [ "$#" -eq 2 ]; then
+  fixpoint=$(field "$2" analysis_fixpoint rounds)
+  renarrow=$(field "$2" analysis_renarrow rounds)
+  total="?"
+  case "$fixpoint$renarrow" in
+    '' | *[!0-9]* | *'?'*) ;;
+    *) total=$((fixpoint + renarrow)) ;;
+  esac
+  echo "$total $(field "$2" an_settle_seed_boxes changed) $(field "$2" infer_write_types calls)"
   exit 0
 fi
 
@@ -53,6 +73,7 @@ if [ "$#" -lt 3 ] || { [ "$check_only" -eq 1 ] && [ "$#" -ne 4 ]; }; then
   echo "usage: tools/analysis_budget.sh MAX_ROUNDS MAX_MS ROOT..." >&2
   echo "       tools/analysis_budget.sh --check MAX_ROUNDS MAX_MS ROOT REPORT" >&2
   echo "       tools/analysis_budget.sh --fields REPORT" >&2
+  echo "       tools/analysis_budget.sh --counts REPORT" >&2
   exit 2
 fi
 max_rounds=$1
