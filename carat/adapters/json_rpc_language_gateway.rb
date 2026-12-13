@@ -273,18 +273,31 @@ module Carat
       end
 
       # The non-negative integer at a key of an object, the integer part of
-      # a float, 0 for anything else.
+      # a float that is in range (whole_part), 0 for anything else.
       #: (untyped, String) -> Integer # a JSON value of a language server's message is mixed
       def self.server_count(object, key)
         value = Json.field(object, key)
-        value.is_a?(Integer) || value.is_a?(Float) ? [value.to_i, 0].max : 0
+        return [value.to_i, 0].max if value.is_a?(Integer)
+        value.is_a?(Float) ? [whole_part(value.to_f), 0].max : 0
       end
 
       # The percent of a progress report, 0 to 100, -1 when it gives none.
       #: (untyped) -> Integer # a JSON value of a language server's message is mixed
       def self.percent_given(report)
         percent = Json.field(report, "percentage")
-        percent.is_a?(Integer) || percent.is_a?(Float) ? bounded_to(percent.to_i, 0, 100) : -1
+        return bounded_to(percent.to_i, 0, 100) if percent.is_a?(Integer)
+        percent.is_a?(Float) ? bounded_to(whole_part(percent.to_f), 0, 100) : -1
+      end
+
+      # The integer part of a float a server wrote, only when it lies between
+      # the bounds of a 32-bit integer; 0 for any other (Infinity from 1e999,
+      # 1e30, a NaN), which never reaches Float#to_i. The comparisons alone
+      # decide, as a NaN fails them.
+      #: (Float) -> Integer
+      def self.whole_part(value)
+        return 0 unless value < 2147483647.0
+        return 0 unless value > -2147483648.0
+        value.to_i
       end
 
       # Whether the lines a document's server was last sent equal the
