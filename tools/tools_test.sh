@@ -2098,6 +2098,7 @@ expect "build repeats: the tests-docs group passes" 0 "^ok   build repeats: test
 expect "build repeats: the ci-jobs group passes" 0 "^ok   build repeats: ci-jobs$" sh "$here/build_repeats_test.sh" ci-jobs
 expect "build repeats: the ci-job-setup group passes" 0 "^ok   build repeats: ci-job-setup$" sh "$here/build_repeats_test.sh" ci-job-setup
 expect "build repeats: the ci-docs group passes" 0 "^ok   build repeats: ci-docs$" sh "$here/build_repeats_test.sh" ci-docs
+expect "build repeats: the budget-ratio group passes" 0 "^ok   build repeats: budget-ratio$" sh "$here/build_repeats_test.sh" budget-ratio
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count

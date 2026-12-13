@@ -5,7 +5,7 @@
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
-#   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs
+#   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -438,7 +438,103 @@ group_ci_docs() {
   same "the Makefile says CI runs generators-check in a job of its own" 1 "$(grep -c 'CI runs it in the job generators beside the tests' "$repo/Makefile")"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs}
+# report PIN ROOT: the lines of the phase report SP_TIMING=1 printed for the
+# compile of ROOT (carat or runner) at the toolchain PIN, as they were
+# printed: the phases the analysis budget and the metrics read and the two
+# passes the metrics compare. The d6d4a5f0 reports are those of this
+# worktree's make dev-build and make test-build on 2026-12-13; the 5d4a2888
+# reports are those of the bump's delivery on 2026-12-11, whose tree held
+# less of carat, so their call counts are those of that tree.
+report() {
+  case "$1 $2" in
+    "d6d4a5f0 runner") cat <<'LINES'
+spinel-timing: phase=an_cls_facts ms=16302.5
+spinel-timing: phase=analysis_fixpoint ms=49260.7 rounds=4
+spinel-timing: phase=analysis_renarrow ms=4821.8 rounds=2
+spinel-timing: pass=infer_write_types ms=11355.3 calls=26 changed=17
+spinel-timing: pass=an_settle_seed_boxes ms=270.9 calls=3 changed=1
+spinel-timing: phase=analysis ms=96410.2
+LINES
+      ;;
+    "d6d4a5f0 carat") cat <<'LINES'
+spinel-timing: phase=an_cls_facts ms=6888.6
+spinel-timing: phase=analysis_fixpoint ms=11095.1 rounds=7
+spinel-timing: phase=analysis_renarrow ms=1064.3 rounds=1
+spinel-timing: pass=infer_write_types ms=2517.7 calls=14 changed=9
+spinel-timing: pass=an_settle_seed_boxes ms=129.9 calls=1 changed=0
+spinel-timing: phase=analysis ms=27941.8
+LINES
+      ;;
+    "5d4a2888 runner") cat <<'LINES'
+spinel-timing: phase=an_cls_facts ms=19181.6
+spinel-timing: phase=analysis_fixpoint ms=351749.8 rounds=4
+spinel-timing: phase=analysis_renarrow ms=49550.2 rounds=2
+spinel-timing: pass=infer_write_types ms=117881.2 calls=26 changed=17
+spinel-timing: pass=an_settle_seed_boxes ms=1173.7 calls=3 changed=1
+spinel-timing: phase=analysis ms=541594.4
+LINES
+      ;;
+    "5d4a2888 carat") cat <<'LINES'
+spinel-timing: phase=an_cls_facts ms=7410.8
+spinel-timing: phase=analysis_fixpoint ms=44099.5 rounds=3
+spinel-timing: phase=analysis_renarrow ms=7233.3 rounds=2
+spinel-timing: pass=infer_write_types ms=16003.6 calls=20 changed=12
+spinel-timing: pass=an_settle_seed_boxes ms=167.8 calls=3 changed=1
+spinel-timing: phase=analysis ms=78482.7
+LINES
+      ;;
+  esac
+}
+
+# budget PIN KIND ROOT [VAR=VALUE...]: tools/analysis_budget.sh --check with
+# the rounds budget of the Makefile (2) and a time warning at 45000 ms over
+# the real report of KIND (carat or runner) at PIN, named ROOT in its
+# messages, the variables in its environment; the status is the script's and
+# its output is in $work/out.
+budget() {
+  pin=$1
+  kind=$2
+  root=$3
+  shift 3
+  report "$pin" "$kind" > "$work/$pin-$kind.timing"
+  env "$@" sh "$repo/tools/analysis_budget.sh" --check 2 45000 "$root" "$work/$pin-$kind.timing" > "$work/out" 2>&1
+}
+
+# group_budget_ratio: tools/analysis_budget.sh fails a root whose analysis
+# milliseconds over its an_cls_facts milliseconds exceed the bound named in
+# MAX_RATIO (MAX_RATIO_FOR names a bound of its own for a root), the real
+# d6d4a5f0 reports passing and the real 5d4a2888 ones failing, and checks no
+# ratio when no bound is named.
+group_budget_ratio() {
+  budget d6d4a5f0 runner test/runner/run_all.rb MAX_RATIO=6.2
+  same "the d6d4a5f0 runner (5.9) is within a bound of 6.2" 0 "$?"
+  same "its line names the ratio" 1 "$(grep -c 'ratio 5[.]9' "$work/out")"
+  budget d6d4a5f0 carat bin/carat.rb MAX_RATIO=4.4
+  same "the d6d4a5f0 editor (4.1) is within a bound of 4.4" 0 "$?"
+  budget 5d4a2888 runner test/runner/run_all.rb MAX_RATIO=6.2
+  same "the 5d4a2888 runner (28.2) is over a bound of 6.2" 1 "$?"
+  same "the failure names the root, the ratio, and the bound" 1 "$(grep -c 'test/runner/run_all.rb.*ratio 28[.]2.*more than 6[.]2' "$work/out")"
+  budget 5d4a2888 carat bin/carat.rb MAX_RATIO=4.4
+  same "the 5d4a2888 editor (10.6) is over a bound of 4.4" 1 "$?"
+  budget d6d4a5f0 runner test/runner/run_all.rb MAX_RATIO=4.4
+  same "the d6d4a5f0 runner is over the bound of the other roots" 1 "$?"
+  budget d6d4a5f0 runner test/runner/run_all.rb MAX_RATIO=4.4 MAX_RATIO_FOR=test/runner/run_all.rb=6.2
+  same "a bound of its own for the runner wins over the general one" 0 "$?"
+  budget d6d4a5f0 carat bin/carat.rb MAX_RATIO=4.4 MAX_RATIO_FOR=test/runner/run_all.rb=6.2
+  same "a bound of the runner leaves the editor on the general one" 0 "$?"
+  budget 5d4a2888 carat bin/carat.rb MAX_RATIO=4.4 MAX_RATIO_FOR=test/runner/run_all.rb=6.2
+  same "a bound of the runner leaves the editor failing on the general one" 1 "$?"
+  budget 5d4a2888 runner test/runner/run_all.rb
+  same "without a bound no ratio is checked" 0 "$?"
+  printf 'spinel-timing: phase=analysis ms=5.0\nspinel-timing: phase=analysis_renarrow rounds=1\n' > "$work/short.timing"
+  MAX_RATIO=6.2 sh "$repo/tools/analysis_budget.sh" --check 2 45000 root "$work/short.timing" > "$work/out" 2>&1
+  same "a report with no an_cls_facts fails when a bound is named" 1 "$?"
+  same "and says which figure it lacks" 1 "$(grep -c 'no analysis or an_cls_facts figure' "$work/out")"
+  MAX_RATIO=six sh "$repo/tools/analysis_budget.sh" --check 2 45000 root "$work/short.timing" > "$work/out" 2>&1
+  same "a bound that is not a number is refused" 2 "$?"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -452,6 +548,7 @@ for g in $groups; do
     ci-jobs) group_ci_jobs ;;
     ci-job-setup) group_ci_job_setup ;;
     ci-docs) group_ci_docs ;;
+    budget-ratio) group_budget_ratio ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
