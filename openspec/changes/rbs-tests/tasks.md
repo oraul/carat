@@ -25,7 +25,7 @@
 - [x] 4.1 No widened slot starts in bench/ or bin/ for the key benchmark and bin/carat.rb [sprint 2] (gone: ! sh tools/rbs_tests_test.sh unwidened-bin)
 - [x] 4.2 No widened slot starts in the domain, ports, config, json, testing, and doubles tests for the runner [sprint 2] (gone: ! sh tools/rbs_tests_test.sh unwidened-domain)
 - [x] 4.3 No widened slot starts in the adapters tests for the runner [sprint 2] (gone: ! sh tools/rbs_tests_test.sh unwidened-adapters)
-- [ ] 4.4 No widened slot starts in the use case, drivers, plugins, docs, and smoke tests for the runner [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-use)
+- [x] 4.4 No widened slot starts in the use case, drivers, plugins, docs, and smoke tests for the runner [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-use)
 - [ ] 4.5 No widened slot starts in the editor tests for the runner [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-editor)
 - [ ] 4.6 No widened slot starts in the lint tests, or anywhere in test/ or test/runner/, for the runner and for a named test of each group [sprint 2] (test: sh tools/rbs_tests_test.sh unwidened-all)
 
