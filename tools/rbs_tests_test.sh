@@ -162,7 +162,7 @@ group_untyped() {
 # with no signing debt left, name the budget of the programs' reasoned untyped,
 # and docs/spinel-notes.md says what signing the programs taught.
 group_docs_rule() {
-  lead='- Every method, attribute, and instance variable under '
+  lead='- Every method, attribute, and instance variable '
   conv=$(grep -F -e "$lead" docs/conventions.md)
   notes=$(grep -F -e "$lead" docs/spinel-notes.md)
   same "docs/conventions.md has the rule once" 1 "$(printf '%s\n' "$conv" | grep -c .)"
