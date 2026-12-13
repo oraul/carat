@@ -272,11 +272,11 @@ module Carat
         value.is_a?(String) ? value.to_s : ""
       end
 
-      # The non-negative integer at a key of an object, 0 for anything else.
+      # The non-negative integer at a key of an object, the integer part of a float, 0 for anything else.
       #: (untyped, String) -> Integer # a JSON value of a language server's message is mixed
       def self.server_count(object, key)
         value = Json.field(object, key)
-        value.is_a?(Integer) ? [value.to_i, 0].max : 0
+        value.is_a?(Integer) || value.is_a?(Float) ? [value.to_i, 0].max : 0
       end
 
       # The percent of a progress report, 0 to 100, -1 when it gives none.
