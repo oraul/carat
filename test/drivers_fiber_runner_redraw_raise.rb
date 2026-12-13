@@ -33,6 +33,14 @@ module DriversFiberRunnerRedrawRaiseTest
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
   #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_redraw_raise")
@@ -41,7 +49,7 @@ module DriversFiberRunnerRedrawRaiseTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     log = [""]
     log.clear
-    runner.submit(Unsure.new(log))
+    runner.submit(as_task(Unsure.new(log)))
     runner.spawn do
       log << "after"
     end

@@ -53,6 +53,7 @@ module PluginsTasksCancelTest
       when "plugin.canceller.boom" then boom(host)
       when "plugin.canceller.leave" then leave(host)
       end
+      nil
     end
 
     #: (Carat::PluginApi::Command) -> void
@@ -60,6 +61,7 @@ module PluginsTasksCancelTest
       host = @host
       return if host.nil?
       submit(host)
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void
@@ -67,6 +69,7 @@ module PluginsTasksCancelTest
       host = @host
       return if host.nil?
       host.message("task #{result.id} done", false)
+      nil
     end
 
     private
@@ -76,6 +79,7 @@ module PluginsTasksCancelTest
       submit(host)
       response = host.cancel_task(@last)
       host.message(response.ok ? "cancelled #{@last}" : "failed #{response.message}", !response.ok)
+      nil
     end
 
     #: (Carat::PluginApi::Host) -> void
@@ -95,6 +99,7 @@ module PluginsTasksCancelTest
       response = host.submit_task("sleep", ["250"], "test task")
       @last = response.number
       host.message("submitted #{response.number}", false)
+      nil
     end
 
     #: (Carat::PluginApi::Response) -> void
@@ -102,6 +107,7 @@ module PluginsTasksCancelTest
       host = @host
       return if host.nil?
       host.message(response.ok ? "cancelled ok" : "failed #{response.message}", !response.ok)
+      nil
     end
   end
 
@@ -144,6 +150,7 @@ module PluginsTasksCancelTest
         id += 1
       end
       host.message("swept #{cancelled}", false)
+      nil
     end
   end
 

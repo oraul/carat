@@ -93,8 +93,16 @@ module DriversProgramJobCancelTest
   def self.begin_child(runner, processes, listening, script, path)
     File.delete(path) if File.exist?(path)
     job = Carat::UseCases::ProgramJob.new(processes: processes, tasks: runner, listener: listening, argv: ["sh", "-c", script], environment: {})
-    id = runner.submit(job)
+    id = runner.submit(as_task(job))
     [id, child_pid(runner, path)]
+  end
+
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
   end
 
   #: () -> void
@@ -150,18 +158,18 @@ module DriversProgramJobCancelTest
     listening = Listening.new
     stepped = Carat::Drivers::FiberRunner.new(clock: Carat::Doubles::ManualClock.new)
     slow = Carat::UseCases::ProgramJob.new(processes: fake, tasks: stepped, listener: listening, argv: ["git", "fetch"], environment: {})
-    id = stepped.submit(slow)
+    id = stepped.submit(as_task(slow))
     stepped.cancel(id)
     stepped.tick(0.0)
     t.assert_equal([[], 0], [fake.job_ends, stepped.running.length], "a job cancelled before it started has no child to end")
-    id = stepped.submit(slow)
+    id = stepped.submit(as_task(slow))
     stepped.tick(0.0)
     stepped.cancel(id)
     stepped.cancel(id)
     stepped.tick(0.0)
     t.assert_equal([[true], [], 0], [fake.job_ends, listening.events, stepped.running.length], "a silent job cancelled is ended once and tells nothing")
     quick = Carat::UseCases::ProgramJob.new(processes: fake, tasks: manual, listener: listening, argv: ["git", "log"], environment: {})
-    manual.submit(quick)
+    manual.submit(as_task(quick))
     manual.tick(0.0)
     quick.abandon
     t.assert_equal([true, false], fake.job_ends, "a job that ended is ended once, not cancelled, after the cancelled one, and a later abandon changes nothing")

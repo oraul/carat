@@ -48,6 +48,7 @@ module PluginsTasksFullTest
         i += 1
       end
       host.message(last, false)
+      nil
     end
   end
 

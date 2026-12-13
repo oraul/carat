@@ -80,6 +80,7 @@ module PluginsContainerRequestsTest
       when "many" then many(host)
       when "both" then both(host)
       end
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void

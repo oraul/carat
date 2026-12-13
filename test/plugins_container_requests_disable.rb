@@ -57,6 +57,7 @@ module PluginsContainerRequestsDisableTest
       when "plugin.follower.boom" then raise "boom"
       when "plugin.follower.leave" then host.run_ex("qa")
       end
+      nil
     end
   end
 

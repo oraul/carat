@@ -88,6 +88,14 @@ module DriversProgramTaskCancelTest
     0
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
   #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_program_task_cancel")
@@ -101,7 +109,7 @@ module DriversProgramTaskCancelTest
     processes = Carat::Drivers::ProcessRunner.new(messages: Carat::Drivers::RuntimeQueue.new)
     read = Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner)
     job = Reading.new(read, ["sh", "-c", "echo $$ > #{path}; exec sleep 30"])
-    id = runner.submit(job)
+    id = runner.submit(as_task(job))
     pid = child_pid(runner, path)
     t.assert_equal([true, true], [pid > 0, alive?(pid)], "the child runs while the task waits for its output")
     runner.cancel(id)
@@ -120,14 +128,14 @@ module DriversProgramTaskCancelTest
     fake.script("git log", "done\n")
     read = Carat::UseCases::ProgramRead.new(processes: fake, tasks: runner)
     slow = Reading.new(read, ["git", "fetch"])
-    id = runner.submit(slow)
+    id = runner.submit(as_task(slow))
     runner.tick(0.0)
     runner.cancel(id)
     runner.cancel(id)
     runner.tick(0.0)
     t.assert_equal([[true], [], 0], [fake.killed, slow.answers, runner.running.length], "a cancelled silent child is killed once and delivers nothing")
     quick = Reading.new(Carat::UseCases::ProgramRead.new(processes: fake, tasks: runner), ["git", "log"])
-    id = runner.submit(quick)
+    id = runner.submit(as_task(quick))
     runner.tick(0.0)
     runner.tick(0.0)
     runner.cancel(id)

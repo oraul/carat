@@ -80,13 +80,21 @@ module PluginsProgramTaskLimitTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     processes = Spill.new(text)
     read = Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner)
-    runner.submit(Reading.new(read, ["git", "log"]))
+    runner.submit(as_task(Reading.new(read, ["git", "log"])))
     i = 0
     while runner.running.length > 0 && i < 100
       runner.tick(0.0)
       i += 1
     end
     processes.killed
+  end
+
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
   end
 
   #: () -> void

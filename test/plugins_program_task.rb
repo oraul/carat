@@ -60,6 +60,7 @@ module PluginsProgramTaskTest
       when "plugin.runner.path" then report(host.submit_task("program", ["./git", "log"], "test task"))
       when "plugin.runner.none" then report(host.submit_task("program", [], "test task"))
       end
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void
@@ -67,6 +68,7 @@ module PluginsProgramTaskTest
       host = @host
       return if host.nil?
       host.message("task #{result.id} #{result.ok ? "ok #{result.text.inspect}" : "failed #{result.message}"}", !result.ok)
+      nil
     end
 
     private
@@ -76,6 +78,7 @@ module PluginsProgramTaskTest
       host = @host
       return if host.nil?
       host.message("#{response.ok ? "submitted" : "failed"} #{response.ok ? response.number : response.message}", !response.ok)
+      nil
     end
   end
 
@@ -164,13 +167,21 @@ module PluginsProgramTaskTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     read = Carat::UseCases::ProgramRead.new(processes: Spill.new(text), tasks: runner)
     job = Reading.new(read, ["git", "log"])
-    runner.submit(job)
+    runner.submit(as_task(job))
     i = 0
     while runner.running.length > 0 && i < 100
       runner.tick(0.0)
       i += 1
     end
     job.answers.empty? ? "none" : job.answers[0]
+  end
+
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
   end
 
   #: () -> void
@@ -242,7 +253,7 @@ module PluginsProgramTaskTest
     processes.time_out("git fetch")
     read = Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner)
     job = Reading.new(read, ["git", "fetch"])
-    runner.submit(job)
+    runner.submit(as_task(job))
     runner.tick(0.0)
     clock.advance(1.9)
     runner.tick(0.0)

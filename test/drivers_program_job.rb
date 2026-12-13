@@ -89,7 +89,15 @@ module DriversProgramJobTest
   #: (Carat::Drivers::ProcessRunner, Carat::Ports::AsyncPort, Listening, Array[String]) -> Integer
   def self.start(processes, tasks, listening, argv)
     job = Carat::UseCases::ProgramJob.new(processes: processes, tasks: tasks, listener: listening, argv: argv, environment: {})
-    tasks.submit(job)
+    tasks.submit(as_task(job))
+  end
+
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
   end
 
   #: () -> void
@@ -170,14 +178,14 @@ module DriversProgramJobTest
     clock = Carat::Doubles::ManualClock.new
     listening = Listening.new(clock)
     job = Carat::UseCases::ProgramJob.new(processes: fake, tasks: manual, listener: listening, argv: ["git", "commit"], environment: {})
-    manual.submit(job)
+    manual.submit(as_task(job))
     t.assert_equal([], listening.events, "a job reports nothing before its tick")
     manual.tick(0.0)
     t.assert_equal(["line one", "line two", "ended 5"], listening.events, "the double's output and status reach the listener")
     t.assert_equal([["git commit"], [false]], [fake.captured, fake.job_ends], "the child was started once and ended without a kill")
     listening = Listening.new(clock)
     job = Carat::UseCases::ProgramJob.new(processes: fake, tasks: manual, listener: listening, argv: ["hg", "commit"], environment: {})
-    manual.submit(job)
+    manual.submit(as_task(job))
     manual.tick(0.0)
     t.assert_equal([[-1], ["cannot run hg"]], [listening.statuses, listening.failures], "a program that is not installed cannot run")
 

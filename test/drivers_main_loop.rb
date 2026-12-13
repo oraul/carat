@@ -40,6 +40,14 @@ module DriversMainLoopTest
     Carat::Drivers::MainLoop.new(assembly: h.assembly, terminal: h.terminal, signals: signals)
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
   #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_main_loop")
@@ -110,7 +118,7 @@ module DriversMainLoopTest
     h = editor
     state = h.assembly.state
     log = []
-    h.tasks.submit(Marker.new(log))
+    h.tasks.submit(as_task(Marker.new(log)))
     changed = h.assembly.controller.pump(state)
     t.assert_equal([[Carat::Adapters::InputController::IDLE_TIMEOUT, 0.0], ["ran", "applied done"], true], [h.tasks.ticks, log, changed], "an idle pump ticks the port with the key wait, then at once for its idle task, and a result it applied redraws")
     changed = h.assembly.controller.pump(state)

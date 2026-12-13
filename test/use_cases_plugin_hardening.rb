@@ -52,6 +52,7 @@ module UseCasesPluginHardeningTest
         r = host.run_ex("tabnew")
         @log << "activate #{r.ok} #{r.message}".rstrip
       end
+      nil
     end
 
     #: () -> Integer
@@ -78,6 +79,7 @@ module UseCasesPluginHardeningTest
       @runs += 1
       r = host.run_ex(command.name)
       @log << r.message unless r.ok
+      nil
     end
 
     #: (String, Carat::PluginApi::Context) -> void
@@ -130,6 +132,7 @@ module UseCasesPluginHardeningTest
         r = h.rename_path(h.working_directory.text, @arg, "c.txt")
         @log << "rename #{r.ok}"
       end
+      nil
     end
 
     private

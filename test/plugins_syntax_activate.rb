@@ -29,11 +29,19 @@ module PluginsSyntaxActivateTest
     end
   end
 
+  # The host as the registry hands it to a plugin, typed as the base
+  # class: a subclass handed whole to activate meets the base class the
+  # registry passes and widens the parameter of every activate.
+  #: () -> Carat::PluginApi::Host
+  def self.host
+    FakeHost.new
+  end
+
   # The id of the first token of the text after the plugin resolved its
   # groups through the host, -1 for none.
   #: (Carat::PluginApi::Plugin, String) -> Integer
   def self.first_id(plugin, text)
-    plugin.activate(FakeHost.new)
+    plugin.activate(host)
     tokens = Array.new(0, 0)
     plugin.tokenize("", text, 0, tokens)
     tokens.length >= 3 ? tokens[2] : -1

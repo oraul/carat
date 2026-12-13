@@ -67,6 +67,14 @@ module DriversProgramTaskTest
     Turns.new(count, longest)
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
   #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_program_task")
@@ -77,7 +85,7 @@ module DriversProgramTaskTest
     # A child that sleeps a second leaves the loop turning, and its output
     # arrives whole when it ends.
     job = Reading.new(Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner), ["sh", "-c", "sleep 1; echo one; echo two"])
-    runner.submit(job)
+    runner.submit(as_task(job))
     start = clock.now
     turns = turn(runner, clock)
     took = clock.now - start
@@ -89,8 +97,8 @@ module DriversProgramTaskTest
     # Two programs run side by side on the one thread.
     first = Reading.new(Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner), ["sh", "-c", "sleep 0.3; echo a"])
     second = Reading.new(Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner), ["sh", "-c", "sleep 0.3; echo b"])
-    runner.submit(first)
-    runner.submit(second)
+    runner.submit(as_task(first))
+    runner.submit(as_task(second))
     start = clock.now
     turn(runner, clock)
     took = clock.now - start

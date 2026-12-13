@@ -43,6 +43,7 @@ module UseCasesPluginFilesTest
       end
       @actions << "#{name} #{context.count}"
       host.close_prompt if name == "plugin.fs.close"
+      nil
     end
 
     #: (Carat::PluginApi::Input) -> void

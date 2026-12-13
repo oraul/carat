@@ -57,6 +57,7 @@ module PluginsTasksNamesTest
       when "plugin.namer.padded" then report(host.submit_task("sleep", ["250"], "  tidy  "))
       when "plugin.namer.pose" then report(host.submit_task("sleep", ["250"], "editor: idle work"))
       end
+      nil
     end
 
     private
@@ -66,6 +67,7 @@ module PluginsTasksNamesTest
       host = @host
       return if host.nil?
       host.message("#{response.ok ? "submitted" : "failed"} #{response.ok ? response.number : response.message}", !response.ok)
+      nil
     end
   end
 
