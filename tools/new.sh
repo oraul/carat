@@ -313,10 +313,12 @@ require_relative "../carat/testing"
 module @MODULE@
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> Integer # a table value is mixed
   def self.length_of(text)
     text.to_s.length
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("@NAME@")
 
