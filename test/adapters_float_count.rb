@@ -15,15 +15,18 @@ module AdaptersFloatCountTest
   G = Carat::Adapters::JsonRpcLanguageGateway
 
   # The count the gateway reads at "line" of an object parsed from text.
+  #: (String) -> Integer
   def self.count_of(text)
     G.server_count(Carat::Json.parse(text), "line")
   end
 
   # The percent the gateway reads from a report parsed from text.
+  #: (String) -> Integer
   def self.percent_of(text)
     G.percent_given(Carat::Json.parse(text))
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_float_count")
 
