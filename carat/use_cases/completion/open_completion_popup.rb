@@ -92,6 +92,7 @@ module Carat
         else
           @close_completion.call(state)
         end
+        nil
       end
 
       private

@@ -59,7 +59,7 @@ module Carat
         end
         text = +""
         begin
-          text = @files.read(path, Domain::PathInfo::BUFFER_LIMIT) if exists
+          text = @files.read(path, Domain::PathInfo::BUFFER_LIMIT).to_s if exists
           fresh = Domain::Buffer.from_text(text, path)
           fresh.opened_in = @files.cwd
         rescue StandardError => e

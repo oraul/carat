@@ -63,6 +63,7 @@ module Carat
         else
           last.clear_tally
         end
+        nil
       end
     end
   end

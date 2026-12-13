@@ -365,7 +365,7 @@ module Carat
         if n == 0
           cancel(state)
           insert_literal(state, keys)
-          return
+          return nil
         end
         i = keys.length - 1
         while i >= n
@@ -374,6 +374,7 @@ module Carat
         end
         head = keys[0, n]
         dispatch(state, lookup(state, head).value, head, queue)
+        nil
       end
 
       # The length of the longest proper prefix of the keys that is bound,
@@ -413,8 +414,11 @@ module Carat
       # method's appends to an empty literal are kept (docs/spinel-notes.md).
       #: (Domain::EditorState, String?, Array[Integer], Array[Integer]) -> void
       def dispatch(state, value, keys, queue)
-        return if value.nil?
-        return replay(state, value, queue) unless Domain::Keymap.action_name?(value)
+        return nil if value.nil?
+        unless Domain::Keymap.action_name?(value)
+          replay(state, value, queue)
+          return nil
+        end
         if Domain::Mode.visual?(state.mode)
           finish(state, @input.grammar.accept_visual(value, @actions.kind_of(value), keys))
         elsif grammar_mode?(state)
@@ -424,6 +428,7 @@ module Carat
           resume(state) if state.mode != Domain::Mode::CMDLINE && @input.grammar.wants_pattern?
           dispatch(state, @palette.take_chosen, [], queue) unless @palette.chosen.empty?
         end
+        nil
       end
 
       # The search prompt has closed: the text entered finishes the
@@ -437,10 +442,11 @@ module Carat
         prompt = @search_prompt
         unless prompt.entered
           grammar.reset
-          return
+          return nil
         end
         command = grammar.pattern(prompt.take_text)
         @dispatcher.call(state, command)
+        nil
       end
 
       # Acts on what the grammar said: an operator switches to
@@ -463,15 +469,17 @@ module Carat
         when :cancel
           state.mode = Domain::Mode::NORMAL unless visual
         end
+        nil
       end
 
       # An unbound key drops whatever command was being typed; a visual
       # mode stays.
       #: (Domain::EditorState) -> void
       def cancel(state)
-        return unless grammar_mode?(state)
+        return nil unless grammar_mode?(state)
         @input.grammar.reset
         state.mode = Domain::Mode::NORMAL unless Domain::Mode.visual?(state.mode)
+        nil
       end
 
       # Puts the sequence's keys at the front of the queue.

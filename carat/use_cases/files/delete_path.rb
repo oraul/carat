@@ -36,7 +36,7 @@ module Carat
 
       #: (String, String) -> Outcome
       def call(root, path)
-        here = @files.cwd
+        here = @files.cwd.to_s
         base = PluginApi::Paths.absolute(here, root)
         target = PluginApi::Paths.absolute(here, path)
         return Outcome.failure("Outside the tree root: #{Domain::PathPolicy.shown(here, target)}") unless Domain::PathPolicy.inside?(base, target)
