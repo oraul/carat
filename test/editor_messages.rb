@@ -8,6 +8,7 @@ module EditorMessagesTest
   D = Carat::Domain
   H = D::Highlight
 
+  #: (bool) -> Carat::Doubles::EditorHarness
   def self.editor(plain)
     files = Carat::Doubles::MemoryFiles.new
     text = +""
@@ -26,6 +27,7 @@ module EditorMessagesTest
   end
 
   # The message row after typing keys into a fresh editor.
+  #: (untyped) -> String # a table value is mixed
   def self.after(keys)
     h = editor(false)
     h.type(keys.to_s)
@@ -33,6 +35,7 @@ module EditorMessagesTest
   end
 
   # The lines of the listing above the message row after typing keys.
+  #: (String) -> Array[String]
   def self.listed(keys)
     h = editor(false)
     h.type(keys.to_s)
@@ -40,6 +43,7 @@ module EditorMessagesTest
   end
 
   # The lines of the listing above the message row of a harness.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.listed_of(h)
     out = []
     r = 0
@@ -51,6 +55,7 @@ module EditorMessagesTest
     out
   end
 
+  #: (Carat::Doubles::EditorHarness, String, Integer) -> Carat::Domain::Frame
   def self.notify(h, text, level)
     h.assembly.notices.add(text.to_s, level.to_i, h.clock.now)
     h.redraw
@@ -58,6 +63,7 @@ module EditorMessagesTest
 
   # The count of rows of 0 to 10 that start a notice in the frame's right
   # border: its top corner or the tee that joins it to the one above.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.boxes(h)
     count = 0
     r = 0
@@ -71,6 +77,7 @@ module EditorMessagesTest
 
   # An editor whose two servers, ruby-lsp for a.rb and docker-langserver
   # for the Dockerfile it then shows, answered initialize.
+  #: () -> Carat::Doubles::EditorHarness
   def self.serving
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.rb", "x = 1\n")
@@ -92,12 +99,14 @@ module EditorMessagesTest
   end
 
   # A work-done progress begin from the server with the handle.
+  #: (Carat::Doubles::EditorHarness, Integer, String, Integer) -> Carat::Domain::Frame
   def self.began(h, handle, title, percent)
     value = { "kind" => "begin", "title" => title.to_s, "percentage" => percent.to_i }
     h.messages.body(handle.to_i, Carat::Json.generate({ "jsonrpc" => "2.0", "method" => "$/progress", "params" => { "token" => "t", "value" => value } }))
     h.wait
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_messages")
 

@@ -47,6 +47,7 @@ module EditorUndoTest
     end
   end
 
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -55,6 +56,7 @@ module EditorUndoTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_undo")
 

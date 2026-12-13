@@ -18,6 +18,7 @@ require_relative "../carat/plugins/explorer/plugin"
 module EditorHintColumnsTest
   # An editor of the size on a.txt with the project lines, the explorer
   # and hello plugins, the keys typed, then one wait with no key.
+  #: (Integer, Integer, String, String) -> Carat::Doubles::EditorHarness
   def self.dock(rows, cols, project, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -30,6 +31,7 @@ module EditorHintColumnsTest
   end
 
   # The row of the dock's bottom border, -1 when none draws.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Integer
   def self.bottom(h, rows)
     r = rows - 1
     while r > 0
@@ -40,6 +42,7 @@ module EditorHintColumnsTest
   end
 
   # The row of the dock's top border, -1 when none draws.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Integer
   def self.top(h, rows)
     r = bottom(h, rows) - 1
     while r > 0
@@ -51,6 +54,7 @@ module EditorHintColumnsTest
 
   # The key cell of each of the first count columns of width colw from
   # col 3 on row r, one text for the lot.
+  #: (Carat::Doubles::EditorHarness, Integer, untyped, untyped) -> String # a table value is mixed
   def self.keys_on(h, r, colw, count)
     out = +""
     c = 0
@@ -64,6 +68,7 @@ module EditorHintColumnsTest
   # Whether the two cells before the next column are blank on every text
   # row, for each of the first count columns (the last column ends at the
   # text room's edge, where the padding and the border are the gap).
+  #: (Carat::Doubles::EditorHarness, Integer, untyped, untyped, untyped) -> bool # a table value is mixed
   def self.gaps_blank(h, from, to, colw, count)
     r = from
     while r <= to
@@ -78,6 +83,7 @@ module EditorHintColumnsTest
   end
 
   # Twelve entries under <leader>x, a to l.
+  #: () -> String
   def self.twelve
     out = +""
     keys = "abcdefghijkl"
@@ -89,6 +95,7 @@ module EditorHintColumnsTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_hint_columns")
 

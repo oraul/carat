@@ -28,6 +28,7 @@ module EditorPaletteColumnsTest
 
   # An editor of the size on a.txt with the Pair plugin, the palette open
   # on plugin.pair.
+  #: (Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -38,6 +39,7 @@ module EditorPaletteColumnsTest
   end
 
   # The list rows of the topmost float, under its query row.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.lines(h)
     floats = h.state.tab.floats
     all = floats.at(floats.count - 1).window.buffer.lines
@@ -45,6 +47,7 @@ module EditorPaletteColumnsTest
   end
 
   # The list row that starts with the text after its two inset cells, "".
+  #: (Carat::Doubles::EditorHarness, String) -> String
   def self.row_starting(h, text)
     found = ""
     lines(h).each do |line|
@@ -55,10 +58,12 @@ module EditorPaletteColumnsTest
 
   # The cells of the description a row shows: its text from the inset on,
   # trailing blanks left out.
+  #: (String) -> String
   def self.shown(row)
     row.to_s[2, row.to_s.length].to_s.rstrip
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_palette_columns")
     sizes = [[24, 80], [36, 120], [48, 160]]

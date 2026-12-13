@@ -5,6 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module EditorMotionsTest
+  #: (untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text, scrolloff)
     config = Carat::Doubles::FixedConfig.with("option.scrolloff #{scrolloff}\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -14,6 +15,7 @@ module EditorMotionsTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_motions")
 

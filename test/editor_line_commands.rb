@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorLineCommandsTest
   # The editor over text with the default configuration, the cursor at
   # (row, col).
+  #: (untyped, untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text, row, col)
     config = Carat::Doubles::FixedConfig.with("option.number false\noption.relativenumber false\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -19,6 +20,7 @@ module EditorLineCommandsTest
 
   # Keys typed on text from a position: the cursor, the message, and the
   # lines after them. Typed: a table value is untyped (docs/spinel-notes.md).
+  #: (untyped, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.run(text, at, keys)
     h = editor(text, Carat::Json.element(at, 0), Carat::Json.element(at, 1))
     h.type(keys.to_s)
@@ -28,6 +30,7 @@ module EditorLineCommandsTest
   # Keys typed on text with one normal-mode binding of the user file, the
   # one that may bind a key sequence:
   # the message and the lines after them. Typed: a table value is untyped.
+  #: (untyped, untyped, untyped) -> Array[String] # a table value is mixed
   def self.run_bound(binding, text, keys)
     config = Carat::Doubles::FixedConfig.with_user("option.number false\noption.relativenumber false\nkeymap.normal #{binding}\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -38,6 +41,7 @@ module EditorLineCommandsTest
     [h.message, h.lines.join("|")]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_line_commands")
 

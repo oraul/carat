@@ -83,6 +83,7 @@ module EditorGitSignsTest
     glyphs
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_signs")
 

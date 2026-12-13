@@ -25,6 +25,7 @@ module EditorGitPanelTitleTest
   # A trusted editor of the size over a.txt in a repository at /project with
   # the git plugin alone, git answering the status, the diff, and what
   # they ask first.
+  #: (Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -43,6 +44,7 @@ module EditorGitPanelTitleTest
   end
 
   # The code points of row r, from col c, n of them.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> Array[Integer]
   def self.points(h, r, c, n)
     out = [0]
     out.clear
@@ -54,6 +56,7 @@ module EditorGitPanelTitleTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_panel_title")
 

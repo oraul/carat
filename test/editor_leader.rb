@@ -8,6 +8,7 @@ module EditorLeaderTest
   # A 24 by 80 editor with the shipped defaults on "a.txt" (three lines),
   # with "b.txt" and "c.txt" on disk, after typing keys, with no winbar as in
   # Neovim (test/editor_breadcrumbs.rb covers the winbars).
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -21,12 +22,14 @@ module EditorLeaderTest
   end
 
   # The path the current window shows, "" for an unnamed buffer.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.path(h)
     current = h.buffer.path
     current.nil? ? "" : current
   end
 
   # The text of a.txt on disk.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.disk(h)
     text = h.files.get("a.txt")
     text.nil? ? "" : text
@@ -35,6 +38,7 @@ module EditorLeaderTest
   # Three files listed, a.txt current again.
   THREE = ":e b.txt<CR>:e c.txt<CR>:b 1<CR>"
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_leader")
 

@@ -1186,7 +1186,7 @@ module LintTest
   # are not signed yet. It is the one place the rule is held back, it only
   # shrinks (a prefix with nothing left to sign fails until it is removed),
   # and it is empty when the programs are signed.
-  INLINE_RBS_DEBT = ["test/editor_g", "test/editor_h", "test/editor_i", "test/editor_j", "test/editor_k", "test/editor_l", "test/editor_m", "test/editor_n", "test/editor_o", "test/editor_p", "test/editor_r", "test/editor_s", "test/editor_t", "test/editor_u", "test/editor_v", "test/editor_w", "test/lint"]
+  INLINE_RBS_DEBT = ["test/lint"]
 
   # Whether the inline RBS rule reads a path: a Ruby file under a root.
   #: (String) -> bool

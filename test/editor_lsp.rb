@@ -11,21 +11,25 @@ module EditorLspTest
 
   # An editor over a file in /project, which the user file trusts,
   # ruby-lsp installed when installed is true.
+  #: (String, bool) -> Carat::Doubles::EditorHarness
   def self.editor(path, installed)
     open_in(path, installed, "language.trusted_roots /project\n")
   end
 
   # An editor over a file in /project, which nothing trusts.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.untrusted(path)
     open_in(path, true, "")
   end
 
   # An editor over a file, the user file holding user.
+  #: (String, bool, String) -> Carat::Doubles::EditorHarness
   def self.open_in(path, installed, user)
     open_body(path, installed, user, "x = 1\n")
   end
 
   # open_in over an a.rb holding body.
+  #: (String, bool, String, String) -> Carat::Doubles::EditorHarness
   def self.open_body(path, installed, user, body)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.rb", body)
@@ -41,6 +45,7 @@ module EditorLspTest
   # An editor whose server answered initialize and then published an
   # error on row 0, with the ascii icons, its message two lines with an escape sequence, and a
   # hint on the same row.
+  #: () -> Carat::Doubles::EditorHarness
   def self.published
     h = open_in("a.rb", true, "language.trusted_roots /project\noption.icons ascii\n")
     h.messages.body(1, INIT)
@@ -57,6 +62,7 @@ module EditorLspTest
   # An editor over five lines whose server published, below the cursor's
   # line 1, an error at column 4 of line 2, a warning at column 0 of line
   # 3, an information on line 4, and a hint on line 5.
+  #: () -> Carat::Doubles::EditorHarness
   def self.severities
     h = open_body("a.rb", true, "language.trusted_roots /project\noption.icons ascii\n", "x = 1\ny = 2\nz = 3\nw = 4\nv = 5\n")
     h.messages.body(1, INIT)
@@ -76,11 +82,13 @@ module EditorLspTest
   end
 
   # The name of the group a drawn cell is in, without its layer.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> String
   def self.group_name(h, row, col)
     Carat::Domain::Highlight.name_of(Carat::Domain::Highlight.base(h.frame.hl_at(row, col)))
   end
 
   # What a case shows: the message and the status row's lsp part.
+  #: (untyped) -> String # a table value is mixed
   def self.run(name)
     case name.to_s
     when "starting"
@@ -212,6 +220,7 @@ module EditorLspTest
     "#{h.message}|#{h.status_row.strip}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_lsp")
 

@@ -15,6 +15,7 @@ require_relative "../carat/testing"
 module EditorModalFinderPlaceTest
   ROOT = "/p"
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -24,6 +25,7 @@ module EditorModalFinderPlaceTest
   end
 
   # The picker of the keys over the files at the size.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows.to_i, cols.to_i, [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/alpha.rb")
@@ -34,6 +36,7 @@ module EditorModalFinderPlaceTest
   # The first row, the last row, the first column, and the last column of
   # the place of the floats of the layer, as one text: their boxes and the
   # row and the column of their depth step, a cell each.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.extent(h)
     layer = h.state.tab.floats
     first = layer.at(0)
@@ -49,6 +52,7 @@ module EditorModalFinderPlaceTest
     "rows #{top}-#{bottom}, cols #{first.box_left}-#{last.box_right}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_modal_finder_place")
 

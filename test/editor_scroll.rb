@@ -6,6 +6,7 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 module EditorScrollTest
   # "line 1" to "line 100".
+  #: () -> String
   def self.hundred
     text = +""
     i = 1
@@ -18,6 +19,7 @@ module EditorScrollTest
 
   # A 12 by 40 editor, so its one window has 10 text rows, on text with
   # the shipped configuration and more lines.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.editor(text, more)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -29,6 +31,7 @@ module EditorScrollTest
 
   # The editor on the hundred lines with scrolloff, the window showing
   # from row top and the cursor on row, column 0, drawn once.
+  #: (Integer, Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.placed(scrolloff, top, row)
     h = editor(hundred, "option.scrolloff #{scrolloff}\n")
     h.state.cursor.move_to(row, 0)
@@ -37,6 +40,7 @@ module EditorScrollTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_scroll")
     t.assert_equal(10, placed(0, 0, 0).state.window.height, "the window has 10 text rows")

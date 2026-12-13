@@ -16,6 +16,7 @@ module EditorKeyQueueTest
   # A 12 by 40 editor on "a.txt" holding five lines, with the ascii icons,
   # the configuration lines as the user file, and a source offering
   # file_name, filter, and final.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(lines)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "fi_a\nb\nc\nd\ne\n")
@@ -31,6 +32,7 @@ module EditorKeyQueueTest
   # What keys left in the editor with the configuration lines, after waits
   # timeoutlen passes: the cursor row and column, the selected label of the
   # completion popup ("" when none shows), and the mode.
+  #: (untyped, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.after(lines, keys, waits)
     h = editor(lines)
     h.type(keys.to_s)
@@ -43,6 +45,7 @@ module EditorKeyQueueTest
     [h.state.cursor.row, h.state.cursor.col, menu.showing? ? menu.chosen.label : "", h.mode]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_key_queue")
 

@@ -12,6 +12,7 @@ require_relative "../carat/testing"
 module EditorPanelWidthExplorerTest
   # An editor on a.md of the size with the registry's plugins and the
   # configuration lines over the defaults, the tree opened.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, lines)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.md", "alpha\n")
@@ -24,6 +25,7 @@ module EditorPanelWidthExplorerTest
   end
 
   # Every window as [col, columns].
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.shape(h)
     layout = h.state.tab.layout
     out = []
@@ -34,6 +36,7 @@ module EditorPanelWidthExplorerTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_panel_width_explorer")
 

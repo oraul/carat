@@ -26,6 +26,7 @@ module EditorGrepNumberCodeTest
   # of docs/ide.md after a tab, and on line 5 of src/gridlib.rb after three
   # spaces. A line with a tab shows its marks nowhere, since the row is no
   # longer the line's text, so the marked row is the last.
+  #: (Integer) -> Carat::Doubles::MemoryFiles
   def self.disk(deep)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -36,6 +37,7 @@ module EditorGrepNumberCodeTest
   end
 
   # A grep over the disk for needle at the size.
+  #: (Integer, Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, deep)
     h = Carat::Doubles::EditorHarness.new(files: disk(deep), config: Carat::Doubles::FixedConfig.with(""), rows: rows.to_i, cols: cols.to_i, plugins: [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/a.rb")
@@ -44,6 +46,7 @@ module EditorGrepNumberCodeTest
   end
 
   # The list rows, under the query row.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.lines(h)
     all = h.state.tab.floats.at(0).window.buffer.lines
     all[1, all.length - 1].to_a
@@ -51,6 +54,7 @@ module EditorGrepNumberCodeTest
 
   # The group, without its layer, of the cell of the list's row r (0 is the
   # query row) at the text column col.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group(h, r, col)
     window = h.state.tab.floats.at(0).window
     H.base(h.frame.hl_at(window.row + r, window.col + col))
@@ -59,6 +63,7 @@ module EditorGrepNumberCodeTest
   # The code's column in the list's text: after the mark, the path column
   # (14 cells, 11 at 120 and 160 where the list is 36 wide), two cells,
   # the numbers, two cells.
+  #: (Integer, Integer) -> Integer
   def self.code_col(cols, digits)
     path = cols >= 120 ? 11 : 14
     2 + path + 2 + digits + 2
@@ -67,6 +72,7 @@ module EditorGrepNumberCodeTest
   # The three rows for needle, the two-digit and three-digit numbers: the
   # path column is 14 cells, at 120 and 160 the third path cut from the left
   # to 11.
+  #: (Integer, Integer) -> Array[String]
   def self.rows_of(cols, deep)
     wide = deep == 100
     if cols >= 120
@@ -77,6 +83,7 @@ module EditorGrepNumberCodeTest
     ["▎ lib/a.rb         3  needle one", "  docs/ide.md     12  needle two", "  src/gridlib.rb   5  needle three"]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_grep_number_code")
     sizes = [[24, 80], [36, 120], [48, 160]]

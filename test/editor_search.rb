@@ -10,10 +10,12 @@ module EditorSearchTest
   # The group of a text cell, without the cursor-line layer the shipped
   # cursorline puts it on; col counts from the code, which starts one cell
   # in, after the sign column, with the numbers off.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group(h, row, col)
     Carat::Domain::Highlight.base(h.frame.cell(row, col + 1).hl)
   end
 
+  #: (untyped, untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text, row, col)
     config = Carat::Doubles::FixedConfig.with("option.number false\noption.relativenumber false\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -26,12 +28,14 @@ module EditorSearchTest
 
   # Keys typed on text from a position: the cursor, the message, and the
   # lines after them. Typed: a table value is untyped (docs/spinel-notes.md).
+  #: (untyped, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.run(text, at, keys)
     h = editor(text, Carat::Json.element(at, 0), Carat::Json.element(at, 1))
     h.type(keys.to_s)
     [h.cursor, h.message, h.lines.join("|")]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_search")
 

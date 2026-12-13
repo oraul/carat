@@ -108,6 +108,7 @@ module EditorPluginsTest
 
   # The registry's plugins, then the hello fixture, which is not in the
   # registry, and the side test plugin.
+  #: () -> Array[untyped] # the rows read are mixed
   def self.plugin_list
     list = Carat::Plugins::Registry.all
     list << Carat::Plugins::Hello::Plugin.new
@@ -117,6 +118,7 @@ module EditorPluginsTest
 
   # An editor on "a.txt" with "b.txt" on disk, the registry's plugins, the
   # hello and side plugins, and the given configuration.
+  #: (Carat::Domain::Config, Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.editor_with(config, rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -126,10 +128,12 @@ module EditorPluginsTest
     h
   end
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     editor_with(Carat::Doubles::FixedConfig.defaults, 24, 80)
   end
 
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     h = editor
     h.type(keys)
@@ -137,6 +141,7 @@ module EditorPluginsTest
   end
 
   # Every window as [row, col, text rows, columns, name].
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.shape(h)
     out = []
     h.windows.each do |w|
@@ -172,6 +177,7 @@ module EditorPluginsTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_plugins")
 

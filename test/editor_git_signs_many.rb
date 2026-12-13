@@ -14,6 +14,7 @@ module EditorGitSignsManyTest
   BRANCH = "#{SAFE} symbolic-ref --short -q HEAD"
   FILES = 20
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_signs_many")
 

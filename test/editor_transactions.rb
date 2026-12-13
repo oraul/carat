@@ -49,6 +49,7 @@ module EditorTransactionsTest
     end
   end
 
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -63,6 +64,7 @@ module EditorTransactionsTest
   # What a key sequence closed: the number of transactions, and for the last
   # one its records as [row, removed, inserted] and the cursor rows before
   # and after.
+  #: (Carat::Doubles::EditorHarness, untyped) -> untyped # a table value is mixed
   def self.closed(h, keys)
     buffer = h.buffer
     start = buffer.closed_count
@@ -80,6 +82,7 @@ module EditorTransactionsTest
     [count, records, tx.before.row, tx.after.row]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_transactions")
 

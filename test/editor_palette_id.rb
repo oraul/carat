@@ -15,6 +15,7 @@ module EditorPaletteIdTest
   H = Carat::Domain::Highlight
 
   # An editor of the size on a.txt with the keys typed.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -25,12 +26,14 @@ module EditorPaletteIdTest
   end
 
   # The topmost float.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.float(h)
     floats = h.state.tab.floats
     floats.at(floats.count - 1)
   end
 
   # The id of the selected entry, "" when none.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.selected_id(h)
     palette = h.assembly.palette
     return "" if palette.matches.empty?
@@ -39,11 +42,13 @@ module EditorPaletteIdTest
 
   # The text of the bottom border row from col b+2 for as many cells as
   # the id has.
+  #: (Carat::Doubles::EditorHarness, String) -> String
   def self.border_text(h, id)
     f = float(h)
     h.row(f.box_bottom - 1)[f.box_left + 2, id.length].to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_palette_id")
     sizes = [[24, 80], [36, 120], [48, 160]]

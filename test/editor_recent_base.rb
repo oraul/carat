@@ -8,6 +8,7 @@ require_relative "../carat/testing"
 # Moving the working directory of the MemoryFiles stands in for :cd.
 module EditorRecentBaseTest
   # /p with two files and /q with one.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/p")
@@ -18,12 +19,14 @@ module EditorRecentBaseTest
   end
 
   # An editor started on lib/alpha.rb in /p.
+  #: (Carat::Doubles::MemoryFiles) -> Carat::Doubles::EditorHarness
   def self.start(files)
     h = Carat::Doubles::EditorHarness.default(files, 24, 80)
     h.open("lib/alpha.rb")
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_recent_base")
 

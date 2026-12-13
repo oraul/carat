@@ -17,6 +17,7 @@ module EditorModalFinderEmptyTest
   ROOT = "/p"
   SPACE = 32
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -26,6 +27,7 @@ module EditorModalFinderEmptyTest
   end
 
   # The picker of the keys over the files at the size.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows.to_i, cols.to_i, [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/alpha.rb")
@@ -37,6 +39,7 @@ module EditorModalFinderEmptyTest
   # text: the columns of the place (the box and the column of its depth
   # step) and the glyphs of its top and bottom borders at the joint, which
   # is the preview box's left column.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.frame(h)
     layer = h.state.tab.floats
     first = layer.at(0)
@@ -48,6 +51,7 @@ module EditorModalFinderEmptyTest
   end
 
   # Whether every cell of the preview pane's text rows holds a space.
+  #: (Carat::Doubles::EditorHarness) -> bool
   def self.empty_pane?(h)
     layer = h.state.tab.floats
     pane = layer.at(layer.count - 1)
@@ -63,6 +67,7 @@ module EditorModalFinderEmptyTest
     true
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_modal_finder_empty")
 

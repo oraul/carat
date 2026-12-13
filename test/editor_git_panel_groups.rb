@@ -23,12 +23,14 @@ module EditorGitPanelGroupsTest
   CHANGES = "M  a.txt\0 M b.txt\0MM c.txt\0?? d.txt\0UU e.txt\0"
 
   # A panel row of the width: the path, the letter in the second to last cell.
+  #: (String, String, Integer) -> String
   def self.row(name, letter, width)
     "#{name}#{" " * (width - name.length - 2)}#{letter} "
   end
 
   # A trusted editor of the size over a.txt in a repository at /project with
   # the git plugin alone, the panel opened over the status.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, status)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -46,6 +48,7 @@ module EditorGitPanelGroupsTest
   end
 
   # The lines of the panel's buffer, [] when it is not listed.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.panel_lines(h)
     s = h.assembly.buffers
     i = 0
@@ -57,6 +60,7 @@ module EditorGitPanelGroupsTest
     [""].drop(1)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_panel_groups")
     sizes = [[24, 80, 24], [36, 120, 33], [48, 160, 36]]
