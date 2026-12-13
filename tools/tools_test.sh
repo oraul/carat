@@ -2128,6 +2128,7 @@ expect "rbs plugins: the deferred group passes" 0 "^ok   rbs plugins: deferred$"
 expect "rbs plugins: the figures group passes" 0 "^ok   rbs plugins: figures$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh figures' _ "$here/.."
 expect "rbs plugins: the wired group passes" 0 "^ok   rbs plugins: wired$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh wired' _ "$here/.."
 expect "rbs plugins: the shallow group passes" 0 "^ok   rbs plugins: shallow$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh shallow' _ "$here/.."
+expect "rbs plugins: the pr-text group passes" 0 "^ok   rbs plugins: pr-text$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-text' _ "$here/.."
 
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope

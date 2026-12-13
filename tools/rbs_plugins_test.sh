@@ -10,7 +10,7 @@
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
-#         shallow
+#         shallow pr-text
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -362,7 +362,21 @@ group_shallow() {
   same "a shallow checkout lacking the commit does not fail on it" 0 "$(printf '%s\n' "$cut" | grep -c -x -F 'fail: HEAD holds that commit')"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow}
+# group_pr_text: the pull request text of the change counts every task of its
+# tasks.md, names the shallow group among the groups run on the final head,
+# and has a Changes bullet for the fix of the shallow checkout.
+group_pr_text() {
+  pr=$(change_file pr.md)
+  tasks=$(change_file tasks.md)
+  if [ ! -f "$pr" ]; then echo "fail: $pr does not exist"; fail=1; return; fi
+  count=$(grep -c -E '^- \[[ x]\] [0-9]+\.[0-9]+ ' "$tasks")
+  same "the text counts every task" 1 "$(grep -c -F -e "all $count tasks confirmed" "$pr")"
+  same "the text lists the shallow group among the groups run" 1 "$(grep -F -e 'Run the groups of tools/rbs_plugins_test.sh' "$pr" | grep -c -F -e 'shallow')"
+  same "the text has a Changes bullet for the shallow checkout" 1 "$([ "$(part "$(cat "$pr")" '## Changes' '## Testing' | grep -c -i -e 'shallow')" -gt 0 ] && echo 1 || echo 0)"
+  same "the text names the helpers script of the shallow fix" 1 "$([ "$(part "$(cat "$pr")" '## Changes' '## Testing' | grep -c -F -e 'tools/rbs_helpers_test.sh')" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -382,6 +396,7 @@ for g in $groups; do
     wired) group_wired ;;
     figures) group_figures ;;
     shallow) group_shallow ;;
+    pr-text) group_pr_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -41,3 +41,7 @@
 
 - [x] 8.1 The foundations figures check does not fail where CI's two-commit checkout lacks the merged commit of main [sprint 2] (test: sh tools/rbs_helpers_test.sh shallow)
 - [x] 8.2 The plugin figures check does not fail where CI's two-commit checkout lacks the merged commit of main [sprint 2] (test: sh tools/rbs_plugins_test.sh shallow)
+
+## 9. Review round 3.1
+
+- [ ] 9.1 The pull request text predates tasks 8.1 and 8.2 and no longer matches the change (finding: The pull request text predates tasks 8.1 and 8.2 and no longer matches the change) [review] (test: sh tools/rbs_plugins_test.sh pr-text)
