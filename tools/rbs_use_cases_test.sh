@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred figures shallow docs
+# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred figures shallow pr-text docs
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -276,6 +276,20 @@ group_shallow() {
   done
 }
 
+# group_pr_text: the pull request text of the change counts what tasks.md
+# holds: the tasks the delivery's proof confirmed, and the issues the reviews
+# and the CI run found (one task marked [review] each), read from the tasks,
+# so a task added after the text was written fails here.
+group_pr_text() {
+  tasks=$(change_file tasks.md)
+  text=$(change_file pr.md)
+  total=$(grep -c -E '^- \[[ x]\] [0-9]+\.[0-9]+ ' "$tasks")
+  found=$(grep -c -E '^- \[[ x]\] [0-9]+\.[0-9]+ .*\[review\] \(test: ' "$tasks")
+  word=$(echo "one two three four five six seven eight nine ten" | cut -d ' ' -f "$found")
+  same "the text says the proof confirmed all $total tasks" 1 "$(grep -c -F -e "confirmed all $total tasks" "$text")"
+  same "the text says the reviews found $word issues" 1 "$(grep -c -F -e "found $word issues" "$text")"
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -295,7 +309,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred figures shallow docs}
+groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred figures shallow pr-text docs}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -311,6 +325,7 @@ for g in $groups; do
     deferred) group_deferred ;;
     figures) group_figures ;;
     shallow) group_shallow ;;
+    pr-text) group_pr_text ;;
     docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac

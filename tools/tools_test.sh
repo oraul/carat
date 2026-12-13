@@ -2142,6 +2142,7 @@ expect "rbs use cases: the wired group passes" 0 "^ok   rbs use cases: wired$" s
 expect "rbs use cases: the deferred group passes" 0 "^ok   rbs use cases: deferred$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh deferred' _ "$here/.."
 expect "rbs use cases: the figures group passes" 0 "^ok   rbs use cases: figures$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh figures' _ "$here/.."
 expect "rbs use cases: the shallow group passes" 0 "^ok   rbs use cases: shallow$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh shallow' _ "$here/.."
+expect "rbs use cases: the pr-text group passes" 0 "^ok   rbs use cases: pr-text$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh pr-text' _ "$here/.."
 expect "rbs use cases: the docs group passes" 0 "^ok   rbs use cases: docs$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh docs' _ "$here/.."
 
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
