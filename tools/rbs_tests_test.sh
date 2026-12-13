@@ -136,7 +136,13 @@ group_sign_editor_gz() {
   signed sign-editor-gz "test/editor_[g-z]*.rb"
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz"
+# group_sign_lint: the lint tests are signed and the signing debt is gone from test/lint.rb.
+group_sign_lint() {
+  signed sign-lint "test/lint.rb" "test/lint_*.rb"
+  same "sign-lint: test/lint.rb names no signing debt" 0 "$(grep -c 'INLINE_RBS_DEBT\|inline_rbs_debt' test/lint.rb)"
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -147,6 +153,7 @@ for g in $groups; do
     sign-editor-ae) group_sign_editor_ae ;;
     sign-editor-f) group_sign_editor_f ;;
     sign-editor-gz) group_sign_editor_gz ;;
+    sign-lint) group_sign_lint ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
