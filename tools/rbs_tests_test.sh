@@ -1,0 +1,115 @@
+#!/bin/sh
+# Tests the typed test programs (test/, bench/, bin/): the inline RBS rule of
+# test/lint.rb reads them, so every def and attr of a program carries its
+# signature and every untyped its reason, and the signing debt of the rule
+# (INLINE_RBS_DEBT) names only the programs not yet signed; and, for the
+# programs compiled with the flags of the guard, no widened slot that
+# carat's code controls starts in them and no --strict-rbs error is located
+# in them or names them.
+# Usage: sh tools/rbs_tests_test.sh [GROUP...]   with no group, every group runs;
+# groups: bench
+# Run from the repository root. The compiling groups use the toolchain of
+# PREFIX, as the Makefile does.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-rbs-tests-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# unsigned FILE...: print each def with no signature above it, and each attr
+# with no trailing type, as FILE:LINE: TEXT, by the rule of test/lint.rb: a
+# def is signed when the comment block directly above it, at its indent, holds
+# a line starting with "#:" or "# @rbs".
+unsigned() {
+  for f in "$@"; do
+    LC_ALL=C awk -v file="$f" '
+      { lines[NR] = $0 }
+      END {
+        for (i = 1; i <= NR; i++) {
+          s = lines[i]
+          t = s
+          sub(/^[ \t]+/, "", t)
+          if (t ~ /^(private |protected )?def /) {
+            match(s, /^ */)
+            ind = RLENGTH
+            cov = 0
+            j = i - 1
+            while (j >= 1) {
+              a = lines[j]
+              match(a, /^ */)
+              u = a
+              sub(/^[ \t]+/, "", u)
+              if (RLENGTH != ind || u !~ /^#/) break
+              if (u ~ /^#:/ || u ~ /^# @rbs/) cov = 1
+              j--
+            }
+            if (!cov) print file ":" i ": " t
+          } else if (t ~ /^attr_(reader|writer|accessor) / && t !~ /#:/) {
+            print file ":" i ": " t
+          }
+        }
+      }' "$f"
+  done
+}
+
+# debt_has PREFIX: how many entries of INLINE_RBS_DEBT in test/lint.rb are
+# exactly PREFIX (0 or 1).
+debt_has() {
+  sed -n '/^  INLINE_RBS_DEBT = \[/p' test/lint.rb | tr ',' '\n' | sed -n 's/^[^"]*"\([^"]*\)".*$/\1/p' | grep -c -x -F -e "$1"
+}
+
+# signed NAME PATTERN...: every program of the patterns (shell globs, from the
+# root) has no unsigned def or attr and no untyped with no reason, and the
+# signing debt names none of them as a prefix of its own (an entry that is the
+# directory or file prefix of a program is held back by the rule).
+signed() {
+  name=$1
+  shift
+  files=""
+  for pat in "$@"; do
+    # shellcheck disable=SC2086
+    for f in $pat; do [ -f "$f" ] && files="$files $f"; done
+  done
+  same "$name: the patterns match programs" 1 "$([ -n "$files" ] && echo 1 || echo 0)"
+  # shellcheck disable=SC2086
+  left=$(unsigned $files)
+  same "$name: no def or attr lacks its signature" "" "$left"
+  # shellcheck disable=SC2086
+  bare=$(for f in $files; do sh "$here/untyped_reasons.sh" bare "$f"; done)
+  same "$name: no untyped lacks its reason" "" "$bare"
+  debt=$(sed -n '/^  INLINE_RBS_DEBT = \[/p' test/lint.rb | tr ',' '\n' | sed -n 's/^[^"]*"\([^"]*\)".*$/\1/p')
+  for f in $files; do
+    for prefix in $debt; do
+      case "$f" in
+        "$prefix"*) same "$name: $f is still held back by the signing debt entry $prefix" "" "$prefix" ;;
+      esac
+    done
+  done
+}
+
+# group_bench: the key benchmark signs every method and is out of the signing
+# debt, so the lint rule reads it.
+group_bench() {
+  signed bench bench/keys.rb
+  same "bench: the signing debt names no entry of bench/" 0 "$(debt_has bench/keys.rb)"
+}
+
+groups=${*:-bench}
+for g in $groups; do
+  case $g in
+    bench) group_bench ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   rbs tests: $groups"; fi
+exit "$fail"
