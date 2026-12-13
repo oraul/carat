@@ -22,4 +22,4 @@
 
 ## 4. Review findings
 
-- [ ] 4.1 The bundled-file rule matches /lib/spinel/ anywhere in an origin path (finding: The bundled-file rule matches /lib/spinel/ anywhere in an origin path) [review] (test: sh tools/rbs_strict_test.sh anchor)
+- [x] 4.1 The bundled-file rule matches /lib/spinel/ anywhere in an origin path (finding: The bundled-file rule matches /lib/spinel/ anywhere in an origin path) [review] (test: sh tools/rbs_strict_test.sh anchor)
