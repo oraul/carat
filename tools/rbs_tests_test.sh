@@ -10,7 +10,7 @@
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
 # unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
-# unwidened-all, widen-scope, strict, strict-scope, deferred
+# unwidened-all, widen-scope, strict, strict-scope, deferred, wired
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -377,7 +377,21 @@ group_deferred() {
   done
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred"
+# group_wired: every group of this test that needs no compile (all but the
+# unwidened-* groups and strict, which compile with the real toolchain that
+# tools/tools_test.sh does not have, and this one) has a case in
+# tools/tools_test.sh that runs it and expects its ok line.
+group_wired() {
+  for g in $all_groups; do
+    case $g in
+      unwidened-*|strict|wired) continue ;;
+    esac
+    same "tools/tools_test.sh runs the $g group" 1 "$(grep -c -F -e "sh tools/rbs_tests_test.sh $g' _" "$here/tools_test.sh")"
+    same "tools/tools_test.sh expects the ok line of the $g group" 1 "$(grep -c -F -e "\"^ok   rbs tests: $g\$\" sh -c" "$here/tools_test.sh")"
+  done
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred wired"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -391,6 +405,7 @@ for g in $groups; do
     strict) group_strict ;;
     strict-scope) group_strict_scope ;;
     deferred) group_deferred ;;
+    wired) group_wired ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
