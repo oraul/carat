@@ -422,6 +422,23 @@ group_pitfall_builtin() {
   same "the pitfall still names the top-level clash as the likely cause" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e 'so the likely cause is the clash')" -gt 0 ] && echo 1 || echo 0)"
 }
 
+# group_pr_findings: the Testing section of the pull request text reports the
+# code review's findings as many as the change's [review] tasks, and names each
+# task that closed one.
+group_pr_findings() {
+  pr=$(change_file pr.md)
+  tasks=$(change_file tasks.md)
+  if [ ! -f "$pr" ]; then echo "fail: $pr does not exist"; fail=1; return; fi
+  count=$(grep -c -F -e '[review]' "$tasks")
+  case $count in 1) word=one ;; 2) word=two ;; 3) word=three ;; 4) word=four ;; 5) word=five ;; 6) word=six ;; *) word=$count ;; esac
+  testing=$(part "$(cat "$pr")" '## Testing' '## Notes')
+  review=$(printf '%s\n' "$testing" | grep -F -e 'the code review')
+  same "the text counts the code review's findings" 1 "$(printf '%s\n' "$review" | grep -c -F -e "$word findings")"
+  for id in $(grep -F -e '[review]' "$tasks" | sed -n 's/^- \[[ x]\] \([0-9][0-9]*\.[0-9][0-9]*\) .*/\1/p'); do
+    same "the text names task $id among those that closed a finding" 1 "$(printf '%s\n' "$review" | grep -c -F -e "task $id")"
+  done
+}
+
 groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings}
 for g in $groups; do
   case $g in
@@ -444,6 +461,7 @@ for g in $groups; do
     figures) group_figures ;;
     shallow) group_shallow ;;
     pr-text) group_pr_text ;;
+    pr-findings) group_pr_findings ;;
     generated-plugin) group_generated_plugin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
