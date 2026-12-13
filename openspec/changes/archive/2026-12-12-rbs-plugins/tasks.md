@@ -62,4 +62,4 @@
 
 ## 13. Review round 1.3
 
-- [ ] 13.1 Testing section lists the no-compile groups run but omits notes-strict and deferred-comma (finding: Testing section lists the no-compile groups run but omits notes-strict and deferred-comma) [review] (test: sh tools/rbs_plugins_test.sh pr-groups)
+- [x] 13.1 Testing section lists the no-compile groups run but omits notes-strict and deferred-comma (finding: Testing section lists the no-compile groups run but omits notes-strict and deferred-comma) [review] (test: sh tools/rbs_plugins_test.sh pr-groups)
