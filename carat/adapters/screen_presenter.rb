@@ -96,6 +96,7 @@ module Carat
       def leave
         @terminal.write(LEAVE)
         @terminal.leave
+        nil
       end
 
       # Uses the palette name and the background word the options hold,

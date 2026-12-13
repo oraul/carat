@@ -79,6 +79,24 @@ module Carat
         "idle work"
       end
 
+      private
+
+      #: (bool) -> void
+      def serve(changed)
+        @served = true if changed
+        nil
+      end
+
+      # Parks between two slices, counted.
+      #: () -> void
+      def rest
+        @steps += 1
+        @tasks.pass
+        nil
+      end
+
+      public
+
       # Runs the slices in order and answers "1" when one changed the state.
       # The services read and send in the first; a completion answer they
       # kept fills the popup, resolved documentation the float beside it, a
@@ -90,7 +108,7 @@ module Carat
       # screen.
       # @rbs skip
       def run
-        serve(@services.poll(@state))
+        serve(@services.poll(@state) == true)
         rest
         request = @completion_request
         if request.arrived || request.docs.arrived
@@ -140,20 +158,6 @@ module Carat
         taken = @served
         @served = false
         taken
-      end
-
-      private
-
-      #: (bool) -> void
-      def serve(changed)
-        @served = true if changed
-      end
-
-      # Parks between two slices, counted.
-      #: () -> void
-      def rest
-        @steps += 1
-        @tasks.pass
       end
     end
   end

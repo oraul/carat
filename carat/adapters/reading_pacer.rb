@@ -30,10 +30,11 @@ module Carat
       # @rbs skip
       def lap
         @laps += 1
-        return if @laps < SLICE
+        return nil if @laps < SLICE
         @laps = 0
         @slices += 1
         @tasks.pass
+        nil
       end
     end
   end

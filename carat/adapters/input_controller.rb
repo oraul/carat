@@ -117,7 +117,7 @@ module Carat
       # presenter draws in the next frame.
       #: (Domain::EditorState) -> bool
       def pump(state)
-        wait = @tasks.tick(next_timeout(state))
+        wait = @tasks.tick(next_timeout(state)).to_f
         applied = @tasks.take_applied
         applied = take_idle || applied
         applied = @slots.advance(@clock.now, state.options.reducedmotion) || applied
@@ -156,7 +156,7 @@ module Carat
         start = @start_screen
         shown = start.showing
         start.dismiss
-        take_bytes(state, bytes) || shown || applied
+        take_bytes(state, bytes.to_s) || shown || applied
       end
 
       #: () -> KeyDecoder

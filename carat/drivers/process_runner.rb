@@ -75,14 +75,14 @@ module Carat
       #: (Array[String]) -> Integer
       def spawn(argv)
         return 0 if argv.empty?
-        input = IO.pipe
-        output = IO.pipe
-        pid = start(argv, input[0], output[1])
-        input[0].close
-        output[1].close
+        input_read, input_write = IO.pipe
+        output_read, output_write = IO.pipe
+        pid = start(argv, input_read, output_write)
+        input_read.close
+        output_write.close
         if pid == 0
-          input[1].close
-          output[0].close
+          input_write.close
+          output_read.close
           return 0
         end
         outbox = Queue.new
@@ -90,8 +90,8 @@ module Carat
         @outboxes << outbox
         @open << true
         handle = @pids.length
-        read_output(handle, output[0])
-        write_input(input[1], outbox)
+        read_output(handle, output_read)
+        write_input(input_write, outbox)
         handle
       end
 
@@ -99,7 +99,7 @@ module Carat
       # @rbs bytes: String
       def write(handle, bytes)
         return false unless open?(handle)
-        post(@outboxes[handle - 1], bytes)
+        post(handle, bytes)
       end
 
       # Closes the child's input once its queue is written and ends the
@@ -115,7 +115,7 @@ module Carat
         return unless open?(handle)
         pid = @pids[handle - 1]
         @open[handle - 1] = false
-        post(@outboxes[handle - 1], nil)
+        post(handle, nil)
         terminate(pid)
         waiter = Process.detach(pid)
         kill(pid) if waiter.join(STOP_SECONDS).nil? && waiter.alive?
@@ -126,15 +126,15 @@ module Carat
       def capture(argv, environment)
         @timed_out = false
         return nil if argv.empty?
-        output = IO.pipe
-        pid = start_quiet(argv, environment, output[1])
-        output[1].close
+        output_read, output_write = IO.pipe
+        pid = start_quiet(argv, environment, output_write)
+        output_write.close
         if pid == 0
-          output[0].close
+          output_read.close
           return nil
         end
-        text = collect(output[0], Process.clock_gettime(Process::CLOCK_MONOTONIC) + CAPTURE_SECONDS)
-        output[0].close
+        text = collect(output_read, Process.clock_gettime(Process::CLOCK_MONOTONIC) + CAPTURE_SECONDS)
+        output_read.close
         if text.nil?
           kill(pid)
           @timed_out = true
@@ -149,16 +149,16 @@ module Carat
       # @rbs environment: Hash[String, String]
       def begin_capture(argv, environment)
         return nil if argv.empty?
-        output = IO.pipe
-        pid = start_quiet(argv, environment, output[1])
-        output[1].close
+        output_read, output_write = IO.pipe
+        pid = start_quiet(argv, environment, output_write)
+        output_write.close
         if pid == 0
-          output[0].close
+          output_read.close
           return nil
         end
-        @outputs << output[0]
+        @outputs << output_read
         @children << pid
-        output[0]
+        output_read
       end
 
       # Closes the output and reaps its child, killed first when asked.
@@ -185,17 +185,17 @@ module Carat
       # @rbs environment: Hash[String, String]
       def begin_job(argv, environment)
         return nil if argv.empty?
-        output = IO.pipe
-        pid = start_merged(argv, environment, output[1])
-        output[1].close
+        output_read, output_write = IO.pipe
+        pid = start_merged(argv, environment, output_write)
+        output_write.close
         if pid == 0
-          output[0].close
+          output_read.close
           return nil
         end
-        @job_outputs << output[0]
+        @job_outputs << output_read
         @job_pids << pid
         @job_waiters << Process.detach(pid)
-        output[0]
+        output_read
       end
 
       # The child's exit status, 128 and the signal's number when a signal
@@ -204,7 +204,7 @@ module Carat
       def job_status(output)
         at = job_at(output)
         return -1 if at < 0
-        waiter = @job_waiters[at]
+        waiter = waiter_at(at)
         return -1 if waiter.alive?
         status = waiter.value
         return 128 + status.termsig.to_i if status.signaled?
@@ -220,7 +220,7 @@ module Carat
         at = job_at(output)
         return if at < 0
         pid = @job_pids[at]
-        waiter = @job_waiters[at]
+        waiter = waiter_at(at)
         @job_outputs.delete_at(at)
         @job_pids.delete_at(at)
         @job_waiters.delete_at(at)
@@ -257,6 +257,12 @@ module Carat
           at += 1
         end
         -1
+      end
+
+      # The thread that reaps the job at a place of the lists.
+      #: (Integer) -> Thread
+      def waiter_at(at)
+        @job_waiters[at]
       end
 
       # The thread of a cancelled job: KILL when the child has not ended
@@ -394,7 +400,11 @@ module Carat
         Thread.new { pump(handle, output) }
       end
 
-      #: (IO, untyped) -> void # an outbox holds strings and the nil that ends it
+      # The queue is the spawning thread's own local, handed to the writer
+      # thread through the block: the thread never reads @outboxes, which
+      # spawn appends to. Spinel pins no Queue type, so the parameter is
+      # inferred from that one call.
+      # @rbs skip
       def write_input(input, outbox)
         Thread.new { drain(input, outbox) }
       end
@@ -420,6 +430,7 @@ module Carat
         end
         output.close
         @messages.push(Domain::ServiceMessage.new(handle: handle, kind: kind, text: ""))
+        nil
       end
 
       # The next bytes of the output as UTF-8, or nil at its end.
@@ -432,8 +443,9 @@ module Carat
 
       # Queues bytes, or the nil that ends the writer, on an outbox;
       # false when the writer closed it after a failed write.
-      #: (untyped, String?) -> bool # an outbox holds strings and the nil that ends it
-      def post(outbox, bytes)
+      #: (Integer, String?) -> bool
+      def post(handle, bytes)
+        outbox = @outboxes[handle - 1]
         return false if outbox.closed?
         outbox.push(bytes)
         true
@@ -444,16 +456,17 @@ module Carat
       # The writer thread: writes the outbox until a nil or a broken pipe,
       # then closes the child's input; a broken pipe closes the outbox
       # too, so write answers false from then on.
-      #: (IO, untyped) -> void # an outbox holds strings and the nil that ends it
+      # @rbs skip
       def drain(input, outbox)
         while true
-          bytes = outbox.pop
-          break if bytes.nil?
-          next if write_bytes(input, bytes)
+          item = outbox.pop
+          break if item.nil?
+          next if write_bytes(input, item.to_s)
           outbox.close
           break
         end
         input.close
+        nil
       end
 
       #: (IO, String) -> bool

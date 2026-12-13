@@ -182,6 +182,7 @@ module Carat
       #: (Domain::Buffer) -> void
       def saved(buffer)
         @saves << buffer.id unless @saves.include?(buffer.id)
+        nil
       end
 
       # @rbs state: Domain::EditorState
@@ -257,6 +258,116 @@ module Carat
       #: (String) -> Domain::LanguageServer?
       def server_for(language)
         @session.server_for(language)
+      end
+
+      # What a server's JSON value holds, read into typed values before any
+      # typed method sees it. They are class methods, public: Spinel gives a
+      # private method an entry that an untyped argument widens, and a JSON
+      # value is genuinely mixed.
+
+      # The string at a key of an object, "" for anything else.
+      #: (untyped, String) -> String # a JSON value of a language server's message is mixed
+      def self.server_text(object, key)
+        value = Json.field(object, key)
+        value.is_a?(String) ? value.to_s : ""
+      end
+
+      # The non-negative integer at a key of an object, the integer part of
+      # a float that is in range (whole_part), 0 for anything else.
+      #: (untyped, String) -> Integer # a JSON value of a language server's message is mixed
+      def self.server_count(object, key)
+        value = Json.field(object, key)
+        return [value.to_i, 0].max if value.is_a?(Integer)
+        value.is_a?(Float) ? [whole_part(value.to_f), 0].max : 0
+      end
+
+      # The percent of a progress report, 0 to 100, -1 when it gives none. A
+      # Float reads as an Integer does: 100 from 100.0 up (Infinity, 1e30
+      # too), 0 from 0.0 down, its integer part between; a NaN fails both
+      # comparisons and whole_part reads it as 0.
+      #: (untyped) -> Integer # a JSON value of a language server's message is mixed
+      def self.percent_given(report)
+        percent = Json.field(report, "percentage")
+        return bounded_to(percent.to_i, 0, 100) if percent.is_a?(Integer)
+        return -1 unless percent.is_a?(Float)
+        value = percent.to_f
+        return 100 if value >= 100.0
+        return 0 if value <= 0.0
+        bounded_to(whole_part(value), 0, 100)
+      end
+
+      # The integer part of a float a server wrote, only when it lies between
+      # the bounds of a 32-bit integer; 0 for any other (Infinity from 1e999,
+      # 1e30, a NaN), which never reaches Float#to_i. The comparisons alone
+      # decide, as a NaN fails them.
+      #: (Float) -> Integer
+      def self.whole_part(value)
+        return 0 unless value < 2147483647.0
+        return 0 unless value > -2147483648.0
+        value.to_i
+      end
+
+      # Whether the lines a document's server was last sent equal the
+      # buffer's, compared in place: nothing is copied. A class method,
+      # public, as the ones above: the domain keeps the sent lines in a hash
+      # Spinel reads untyped, so each is converted where it is compared.
+      #: (Domain::LanguageServer, String, Array[String]) -> bool
+      def self.sent_unchanged?(server, uri, lines)
+        sent = server.texts[uri]
+        return false unless sent.is_a?(Array)
+        return false if sent.length != lines.length
+        i = 0
+        while i < sent.length
+          return false if sent[i].to_s != lines[i]
+          i += 1
+        end
+        true
+      end
+
+      #: (Integer, Integer, Integer) -> Integer
+      def self.bounded_to(value, low, high)
+        return low if value < low
+        return high if value > high
+        value
+      end
+
+      # The textDocumentSync kind a server announced in its capabilities: a
+      # number, or the options object's change; 0 (none) for anything else.
+      #: (untyped) -> Integer # a JSON value of a language server's message is mixed
+      def self.sync_kind_of(caps)
+        value = Json.field(caps, "textDocumentSync")
+        change = value.is_a?(Hash) ? Json.field(value, "change") : value
+        change.is_a?(Integer) ? change.to_i : 0
+      end
+
+      # The body that answers a server's request with the id it gave, a
+      # null result for the requests in NULL_REQUESTS and METHOD_NOT_FOUND
+      # for any other; "" when the id is neither a number nor a string.
+      #: (String, untyped) -> String # a JSON value of a language server's message is mixed
+      def self.reply_body(name, id)
+        return "" unless id.is_a?(Integer) || id.is_a?(String)
+        if NULL_REQUESTS.include?(name)
+          Json.generate({ "jsonrpc" => "2.0", "id" => id, "result" => nil })
+        else
+          Json.generate({ "jsonrpc" => "2.0", "id" => id, "error" => { "code" => METHOD_NOT_FOUND, "message" => "not supported" } })
+        end
+      end
+
+      # The diagnostics of a publish, at most DIAGNOSTIC_LIMIT, the ones that
+      # are not objects with a start left out.
+      #: (untyped) -> Domain::DiagnosticList # a JSON value of a language server's message is mixed
+      def self.diagnostics_of(list)
+        values = Domain::DiagnosticList.new
+        return values unless list.is_a?(Array)
+        list.each do |item|
+          break if values.count >= DIAGNOSTIC_LIMIT
+          next unless item.is_a?(Hash)
+          start = Json.field(Json.field(item, "range"), "start")
+          next unless start.is_a?(Hash)
+          severity = Json.field(item, "severity")
+          values.add(Domain::Diagnostic.new(row: server_count(start, "line"), col: server_count(start, "character"), severity: severity.is_a?(Integer) ? bounded_to(severity.to_i, 1, 4) : 1, message: Domain::ControlText.line(server_text(item, "message"), MESSAGE_LIMIT)))
+        end
+        values
       end
 
       private
@@ -415,7 +526,7 @@ module Carat
       def drain
         count = 0
         while count < DRAIN_LIMIT
-          message = @messages.pop
+          message = queued_message
           break if message.nil?
           handle(message)
           count += 1
@@ -423,15 +534,24 @@ module Carat
         count > 0
       end
 
+      # The oldest message of the queue, nil when there is none.
+      #: () -> Domain::ServiceMessage?
+      def queued_message
+        message = @messages.pop
+        return message if message.is_a?(Domain::ServiceMessage)
+        nil
+      end
+
       #: (Domain::ServiceMessage) -> void
       def handle(message)
         server = by_handle(message.handle)
-        return if server.nil?
+        return nil if server.nil?
         if message.body?
           receive(server, message.text)
         else
           @session.crash(server)
         end
+        nil
       end
 
       #: (Integer) -> Domain::LanguageServer?
@@ -445,40 +565,60 @@ module Carat
         nil
       end
 
+      # One message of a server: a request it made is answered, a
+      # notification is shown or kept, the answer to initialize makes the
+      # server ready, and any other answer goes to the ask that waits for
+      # it. The JSON values are read into typed ones here and by the class
+      # methods, so no private method takes one.
       #: (Domain::LanguageServer, String) -> void
       def receive(server, text)
         value = parse(text)
-        return unless value.is_a?(Hash)
+        return nil unless value.is_a?(Hash)
         name = Json.field(value, "method")
         id = Json.field(value, "id")
         if name.is_a?(String)
           if value.key?("id")
-            answer(server, name.to_s, id)
+            body = JsonRpcLanguageGateway.reply_body(name.to_s, id)
+            @session.deliver(server, body) unless body.empty?
           else
-            notified(server, name.to_s, Json.field(value, "params"))
+            params = Json.field(value, "params")
+            method = name.to_s
+            if method == "$/progress"
+              report = Json.field(params, "value")
+              if report.is_a?(Hash)
+                progress(server, JsonRpcLanguageGateway.server_text(report, "kind"), JsonRpcLanguageGateway.percent_given(report), JsonRpcLanguageGateway.server_text(report, "title"), JsonRpcLanguageGateway.server_text(report, "message"))
+              end
+            elsif method == "textDocument/publishDiagnostics"
+              list = Json.field(params, "diagnostics")
+              if Json.field(params, "uri").is_a?(String) && list.is_a?(Array)
+                uri = JsonRpcLanguageGateway.server_text(params, "uri")
+                if server.versions.key?(uri)
+                  published(server, uri, JsonRpcLanguageGateway.diagnostics_of(list))
+                end
+              end
+            elsif method == "window/showMessage"
+              shown(JsonRpcLanguageGateway.server_count(params, "type"), JsonRpcLanguageGateway.server_text(params, "message"))
+            end
           end
         elsif id == server.init_id && server.state == :starting
           result = Json.field(value, "result")
           if value.key?("error") || !result.is_a?(Hash)
             @session.crash(server)
           else
-            initialized(server, result)
+            caps = Json.field(result, "capabilities")
+            adopt(server, JsonRpcLanguageGateway.server_text(Json.field(result, "serverInfo"), "name"), JsonRpcLanguageGateway.sync_kind_of(caps))
+            @completions.offer(server, caps)
+            @hovers.offer(server, caps)
+            @definitions.offer(server, caps)
+            @signatures.offer(server, caps)
+            @outlines.offer(server, caps)
+            ready(server)
           end
         else
-          settle(server, id, value.key?("error") ? nil : Json.field(value, "result"))
+          result = value.key?("error") ? nil : Json.field(value, "result")
+          @completions.settled?(server, id, result) || @hovers.settled?(server, id, result) || @definitions.settled?(server, id, result) || @signatures.settled?(server, id, result) || @outlines.settled?(server, id, result)
         end
-      end
-
-      # Hands the result of the answer to request id (nil for an error) to
-      # the ask that sent it from this server's language, an answer to no
-      # request in flight being dropped.
-      #: (Domain::LanguageServer, untyped, untyped) -> void # a JSON value of a language server's message is mixed
-      def settle(server, id, result)
-        return if @completions.settled?(server, id, result)
-        return if @hovers.settled?(server, id, result)
-        return if @definitions.settled?(server, id, result)
-        return if @signatures.settled?(server, id, result)
-        @outlines.settled?(server, id, result)
+        nil
       end
 
       # The JSON value of a body, or nil when it is not JSON.
@@ -487,111 +627,6 @@ module Carat
         Json.parse(text)
       rescue Json::Error
         nil
-      end
-
-      # The initialize result: the server's name, ready, and initialized.
-      #: (Domain::LanguageServer, untyped) -> void # a JSON value of a language server's message is mixed
-      def initialized(server, result)
-        info = Json.field(result, "serverInfo")
-        name = Json.field(info, "name")
-        if name.is_a?(String)
-          stripped = Domain::ControlText.strip(name.to_s, NAME_LIMIT)
-          server.name = stripped unless stripped.empty?
-        end
-        caps = Json.field(result, "capabilities")
-        server.sync_kind = sync_kind_of(Json.field(caps, "textDocumentSync"))
-        @completions.offer(server, caps)
-        @hovers.offer(server, caps)
-        @definitions.offer(server, caps)
-        @signatures.offer(server, caps)
-        @outlines.offer(server, caps)
-        server.state = :ready
-        @session.notify(server, "initialized", {})
-      end
-
-      # The textDocumentSync kind a server announced: a number, or the
-      # options object's change; 0 (none) for anything else.
-      #: (untyped) -> Integer # a JSON value of a language server's message is mixed
-      def sync_kind_of(value)
-        change = value.is_a?(Hash) ? Json.field(value, "change") : value
-        change.is_a?(Integer) ? change.to_i : 0
-      end
-
-      # Answers a server's request, so a server waiting on it goes on.
-      #: (Domain::LanguageServer, String, untyped) -> void # a JSON value of a language server's message is mixed
-      def answer(server, name, id)
-        return unless id.is_a?(Integer) || id.is_a?(String)
-        if NULL_REQUESTS.include?(name)
-          @session.deliver(server, { "jsonrpc" => "2.0", "id" => id, "result" => nil })
-        else
-          @session.deliver(server, { "jsonrpc" => "2.0", "id" => id, "error" => { "code" => METHOD_NOT_FOUND, "message" => "not supported" } })
-        end
-      end
-
-      #: (Domain::LanguageServer, String, untyped) -> void # a JSON value of a language server's message is mixed
-      def notified(server, name, params)
-        return unless params.is_a?(Hash)
-        if name == "$/progress"
-          progress(server, Json.field(params, "value"))
-        elsif name == "textDocument/publishDiagnostics"
-          published(server, Json.field(params, "uri"), Json.field(params, "diagnostics"))
-        elsif name == "window/showMessage"
-          shown(Json.field(params, "type"), Json.field(params, "message"))
-        end
-      end
-
-      # A server's message as a notification: type 1 an error, 2 a
-      # warning, anything else information; its text on one line without
-      # escape sequences, cut to NOTICE_LIMIT bytes.
-      #: (untyped, untyped) -> void # a JSON value of a language server's message is mixed
-      def shown(type, message)
-        return unless message.is_a?(String)
-        text = Domain::ControlText.plain(message.to_s, NOTICE_LIMIT).strip
-        return if text.empty?
-        level = Domain::MessageHistory::INFO
-        level = Domain::MessageHistory::ERROR if type == 1
-        level = Domain::MessageHistory::WARNING if type == 2
-        @notices.add(text, level, @clock.now)
-      end
-
-      # A work-done progress report: begin and end count the reports that
-      # run, and the percent is the last one given. The bar shows only the
-      # reports of the server it follows (show).
-      #: (Domain::LanguageServer, untyped) -> void # a JSON value of a language server's message is mixed
-      def progress(server, value)
-        return unless value.is_a?(Hash) && server.running?
-        kind = Json.field(value, "kind")
-        percent = Json.field(value, "percentage")
-        title = Json.field(value, "title")
-        message = Json.field(value, "message")
-        given = percent.is_a?(Integer) || percent.is_a?(Float) ? bounded(percent.to_i, 0, 100) : -1
-        @slots.set_progress(kind == "begin" && title.is_a?(String) ? title.to_s : "", message.is_a?(String) ? message.to_s : "", given, @clock.now) if kind != "end" && server.language == @followed
-        if kind == "begin"
-          server.tasks = server.tasks + 1
-          server.percent = 0
-        elsif kind == "end"
-          server.tasks = server.tasks - 1 if server.tasks > 0
-        end
-        server.percent = given if given >= 0
-        server.state = server.tasks > 0 ? :indexing : :ready
-      end
-
-      # Keeps a file's diagnostics as values, replacing its earlier ones,
-      # only for a document the server was told is open (its versions,
-      # which a didClose forgets), so a server cannot make the editor keep
-      # diagnostics for any number of URIs.
-      #: (Domain::LanguageServer, untyped, untyped) -> void # a JSON value of a language server's message is mixed
-      def published(server, uri, list)
-        return unless uri.is_a?(String) && list.is_a?(Array)
-        return unless server.versions.key?(uri.to_s)
-        values = Domain::DiagnosticList.new
-        list.each do |item|
-          break if values.count >= DIAGNOSTIC_LIMIT
-          diagnostic = diagnostic_of(item)
-          values.add(diagnostic) unless diagnostic.nil?
-        end
-        server.diagnostics[uri.to_s] = values
-        @published << uri.to_s unless @published.include?(uri.to_s)
       end
 
       # Hands each file published since the last tick to the buffers whose
@@ -627,28 +662,67 @@ module Carat
         end
       end
 
-      #: (untyped) -> Domain::Diagnostic? # a JSON value of a language server's message is mixed
-      def diagnostic_of(item)
-        return nil unless item.is_a?(Hash)
-        range = Json.field(item, "range")
-        start = Json.field(range, "start")
-        return nil unless start.is_a?(Hash)
-        severity = Json.field(item, "severity")
-        message = Json.field(item, "message")
-        Domain::Diagnostic.new(row: count_of(Json.field(start, "line")), col: count_of(Json.field(start, "character")), severity: severity.is_a?(Integer) ? bounded(severity.to_i, 1, 4) : 1, message: message.is_a?(String) ? Domain::ControlText.line(message.to_s, MESSAGE_LIMIT) : "")
+      # The initialize result of a server: its name, stripped, and the
+      # textDocumentSync kind it announced.
+      #: (Domain::LanguageServer, String, Integer) -> void
+      def adopt(server, name, kind)
+        stripped = Domain::ControlText.strip(name, NAME_LIMIT)
+        server.name = stripped unless stripped.empty?
+        server.sync_kind = kind
+        nil
       end
 
-      #: (Integer, Integer, Integer) -> Integer
-      def bounded(value, low, high)
-        return low if value < low
-        return high if value > high
-        value
+      # The server answered initialize and every request kind took what it
+      # offers: it is ready, and told so.
+      #: (Domain::LanguageServer) -> void
+      def ready(server)
+        server.state = :ready
+        @session.notify(server, "initialized", {})
+        nil
       end
 
-      # A non-negative integer from a JSON value, 0 for anything else.
-      #: (untyped) -> Integer # a JSON value of a language server's message is mixed
-      def count_of(value)
-        value.is_a?(Integer) ? [value.to_i, 0].max : 0
+      # A server's message as a notification: type 1 an error, 2 a
+      # warning, anything else information; its text on one line without
+      # escape sequences, cut to NOTICE_LIMIT bytes.
+      #: (Integer, String) -> void
+      def shown(type, message)
+        text = Domain::ControlText.plain(message, NOTICE_LIMIT).strip
+        return nil if text.empty?
+        level = Domain::MessageHistory::INFO
+        level = Domain::MessageHistory::ERROR if type == 1
+        level = Domain::MessageHistory::WARNING if type == 2
+        @notices.add(text, level, @clock.now)
+        nil
+      end
+
+      # A work-done progress report: begin and end count the reports that
+      # run, and the percent (-1 for none) is the last one given. The bar
+      # shows only the reports of the server it follows (show).
+      #: (Domain::LanguageServer, String, Integer, String, String) -> void
+      def progress(server, kind, given, title, message)
+        return nil unless server.running?
+        @slots.set_progress(kind == "begin" ? title : "", message, given, @clock.now) if kind != "end" && server.language == @followed
+        if kind == "begin"
+          server.tasks = server.tasks + 1
+          server.percent = 0
+        elsif kind == "end"
+          server.tasks = server.tasks - 1 if server.tasks > 0
+        end
+        server.percent = given if given >= 0
+        server.state = server.tasks > 0 ? :indexing : :ready
+        nil
+      end
+
+      # Keeps a file's diagnostics as values, replacing its earlier ones.
+      # receive calls it only for a document the server was told is open
+      # (its versions, which a didClose forgets), before it builds the
+      # list, so a server cannot make the editor build or keep diagnostics
+      # for any number of URIs.
+      #: (Domain::LanguageServer, String, Domain::DiagnosticList) -> void
+      def published(server, uri, values)
+        server.diagnostics[uri] = values
+        @published << uri unless @published.include?(uri)
+        nil
       end
 
       # Tells a running server about the buffers of its file type.
@@ -742,12 +816,33 @@ module Carat
       #: (Domain::LanguageServer, String, Domain::Buffer) -> Hash[String, untyped] # a JSON object's values are of several types
       def content_changes(server, uri, buffer)
         kind = server.sync_kind
-        return { "text" => buffer.to_text } if kind == SYNC_FULL
+        change = {}
+        if kind == SYNC_FULL
+          change["text"] = buffer.to_text
+          return change
+        end
+        return change if kind != SYNC_INCREMENTAL || !server.texts.key?(uri)
+        if server.endings[uri] != buffer.line_ending
+          change["text"] = buffer.to_text
+          return change
+        end
+        return change if self.class.sent_unchanged?(server, uri, buffer.lines)
+        Domain::LineDelta.change(sent_lines(server, uri), buffer.lines, buffer.line_ending)
+      end
+
+      # The lines a document's server was last sent, as strings: the
+      # domain keeps them in a hash Spinel reads untyped.
+      #: (Domain::LanguageServer, String) -> Array[String]
+      def sent_lines(server, uri)
         sent = server.texts[uri]
-        return {} if kind != SYNC_INCREMENTAL || sent.nil?
-        return { "text" => buffer.to_text } if server.endings[uri] != buffer.line_ending
-        return {} if sent == buffer.lines
-        Domain::LineDelta.change(sent, buffer.lines, buffer.line_ending)
+        out = []
+        return out unless sent.is_a?(Array)
+        i = 0
+        while i < sent.length
+          out << sent[i].to_s
+          i += 1
+        end
+        out
       end
 
       # Stores what a document's server was sent: the version, the

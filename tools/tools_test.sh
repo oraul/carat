@@ -2137,6 +2137,34 @@ expect "rbs plugins: the notes-strict group passes" 0 "^ok   rbs plugins: notes-
 expect "rbs plugins: the deferred-comma group passes" 0 "^ok   rbs plugins: deferred-comma$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred-comma' _ "$here/.."
 expect "rbs plugins: the pr-groups group passes" 0 "^ok   rbs plugins: pr-groups$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-groups' _ "$here/.."
 
+# The typed adapters and drivers (tools/rbs_adapters_test.sh): the groups that
+# need no compile. The groups scopes, strict, and use-cases-strict compile
+# with the real toolchain, which this test does not have, and no stage runs
+# them; the guard of every compile holds the same rules, since the widening
+# scope and the strict scope name the two directories, and the groups are run
+# by hand.
+expect "rbs adapters: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_adapters_test.sh" nope
+expect "rbs adapters: the deferred group passes" 0 "^ok   rbs adapters: deferred$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh deferred' _ "$here/.."
+expect "rbs adapters: the figures group passes" 0 "^ok   rbs adapters: figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh figures' _ "$here/.."
+expect "rbs adapters: the strict-figures group passes" 0 "^ok   rbs adapters: strict-figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh strict-figures' _ "$here/.."
+expect "rbs adapters: the blank-ends group passes" 0 "^ok   rbs adapters: blank-ends$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh blank-ends' _ "$here/.."
+expect "rbs adapters: the wired-blank-ends group passes" 0 "^ok   rbs adapters: wired-blank-ends$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-blank-ends' _ "$here/.."
+expect "rbs adapters: the wired-recorded group passes" 0 "^ok   rbs adapters: wired-recorded$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-recorded' _ "$here/.."
+expect "rbs adapters: the blank-ends-comment group passes" 0 "^ok   rbs adapters: blank-ends-comment$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh blank-ends-comment' _ "$here/.."
+expect "rbs adapters: the map-order group passes" 0 "^ok   rbs adapters: map-order$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh map-order' _ "$here/.."
+expect "rbs adapters: the comment-block group passes" 0 "^ok   rbs adapters: comment-block$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh comment-block' _ "$here/.."
+expect "rbs adapters: the drain-queue group passes" 0 "^ok   rbs adapters: drain-queue$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh drain-queue' _ "$here/.."
+expect "rbs adapters: the publish-open group passes" 0 "^ok   rbs adapters: publish-open$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh publish-open' _ "$here/.."
+expect "rbs adapters: the wired-publish-open group passes" 0 "^ok   rbs adapters: wired-publish-open$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-publish-open' _ "$here/.."
+expect "rbs adapters: the sprint-tags group passes" 0 "^ok   rbs adapters: sprint-tags$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh sprint-tags' _ "$here/.."
+expect "rbs adapters: the wired-sprint-tags group passes" 0 "^ok   rbs adapters: wired-sprint-tags$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-sprint-tags' _ "$here/.."
+expect "rbs adapters: the shallow-ancestry group passes" 0 "^ok   rbs adapters: shallow-ancestry$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh shallow-ancestry' _ "$here/.."
+expect "rbs adapters: the wired-shallow-ancestry group passes" 0 "^ok   rbs adapters: wired-shallow-ancestry$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-shallow-ancestry' _ "$here/.."
+expect "rbs adapters: the pr-text group passes" 0 "^ok   rbs adapters: pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-text' _ "$here/.."
+expect "rbs adapters: the wired-pr-text group passes" 0 "^ok   rbs adapters: wired-pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-pr-text' _ "$here/.."
+expect "rbs adapters: the pr-rounds group passes" 0 "^ok   rbs adapters: pr-rounds$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-rounds' _ "$here/.."
+expect "rbs adapters: the cases-comment group passes" 0 "^ok   rbs adapters: cases-comment$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh cases-comment' _ "$here/.."
+
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
 expect "rbs review: the wired group passes" 0 "^ok   rbs review: wired$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired' _ "$here/.."
@@ -2190,6 +2218,7 @@ expect "untyped reasons: an unknown group is refused" 2 "^unknown group: nope$" 
 expect "untyped reasons: the count group passes" 0 "^ok   untyped reasons: count$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh count' _ "$here/.."
 expect "untyped reasons: the sweep group passes" 0 "^ok   untyped reasons: sweep$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh sweep' _ "$here/.."
 expect "untyped reasons: the docs group passes" 0 "^ok   untyped reasons: docs$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh docs' _ "$here/.."
+expect "untyped reasons: the recorded group passes" 0 "^ok   untyped reasons: recorded$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh recorded' _ "$here/.."
 expect "untyped reasons: the figure group passes" 0 "^ok   untyped reasons: figure$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh figure' _ "$here/.."
 expect "untyped reasons: the wired group passes" 0 "^ok   untyped reasons: wired$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh wired' _ "$here/.."
 

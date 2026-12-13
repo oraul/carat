@@ -1473,6 +1473,9 @@ Rules: docs/conventions.md Testing.
 - `test/domain_file_uri.rb`
 - `test/domain_line_delta.rb`
 - `test/domain_completion_docs.rb`
+- `test/adapters_message_type.rb`
+- `test/adapters_float_count.rb`
+- `test/adapters_percent_bound.rb`
 
 ### Driver and port tests
 
@@ -1700,6 +1703,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/preview_thirds_review_test.sh`
+- `tools/rbs_adapters_test.sh`
 - `tools/rbs_domain_test.sh`
 - `tools/rbs_guard_test.sh`
 - `tools/rbs_helpers_test.sh`

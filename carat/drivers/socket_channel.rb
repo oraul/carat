@@ -79,6 +79,7 @@ module Carat
       #: () -> void
       def close
         @io.close unless @io.closed?
+        nil
       end
 
       private

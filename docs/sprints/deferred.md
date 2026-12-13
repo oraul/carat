@@ -151,6 +151,27 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 | d6d4a5f0 | test/drivers_disk_files.rb | 147 (86, 61) | 10 | 6 |
 | d6d4a5f0 | test/plugins_explorer.rb | 145 (84, 61) | 10 | 6 |
 
+## The slots Spinel makes and the callers that start the rest in the adapters and the drivers
+
+- From: the delivery of rbs-adapters, task 1 (rbs-adapters-unwidened) of `docs/sprints/sprint.20261211T110414Z.md`, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
+- Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answer above, no sprint task
+- Heading: The slots Spinel makes and the callers that start the rest in the adapters and the drivers
+- Where: `carat/adapters/` and `carat/drivers/`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rule that names them; the callers `carat/use_cases/plugins/program_read.rb`, `carat/use_cases/plugins/program_job.rb`, `carat/use_cases/plugins/git_requests.rb`, and `carat/domain/completion_docs.rb`, which start the slots counted last, and `carat/ports/async_port.rb`, `carat/ports/file_port.rb`, and `carat/ports/terminal_port.rb`, whose families declare no return for `tick`, `running`, `home`, and `read_key`
+- Accepted when: compile-root-cause finds out which of the slots Spinel makes (the splat parameters `__condr` and `__condk` it adds to a method, and the returns it synthesizes for the methods it versions) a change of Spinel or of the shape of a carat method removes; rbs-use-cases and rbs-plugins, each for the callers it owns, type the values that start the rest (the `output` that `begin_capture` and `begin_job` answer, and the `ProgramJob` that `submit` meets beside an `AsyncTask`); and rbs-strict lowers `UNTYPED_REASONS` with the signatures that say `untyped` in the two directories (55 of them, each with its reason)
+- Entry: after the typing no widened slot that carat's code controls starts in `carat/adapters/` or `carat/drivers/`, for the runner, `bin/carat.rb`, and every program measured (the design's column "starting in the layer", 0), and the strict scope is task 2's. What is left is of three kinds, counted at d6d4a5f0 on 2026-12-12 for each root below, located in the two directories. Made by Spinel, left out of the guard's count by its rule: the splat parameters `__condr` and `__condk` (116 of the 194 of the runner, the pairs Spinel adds to a method for a rest and a keyword-rest parameter) and the returns Spinel synthesizes for the methods it versions (the override returns of the ports' families), and the arrays of objects that have no typed form. Declared untyped: the signatures of the language gateway, session, and clients that say `untyped` for a language server's JSON value, which Spinel reports as untraced. Started by a caller elsewhere: the `output` of `@processes.begin_capture` and `@processes.begin_job` that `ProgramRead` and `ProgramJob` pass to `end_capture`, `job_status`, `end_job`, and `read_within` (4), the `ProgramJob` of `GitRequests` that meets the `AsyncTask` of `InputController` in `FiberRunner#submit` (1), and the `resolve_text` of `CompletionDocs` that `CompletionClient#resolved` returns (1); they are counted where they start, in the use-case and domain layers. The counts of the table were taken before the merge of rbs-use-cases, which typed `ProgramRead`, `ProgramJob`, and `GitRequests` (`@output: IO?`, `submit_job` signed with the base type) and so settled the callers named here in the use-case layer; they are not taken again, and the compile of every root after that merge starts no slot in the two directories
+
+| pin | root | made by Spinel | declared untyped | started by a caller elsewhere |
+| --- | --- | --- | --- | --- |
+| d6d4a5f0 | bin/carat.rb | 187 | 53 | 6 |
+| d6d4a5f0 | test/runner/run_all.rb | 194 | 53 | 6 |
+| d6d4a5f0 | test/domain_buffer.rb | 136 | 52 | 6 |
+| d6d4a5f0 | test/editor_motions.rb | 188 | 53 | 6 |
+| d6d4a5f0 | test/ports_async.rb | 188 | 53 | 6 |
+| d6d4a5f0 | test/use_cases_actions.rb | 188 | 53 | 6 |
+| d6d4a5f0 | test/adapters_hover.rb | 188 | 53 | 6 |
+| d6d4a5f0 | test/drivers_disk_files.rb | 188 | 53 | 6 |
+| d6d4a5f0 | test/plugins_explorer.rb | 188 | 53 | 6 |
+
 ## The slots Spinel makes and the callers that start the rest in the use cases and ports
 
 - From: the delivery of rbs-use-cases, tasks 1 and 2 of `docs/sprints/sprint.20261211T110413Z.md`, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)

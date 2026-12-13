@@ -13,6 +13,9 @@ require_relative "../adapters_container_listing_deadline"
 require_relative "../adapters_depth_step"
 require_relative "../adapters_gateway_sync"
 require_relative "../adapters_gateway_candidates"
+require_relative "../adapters_message_type"
+require_relative "../adapters_float_count"
+require_relative "../adapters_percent_bound"
 require_relative "../adapters_popup_anchor"
 require_relative "../adapters_popup_flip"
 require_relative "../adapters_diagnostic_selection"
@@ -428,6 +431,9 @@ when "adapters_container_listing_deadline" then AdaptersContainerListingDeadline
 when "adapters_depth_step" then AdaptersDepthStepTest.main
 when "adapters_gateway_sync" then AdaptersGatewaySyncTest.main
 when "adapters_gateway_candidates" then AdaptersGatewayCandidatesTest.main
+when "adapters_message_type" then AdaptersMessageTypeTest.main
+when "adapters_float_count" then AdaptersFloatCountTest.main
+when "adapters_percent_bound" then AdaptersPercentBoundTest.main
 when "adapters_popup_anchor" then AdaptersPopupAnchorTest.main
 when "adapters_popup_flip" then AdaptersPopupFlipTest.main
 when "adapters_diagnostic_selection" then AdaptersDiagnosticSelectionTest.main
