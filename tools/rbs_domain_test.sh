@@ -6,7 +6,7 @@
 # docs say it. The compile of each file group is the guard's own, through
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
-# groups: before guard-rule scope after
+# groups: before guard-rule scope after deferred docs
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -193,13 +193,46 @@ group_after() {
   same "the design gives the analysis seconds of the runner before and after" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- Analysis won back: .* s .*runner')"
 }
 
-groups=${*:-before guard-rule scope after}
+# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+entry() {
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+}
+
+# group_deferred: what the typing leaves is one entry of docs/sprints/deferred.md,
+# for compile-root-cause and for the sprints that own the callers that start
+# the rest: the slots Spinel makes (the splat parameters __condr and __condk
+# and the other slots no signature can name), the slots of a signature that
+# says untyped (the JSON value, the parsed manifest), and the ones an untyped
+# caller elsewhere starts, with their counts per root at the pin, every file
+# it names present.
+group_deferred() {
+  title="The slots Spinel makes and the callers that start the rest in the domain layer"
+  body=$(entry "$title")
+  same "deferred.md holds the entry" 1 "$(printf '%s\n' "$body" | grep -c -x -F "## $title")"
+  for field in From Source Heading Where "Accepted when" Entry; do
+    same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"
+  done
+  for word in __condr __condk __cond0 compile-root-cause rbs-use-cases rbs-adapters carat/domain/json.rb "JSON values are genuinely mixed"; do
+    same "the entry names $word" 1 "$([ "$(printf '%s\n' "$body" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c -x -F '| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |')"
+  num='[0-9][0-9]*'
+  for root in $ROOTS; do
+    same "the row of $root at d6d4a5f0" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| d6d4a5f0 \| $root \| $num \($num, $num\) \| $num \| $num \|\$")"
+  done
+  for f in $(printf '%s\n' "$body" | grep -o -E '`(carat|test|tools)/[A-Za-z0-9_./]*[.]rb`' | tr -d '`' | sort -u); do
+    same "the file $f exists" 1 "$([ -f "$f" ] && echo 1 || echo 0)"
+  done
+}
+
+groups=${*:-before guard-rule scope after deferred}
 for g in $groups; do
   case $g in
     before) group_before ;;
     guard-rule) group_guard_rule ;;
     scope) group_scope ;;
     after) group_after ;;
+    deferred) group_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
