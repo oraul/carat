@@ -80,12 +80,11 @@ BUDGET_BIN  := build/bench/keys-budget
 # T names the test program of make test-one and make diagnose-one.
 T          ?=
 # The spinel-doctor legs make diagnose skips. The behavior leg compares
-# against a CRuby, which this project never runs. make check runs only the
-# legs that can fail it: it skips the build leg, since make build and make
-# test-build have just compiled every root, and the inference and advice
-# legs, which report at info severity and never fail, and which cost a
-# second analysis of each root (spinel --emit-rbs); make diagnose and
-# make types print them.
+# against a CRuby, which this project never runs. make diagnose runs by
+# hand, in no stage: the compiles that already run carry its legs that can
+# fail (SPINEL_WARN_UNRESOLVED in dev_compile, test-one, build, and
+# gen-config; the compile itself fails on an unsupported construct), and the
+# inference and advice legs report at info severity and never fail.
 DIAGNOSE_SKIP ?= behavior
 # A Spinel warning fails every target that compiles with Spinel
 # (tools/spinel_warnings.sh): dev-build, test-build, and bench-budget
@@ -181,9 +180,9 @@ define dev_compile
 	@$(UNIT_SUMMARY) $(3).timing
 endef
 # The canonical stage list: make check runs it in order, and CI runs the
-# same targets but two: diagnose, a second analysis of every root, about a
-# minute, kept off pull requests, and gates, which need the branch's
-# history, which a pull request's checkout lacks; build,
+# same targets but gates, which need the branch's history, which a pull
+# request's checkout lacks; diagnose is no stage, a second analysis of every
+# root for legs the compiles already carry, left to run by hand; build,
 # the release build, runs with its smoke test only on a push to main
 # (.github/workflows/main.yml), pull requests smoke testing dev-build. docs-lint
 # comes right after doctor: it needs no build and fails in a second.
@@ -191,25 +190,23 @@ endef
 # generators there, and compiles, lints, and tests the copy, so it takes a
 # second full analysis of the library; it is not one of FAST_STAGES, the push
 # runs the tests but not that copy, and CI runs it after the tests.
-CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run generators-check diagnose no-cruby bench-budget metrics tools-test gates
+CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run generators-check no-cruby bench-budget metrics tools-test gates
 # The stages a push needs, which make stages prints and the workflow runs
 # each through make check-stage S=NAME (tools/workflow.sh stages names those a
 # branch's diff needs, build and this whole list for a code change, a test
-# keeping the two the same): the two CI leaves out, the tests, the measurement
+# keeping the two the same): the one CI leaves out, the tests, the measurement
 # (metrics and the builds it reads), and tools-test, which tests the tools,
 # agents, and workflow file of the delivery workflow (tools/ci_scope.sh counts those as
 # code for CI too). Every other stage runs once, in CI, on every pull
 # request, except build, which runs on a push to main
 # (.github/workflows/main.yml).
-FAST_STAGES := docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates
+FAST_STAGES := docs-lint dev-build test-build test-run bench-budget metrics tools-test gates
 # The measurement make metrics writes from the builds of dev-build,
 # test-build, and bench-budget (tools/metrics.sh), and the base make
 # metrics-compare compares it with: CI restores the measurement of the last
 # push to main there.
 METRICS_OUT  := build/metrics/current.tsv
 BASE_METRICS ?= build/metrics/base.tsv
-# The spinel-doctor legs the stages skip (see DIAGNOSE_SKIP).
-CHECK_SKIP   := behavior,build,inference,advice
 # The generated files make config-current checks.
 GENERATED    := carat/domain/default_config.rb carat/plugins/registry.rb
 # OpenSpec at one exact version, never a tag the registry moves: it runs
@@ -523,14 +520,12 @@ gates:
 stages:
 	@echo $(FAST_STAGES)
 
-## check-stage: run one stage of CHECK_STAGES as make check runs it, e.g. make check-stage S=diagnose
-check-stage: DIAGNOSE_SKIP = $(CHECK_SKIP)
+## check-stage: run one stage of CHECK_STAGES as make check runs it, e.g. make check-stage S=docs-lint
 check-stage:
 	@case " $(CHECK_STAGES) " in *" $(S) "*) ;; *) echo "usage: make check-stage S=STAGE, one of: $(CHECK_STAGES)" >&2; exit 2 ;; esac
-	@$(MAKE) --no-print-directory $(S) DIAGNOSE_SKIP=$(DIAGNOSE_SKIP)
+	@$(MAKE) --no-print-directory $(S)
 
-## check: every stage, the push's FAST_STAGES and the ones CI runs besides, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, generators-check, diagnose with the legs that can fail it, no-cruby, bench-budget, metrics, tools-test, and gates
-check: DIAGNOSE_SKIP = $(CHECK_SKIP)
+## check: every stage, the push's FAST_STAGES and the ones CI runs besides, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, generators-check, no-cruby, bench-budget, metrics, tools-test, and gates
 check: $(CHECK_STAGES)
 
 # ---------------------------------------------------------------- scaffold

@@ -22,7 +22,7 @@ jobs:
   spin:
     runs-on: ubuntu-latest
     # The steps mirror CHECK_STAGES in the Makefile, whose comment records
-    # why CI leaves out two of them, diagnose and the gates, which the
+    # why CI leaves out the gates, which the
     # push runs (the workflow runs the stages tools/workflow.sh stages names, through make check-stage, and main's gates.sh origin and static before its push); every other stage runs only here. CI adds the comparison with main's
     # measurement, which needs main's run on the same kind of runner.
     env:
