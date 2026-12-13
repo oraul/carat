@@ -12,7 +12,7 @@
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes deferred figures strict strict-figures blank-ends
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
-#         comment-block
+#         comment-block drain-queue
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -295,7 +295,31 @@ group_comment_block() {
   same "comment_above answers the comment above group_blank_ends only" "$want" "$got"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block}
+# method_body NAME FILE: the lines of the method NAME of FILE, from its def
+# line to the end line at the same indent.
+method_body() {
+  awk -v name="$1" '
+    !on && $0 ~ ("^ *def " name "[( ]") { on = 1; match($0, /^ */); indent = RLENGTH }
+    on { print }
+    on && $0 ~ ("^ {" indent "}end$") { exit }
+  ' "$2"
+}
+
+# group_drain_queue: the writer thread never reads the runner's shared list of
+# outboxes: the spawning thread reads its queue through outbox_at, which
+# answers a Queue, and hands it to the thread, so drain takes the queue and
+# names no @outboxes while post, on the caller's thread, may.
+group_drain_queue() {
+  file=carat/drivers/process_runner.rb
+  same "drain does not read @outboxes" 0 "$(method_body drain "$file" | grep -c -F '@outboxes')"
+  same "drain takes the input and its queue" 1 "$(grep -c -F -e '#: (IO, Queue) -> void' "$file")"
+  same "outbox_at answers a Queue" 1 "$(grep -c -F -e '#: (Integer) -> Queue' "$file")"
+  same "outbox_at reads the list" 1 "$(method_body outbox_at "$file" | grep -c -F '@outboxes[handle - 1]')"
+  same "write_input reads the queue on the calling thread" 1 "$(method_body write_input "$file" | grep -c -F 'outbox_at(handle)')"
+  same "the thread block of write_input names no @outboxes" 0 "$(method_body write_input "$file" | grep -c -F '@outboxes')"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -309,6 +333,7 @@ for g in $groups; do
     blank-ends-comment) group_blank_ends_comment ;;
     map-order) group_map_order ;;
     comment-block) group_comment_block ;;
+    drain-queue) group_drain_queue ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

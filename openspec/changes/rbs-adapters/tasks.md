@@ -43,3 +43,7 @@ The red of task 1.14 removed nothing and added an assertion the tree already met
 ## 5. Findings of review round 1.3
 
 - [x] 5.1 group_blank_ends_comment reads a line of the previous comment block (finding: group_blank_ends_comment reads a line of the previous comment block): comment_above answers the contiguous comment above a function and the group reads it, with no line of an earlier block and no dead awk rule, and the group comment-block holds it [review] (test: sh tools/rbs_adapters_test.sh comment-block)
+
+## 6. Findings of review round 1.4
+
+- [ ] 6.1 The writer thread reads the shared @outboxes array that spawn appends to (finding: The writer thread reads the shared @outboxes array that spawn appends to): write_input reads the queue on the spawning thread through outbox_at, which answers a Queue, and hands it to drain, so the thread never touches @outboxes, and the group drain-queue holds it [review] (test: sh tools/rbs_adapters_test.sh drain-queue)
