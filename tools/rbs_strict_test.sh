@@ -7,7 +7,7 @@
 # build runs against a stub toolchain, with every output in a temporary
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard
+# groups: guard, once, runner-once
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -249,11 +249,57 @@ group_guard() {
   done
 }
 
-all_groups="guard"
+# group_once: a compile that --strict-rbs refuses, whatever path its errors
+# are in, fails at once with the errors printed and is never compiled again:
+# the runner is analyzed once.
+group_once() {
+  run="sh $script run lbl $tc/out/lbl.log"
+  reset
+  rm -f "$tc/out/lbl.bin"
+  printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
+  # shellcheck disable=SC2086
+  guard $run "lbl did not compile" -- spinel a.rb --warn-widen --strict-rbs -o "$tc/out/lbl.bin"
+  same "a refused compile fails" 1 "$st"
+  matches "it prints the error" '^spinel: tools/spinel/b[.]rb:9: --strict-rbs:' "$out"
+  matches "it counts the error" '^lbl: Spinel printed 1 warning' "$out"
+  lacks "it does not say it compiles again" 'compiling again' "$out"
+  same "it compiles once" 1 "$(compiles)"
+  same "it leaves no binary" 0 "$([ -e "$tc/out/lbl.bin" ] && echo 1 || echo 0)"
+
+  # an error with no place is the same
+  reset
+  printf '%s\n' "$STRICT_NOPLACE" > "$tc/out/strict.txt"
+  # shellcheck disable=SC2086
+  guard $run "lbl did not compile" -- spinel a.rb --strict-rbs -o "$tc/out/lbl.bin"
+  same "an error with no place fails" 1 "$st"
+  same "and is compiled once" 1 "$(compiles)"
+
+  # the compiler of spinel-doctor does the same, and asks for the flag again
+  reset
+  : > "$tc/out/wrapped.log"
+  printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
+  guard env SPINEL_WARNINGS_LOG="$tc/out/wrapped.log" "$script" x.rb --warn-widen --strict-rbs -c -o "$tc/out/w.c"
+  same "the wrapper keeps the failing status of the refusal" 1 "$st"
+  same "and compiles once" 1 "$(compiles)"
+  lacks "the log holds no marker of a second compile" 'spinel-guard' "$(cat "$tc/out/wrapped.log")"
+  guard env SPINEL_WARNINGS_LOG="$tc/out/wrapped.log" "$script" x.rb --warn-widen --strict-rbs -c -o "$tc/out/w.c"
+  same "the next compile of the root asks for strict-rbs again" "x.rb --warn-widen --strict-rbs -c -o $tc/out/w.c" "$(tail -n 1 "$tc/out/args.log")"
+
+  # make test-build runs the runner's compile once
+  reset
+  printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
+  build test-build
+  same "make test-build fails on the refusal" 2 "$st"
+  same "it compiles the runner once" 1 "$(compiles)"
+  lacks "it says nothing of compiling again" 'compiling again' "$out"
+}
+
+all_groups="guard once"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     guard) group_guard ;;
+    once) group_once ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
