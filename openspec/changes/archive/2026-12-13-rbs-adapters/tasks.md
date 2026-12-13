@@ -55,3 +55,10 @@ The red of task 1.14 removed nothing and added an assertion the tree already met
 ## 8. Findings of review round 1.6
 
 - [x] 8.1 The wired-publish-open group has no case in tools_test.sh, so rbs_review_test.sh wired fails (finding: The wired-publish-open group has no case in tools_test.sh, so rbs_review_test.sh wired fails): tools/tools_test.sh runs the group wired-publish-open of the adapters test after the publish-open case, so every dispatched group has its case [review] (test: sh tools/rbs_review_test.sh wired)
+
+## 9. Findings of review round 2.1
+
+The outcome step reads a task's sprint number from the `[sprint N]` tag, and the tasks 2.1 to 2.3 carried `[sprint 1]`, so no task served sprint task 2 and the step set it aside in docs/sprints/deferred.md though the delivery did it. The tags are the fault, so the tags change and the entry goes.
+
+- [ ] 9.1 Task 2 is deferred as unfinished though the same delivery did it and ticked it (finding: Task 2 is deferred as unfinished though the same delivery did it and ticked it): the tasks 2.1 to 2.3 carry [sprint 2] and docs/sprints/deferred.md holds no entry of the sprint's task 2, and the group sprint-tags holds it [review] (test: sh tools/rbs_adapters_test.sh sprint-tags)
+- [ ] 9.2 The sprint-tags group has no case in tools_test.sh (finding: The sprint-tags group has no case in tools_test.sh): tools/tools_test.sh runs the group sprint-tags of the adapters test, and the group wired-sprint-tags holds it [review] (test: sh tools/rbs_adapters_test.sh wired-sprint-tags)
