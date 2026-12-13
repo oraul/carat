@@ -10,7 +10,7 @@
 
 - [x] 2.1 The header generator is signed so --strict-rbs passes, and its compiles go through the guard with both flags [sprint 1] (test: sh tools/rbs_strict_test.sh header)
 - [x] 2.2 The analysis budget, the baseline, and the widening origins compile with both flags through the guard [sprint 1] (test: sh tools/rbs_strict_test.sh measures)
-- [ ] 2.3 A check run by make compiles a probe that widens a slot and one that contradicts a signature and fails on each [sprint 1] (test: sh tools/rbs_strict_test.sh probes)
+- [x] 2.3 A check run by make compiles a probe that widens a slot and one that contradicts a signature and fails on each [sprint 1] (test: sh tools/rbs_strict_test.sh probes)
 - [ ] 2.4 Every group of the test that needs no compile has a case in tools/tools_test.sh [sprint 1] (test: sh tools/rbs_strict_test.sh wired)
 
 ## 3. The rule and the figures
