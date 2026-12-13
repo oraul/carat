@@ -240,7 +240,7 @@ group_figures() {
 
 # group_blank_ends: no file of carat/adapters/ or carat/drivers/ leaves a
 # blank line before an end line, as a method moved out of the end of a class
-# leaves one; no file of origin/main ends a body that way.
+# leaves one.
 group_blank_ends() {
   found=$(find carat/adapters carat/drivers -name '*.rb' | LC_ALL=C sort | while IFS= read -r file; do
     awk -v file="$file" '/^[ \t]*end[ \t]*$/ && blank { print file ":" NR ": a blank line before end" } { blank = ($0 ~ /^[ \t]*$/) }' "$file"

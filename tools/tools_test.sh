@@ -2124,6 +2124,7 @@ expect "rbs adapters: the strict-figures group passes" 0 "^ok   rbs adapters: st
 expect "rbs adapters: the blank-ends group passes" 0 "^ok   rbs adapters: blank-ends$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh blank-ends' _ "$here/.."
 expect "rbs adapters: the wired-blank-ends group passes" 0 "^ok   rbs adapters: wired-blank-ends$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-blank-ends' _ "$here/.."
 expect "rbs adapters: the wired-recorded group passes" 0 "^ok   rbs adapters: wired-recorded$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-recorded' _ "$here/.."
+expect "rbs adapters: the blank-ends-comment group passes" 0 "^ok   rbs adapters: blank-ends-comment$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh blank-ends-comment' _ "$here/.."
 
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
