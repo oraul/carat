@@ -774,7 +774,7 @@ group_checks3() {
     mkdir -p carat && echo x > carat/x.rb && commit_all "chore: touch"
     BASE=base sh "$wsh" stages; status=$?; cd "$root"; return $status
   }
-  expect "checks3: a carat change runs every fast stage, the tools tests included" 0 '^build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates$' st3
+  expect "checks3: a carat change runs every fast stage, the tools tests included" 0 '^build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates$' st3
   mkdir -p "$work/c3/openspec/changes/archive/2026-11-29-c" "$work/c3-state"
   (cd "$work/c3" && git_q init -q && echo base > README && commit_all "chore: base")
   body "$work/c3-state/body.md"

@@ -4,7 +4,7 @@
 # run 4 at a time, the second CI job, and the analysis regression guard,
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
-# groups: unresolved-dev unresolved-others stages
+# groups: unresolved-dev unresolved-others stages workflow-stages
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -154,12 +154,50 @@ group_stages() {
   same "diagnose-one stays phony" 0 "$?"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages}
+# git_q ARG...: git with an identity, for the repositories the groups build.
+git_q() { git -c user.name=Claude -c user.email=noreply@anthropic.com -c init.defaultBranch=main "$@"; }
+
+# stages_of PATH: what tools/workflow.sh stages prints for a diff that
+# touches the one PATH, in a repository of its own.
+stages_of() {
+  d="$work/stages-repo"
+  rm -rf "$d"
+  mkdir -p "$d"
+  (
+    cd "$d" || exit 1
+    git_q init -q
+    echo base > README
+    git_q add -A
+    git_q commit -q -m "chore: base"
+    git_q tag base
+    mkdir -p "$(dirname "$1")"
+    echo x > "$1"
+    git_q add -A
+    git_q commit -q -m "chore: touch"
+    BASE=base sh "$here/workflow.sh" stages
+  )
+}
+
+# group_workflow_stages: the stages tools/workflow.sh names for a code
+# change, which the workflow's verify runs one by one, are the fast stages
+# without diagnose.
+group_workflow_stages() {
+  same "a carat change names the fast stages without diagnose" \
+    "build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates" "$(stages_of carat/x.rb)"
+  same "a test change names them too" \
+    "build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates" "$(stages_of test/x.rb)"
+  same "make stages and the workflow's list agree on the stages after build" \
+    "$(make -s --no-print-directory -C "$repo" stages)" "$(stages_of carat/x.rb | sed 's/^build //')"
+  same "the header of tools/workflow.sh names no diagnose stage" 0 "$(sed -n '1,/^set -u/p' "$here/workflow.sh" | grep -c 'diagnose')"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
     unresolved-others) group_unresolved_others ;;
     stages) group_stages ;;
+    workflow-stages) group_workflow_stages ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
