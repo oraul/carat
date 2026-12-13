@@ -368,8 +368,8 @@ expect "rules: TOOLS_RE matches every repository path tools-test reads" 0 "^chec
 
 mkdir -p "$work/metrics"
 cd "$work/metrics" || exit 1
-printf 'spinel-timing: phase=analysis ms=1000.0 x=1\nspinel-timing: phase=analysis_renarrow rounds=2\n' > carat.timing
-printf 'spinel-timing: phase=analysis ms=2000.0 x=1\nspinel-timing: phase=analysis_renarrow rounds=3\n' > runner.timing
+printf 'spinel-timing: phase=analysis ms=1000.0 x=1\nspinel-timing: phase=analysis_fixpoint ms=1.0 rounds=4\nspinel-timing: phase=analysis_renarrow rounds=2\nspinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=1 changed=0\nspinel-timing: pass=infer_write_types ms=1.0 calls=14 changed=9\n' > carat.timing
+printf 'spinel-timing: phase=analysis ms=2000.0 x=1\nspinel-timing: phase=analysis_fixpoint ms=1.0 rounds=5\nspinel-timing: phase=analysis_renarrow rounds=3\nspinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=3 changed=1\nspinel-timing: pass=infer_write_types ms=1.0 calls=26 changed=17\n' > runner.timing
 # The fake's allocations per key read BENCH_SMALL.BENCH_LARGE, 27.0 when
 # neither is set, so a case sees the keys a scenario's runs took.
 cat > "$work/bin/fake-bench" <<'EOF'
