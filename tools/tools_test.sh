@@ -2667,6 +2667,7 @@ expect "rbs tests: the docs-rule group passes" 0 "^ok   rbs tests: docs-rule$" s
 expect "rbs tests: the widen-scope group passes" 0 "^ok   rbs tests: widen-scope$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh widen-scope' _ "$here/.."
 expect "rbs tests: the strict-scope group passes" 0 "^ok   rbs tests: strict-scope$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh strict-scope' _ "$here/.."
 expect "rbs tests: the deferred group passes" 0 "^ok   rbs tests: deferred$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh deferred' _ "$here/.."
+expect "rbs tests: the figures group passes" 0 "^ok   rbs tests: figures$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh figures' _ "$here/.."
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
