@@ -9,6 +9,7 @@
 #         symlink-edit edit-left-out space-tree
 # Run from the repository root.
 set -u
+
 here=$(cd "$(dirname "$0")" && pwd)
 script="$here/build_baseline.sh"
 fail=0
@@ -114,7 +115,7 @@ spinel: note: untraced: no record of what widened it
 spinel: carat/a.rb:3:3: warning: the return of `f` widened to untyped (boxed poly slow path)
 spinel: test/b.rb:5:7: warning: parameter `y` of `g` widened to untyped (boxed poly slow path)
 spinel: test/b.rb:6:8: note: passed `y` is untyped
-spinel: x.rb:1:1: warning: inline RBS: a stub warning
+spinel: x.rb:1:1: note: a stub note
 WARNINGS
 c="$STUB_DIR/c$n.c"
 printf "%0$((100 + n))d" 0 > "$c"
@@ -148,7 +149,7 @@ fake_tree() {
 # $work/err; the status is the script's.
 baseline_run() {
   (cd "$work/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" "$@" \
-    sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+    env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
 }
 
 # group_compiles: run compiles one test and then the runner, each cold, warm,
@@ -214,11 +215,11 @@ make_n() {
 # lists it; docs/conventions.md has its row of the command table, the notes
 # of docs/spinel-notes.md point to it, and the map lists the two scripts.
 group_target() {
-  want="sh tools/build_baseline.sh run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen"
+  want="sh tools/build_baseline.sh run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen --strict-rbs"
   same "the target's recipe" "$want" "$(make_n build-baseline | grep -F 'tools/build_baseline.sh' | head -n 1)"
-  same "T names another test" "sh tools/build_baseline.sh run test/domain_buffer.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen" \
+  same "T names another test" "sh tools/build_baseline.sh run test/domain_buffer.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen --strict-rbs" \
     "$(make_n build-baseline T=test/domain_buffer.rb | grep -F 'tools/build_baseline.sh' | head -n 1)"
-  same "BASELINE_EDIT names another file" "sh tools/build_baseline.sh run test/editor_motions.rb test/runner/run_all.rb carat/domain/json.rb build/baseline -O 0 --incremental --warn-widen" \
+  same "BASELINE_EDIT names another file" "sh tools/build_baseline.sh run test/editor_motions.rb test/runner/run_all.rb carat/domain/json.rb build/baseline -O 0 --incremental --warn-widen --strict-rbs" \
     "$(make_n build-baseline BASELINE_EDIT=carat/domain/json.rb | grep -F 'tools/build_baseline.sh' | head -n 1)"
   same "make test-one compiles with the flags the baseline passes" 1 "$(make_n test-one T=test/editor_motions.rb | grep -F -e '-O 0 --incremental --warn-widen --strict-rbs -o' | head -n 1 | grep -c .)"
   same "make help lists the target" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory help 2>&1 | grep -c '^  build-baseline')"
@@ -287,7 +288,7 @@ refuse() {
   echo "outside" > "$box/outside.rb"
   [ -z "${plant:-}" ] || (cd "$box/tree" && "$plant")
   (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
-    sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$3" "$2" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+    env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$3" "$2" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
   status=$?
   same "$name: the status is 2" 2 "$status"
   same "$name: it says it refuses" 1 "$(grep -c '^build-baseline: refusing ' "$work/err")"
@@ -340,7 +341,7 @@ group_refusals() {
     mkdir -p "$box"
     mv "$work/tree" "$box/tree"
     (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
-      sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$ok" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+      env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$ok" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
     same "the DIR $ok runs" 0 "$?"
     same "the DIR $ok prints the head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
   done
@@ -393,7 +394,7 @@ group_outside_dirs() {
   mkdir -p "$box"
   mv "$work/tree" "$box/tree"
   (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
-    sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$edit" "$box/tree/build/absolute" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+    env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$edit" "$box/tree/build/absolute" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
   same "the absolute DIR below build/ runs" 0 "$?"
   same "the absolute DIR below build/ prints the head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
 }
@@ -487,7 +488,7 @@ space_run() {
   mkdir -p "$box"
   mv "$work/tree" "$box/my tree"
   (cd "$box/my tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
-    sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$1" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+    env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$1" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
 }
 
 # group_space_tree: the checks of run read the path of the tree as one

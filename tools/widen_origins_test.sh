@@ -170,7 +170,9 @@ per origin:
   mkdir -p "$work/tree" "$work/stub"
   cp "$work/warn" "$work/stub/warn"
   (cd "$work/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" sh "$script" run test/editor_motions.rb 3 build/widen -c -O 0 --warn-widen) > "$work/out" 2> "$work/err"
-  same "the run passes" 0 "$?"
+  # the output holds slots that start in carat's code and warnings of
+  # another kind, which the guard fails after the report is printed
+  same "the run prints its report and fails the slots that fail a build" 1 "$?"
   same "it compiles the root once, with the spin flags, the root, and its flags" "cwd=$work/tree timing=1 args=--stub-flag -I $work/tree test/editor_motions.rb -c -O 0 --warn-widen -o build/widen/test_editor_motions.c" "$(cat "$work/stub/log")"
   same "it keeps the log and the C file in the directory" "test_editor_motions.c
 test_editor_motions.log" "$(ls "$work/tree/build/widen")"
@@ -197,11 +199,11 @@ make_n() {
 # command table, docs/spinel-notes.md points to it, and the map lists the two
 # scripts.
 group_target() {
-  want="sh tools/widen_origins.sh run bin/carat.rb 15 build/widen -c -O 0 --warn-widen"
+  want="sh tools/widen_origins.sh run bin/carat.rb 15 build/widen -c -O 0 --warn-widen --strict-rbs"
   same "the target's recipe" "$want" "$(make_n widen-origins | grep -F 'tools/widen_origins.sh' | head -n 1)"
-  same "T names another root" "sh tools/widen_origins.sh run test/domain_buffer.rb 15 build/widen -c -O 0 --warn-widen" \
+  same "T names another root" "sh tools/widen_origins.sh run test/domain_buffer.rb 15 build/widen -c -O 0 --warn-widen --strict-rbs" \
     "$(make_n widen-origins T=test/domain_buffer.rb | grep -F 'tools/widen_origins.sh' | head -n 1)"
-  same "WIDEN_TOP sets the length of the lists" "sh tools/widen_origins.sh run bin/carat.rb 40 build/widen -c -O 0 --warn-widen" \
+  same "WIDEN_TOP sets the length of the lists" "sh tools/widen_origins.sh run bin/carat.rb 40 build/widen -c -O 0 --warn-widen --strict-rbs" \
     "$(make_n widen-origins WIDEN_TOP=40 | grep -F 'tools/widen_origins.sh' | head -n 1)"
   same "make help lists the target" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory help 2>&1 | grep -c '^  widen-origins')"
   same "the target is phony" 1 "$(grep -c '^\.PHONY:.* widen-origins ' Makefile)"
