@@ -150,3 +150,22 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 | d6d4a5f0 | test/adapters_hover.rb | 145 (84, 61) | 10 | 6 |
 | d6d4a5f0 | test/drivers_disk_files.rb | 147 (86, 61) | 10 | 6 |
 | d6d4a5f0 | test/plugins_explorer.rb | 145 (84, 61) | 10 | 6 |
+
+## The slots Spinel makes and the callers that start the rest in the plugin layer
+
+- From: the delivery of rbs-plugins, task 4 of `docs/sprints/sprint.20261211T110415Z.md`, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
+- Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answer above, no sprint task
+- Heading: The slots Spinel makes and the callers that start the rest in the plugin layer
+- Where: `carat/plugins/`, `carat/plugin_api.rb`, `carat.rb`, and `carat/version.rb`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rule that names them; the host the plugins call, `PluginApi::Host` of `carat/plugin_api.rb` and its override `carat/use_cases/plugins/plugin_link.rb`, whose untyped returns the plugins never read
+- Accepted when: compile-root-cause finds out which of the slots Spinel makes (the splat parameters `__condr` and `__condk` it adds to a method, and the returns of the methods it versions, a synthesized node with no source) a change of Spinel or of the shape of a carat method removes, and rbs-use-cases (the host family, `PluginLink`, and its port) and rbs-adapters (the drivers and the gateways the host reaches) type the returns the family declares untyped, so the plugins can read an answer of the host instead of ending each void method in nil, and the layer's slots of a signature that says untyped can be lowered with `UNTYPED_REASONS`
+- Entry: after the typing no widened slot that carat's code controls starts in the layer, for bin/carat.rb, the runner, and every program measured (the table's last column of the design, 0), and no slot located in the layer is started by a caller elsewhere (the column before it, 0 in every row). What is left is of two kinds, counted at d6d4a5f0 on 2026-12-12 for each root below. Made by Spinel, left out of the guard's count by its rule: the splat parameters `__condr` and `__condk` (62 to 148 in a root), and the returns Spinel synthesizes for the methods it versions (the `manifest` of every plugin, the `parse` of the explorer's git state), which no signature can name; ending every void method of a plugin in nil, which removed the widened slots that started in the layer, left a few more of these versioned returns (68 against 54 in bin/carat.rb), counted in the table. Declared untyped, counted apart by the guard and held by lint with their reasons: the lists of program objects behind a typed reader (`carat/plugins/explorer/tree.rb`, `carat/plugins/explorer/node_list.rb`), the generated registry's plugin list (`carat/plugins/registry.rb`, typed through its generator), and the plugin's own tables and edit lists in `carat/plugin_api.rb` (a plugin's table whose empty literal a pinned type refuses, the edit list, the keymap lines a plugin gives). The host's own returns (`PluginApi::Host`, whose base raises, and `PluginLink`, whose override returns a synthesized node) are untyped and a pin on the base alone is refused as not applied while one definition of the family lacks it, so the plugins end each void method in nil and never read the host's answer; typing them belongs to rbs-use-cases for `carat/use_cases/plugins/plugin_link.rb` and `carat/ports/`, and to rbs-adapters for the drivers they reach. At 5d4a2888 the counts before the typing were not taken again (the bump is held until every RBS sprint has merged).
+
+| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |
+| --- | --- | --- | --- | --- |
+| d6d4a5f0 | bin/carat.rb | 208 (140, 68) | 19 | 0 |
+| d6d4a5f0 | test/runner/run_all.rb | 226 (148, 78) | 36 | 0 |
+| d6d4a5f0 | test/plugins_explorer.rb | 189 (118, 71) | 20 | 0 |
+| d6d4a5f0 | test/editor_git_panel.rb | 189 (118, 71) | 19 | 0 |
+| d6d4a5f0 | test/editor_containers_panel.rb | 189 (118, 71) | 19 | 0 |
+| d6d4a5f0 | test/editor_finder.rb | 189 (118, 71) | 19 | 0 |
+| d6d4a5f0 | test/plugins_ruby.rb | 112 (62, 50) | 19 | 0 |
