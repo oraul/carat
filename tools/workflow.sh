@@ -239,20 +239,94 @@ tdd() {
     echo "refused $only: no task line with a proof"
     return 1
   fi
+  # prove_gone ID COMMAND: the proof of a gone task, its line on the output.
+  prove_gone() {
+    (sh -c "$2") < /dev/null > /dev/null 2>&1
+    gone_status=$?
+    case $gone_status in
+      1) echo "confirmed $1 (gone)"; return 0 ;;
+      0) echo "refused $1: its search still finds the code" ;;
+      *) echo "refused $1: its search did not run cleanly (exit $gone_status)" ;;
+    esac
+    return 1
+  }
+  # prove ID COMMAND: the proof of a test task, its line on the output, and
+  # the exit status 0 when it is confirmed. Each run that came out as wanted
+  # is kept in the memo, and one the memo holds does not run again.
+  prove() {
+    id=$1
+    arg=$2
+    if greps "$arg"; then echo "refused $id: a grep of the source is no test"; return 1; fi
+    sharers=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { n++ } END { print n + 0 }')
+    scope="t$(printf '%s' "$id" | tr '.' '-')"
+    red=$(printf '%s\n' "$log" | awk -v s="$scope" 'index($2, "test(" s "):") == 1 { print $1; exit }')
+    green=$(printf '%s\n' "$log" | awk -v s="$scope" -v r="$red" '
+      r != "" && $1 == r { after = 1; next }
+      after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
+      END { print last }')
+    if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; return 1; fi
+    if [ "$sharers" -gt 1 ] && ! recorded "$red^" "$arg" pass; then
+      if runs_at "$red^" "$arg"; then record "$red^" "$arg" pass; else echo "refused $id: its shared test fails at the parent of its red commit $(printf '%.12s' "$red")"; return 1; fi
+    fi
+    if ! recorded "$red" "$arg" fail; then
+      redlog="$state/red-output.$id"
+      if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; return 1; fi
+      if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; return 1; fi
+      rm -f "$redlog"
+      record "$red" "$arg" fail
+    fi
+    if ! recorded "$green" "$arg" pass; then
+      if runs_at "$green" "$arg"; then record "$green" "$arg" pass; else echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; return 1; fi
+    fi
+    echo "confirmed $id"
+    return 0
+  }
+  # At most 2 proofs run at once, each a background job of this run's process
+  # group with its lines kept in a file of the state directory; the oldest is
+  # awaited first, so its lines come out in the order of the tasks.
+  queue=""
+  queued=0
+  # reap: awaits the oldest proof, prints its lines, and keeps its id when it is confirmed.
+  reap() {
+    head_job=${queue%%
+*}
+    case $queue in *'
+'*) queue=${queue#*
+} ;; *) queue="" ;; esac
+    queued=$((queued - 1))
+    wait "${head_job%% *}"
+    reap_status=$?
+    cat "$state/proof.${head_job#* }.out"
+    rm -f "$state/proof.${head_job#* }.out"
+    if [ "$reap_status" -eq 0 ]; then grep -q -x -F "${head_job#* }" "$state/confirmed" || echo "${head_job#* }" >> "$state/confirmed"; else failed=1; fi
+  }
+  drain() { while [ "$queued" -gt 0 ]; do reap; done; }
+  # start ID COMMAND...: runs the proof as a background job.
+  start() {
+    while [ "$queued" -ge 2 ]; do reap; done
+    jobid=$1
+    shift
+    "$@" < /dev/null > "$state/proof.$jobid.out" 2>&1 3<&- &
+    queue="${queue:+$queue
+}$! $jobid"
+    queued=$((queued + 1))
+  }
   while IFS= read -r line <&3; do
     [ -n "$line" ] || continue
     mark=$(field "$line" 1)
     if [ "$mark" = "$line" ]; then
       [ -n "$only" ] && continue
+      drain
       echo "refused ${line#- }: no (test: ...), (dup-of: ...), or (gone: ...)"; failed=1; continue
     fi
     id=$(field "$line" 2)
     [ -z "$only" ] || [ "$id" = "$only" ] || continue
     kind=$(field "$line" 3)
     arg=$(field "$line" 4)
-    if [ "$mark" = " " ]; then echo "refused $id: still open"; failed=1; continue; fi
+    if [ "$mark" = " " ]; then drain; echo "refused $id: still open"; failed=1; continue; fi
     case "$kind" in
       dup-of)
+        drain
         orig_line=$(printf '%s\n' "$all" | grep -E "^- \[x\] $(printf '%s' "$arg" | sed 's/\./\\./g') " | head -n 1)
         if [ -z "$orig_line" ]; then echo "refused $id: no done task $arg"; failed=1
         elif [ "$(sprint_of "$line")" != "$(sprint_of "$orig_line")" ]; then echo "refused $id: a duplicate must serve the same sprint task as $arg"; failed=1
@@ -262,42 +336,13 @@ tdd() {
 "
         fi
         continue ;;
-      gone)
-        (sh -c "$arg") < /dev/null > /dev/null 2>&1
-        gone_status=$?
-        case $gone_status in
-          1) confirm "$id" gone ;;
-          0) echo "refused $id: its search still finds the code"; failed=1 ;;
-          *) echo "refused $id: its search did not run cleanly (exit $gone_status)"; failed=1 ;;
-        esac
-        continue ;;
+      gone) start "$id" prove_gone "$id" "$arg"; continue ;;
     esac
-    if greps "$arg"; then echo "refused $id: a grep of the source is no test"; failed=1; continue; fi
-    sharers=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { n++ } END { print n + 0 }')
-    scope="t$(printf '%s' "$id" | tr '.' '-')"
-    red=$(printf '%s\n' "$log" | awk -v s="$scope" 'index($2, "test(" s "):") == 1 { print $1; exit }')
-    green=$(printf '%s\n' "$log" | awk -v s="$scope" -v r="$red" '
-      r != "" && $1 == r { after = 1; next }
-      after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
-      END { print last }')
-    if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
-    if [ "$sharers" -gt 1 ] && ! recorded "$red^" "$arg" pass; then
-      if runs_at "$red^" "$arg"; then record "$red^" "$arg" pass; else echo "refused $id: its shared test fails at the parent of its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
-    fi
-    if ! recorded "$red" "$arg" fail; then
-      redlog="$state/red-output"
-      if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
-      if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
-      rm -f "$redlog"
-      record "$red" "$arg" fail
-    fi
-    if ! recorded "$green" "$arg" pass; then
-      if runs_at "$green" "$arg"; then record "$green" "$arg" pass; else echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
-    fi
-    confirm "$id"
+    start "$id" prove "$id" "$arg"
   done 3<<LINES
 $all
 LINES
+  drain
   while IFS= read -r pair <&3; do
     [ -n "$pair" ] || continue
     did=${pair%% *}
