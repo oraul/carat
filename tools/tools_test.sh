@@ -2101,6 +2101,8 @@ expect "rbs guard: the targets group passes" 0 "^ok   rbs guard: targets$" sh -c
 expect "rbs guard: the design group passes" 0 "^ok   rbs guard: design$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh design' _ "$here/.."
 expect "rbs guard: the origin group passes" 0 "^ok   rbs guard: origin$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh origin' _ "$here/.."
 expect "rbs guard: the unplaced group passes" 0 "^ok   rbs guard: unplaced$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh unplaced' _ "$here/.."
+expect "rbs guard: the reasoned group passes" 0 "^ok   rbs guard: reasoned$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned' _ "$here/.."
+expect "rbs guard: the reasoned-defaults group passes" 0 "^ok   rbs guard: reasoned-defaults$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned-defaults' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,
@@ -2150,6 +2152,19 @@ expect "rbs review: the baseline-wrap group passes" 0 "^ok   rbs review: baselin
 expect "rbs review: the helpers-comment group passes" 0 "^ok   rbs review: helpers-comment$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh helpers-comment' _ "$here/.."
 expect "rbs review: the testing-wrap group passes" 0 "^ok   rbs review: testing-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh testing-wrap' _ "$here/.."
 expect "rbs review: the round-heads group passes" 0 "^ok   rbs review: round-heads$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh round-heads' _ "$here/.."
+
+# The RBS typing of the domain layer (tools/rbs_domain_test.sh): the groups
+# that need no compile; the file groups are proved by make test-one.
+expect "rbs domain: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_domain_test.sh" nope
+expect "rbs domain: the before group passes" 0 "^ok   rbs domain: before$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh before' _ "$here/.."
+expect "rbs domain: the guard-rule group passes" 0 "^ok   rbs domain: guard-rule$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh guard-rule' _ "$here/.."
+expect "rbs domain: the after group passes" 0 "^ok   rbs domain: after$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh after' _ "$here/.."
+expect "rbs domain: the deferred group passes" 0 "^ok   rbs domain: deferred$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh deferred' _ "$here/.."
+expect "rbs domain: the docs group passes" 0 "^ok   rbs domain: docs$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh docs' _ "$here/.."
+expect "rbs domain: the strict-design group passes" 0 "^ok   rbs domain: strict-design$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh strict-design' _ "$here/.."
+expect "rbs domain: the queue-budget group passes" 0 "^ok   rbs domain: queue-budget$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh queue-budget' _ "$here/.."
+expect "rbs domain: the sweep-slots group passes" 0 "^ok   rbs domain: sweep-slots$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh sweep-slots' _ "$here/.."
+expect "rbs domain: the use-cases-figures group passes" 0 "^ok   rbs domain: use-cases-figures$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh use-cases-figures' _ "$here/.."
 
 # The typed use cases and ports (tools/rbs_use_cases_test.sh): the groups that
 # need no compile. The groups that compile (events, jobs, handlers, edits,

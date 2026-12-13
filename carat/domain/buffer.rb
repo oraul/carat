@@ -192,10 +192,11 @@ module Carat
       def track_folds(folds)
         i = 0
         while i < fold_lists.length
-          return if fold_list_at(i).equal?(folds)
+          return nil if fold_list_at(i).equal?(folds)
           i += 1
         end
         fold_lists.push(folds)
+        nil
       end
 
       # Stops moving folds, as a window with no fold left or showing
@@ -857,6 +858,7 @@ module Carat
         begin_transaction(at)
         open = transaction
         open.history = true unless open.nil?
+        nil
       end
 
       # Undoes the records of a state, last first, through the splice.
@@ -892,7 +894,7 @@ module Carat
       #: (Integer) -> void
       def revert_to(count)
         open = transaction
-        return if open.nil?
+        return nil if open.nil?
         i = open.size - 1
         while i >= count
           change = open.record_at(i)
@@ -906,6 +908,7 @@ module Carat
         end
         open.truncate(count)
         restore_folds
+        nil
       end
 
       private
@@ -1035,6 +1038,7 @@ module Carat
         end
         marked_folds.clear
         marked_fold_copies.clear
+        nil
       end
 
       # The fold list at i of marked_folds, a boxed array as fold_lists.

@@ -1,5 +1,6 @@
 require_relative "utf8"
 require_relative "operators"
+require_relative "search_match"
 
 module Carat
   module Domain
@@ -80,10 +81,7 @@ module Carat
       end
 
       # The text that replaces the match found in line.
-      # Typed by parameter lines, found left to inference: Spinel cannot
-      # pin MatchData. Returns a String.
-      # @rbs text: String
-      # @rbs line: String
+      #: (String, String, SearchMatch) -> String
       def self.expand(text, line, found)
         out = +""
         one = 0
@@ -136,9 +134,7 @@ module Carat
       # before it exists; a recased character counts as it is written,
       # which recasing may change by a few bytes. Each group named is cut
       # from the line once, however often the text names it.
-      # Typed by parameter lines, as expand is. Returns an Integer.
-      # @rbs text: String
-      # @rbs line: String
+      #: (String, String, SearchMatch) -> Integer
       def self.size(text, line, found)
         sizes = Array.new(10, -1)
         total = 0
@@ -187,14 +183,11 @@ module Carat
 
       # The text of group k of the match in line, "" when the pattern has
       # no such group or it did not take part.
-      # Typed by parameter lines, as expand is. Returns a String.
-      # @rbs line: String
-      # @rbs k: Integer
+      #: (String, SearchMatch, Integer) -> String
       def self.group_text(line, found, k)
-        return "" if k >= found.size
-        return "" if found[k].nil?
-        from = found.begin(k).to_i
-        line[from, found.end(k).to_i - from].to_s
+        return "" unless found.taken?(k)
+        from = found.begin(k)
+        line[from, found.end(k) - from].to_s
       end
 
       # text with its first character recased by one and every character
