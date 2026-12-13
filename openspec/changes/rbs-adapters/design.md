@@ -73,3 +73,36 @@ The slots located in the two directories, and the ones that start there wherever
 `UNTYPED_REASONS` of `test/lint.rb` goes from 143 to 134, the count the tree has (the nine fewer are the adapters' own: a JSON value of a language server is converted at the boundary in place of passed on as a reasoned `untyped`).
 
 What is left in the two directories is one entry of `docs/sprints/deferred.md`: the slots Spinel makes (the splat parameters `__condr` and `__condk`, the returns it synthesizes for the methods it versions), the ones of a signature that says `untyped`, and the ones an untyped caller of the use-case and domain layers starts (`ProgramRead`, `ProgramJob`, `GitRequests`, `CompletionDocs`), with their counts per root.
+
+## The strict adapters and drivers
+
+The two directories (tasks 2.1 and 2.2), measured on 2026-12-13 at d6d4a5f0, the pin this worktree has (the bump to 5d4a2888 is held until every RBS sprint has merged, so the rows of 5d4a2888 are not taken). Each root is compiled as the guard compiles it, with `-c -O 0 --warn-widen --strict-rbs`; Spinel refuses a compile that holds one error anywhere and prints only the errors, so the counts are the distinct `--strict-rbs` lines of the log, and an error is located where Spinel prints it (a call is located at the root of the compile). The figures were taken while rbs-use-cases and rbs-plugins were still open, so the errors located elsewhere are what main held when this change began and nothing those two fixed; `origin/main` had not moved.
+
+What was fixed: one error was located in the two directories, the return pin of `JsonRpcLanguageGateway#content_changes` (declared `Hash[String, untyped]`), which the method's returns made `Hash[String, String]` for the full text, an empty literal for none, and `Hash[String, untyped]` for the delta of `Domain::LineDelta`, so Spinel widened it to untyped. The method now builds one local hash that a full-text change fills and an empty one leaves empty, and returns it or the delta, so every return is the pinned kind: no signature changed, no behavior changed, and the test of the gateway holds the same rows. The strict scope (`RBS_STRICT_SCOPE` in the Makefile) names `carat/adapters/` and `carat/drivers/` whole in place of the file, so a compile fails on an error located in them.
+
+The errors left are not located in the two directories and belong to other layers: in the git plugin (`carat/plugins/git/plugin.rb`: the `@marks` and `@cuts` assignments, and the `add_group` call that passes them, located at the root of the compile) and in the use cases (`carat/use_cases/plugins/file_requests.rb`, the `copied_lines` call), which rbs-plugins and rbs-use-cases fix; the runner holds two more from test programs of the plugins (`test/plugins_containers_table.rb`, `test/plugins_git_docs.rb`), and `test/domain_buffer.rb` the two ivar pins of the git plugin. The guard counts them and never fails them, and they are not recorded as left out of this layer since none starts in it.
+
+| pin | typing | root | --strict-rbs errors | located in the layer | located elsewhere |
+| --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | before | bin/carat.rb | 6 | 1 | 5 |
+| d6d4a5f0 | before | test/runner/run_all.rb | 8 | 1 | 7 |
+| d6d4a5f0 | before | test/domain_buffer.rb | 2 | 0 | 2 |
+| d6d4a5f0 | before | test/editor_motions.rb | 6 | 1 | 5 |
+| d6d4a5f0 | before | test/ports_async.rb | 6 | 1 | 5 |
+| d6d4a5f0 | before | test/use_cases_actions.rb | 6 | 1 | 5 |
+| d6d4a5f0 | before | test/adapters_hover.rb | 6 | 1 | 5 |
+| d6d4a5f0 | before | test/drivers_disk_files.rb | 6 | 1 | 5 |
+| d6d4a5f0 | before | test/plugins_explorer.rb | 6 | 1 | 5 |
+| d6d4a5f0 | after | bin/carat.rb | 5 | 0 | 5 |
+| d6d4a5f0 | after | test/runner/run_all.rb | 7 | 0 | 7 |
+| d6d4a5f0 | after | test/domain_buffer.rb | 2 | 0 | 2 |
+| d6d4a5f0 | after | test/editor_motions.rb | 5 | 0 | 5 |
+| d6d4a5f0 | after | test/ports_async.rb | 5 | 0 | 5 |
+| d6d4a5f0 | after | test/use_cases_actions.rb | 5 | 0 | 5 |
+| d6d4a5f0 | after | test/adapters_hover.rb | 5 | 0 | 5 |
+| d6d4a5f0 | after | test/drivers_disk_files.rb | 5 | 0 | 5 |
+| d6d4a5f0 | after | test/plugins_explorer.rb | 5 | 0 | 5 |
+
+- reasoned untyped in carat/adapters/ and carat/drivers/ (strict): 55 before, 55 after
+
+Every `untyped` left in the signatures of the two directories carries its reason (`sh tools/untyped_reasons.sh bare carat/adapters carat/drivers` prints none), and the count stayed at 55: the fix added a local, not a signature.
