@@ -13,7 +13,7 @@
 # groups: scopes deferred figures strict strict-figures blank-ends
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
 #         comment-block drain-queue publish-open wired-publish-open sprint-tags
-#         wired-sprint-tags shallow-ancestry wired-shallow-ancestry
+#         wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -410,7 +410,21 @@ group_wired_shallow_ancestry() {
   same "tools/tools_test.sh runs rbs_adapters_test.sh shallow-ancestry" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh shallow-ancestry' _" tools/tools_test.sh)"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry}
+# group_pr_text: pr.md, the pull request text, counts the tasks of tasks.md as
+# they stand, the review tasks from the first to the last, and a bullet of its
+# Changes section names the shallow-clone fix of holds_commit.
+group_pr_text() {
+  pr=$(change_file pr.md)
+  tasks=$(change_file tasks.md)
+  count=$(grep -c -E '^- \[[ x]\] [0-9]+[.][0-9]+ ' "$tasks")
+  last=$(grep -E '^- \[[ x]\] [0-9]+[.][0-9]+ ' "$tasks" | tail -n 1 | sed -E 's/^- \[[ x]\] ([0-9]+[.][0-9]+) .*/\1/')
+  first=$(grep -E '^- \[[ x]\] [0-9]+[.][0-9]+ .*\[review\]' "$tasks" | head -n 1 | sed -E 's/^- \[[ x]\] ([0-9]+[.][0-9]+) .*/\1/')
+  same "pr.md counts every task of tasks.md" 1 "$(grep -c -F "every one of the $count tasks (1.1 to $last)" "$pr")"
+  same "pr.md names the review tasks first to last" 1 "$(grep -c -F "review tasks $first to $last," "$pr")"
+  same "a Changes bullet names the shallow-clone fix of holds_commit" 1 "$(awk '/^## Changes/ { inside = 1; next } /^## / { inside = 0 } inside && /^- / && /holds_commit/ && /shallow/ { c++ } END { print c + 0 }' "$pr")"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -431,6 +445,7 @@ for g in $groups; do
     wired-sprint-tags) group_wired_sprint_tags ;;
     shallow-ancestry) group_shallow_ancestry ;;
     wired-shallow-ancestry) group_wired_shallow_ancestry ;;
+    pr-text) group_pr_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
