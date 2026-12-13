@@ -66,7 +66,7 @@ module Carat
           return
         end
         index = menu.chosen_index
-        text = @source.documentation(menu.origin, index)
+        text = @source.documentation(menu.origin, index).to_s
         if text.empty?
           close(state, menu)
           return

@@ -1703,6 +1703,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/rbs_plugins_test.sh`
 - `tools/rbs_review_test.sh`
 - `tools/rbs_tests_test.sh`
+- `tools/rbs_use_cases_test.sh`
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_rewrite_test.sh`

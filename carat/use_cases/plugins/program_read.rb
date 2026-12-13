@@ -22,6 +22,7 @@ module Carat
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @failure: String
       # @rbs @output: IO?
+      # @rbs @text: String?
 
       # Why the last read failed, "" when it did not.
       attr_reader :failure #: String
@@ -32,6 +33,7 @@ module Carat
         @tasks = tasks
         @failure = ""
         @output = nil
+        @text = nil
       end
 
       # Runs the program with the variables added to its environment and
@@ -39,13 +41,14 @@ module Carat
       #: (Array[String], Hash[String, String]) -> String
       def read(argv, environment)
         @failure = ""
-        output = @processes.begin_capture(argv, environment)
+        @output = @processes.begin_capture(argv, environment)
+        output = @output
         if output.nil?
           @failure = "cannot run #{argv[0]}"
           return ""
         end
-        @output = output
-        text = @tasks.read_within(output, LIMIT, SECONDS)
+        @text = @tasks.read_within(output, LIMIT, SECONDS)
+        text = @text
         @output = nil
         if text.nil?
           @processes.end_capture(output, true)
@@ -67,9 +70,10 @@ module Carat
       #: () -> void
       def abandon
         output = @output
-        return if output.nil?
+        return nil if output.nil?
         @output = nil
         @processes.end_capture(output, true)
+        nil
       end
 
       private

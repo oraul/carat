@@ -1232,7 +1232,7 @@ module LintTest
   # down. A tree with more fails; type a signature or lower the number when
   # the tree has fewer. tools/untyped_reasons.sh holds the same rule with no
   # compile (docs/conventions.md).
-  UNTYPED_REASONS = 142
+  UNTYPED_REASONS = 140
 
   # Why the tree's count of reasoned untyped is over the held one, or "".
   #: (Integer, Integer) -> String

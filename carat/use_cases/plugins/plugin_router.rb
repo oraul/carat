@@ -77,9 +77,10 @@ module Carat
         id = ui.prompt_id
         ui.close_prompt
         entry = @registry.find(owner)
-        return if entry.nil? || !entry.enabled
+        return nil if entry.nil? || !entry.enabled
         input = PluginApi::Input.new(id: id, text: cancelled ? "" : text.dup, cancelled: cancelled)
         guarded(entry) { entry.plugin.on_input(input) }
+        nil
       end
 
       # Delivers the result of a task to the plugin that submitted it, when
@@ -88,9 +89,10 @@ module Carat
       #: (String, Integer, String, String) -> void
       def task_result(name, id, text, failure)
         entry = @registry.find(name)
-        return if entry.nil? || !entry.enabled
+        return nil if entry.nil? || !entry.enabled
         result = failure.empty? ? PluginApi::TaskResult.success(id, text.dup) : PluginApi::TaskResult.failure(id, failure.dup)
         guarded(entry) { entry.plugin.on_task(result) }
+        nil
       end
 
       # Reports a live prompt's changed text to the plugin that opened it.
@@ -98,9 +100,10 @@ module Carat
       def follow_prompt(text)
         ui = @plugin_ui
         entry = @registry.find(ui.prompt_owner)
-        return if entry.nil? || !entry.enabled
+        return nil if entry.nil? || !entry.enabled
         input = PluginApi::Input.new(id: ui.prompt_id.dup, text: text.dup, cancelled: false)
         guarded(entry) { entry.plugin.on_prompt_change(input) }
+        nil
       end
 
       private
