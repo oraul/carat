@@ -7,7 +7,7 @@
 
 ## 2. Sign the test programs
 
-- [ ] 2.1 Every method of the domain, ports, config, json, testing, and doubles tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-domain)
+- [x] 2.1 Every method of the domain, ports, config, json, testing, and doubles tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-domain)
 - [ ] 2.2 Every method of the adapters tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-adapters)
 - [ ] 2.3 Every method of the use case, drivers, plugins, docs, and smoke tests is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-use)
 - [ ] 2.4 Every method of the editor tests whose name starts with a to e is signed and leaves the signing debt [sprint 1] (test: sh tools/rbs_tests_test.sh sign-editor-ae)
