@@ -439,7 +439,7 @@ group_pr_findings() {
   tasks=$(change_file tasks.md)
   if [ ! -f "$pr" ]; then echo "fail: $pr does not exist"; fail=1; return; fi
   count=$(grep -c -F -e '[review]' "$tasks")
-  case $count in 1) word=one ;; 2) word=two ;; 3) word=three ;; 4) word=four ;; 5) word=five ;; 6) word=six ;; *) word=$count ;; esac
+  case $count in 1) word=one ;; 2) word=two ;; 3) word=three ;; 4) word=four ;; 5) word=five ;; 6) word=six ;; 7) word=seven ;; 8) word=eight ;; *) word=$count ;; esac
   testing=$(part "$(cat "$pr")" '## Testing' '## Notes')
   review=$(printf '%s\n' "$testing" | grep -F -e 'the code review')
   same "the text counts the code review's findings" 1 "$(printf '%s\n' "$review" | grep -c -F -e "$word findings")"
