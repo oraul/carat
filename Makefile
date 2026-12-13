@@ -162,8 +162,12 @@ ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(AN
 # the machine, so a root over its bound is compiled to C once more (no C
 # compiler time) and fails only when that compile is over it too:
 # $(call ratio_repeat,ROOT,OUTPUT) is the command tools/analysis_budget.sh --check
-# runs, which writes Spinel's phase report to its argument.
-ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(RBS_FLAGS) -o $(2).repeat.c 2> "$$1" > /dev/null'
+# runs, which writes Spinel's phase report to its argument. It leaves out
+# --strict-rbs, which only checks the signatures: Spinel refuses the whole
+# compile for one error outside the scope, as it does the runner's, and the
+# first compile retries without the flag, so a repeat with it would be
+# refused and never count.
+ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(filter-out --strict-rbs,$(RBS_FLAGS)) -o $(2).repeat.c 2> "$$1" > /dev/null'
 # The build-time baseline (tools/build_baseline.sh): make build-baseline
 # compiles the test of T (default test/editor_motions.rb) and the runner as
 # make test-one and make test-build do, with --warn-widen besides, cold,
