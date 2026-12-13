@@ -15,14 +15,15 @@ Types the plugin layer (carat/plugins/, carat/plugin_api.rb, carat.rb, carat/ver
 - Rename the tokenizer's encode so the key benchmark compile types it, and correct the spinel-notes pitfall to name the top-level clash as its likely cause.
 - Lower the count of reasoned untyped in test/lint.rb from 143 to 142, and record in docs/conventions.md, docs/spinel-notes.md, and docs/codebase-map.md that the scopes name the layer and what typing it taught.
 - Document in docs/sprints/deferred.md the slots Spinel makes itself and the callers elsewhere that start the rest, with counts per root and pin.
+- Let the figures checks of tools/rbs_plugins_test.sh and of tools/rbs_helpers_test.sh pass in CI's two-commit shallow checkout, which lacks the merged commit of main that the design names, where they failed on it; a checkout with the whole history still fails for a commit it does not hold.
 - Add tools/rbs_plugins_test.sh with one group per task and wire the groups that need no compile into tools/tools_test.sh.
 
 ---
 
 ## Testing
 
-- Run every task's test in a throwaway worktree through the tdd step, each red before its fix and green after, all 16 tasks confirmed, with task 5.2 closed by a search that finds nothing.
-- Run the groups of tools/rbs_plugins_test.sh that need no compile (widen-scope, strict-scope, deferred, figures, untyped, docs, wired, pitfall-cause) on the final head, all pass.
+- Run every task's test in a throwaway worktree through the tdd step, each red before its fix and green after, all 19 tasks confirmed, with task 5.2 closed by a search that finds nothing.
+- Run the groups of tools/rbs_plugins_test.sh that need no compile (widen-scope, strict-scope, deferred, figures, untyped, docs, wired, pitfall-cause, shallow, pr-text) on the final head, all pass.
 - Compile bin/carat.rb, the test runner, and six plugin tests with warn-widen and strict-rbs at Spinel d6d4a5f0: no slot that carat's code controls starts in the layer, and no strict-rbs error is located in it or names it, in any root.
 - Run the security review of the worktree diff against origin/main: no finding.
 - Run the code review of the worktree diff against origin/main: one finding, that the pitfall in docs/spinel-notes.md blamed a builtin class for what is a clash with the top-level encode of bench/keys.rb, closed by task 7.1 with its own red test, and the last round reported no finding.
