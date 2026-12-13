@@ -11,6 +11,7 @@
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
 #         shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict
+#         deferred-comma
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -454,7 +455,16 @@ group_notes_strict() {
   same "the design's strict scope says the two errors went with the typed literals" 1 "$([ "$(printf '%s\n' "$strict" | grep -c -F -e 'went with their typed literals')" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict}
+# group_deferred_comma: the entry of the plugin layer in docs/sprints/deferred.md
+# separates the list of program objects from the registry's plugin list.
+group_deferred_comma() {
+  entry=$(grep -F -e 'carat/plugins/explorer/node_list.rb' docs/sprints/deferred.md)
+  same "the entry holds the list of program objects" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e 'carat/plugins/explorer/node_list.rb')" -gt 0 ] && echo 1 || echo 0)"
+  same "a comma follows the list of program objects" 0 "$(printf '%s\n' "$entry" | grep -c -F -e 'node_list.rb`) the generated registry')"
+  same "the registry's plugin list follows the comma" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e 'node_list.rb`), the generated registry')" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict deferred-comma}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -478,6 +488,7 @@ for g in $groups; do
     pr-text) group_pr_text ;;
     pr-findings) group_pr_findings ;;
     notes-strict) group_notes_strict ;;
+    deferred-comma) group_deferred_comma ;;
     generated-plugin) group_generated_plugin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
