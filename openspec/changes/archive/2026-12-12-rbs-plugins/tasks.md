@@ -48,4 +48,4 @@
 
 ## 10. The generated plugin
 
-- [ ] 10.1 The plugin that make new-plugin writes widens the return of its on_action, which fails the build of generators-check in CI [sprint 2] (test: sh tools/rbs_plugins_test.sh generated-plugin)
+- [x] 10.1 The plugin that make new-plugin writes widens the return of its on_action, which fails the build of generators-check in CI [sprint 2] (test: sh tools/rbs_plugins_test.sh generated-plugin)
