@@ -42,4 +42,4 @@ The red of task 1.14 removed nothing and added an assertion the tree already met
 
 ## 5. Findings of review round 1.3
 
-- [ ] 5.1 group_blank_ends_comment reads a line of the previous comment block (finding: group_blank_ends_comment reads a line of the previous comment block): comment_above answers the contiguous comment above a function and the group reads it, with no line of an earlier block and no dead awk rule, and the group comment-block holds it [review] (test: sh tools/rbs_adapters_test.sh comment-block)
+- [x] 5.1 group_blank_ends_comment reads a line of the previous comment block (finding: group_blank_ends_comment reads a line of the previous comment block): comment_above answers the contiguous comment above a function and the group reads it, with no line of an earlier block and no dead awk rule, and the group comment-block holds it [review] (test: sh tools/rbs_adapters_test.sh comment-block)
