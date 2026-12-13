@@ -1140,6 +1140,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_word_completion.rb`
 - `test/domain_buffer_unsaved.rb`
 - `test/domain_buffer_feed_void.rb`
+- `test/domain_last_change_void.rb`
 
 ### Window tests
 
