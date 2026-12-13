@@ -11,6 +11,7 @@ module EditorFinderGrepTest
   # newline, CRLF lines, a multi-byte line, an empty file, a line with
   # control bytes and one with invalid UTF-8, a binary file, a file over
   # the read limit, and an ignored directory.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -27,6 +28,7 @@ module EditorFinderGrepTest
   end
 
   # Fifty more lines than the row cap, in one file.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.crowded
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -41,6 +43,7 @@ module EditorFinderGrepTest
   end
 
   # The crowded file and, on a longer path, a file with one hit.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.spread
     files = crowded
     files.put("z/one.txt", "needle here\n")
@@ -48,6 +51,7 @@ module EditorFinderGrepTest
   end
 
   # Two files of equal path length, each with three lines of equal rank.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.even
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -59,6 +63,7 @@ module EditorFinderGrepTest
 
   # 40 files of 1000 lines holding "ab", then a file with one line
   # holding "abc", past the per-key budget.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.far
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -75,6 +80,7 @@ module EditorFinderGrepTest
   # One line for each bidirectional embedding, override, isolate, and mark,
   # each zero-width character, and the line and paragraph separators,
   # between its hexadecimal name and a q.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.bidi
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -87,6 +93,7 @@ module EditorFinderGrepTest
   # valid multi-byte character beside an invalid byte, a 500-byte line, a
   # line the 400-byte cut falls inside a character of, and 1200 lines, all
   # read: 1000 that hit and 200 that miss.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.bounded
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -108,6 +115,7 @@ module EditorFinderGrepTest
 
   # A file of 2000 lines, "line K" for each K but 1500, which reads
   # "needle 1500".
+  #: () -> Carat::Doubles::MemoryFiles
   def self.long_file
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -123,6 +131,7 @@ module EditorFinderGrepTest
   end
 
   # guide.md and count files of 1000 lines each.
+  #: (Integer) -> Carat::Doubles::MemoryFiles
   def self.huge(count)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -137,6 +146,7 @@ module EditorFinderGrepTest
 
   # guide.md, seventy files of one 262,144-byte line each, and a last file
   # holding a needle: the bytes read pass READ_BUDGET before the last.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.heavy
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -154,6 +164,7 @@ module EditorFinderGrepTest
   # one, scattered letters only, a prefix that diverges, a hit between
   # underscores, a longer word, two whole-word hits (g.txt), and a part-word
   # line with more hits and a shorter path.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.terms
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -171,6 +182,7 @@ module EditorFinderGrepTest
 
   # A line of 300 x's (no whole-word hit, more hits than HIT_ROOM) on a short
   # path, and a single whole-word x on a longer one.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.dense
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -180,6 +192,7 @@ module EditorFinderGrepTest
     files
   end
 
+  #: (Carat::Doubles::MemoryFiles, untyped, ?Integer) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor_on(files, config, cols = 80)
     fixed = Carat::Doubles::FixedConfig.with(config.to_s)
     h = Carat::Doubles::EditorHarness.new(files: files, config: fixed, rows: 24, cols: cols, plugins: [Carat::Plugins::Finder::Plugin.new])
@@ -189,6 +202,7 @@ module EditorFinderGrepTest
 
   # Each float of the current tab page as its title, "|", and its lines;
   # the first float, the list, without its query row.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.floats(h)
     layer = h.state.tab.floats
     out = []
@@ -203,10 +217,12 @@ module EditorFinderGrepTest
     out
   end
 
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.shown(keys)
     shown_in(disk, keys)
   end
 
+  #: (Carat::Doubles::MemoryFiles, untyped) -> Array[String] # a table value is mixed
   def self.shown_in(files, keys)
     h = editor_on(files, "")
     h.type(keys.to_s)
@@ -216,10 +232,12 @@ module EditorFinderGrepTest
 
   # The file, the cursor row and column, the window count, the tab count,
   # and the floats left after the keys.
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.opened(keys, config)
     opened_in(disk, keys, config)
   end
 
+  #: (Carat::Doubles::MemoryFiles, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.opened_in(files, keys, config)
     h = editor_on(files, config)
     h.type(keys.to_s)
@@ -227,6 +245,7 @@ module EditorFinderGrepTest
     [h.buffer.path.to_s, c[0], c[1], h.windows.length, h.tab_count, h.state.tab.floats.count]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_grep")
 

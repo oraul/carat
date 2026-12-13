@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorExOffsetsTest
   # The editor over text with the default configuration, the cursor at
   # (row, col).
+  #: (untyped, Integer, Integer) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text, row, col)
     config = Carat::Doubles::FixedConfig.with("option.number false\noption.relativenumber false\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -19,6 +20,7 @@ module EditorExOffsetsTest
 
   # Keys typed on text from a row: the cursor row, the message, and the
   # lines after them. Typed: a table value is untyped (docs/spinel-notes.md).
+  #: (untyped, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.run(text, row, keys)
     h = editor(text, row.to_i, 0)
     h.type(keys.to_s)
@@ -26,12 +28,14 @@ module EditorExOffsetsTest
   end
 
   # The command line after keys typed in the editor over four lines.
+  #: (untyped) -> String # a table value is mixed
   def self.cmdline(keys)
     h = editor("a\nb\nc\nd\n", 0, 0)
     h.type(keys.to_s)
     h.state.cmdline
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_ex_offsets")
 

@@ -75,6 +75,15 @@ module DriversFiberRunnerCrashOrderTest
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_crash_order")
 
@@ -82,13 +91,13 @@ module DriversFiberRunnerCrashOrderTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     log = [""]
     log.clear
-    runner.submit(Stubborn.new(log))
+    runner.submit(as_task(Stubborn.new(log)))
     runner.tick(0.0)
     t.assert_equal([["abandon", "crashed", "apply"], 0], [log, runner.running.length], "a raising abandon neither keeps crashed from being called nor the result from being applied")
 
     log.clear
     id = [0]
-    id[0] = runner.submit(Quitter.new(runner, id, log))
+    id[0] = runner.submit(as_task(Quitter.new(runner, id, log)))
     runner.tick(0.0)
     t.assert_equal([["abandon"], 0], [log, runner.running.length], "a task that cancelled itself before it raised is abandoned once and not applied")
 

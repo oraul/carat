@@ -14,6 +14,7 @@ require_relative "../carat/testing"
 module UseCasesReadingKeptTest
   # A 24 by 80 editor on notes.md, its reading view shown, the cursor on
   # the link to other.md.
+  #: () -> Carat::Doubles::EditorHarness
   def self.view_of
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", "# Notes\n\nSee [other](other.md) now.\n")
@@ -27,12 +28,14 @@ module UseCasesReadingKeptTest
 
   # The number of listed buffers and whether the view shown is kept, after
   # the keys typed on the view.
+  #: (untyped) -> String # a table value is mixed
   def self.after(keys)
     h = view_of
     h.type(keys)
     "#{h.buffer_paths.length} #{h.buffer.kept}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_kept")
 

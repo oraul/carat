@@ -12,17 +12,18 @@ module DomainFileUriTest
   FILE = "file:" + "//"
 
   # The path of the URI made of the scheme and the rest given.
-  #: (untyped) -> String
+  #: (untyped) -> String # a table value is mixed
   def self.path(rest)
     D::FileUri.path_of(FILE + rest.to_s)
   end
 
   # The URI of a path.
-  #: (untyped) -> String
+  #: (untyped) -> String # a table value is mixed
   def self.uri(path)
     D::FileUri.uri_of(path.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_file_uri")
 

@@ -43,6 +43,7 @@ module UseCasesArrangeViewTest
     list.tab_row?(tab_pages, showtabline)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_arrange_view")
 

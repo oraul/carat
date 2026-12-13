@@ -8,11 +8,13 @@ require_relative "../carat/plugins/hello/plugin"
 module EditorKeyHintsTest
   # A session on a.txt with the default configuration and the project
   # lines, the keys typed, then waits passes with no key.
+  #: (untyped, untyped, untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(project, rows, keys, waits)
     session_on("one\ntwo\nthree\n", project, rows, keys, waits)
   end
 
   # The same session with a.txt holding text.
+  #: (String, untyped, untyped, untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session_on(text, project, rows, keys, waits)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text.to_s)
@@ -29,6 +31,7 @@ module EditorKeyHintsTest
 
   # A session on a.txt with the hello plugin and the project lines, the
   # keys typed, then one wait passes with no key.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.plugin_session(project, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -41,12 +44,14 @@ module EditorKeyHintsTest
   end
 
   # The lines of the topmost float, none when no float shows.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.hint_lines(h)
     floats = h.state.tab.floats
     return [] if floats.count == 0
     floats.at(floats.count - 1).window.buffer.lines
   end
 
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.title(h)
     floats = h.state.tab.floats
     return "" if floats.count == 0
@@ -54,11 +59,13 @@ module EditorKeyHintsTest
   end
 
   # Whether the grammar reads keys in the mode.
+  #: (untyped) -> bool # a table value is mixed
   def self.reads?(mode)
     Carat::Domain::Mode.grammar?(mode)
   end
 
   # Whether a line of the hints holds the text.
+  #: (Carat::Doubles::EditorHarness, untyped) -> bool # a table value is mixed
   def self.lists?(h, text)
     lines = hint_lines(h)
     want = text.to_s
@@ -72,6 +79,7 @@ module EditorKeyHintsTest
 
   # A session of rows by cols on a.txt with the project lines, the keys
   # typed, then one wait passes with no key.
+  #: (String, Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.sized_session(project, rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -83,6 +91,7 @@ module EditorKeyHintsTest
   end
 
   # How many times the text shows in the hint lines.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.shown(h, text)
     lines = hint_lines(h)
     want = text.to_s
@@ -101,6 +110,7 @@ module EditorKeyHintsTest
 
   # The project lines of nine groups under <leader>x, each hint
   # "k  group-k" ten cells wide.
+  #: () -> String
   def self.nine_groups
     text = +""
     keys = "abcdefghi"
@@ -115,6 +125,7 @@ module EditorKeyHintsTest
   end
 
   # The cells of the float's widest row.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.widest(h)
     lines = hint_lines(h)
     most = 0
@@ -127,6 +138,7 @@ module EditorKeyHintsTest
     most
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_key_hints")
 

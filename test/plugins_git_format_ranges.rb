@@ -32,6 +32,7 @@ module PluginsGitFormatRangesTest
     ["the musical symbol after the format controls", "\u{1D17B}", false]
   ]
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_format_ranges")
 

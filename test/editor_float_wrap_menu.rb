@@ -16,6 +16,7 @@ module EditorFloatWrapMenuTest
   API = Carat::PluginApi
   REFUSAL = "A wrapping float takes no selected row: -1 for none"
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -24,6 +25,7 @@ module EditorFloatWrapMenuTest
     h
   end
 
+  #: (Carat::Doubles::EditorHarness, bool) -> Integer
   def self.open(h, wrap)
     options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 3, width: 12, border: true, title: "", z: 50, enter: false, wrap: wrap)
     response = h.plugins.window_requests.open_float("test", options, ["  alpha", "  beta", "  gamma"])
@@ -31,12 +33,14 @@ module EditorFloatWrapMenuTest
     response.window
   end
 
+  #: (Array[Integer]) -> Array[Integer]
   def self.ints(values)
     out = []
     values.each { |v| out << v.to_i }
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_float_wrap_menu")
     match = D::Highlight::POPUP_MENU_MATCH

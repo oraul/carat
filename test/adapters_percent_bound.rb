@@ -14,10 +14,12 @@ module AdaptersPercentBoundTest
   G = Carat::Adapters::JsonRpcLanguageGateway
 
   # The percent the gateway reads from a report parsed from text.
+  #: (String) -> Integer
   def self.percent_of(text)
     G.percent_given(Carat::Json.parse(text))
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_percent_bound")
 

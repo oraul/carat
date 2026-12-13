@@ -66,10 +66,11 @@ module EditorPluginsTest
       host = @host
       return if host.nil?
       keymap = ["keymap.normal <CR> plugin.side.pick"]
+      answer = nil
       case name
-      when "plugin.side.open" then report_window(host.open_scratch("list", "left", 30, LINES, keymap))
-      when "plugin.side.right" then report_window(host.open_scratch("list", "right", 30, LINES, keymap))
-      when "plugin.side.wide" then report_window(host.open_scratch("wide", "left", 79, LINES, nil))
+      when "plugin.side.open" then answer = host.open_scratch("list", "left", 30, LINES, keymap)
+      when "plugin.side.right" then answer = host.open_scratch("list", "right", 30, LINES, keymap)
+      when "plugin.side.wide" then answer = host.open_scratch("wide", "left", 79, LINES, nil)
       when "plugin.side.pick" then host.message("picked row #{context.row} in window #{context.window}", false)
       when "plugin.side.close" then report(host.close_scratch("list"))
       when "plugin.side.lines" then report(host.set_scratch_lines("list", ["x"]))
@@ -78,15 +79,17 @@ module EditorPluginsTest
       when "plugin.side.unmark" then report(host.mark_scratch_row("list", -1))
       when "plugin.side.mark_far" then report(host.mark_scratch_row("list", 9))
       when "plugin.side.mark_nope" then report(host.mark_scratch_row("nope", 0))
-      when "plugin.side.file" then report_window(host.open_file(host.editing_window.window, "b.txt"))
-      when "plugin.side.far" then report_window(host.focus_window(9))
-      when "plugin.side.here" then report_window(host.open_file(host.scratch_window("list").window, "b.txt"))
-      when "plugin.side.panel" then report_window(host.open_scratch("log", "bottom", 6, LINES, nil))
-      when "plugin.side.other" then report_window(host.open_scratch("other", "left", 20, LINES, nil))
+      when "plugin.side.file" then answer = host.open_file(host.editing_window.window, "b.txt")
+      when "plugin.side.far" then answer = host.focus_window(9)
+      when "plugin.side.here" then answer = host.open_file(host.scratch_window("list").window, "b.txt")
+      when "plugin.side.panel" then answer = host.open_scratch("log", "bottom", 6, LINES, nil)
+      when "plugin.side.other" then answer = host.open_scratch("other", "left", 20, LINES, nil)
       when "plugin.side.boom" then raise "boom"
-      when "plugin.side.top" then report_window(host.open_scratch("list", "top", 30, LINES, nil))
+      when "plugin.side.top" then answer = host.open_scratch("list", "top", 30, LINES, nil)
       when "plugin.side.count" then host.message("count #{context.count} register #{context.register.inspect} buffer #{context.buffer}", false)
       end
+      report_window(answer.ok == true, answer.window.to_i, answer.message.to_s) unless answer.nil?
+      nil
     end
 
     private
@@ -96,18 +99,23 @@ module EditorPluginsTest
       host = @host
       return if host.nil?
       host.message("#{response.ok ? "ok" : "failed"} #{response.number} #{response.message}".rstrip, !response.ok)
+      nil
     end
 
-    #: (Carat::PluginApi::WindowResponse) -> void
-    def report_window(response)
+    # The fields of a window answer: the host's answer is untyped, and handed
+    # whole to a typed method it would widen the parameter for every caller.
+    #: (bool, Integer, String) -> void
+    def report_window(ok, window, message)
       host = @host
       return if host.nil?
-      host.message("#{response.ok ? "ok" : "failed"} #{response.window} #{response.message}".rstrip, !response.ok)
+      host.message("#{ok ? "ok" : "failed"} #{window} #{message}".rstrip, !ok)
+      nil
     end
   end
 
   # The registry's plugins, then the hello fixture, which is not in the
   # registry, and the side test plugin.
+  #: () -> Array[untyped] # the rows read are mixed
   def self.plugin_list
     list = Carat::Plugins::Registry.all
     list << Carat::Plugins::Hello::Plugin.new
@@ -117,6 +125,7 @@ module EditorPluginsTest
 
   # An editor on "a.txt" with "b.txt" on disk, the registry's plugins, the
   # hello and side plugins, and the given configuration.
+  #: (Carat::Domain::Config, Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.editor_with(config, rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -126,10 +135,12 @@ module EditorPluginsTest
     h
   end
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     editor_with(Carat::Doubles::FixedConfig.defaults, 24, 80)
   end
 
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     h = editor
     h.type(keys)
@@ -137,6 +148,7 @@ module EditorPluginsTest
   end
 
   # Every window as [row, col, text rows, columns, name].
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.shape(h)
     out = []
     h.windows.each do |w|
@@ -172,6 +184,7 @@ module EditorPluginsTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_plugins")
 

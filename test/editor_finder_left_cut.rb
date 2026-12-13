@@ -30,6 +30,7 @@ module EditorFinderLeftCutTest
   DEEP = "carat/plugins/deeply_nested_fixtures/finder/matcher.rb"
   LONG = "docs/a_file_name_that_runs_well_past_the_list_end.md"
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -40,6 +41,7 @@ module EditorFinderLeftCutTest
     files
   end
 
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows, cols, [Carat::Plugins::Finder::Plugin.new])
     h.open("Makefile")
@@ -49,6 +51,7 @@ module EditorFinderLeftCutTest
 
   # The characters of the cells from col from to col to, wide characters
   # once.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -60,12 +63,14 @@ module EditorFinderLeftCutTest
   end
 
   # The group, without its layer, of the cell.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group(h, row, col)
     H.base(h.frame.hl_at(row, col))
   end
 
   # The letter of a group: d dim, n bright, m matched, l the highlighted
   # row's label, s its matched letters, o any other.
+  #: (Integer) -> String
   def self.letter(g)
     return "d" if g == H::POPUP_MENU_EXTRA
     return "n" if g == H::POPUP_MENU
@@ -76,6 +81,7 @@ module EditorFinderLeftCutTest
   end
 
   # The groups of the cells from col from to col to, one string of letters.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.groups(h, row, from, to)
     out = +""
     c = from
@@ -88,10 +94,12 @@ module EditorFinderLeftCutTest
   end
 
   # The tail of path after its first cut characters, behind the mark.
+  #: (String, Integer) -> String
   def self.tail(path, from)
     "…" + path[from, path.length - from].to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_left_cut")
 

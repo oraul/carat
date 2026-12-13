@@ -42,6 +42,7 @@ module DomainThemeGroupsTest
     count
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_groups")
     bold = D::Theme::BOLD

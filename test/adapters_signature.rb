@@ -80,6 +80,7 @@ module AdaptersSignatureTest
 
   # An editor over a.rb in the trusted /project with ruby-lsp installed,
   # its initialize answered with the capabilities given.
+  #: (Hash[String, untyped]) -> AdaptersSignatureTest::Rig # a table value is mixed
   def self.rig(capabilities)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -103,11 +104,13 @@ module AdaptersSignatureTest
   end
 
   # A server that gives signature help.
+  #: () -> AdaptersSignatureTest::Rig
   def self.signing
     rig({ "signatureHelpProvider" => { "triggerCharacters" => ["(", ","] } })
   end
 
   # The last body sent with the method, parsed, or nil.
+  #: (AdaptersSignatureTest::Rig, String) -> untyped # the rows read are mixed
   def self.last_of(r, name)
     bodies = r.processes.bodies
     i = bodies.length - 1
@@ -120,11 +123,13 @@ module AdaptersSignatureTest
   end
 
   # The id of the last signature request sent.
+  #: (AdaptersSignatureTest::Rig) -> Integer
   def self.request_id(r)
     J.field(last_of(r, "textDocument/signatureHelp"), "id").to_i
   end
 
   # Idle ticks until the debounce passed and the wanted request is sent.
+  #: (AdaptersSignatureTest::Rig) -> void
   def self.settle(r)
     count = r.sent
     n = 0
@@ -137,6 +142,7 @@ module AdaptersSignatureTest
 
   # A signature help result of one signature with the parameters' labels
   # and the active one.
+  #: (String, Array[String], Integer) -> Hash[String, untyped] # the rows read are mixed
   def self.help(label, parameters, active)
     list = []
     i = 0
@@ -148,11 +154,13 @@ module AdaptersSignatureTest
   end
 
   # Answers the request with the id with the result.
+  #: (AdaptersSignatureTest::Rig, Integer, untyped) -> void # a table value is mixed
   def self.answer_id(r, id, result)
     r.messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => id.to_i, "result" => result }))
   end
 
   # Answers the last signature request and reads the answer.
+  #: (AdaptersSignatureTest::Rig, untyped) -> void # a table value is mixed
   def self.answer(r, result)
     answer_id(r, request_id(r), result)
     r.wait
@@ -160,6 +168,7 @@ module AdaptersSignatureTest
   end
 
   # The float showing the signature, or nil.
+  #: (AdaptersSignatureTest::Rig) -> Carat::Domain::FloatWindow
   def self.float(r)
     id = r.assembly.signature.float_id
     floats = r.assembly.state.tab.floats
@@ -168,12 +177,14 @@ module AdaptersSignatureTest
   end
 
   # The float's row, "" when none shows.
+  #: (AdaptersSignatureTest::Rig) -> String
   def self.shown(r)
     f = float(r)
     f.nil? ? "" : f.window.buffer.line(0)
   end
 
   # The float's marked display columns, [-1, -1] when none shows.
+  #: (AdaptersSignatureTest::Rig) -> Array[Integer]
   def self.mark(r)
     f = float(r)
     f.nil? ? [-1, -1] : [f.mark_from, f.mark_to]
@@ -181,6 +192,7 @@ module AdaptersSignatureTest
 
   # A server giving signature help, insert mode on a new last row with
   # foo( typed, the request sent and answered with a first parameter.
+  #: () -> AdaptersSignatureTest::Rig
   def self.opened
     r = signing
     r.type("Gofoo(")
@@ -193,13 +205,14 @@ module AdaptersSignatureTest
   # first row as the screen shows it from the text area's first column,
   # and the screen's last column on that row: the right border when the
   # row is not cut.
-  #: (Rig, Carat::Domain::FloatWindow) -> Array[untyped]
+  #: (Rig, Carat::Domain::FloatWindow) -> Array[untyped] # the rows read are mixed
   def self.drawn(r, float)
     window = float.window
     row = r.frame.text_rows[window.row].to_s
     [window.width, float.spec.width, row[window.col, window.width].to_s.rstrip, row[row.length - 1, 1].to_s]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_signature")
 

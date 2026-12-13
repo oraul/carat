@@ -11,15 +11,18 @@ module AdaptersScreenPresenterTest
 
   # A presenter with one_dark at 256 colors, as on most terminals.
   # A buffer list with no file buffer, so the frame has no tabs row.
+  #: () -> Carat::Domain::BufferList
   def self.listed_none
     D::BufferList.new(tabs: D::TabList.new(window: D::Window.new(buffer: D::Buffer.new(lines: [""], path: nil, line_ending: "\n"))))
   end
 
+  #: (Carat::Doubles::FakeTerminal) -> Carat::Adapters::ScreenPresenter
   def self.presenter(terminal)
     Carat::Adapters::ScreenPresenter.new(terminal: terminal, theme: DARK, colors: Carat::Domain::ColorDepth::COLORS_256)
   end
 
   # The sequence one_dark gives a group at 256 colors.
+  #: (Integer) -> String
   def self.sgr256(id)
     Carat::Adapters::SgrTable.sequence(DARK, id, Carat::Domain::ColorDepth::COLORS_256)
   end
@@ -27,6 +30,7 @@ module AdaptersScreenPresenterTest
   # A frame drawn from a line with C1 controls reaches the terminal as markers:
   # the only control byte in the output is the escape that starts the
   # presenter's own sequences.
+  #: (String) -> bool
   def self.only_escapes?(bytes)
     clean = true
     bytes.each_codepoint do |code|
@@ -62,6 +66,7 @@ module AdaptersScreenPresenterTest
   C256 = D::ColorDepth::COLORS_256
   C16 = D::ColorDepth::COLORS_16
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_screen_presenter")
 

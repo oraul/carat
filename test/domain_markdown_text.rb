@@ -11,12 +11,14 @@ module DomainMarkdownTextTest
   # The rows of a document at 40 cells, joined with "|". A typed helper:
   # a table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.rows(text)
     texts(text.to_s, "unicode").join("|")
   end
 
   # The rows of a document in an icon set at 40 cells, through parse and
   # wrap with the documentation caps, as FormatDocs reads them.
+  #: (String, String) -> Array[String]
   def self.texts(text, set)
     raw = D::MarkdownText::RAW_LIMIT
     limit = D::MarkdownText::ROW_LIMIT
@@ -25,6 +27,7 @@ module DomainMarkdownTextTest
 
   # The rows of a document in the ascii set, joined with "|". A typed
   # helper, as rows is.
+  #: (untyped) -> String # a table value is mixed
   def self.ascii_rows(text)
     texts(text.to_s, "ascii").join("|")
   end
@@ -33,6 +36,7 @@ module DomainMarkdownTextTest
   # raw, so a continuation byte can fall where a link's target starts:
   # the text and the spans it added, joined with "|". A typed helper, as
   # rows is.
+  #: (untyped) -> String # a table value is mixed
   def self.inline_of(text)
     doc = D::DocsText.new
     doc.add_row("", "", 0)
@@ -41,6 +45,7 @@ module DomainMarkdownTextTest
   end
 
   # The rows of a file read with the reading caps at 80 cells.
+  #: (String) -> Array[String]
   def self.reading(text)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
@@ -49,12 +54,14 @@ module DomainMarkdownTextTest
 
   # The spans of a document wrapped at width cells, each as row:start+
   # length name, joined with spaces. A typed helper, as rows is.
+  #: (untyped, untyped) -> String # a table value is mixed
   def self.spans(text, width)
     span_names(D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, "unicode", D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(width.to_i)), "unicode", D::MarkdownText::ROW_LIMIT, D::DocsSurface.float(width.to_i)))
   end
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -74,6 +81,7 @@ module DomainMarkdownTextTest
   # The rows of a document read with the reading caps in an icon set at
   # width cells, joined with newlines, as a reading view shows them but
   # for its fenced code, left indented. A typed helper, as rows is.
+  #: (untyped, String, untyped) -> String # a table value is mixed
   def self.drawn(text, set, width)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
@@ -85,6 +93,7 @@ module DomainMarkdownTextTest
   # fenced code as a band, in an icon set at width cells, on a reading
   # surface with no margin, so the rows are the text's own. A typed
   # helper, as rows is.
+  #: (untyped, untyped, untyped) -> Carat::Domain::DocsText # a table value is mixed
   def self.framed_doc(text, set, width)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
@@ -95,6 +104,7 @@ module DomainMarkdownTextTest
 
   # Whether every row of the text, split at newlines, is width
   # characters wide.
+  #: (String, Integer) -> bool
   def self.even?(text, width)
     rows = text.split("\n")
     i = 0
@@ -105,6 +115,7 @@ module DomainMarkdownTextTest
     !rows.empty?
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_markdown_text")
 

@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # keep the array boxed and refuse its pinned element type
 # (docs/spinel-notes.md).
 module DomainBufferFeedVoidTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_buffer_feed_void")
 

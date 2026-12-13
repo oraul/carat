@@ -79,6 +79,7 @@ module DriversFiberRunnerResultsTest
     end
   end
 
+  #: (Carat::Drivers::FiberRunner, Integer) -> void
   def self.ticks(runner, count)
     i = 0
     while i < count
@@ -87,6 +88,15 @@ module DriversFiberRunnerResultsTest
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_results")
     pipe, writer = IO.pipe
@@ -95,7 +105,7 @@ module DriversFiberRunnerResultsTest
     # ran, and taken once.
     runner = Carat::Drivers::FiberRunner.new(clock: Carat::Doubles::ManualClock.new)
     log = []
-    id = runner.submit(Steps.new(runner, "a", ["pass"], log, pipe))
+    id = runner.submit(as_task(Steps.new(runner, "a", ["pass"], log, pipe)))
     t.assert_equal([1, [], false], [id, log, runner.take_applied], "submit answers an id and runs nothing before a tick")
     runner.tick(0.0)
     t.assert_equal([["a start"], false], [log, runner.take_applied], "a task that parked has delivered nothing")
@@ -105,8 +115,8 @@ module DriversFiberRunnerResultsTest
 
     # Results are applied in the order the tasks ran, several in one tick.
     log = []
-    runner.submit(Steps.new(runner, "x", [], log, pipe))
-    runner.submit(Steps.new(runner, "y", [], log, pipe))
+    runner.submit(as_task(Steps.new(runner, "x", [], log, pipe)))
+    runner.submit(as_task(Steps.new(runner, "y", [], log, pipe)))
     runner.tick(0.0)
     t.assert_equal(["x start", "y start", "apply x result", "apply y result"], log, "two tasks ending in one tick run, then apply in the order they ran")
 
@@ -114,23 +124,23 @@ module DriversFiberRunnerResultsTest
     # A cancelled task is never run and delivers nothing, wherever it waits.
     runner.take_applied
     log = []
-    ready = runner.submit(Steps.new(runner, "ready", ["pass"], log, pipe))
+    ready = runner.submit(as_task(Steps.new(runner, "ready", ["pass"], log, pipe)))
     runner.cancel(ready)
     ticks(runner, 2)
     t.assert_equal([[], 0], [log, runner.running.length], "a task cancelled before its first tick never runs")
-    parked = runner.submit(Steps.new(runner, "parked", ["pass", "pass"], log, pipe))
+    parked = runner.submit(as_task(Steps.new(runner, "parked", ["pass", "pass"], log, pipe)))
     runner.tick(0.0)
     runner.cancel(parked)
     ticks(runner, 3)
     t.assert_equal([["parked start"], false], [log, runner.take_applied], "a cancelled ready task is not resumed and delivers nothing")
     log = []
-    asleep = runner.submit(Steps.new(runner, "asleep", ["sleep"], log, pipe))
+    asleep = runner.submit(as_task(Steps.new(runner, "asleep", ["sleep"], log, pipe)))
     runner.tick(0.0)
     runner.cancel(asleep)
     ticks(runner, 3)
     t.assert_equal([["asleep start"], 0], [log, runner.running.length], "a task cancelled on a timer is never resumed")
     log = []
-    waiting = runner.submit(Steps.new(runner, "waiting", ["read"], log, pipe))
+    waiting = runner.submit(as_task(Steps.new(runner, "waiting", ["read"], log, pipe)))
     runner.tick(0.0)
     runner.cancel(waiting)
     writer.write("go")
@@ -139,9 +149,9 @@ module DriversFiberRunnerResultsTest
 
     # A task cancelling another before its turn, in the same tick.
     log = []
-    first = runner.submit(Steps.new(runner, "first", ["pass"], log, pipe))
-    runner.submit(Canceller.new(runner, first + 2))
-    runner.submit(Steps.new(runner, "late", [], log, pipe))
+    first = runner.submit(as_task(Steps.new(runner, "first", ["pass"], log, pipe)))
+    runner.submit(as_task(Canceller.new(runner, first + 2)))
+    runner.submit(as_task(Steps.new(runner, "late", [], log, pipe)))
     ticks(runner, 3)
     t.assert_equal(["first start", "first pass", "apply first result"], log, "a task cancelled by another before its turn never starts")
 
@@ -152,8 +162,8 @@ module DriversFiberRunnerResultsTest
     # A task that raises delivers nothing and the others go on.
     log = []
     failures = runner.failures
-    runner.submit(Broken.new)
-    runner.submit(Steps.new(runner, "ok", [], log, pipe))
+    runner.submit(as_task(Broken.new))
+    runner.submit(as_task(Steps.new(runner, "ok", [], log, pipe)))
     runner.tick(0.0)
     t.assert_equal([failures + 1, ["ok start", "apply ok result"]], [runner.failures, log], "a raising task is counted and applies nothing")
 

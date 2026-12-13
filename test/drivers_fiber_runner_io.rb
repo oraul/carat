@@ -6,6 +6,7 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 module DriversFiberRunnerIoTest
   # Ticks until the log holds count entries, at most 40 times.
+  #: (Carat::Drivers::FiberRunner, Array[String], Integer) -> Integer
   def self.ticks_until(runner, log, count)
     i = 0
     while log.length < count && i < 40
@@ -15,6 +16,7 @@ module DriversFiberRunnerIoTest
     i
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_io")
     clock = Carat::Drivers::MonotonicClock.new

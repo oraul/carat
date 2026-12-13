@@ -14,6 +14,7 @@ module LintArchitectureTest
   # a bar. A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test
   # (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.rows(text)
     out = []
     LintTest.port_rows(text.to_s).each do |row|
@@ -30,16 +31,19 @@ module LintArchitectureTest
 
   # The problems of a made-up port set against the rows a text gives, joined
   # with a bar.
+  #: (untyped) -> String # a table value is mixed
   def self.problems(text)
     ports = [["ClockPort", "now", "sleep"], ["FilePort", "read", "write"], ["SignalPort", "install"]]
     LintTest.port_problems(ports, LintTest.port_rows(text.to_s)).join("|")
   end
 
   # Whether the plugin rule refuses a line of code, as "refused" or "".
+  #: (untyped) -> String # a table value is mixed
   def self.plugin(line)
     LintTest.plugin_reference?(line.to_s) ? "refused" : ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_architecture")
     head = "| Port | Methods |\n| --- | --- |\n"

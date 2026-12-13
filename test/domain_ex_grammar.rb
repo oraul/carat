@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module DomainExGrammarTest
   G = Carat::Domain::ExGrammar
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_ex_grammar")
 

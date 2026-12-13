@@ -8,6 +8,7 @@ module DomainKeysTest
   K = Carat::Domain::Key
   N = Carat::Domain::KeyNotation
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_keys")
 

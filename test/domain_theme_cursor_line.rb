@@ -53,6 +53,7 @@ module DomainThemeCursorLineTest
     "#{theme.bg256(lit)},#{theme.bg256(pad)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_cursor_line")
     lit = H::CURSOR_LINE_LAYER

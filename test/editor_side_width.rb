@@ -13,6 +13,7 @@ module EditorSideWidthTest
 
   # An editor on a.txt of the size, with configuration lines over the
   # defaults.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, lines)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -24,11 +25,13 @@ module EditorSideWidthTest
   end
 
   # The answer of side_width for the side as [ok, number, message].
+  #: (Carat::Doubles::EditorHarness, String) -> Array[untyped] # the rows read are mixed
   def self.asked(h, side)
     answer = h.plugins.window_requests.side_width("test", side)
     [answer.ok, answer.number, answer.message]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_side_width")
 

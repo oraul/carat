@@ -2132,6 +2132,7 @@ expect "rbs guard: the origin group passes" 0 "^ok   rbs guard: origin$" sh -c '
 expect "rbs guard: the unplaced group passes" 0 "^ok   rbs guard: unplaced$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh unplaced' _ "$here/.."
 expect "rbs guard: the reasoned group passes" 0 "^ok   rbs guard: reasoned$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned' _ "$here/.."
 expect "rbs guard: the reasoned-defaults group passes" 0 "^ok   rbs guard: reasoned-defaults$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned-defaults' _ "$here/.."
+expect "rbs guard: the exported group passes" 0 "^ok   rbs guard: exported$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh exported' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,
@@ -2683,6 +2684,27 @@ expect "preview thirds review: a directory without the delta spec fails the spec
 
 # Every group the Glass warm docs test lists has its refusal row above.
 expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
+
+# The typed test programs (tools/rbs_tests_test.sh): the groups that need no
+# compile. The groups that compile (unwidened-*, strict) use the real toolchain,
+# which this test does not have, and are run by hand; the group wired of the
+# test checks that every other group has its case here.
+expect "rbs tests: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_tests_test.sh" nope
+expect "rbs tests: the bench group passes" 0 "^ok   rbs tests: bench$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh bench' _ "$here/.."
+expect "rbs tests: the sign-domain group passes" 0 "^ok   rbs tests: sign-domain$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-domain' _ "$here/.."
+expect "rbs tests: the sign-adapters group passes" 0 "^ok   rbs tests: sign-adapters$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-adapters' _ "$here/.."
+expect "rbs tests: the sign-use group passes" 0 "^ok   rbs tests: sign-use$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-use' _ "$here/.."
+expect "rbs tests: the sign-editor-ae group passes" 0 "^ok   rbs tests: sign-editor-ae$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-editor-ae' _ "$here/.."
+expect "rbs tests: the sign-editor-f group passes" 0 "^ok   rbs tests: sign-editor-f$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-editor-f' _ "$here/.."
+expect "rbs tests: the sign-editor-gz group passes" 0 "^ok   rbs tests: sign-editor-gz$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-editor-gz' _ "$here/.."
+expect "rbs tests: the sign-lint group passes" 0 "^ok   rbs tests: sign-lint$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-lint' _ "$here/.."
+expect "rbs tests: the untyped group passes" 0 "^ok   rbs tests: untyped$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh untyped' _ "$here/.."
+expect "rbs tests: the docs-rule group passes" 0 "^ok   rbs tests: docs-rule$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh docs-rule' _ "$here/.."
+expect "rbs tests: the widen-scope group passes" 0 "^ok   rbs tests: widen-scope$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh widen-scope' _ "$here/.."
+expect "rbs tests: the strict-scope group passes" 0 "^ok   rbs tests: strict-scope$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh strict-scope' _ "$here/.."
+expect "rbs tests: the deferred group passes" 0 "^ok   rbs tests: deferred$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh deferred' _ "$here/.."
+expect "rbs tests: the figures group passes" 0 "^ok   rbs tests: figures$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh figures' _ "$here/.."
+expect "rbs tests: the generated group passes" 0 "^ok   rbs tests: generated$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh generated' _ "$here/.."
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

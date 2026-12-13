@@ -58,6 +58,7 @@ module EditorExplorerGitRerootTest
     count
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_explorer_git_reroot")
 

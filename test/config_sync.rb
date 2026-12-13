@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 module ConfigSyncTest
   MODES = ["normal", "insert", "visual", "visual_line", "visual_block", "operator_pending", "cmdline"]
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("config_sync")
 

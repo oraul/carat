@@ -20,6 +20,7 @@ module PluginsDockerfileStateTest
   # The tokens of each line, tokenized in order from state 0, as
   # "Group:text" words, a line with no token as "". A table row's lines
   # are untyped, so each is converted before it reaches the tokenizer.
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.show(lines)
     out = []
     state = 0
@@ -38,6 +39,7 @@ module PluginsDockerfileStateTest
   end
 
   # The state after the lines, from state 0.
+  #: (untyped) -> Integer # a table value is mixed
   def self.state_of(lines)
     state = 0
     lines.each { |line| state = TK.call(line.to_s, state, Array.new(0, 0)) }
@@ -45,11 +47,13 @@ module PluginsDockerfileStateTest
   end
 
   # The state after the lines, described.
+  #: (untyped) -> String # a table value is mixed
   def self.state_after(lines)
     state = state_of(lines)
     "continued=#{L.continued(state)} capable=#{L.capable(state)} body=#{L.body(state)} dash=#{L.dash(state)} length=#{L.length(state)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_dockerfile_state")
 

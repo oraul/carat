@@ -51,6 +51,7 @@ module PluginsTasksTest
       when "plugin.tasker.many" then many(host)
       when "plugin.tasker.raise" then @raises = true
       end
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void
@@ -59,6 +60,7 @@ module PluginsTasksTest
       host = @host
       return if host.nil?
       host.message("task #{result.id} #{result.ok ? "ok" : "failed"} #{result.text.inspect}", !result.ok)
+      nil
     end
 
     private
@@ -78,6 +80,7 @@ module PluginsTasksTest
         i += 1
       end
       host.message("accepted #{accepted}: #{last}", false)
+      nil
     end
 
     #: (Carat::PluginApi::Response) -> void
@@ -85,9 +88,11 @@ module PluginsTasksTest
       host = @host
       return if host.nil?
       host.message("#{response.ok ? "submitted" : "failed"} #{response.ok ? response.number : response.message}", !response.ok)
+      nil
     end
   end
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -97,6 +102,7 @@ module PluginsTasksTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks")
 

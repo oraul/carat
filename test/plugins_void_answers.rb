@@ -19,6 +19,7 @@ module PluginsVoidAnswersTest
     G::StatusEntry.new(staged: "", unstaged: "?", path: path, original: "")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_void_answers")
 

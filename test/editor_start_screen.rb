@@ -16,6 +16,7 @@ module EditorStartScreenTest
   GEM_TOP = 4
   GEM_LEFT = 31
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.files
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -24,10 +25,12 @@ module EditorStartScreenTest
   end
 
   # A harness over the shipped defaults and the project lines given.
+  #: (String, Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.editor(text, rows, cols)
     Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with(text.to_s), rows: rows, cols: cols, plugins: [])
   end
 
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.started(text)
     h = editor(text, 24, 80)
     h.open("")
@@ -35,6 +38,7 @@ module EditorStartScreenTest
   end
 
   # The canvas rows of the screen, from its left column.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.canvas(h)
     out = []
     r = TOP
@@ -48,6 +52,7 @@ module EditorStartScreenTest
 
   # The gem's seven cell rows of the screen, from its left column, a
   # blank cell a space.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.gem_rows(h)
     out = []
     r = GEM_TOP
@@ -59,16 +64,19 @@ module EditorStartScreenTest
   end
 
   # The text of a screen row from a column, a number of cells.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.slice(h, row, col, length)
     (h.row(row) + " " * 80)[col, length].to_s
   end
 
   # Whether the gem's rows are the test card of the step's stage, the
   # pavilion's, 3, being the last.
+  #: (Carat::Doubles::EditorHarness, Integer) -> bool
   def self.on_card?(h, step)
     gem_rows(h) == D::StartGem.card(step > 3 ? 3 : step)
   end
 
+  #: (String, Carat::Doubles::EditorHarness) -> Array[String]
   def self.print_frame(label, h)
     puts "#{label}:"
     canvas(h).each { |line| puts "  |#{line}" }
@@ -76,6 +84,7 @@ module EditorStartScreenTest
 
   # The cells of the canvas that hold anything but a space: [ascii,
   # normal], whether all are ASCII and all are Normal.
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.plain_cells(h)
     ascii = true
     normal = true
@@ -95,6 +104,7 @@ module EditorStartScreenTest
     [ascii, normal]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_start_screen")
 

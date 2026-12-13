@@ -51,6 +51,7 @@ module EditorGitRootTest
     [""].drop(1)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_root")
 

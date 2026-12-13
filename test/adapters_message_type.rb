@@ -13,20 +13,24 @@ module AdaptersMessageTypeTest
   G = Carat::Adapters::JsonRpcLanguageGateway
 
   # The count the gateway reads at "type" of a message holding an integer.
+  #: (Integer) -> Integer
   def self.of_integer(value)
     G.server_count({ "type" => value }, "type")
   end
 
   # The same for a float.
+  #: (Float) -> Integer
   def self.of_float(value)
     G.server_count({ "type" => value }, "type")
   end
 
   # The same for a text.
+  #: (String) -> Integer
   def self.of_text(value)
     G.server_count({ "type" => value }, "type")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_message_type")
 

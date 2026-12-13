@@ -139,7 +139,7 @@ module EditorGitTransportBusyTest
   # A pull running, held, then the keys typed: what git was asked, the
   # message, whether it is an error, and whether a.txt is marked once the
   # pull ends.
-  #: (String) -> Array[untyped]
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.second(keys)
     r = rig
     r.type(":GitPull<CR>")
@@ -153,6 +153,7 @@ module EditorGitTransportBusyTest
     [refused, r.marked?]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_transport_busy")
 

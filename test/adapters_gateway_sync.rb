@@ -13,6 +13,7 @@ module AdaptersGatewaySyncTest
 
   # An editor over a.rb holding text in /project, which the user file
   # trusts, its server ready and announcing sync kind 2.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.synced(text)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -30,6 +31,7 @@ module AdaptersGatewaySyncTest
 
   # The change the server is sent when the file on disk becomes text and
   # the buffer is reloaded: "none", "whole <text>", or "ranged".
+  #: (String, String) -> String
   def self.reloaded(first, second)
     h = synced(first.to_s)
     h.files.put("a.rb", second.to_s)
@@ -44,6 +46,7 @@ module AdaptersGatewaySyncTest
   end
 
   # The version of the last change sent after a reload, 0 for none.
+  #: (String, String) -> Integer
   def self.version_after(first, second)
     h = synced(first.to_s)
     h.files.put("a.rb", second.to_s)
@@ -57,12 +60,14 @@ module AdaptersGatewaySyncTest
   # Whether the gateway finds the lines a server was sent, joined by bars
   # in sent, equal to the buffer's, joined by bars in text, the server
   # holding them under a.rb.
+  #: (String, String) -> bool
   def self.unchanged(sent, text)
     server = Carat::Domain::LanguageServer.new(language: "ruby", words: ["ruby-lsp"], name: "ruby-lsp", handle: 1)
     server.texts["a.rb"] = sent.split("|")
     Carat::Adapters::JsonRpcLanguageGateway.sent_unchanged?(server, "a.rb", text.split("|"))
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_gateway_sync")
 

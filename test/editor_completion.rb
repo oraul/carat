@@ -9,6 +9,7 @@ module EditorCompletionTest
 
   # A 12 by 40 editor on "a.txt" with the text, the ascii icons, and the
   # source holding the given [label, kind, detail] candidates.
+  #: (untyped, Array[untyped]) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text, candidates)
     editor_with(text, candidates, "")
   end
@@ -16,11 +17,13 @@ module EditorCompletionTest
   # The same editor with more configuration lines, read as the user file,
   # which may bind any action in insert mode, and "b.txt" reading
   # "fi" to switch to.
+  #: (untyped, Array[untyped], String) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor_with(text, candidates, lines)
     editor_cols(text, candidates, lines, 40)
   end
 
   # The same editor of cols columns.
+  #: (untyped, Array[untyped], String, Integer) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor_cols(text, candidates, lines, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text.to_s)
@@ -32,12 +35,14 @@ module EditorCompletionTest
     h
   end
 
+  #: () -> Array[untyped] # the rows read are mixed
   def self.three
     [["file_name", "variable", "String"], ["filter", "function", "Array"], ["final", "keyword", ""]]
   end
 
   # What a key sequence left: the lines, the cursor column, whether the
   # popup shows, the selected label ("" for none), the matches, the mode.
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.after(text, keys)
     h = editor(text, three)
     h.type(keys.to_s)
@@ -46,6 +51,7 @@ module EditorCompletionTest
     [h.lines.dup, h.state.cursor.col, showing, showing ? menu.chosen.label : "", menu.matches.length, h.mode]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_completion")
 

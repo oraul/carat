@@ -227,3 +227,23 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 | d6d4a5f0 | test/runner/run_all.rb | 71 (56, 15) | 39 | 1 |
 | d6d4a5f0 | test/domain_buffer.rb | 65 (52, 13) | 34 | 1 |
 | d6d4a5f0 | test/editor_motions.rb | 69 (54, 15) | 39 | 1 |
+
+## The slots Spinel makes and the callers that start the rest in the test programs
+
+- From: the delivery of rbs-tests, task 6 of `docs/sprints/sprint.20261211T110411Z.md`, the user's answers of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller) and of 2026-12-13 (option b: the strict scope names `test/`, `bench/`, and `bin/` once the adapters have merged)
+- Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answers above, no sprint task
+- Heading: The slots Spinel makes and the callers that start the rest in the test programs
+- Where: `test/`, `bench/`, and `bin/`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rules that name them; the families of overrides that a test double and a port share (the listeners and the `submit` of `carat/doubles/fake_containers.rb` and `carat/use_cases/plugins/git_requests.rb`), which the tests' void methods end in `nil` to match
+- Accepted when: compile-root-cause finds out which of the slots Spinel makes (the splat parameters `__condr` and `__condk` it adds to a method, and the returns of the methods it versions, a synthesized node with no source) a change of Spinel or of the shape of a method of a test removes; the strict sprint (rbs-strict) tells apart the untraced chains of a signature that says untyped from the ones of a signature that does not, so the guard counts the returns of the void methods of the tests' families as what they are and `PROGRAM_UNTYPED_REASONS` of `test/lint.rb` can be lowered
+- Entry: after the signing and the fixes no widened slot that carat's code controls starts in `test/`, `bench/`, or `bin/`, for `bin/carat.rb`, the key benchmark, the runner, and a named test of each group (the table's last column, 0 in every row, and the guard of the Makefile passes with both scopes naming them). What is left is of three kinds, counted at d6d4a5f0 on 2026-12-13 for each root below, for the slots located in the three directories. Made by Spinel, left out of the guard's count by its rule: the splat parameters `__condr` and `__condk` (one pair per method of a test double that a family of overrides shares, 204 in the runner), and the returns Spinel synthesizes for the methods it versions (the `write`, `enter`, and `leave` of the key benchmark's terminal, the `message` and `list_files` of the finder tests' doubles), which no signature names. Declared untyped, counted apart by the guard: the parameters a test signs `untyped` with a reason (a table value, a published list, a scenario row) held by lint with `PROGRAM_UNTYPED_REASONS`, and the returns and parameters whose chain says only "untraced"; the guard reads "untraced" as the mark of a declared untyped, so it counts there the returns of void methods of the tests' families whose signature does not say untyped (137 returns and 427 parameters of the runner's 564, 2 returns and 1 parameter of the key benchmark's 3), and they stay counted there until the strict sprint tells them apart. Started by a caller elsewhere: none, 0 in every row (a slot located in the three directories whose chain starts in another layer), after rbs-use-cases (`carat/use_cases/plugins/git_requests.rb`, which hands the port a `ProgramJob` through `submit_job`) and the adapters merged. Outside every scope: 1 slot in a root (9 in the runner) starts in the toolchain's own package and is counted apart by the guard, not failed. At 5d4a2888 the counts were not taken again (the bump is held until every RBS sprint has merged).
+
+| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |
+| --- | --- | --- | --- | --- |
+| d6d4a5f0 | bin/carat.rb | 0 (0, 0) | 0 | 0 |
+| d6d4a5f0 | bench/keys.rb | 11 (6, 5) | 3 | 0 |
+| d6d4a5f0 | test/runner/run_all.rb | 446 (204, 242) | 564 | 0 |
+| d6d4a5f0 | test/domain_buffer.rb | 0 (0, 0) | 2 | 0 |
+| d6d4a5f0 | test/adapters_container_listing_deadline.rb | 11 (4, 7) | 0 | 0 |
+| d6d4a5f0 | test/plugins_tasks.rb | 6 (2, 4) | 0 | 0 |
+| d6d4a5f0 | test/editor_finder_groups.rb | 35 (26, 9) | 0 | 0 |
+| d6d4a5f0 | test/lint.rb | 0 (0, 0) | 22 | 0 |

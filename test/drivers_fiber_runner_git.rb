@@ -17,6 +17,7 @@ module DriversFiberRunnerGitTest
   SLICES = 40
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -24,6 +25,7 @@ module DriversFiberRunnerGitTest
   end
 
   # The CPU task's one step: busy for SLICE seconds, never parking inside it.
+  #: (Carat::Drivers::MonotonicClock) -> void
   def self.work(clock)
     stop = clock.now + SLICE
     while clock.now < stop
@@ -43,6 +45,7 @@ module DriversFiberRunnerGitTest
   end
 
   # Ticks until no task is left, timing the gap between turns.
+  #: (Carat::Drivers::FiberRunner, Carat::Drivers::MonotonicClock) -> DriversFiberRunnerGitTest::Turns
   def self.turn(runner, clock)
     count = 0
     longest = 0.0
@@ -57,6 +60,7 @@ module DriversFiberRunnerGitTest
     Turns.new(count, longest)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_git")
     clock = Carat::Drivers::MonotonicClock.new

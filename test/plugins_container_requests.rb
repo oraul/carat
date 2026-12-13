@@ -80,6 +80,7 @@ module PluginsContainerRequestsTest
       when "many" then many(host)
       when "both" then both(host)
       end
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void
@@ -132,6 +133,7 @@ module PluginsContainerRequestsTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_container_requests")
 

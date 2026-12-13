@@ -10,6 +10,7 @@ module DomainMessagesTest
 
   # A history after showing each text as EditorState#show does, an "E"
   # first meaning an error, read back as its text lines.
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.kept(texts)
     state = D::EditorState.new(message_history: H.new, tabs: D::TabList.new(window: D::Window.new(buffer: D::Buffer.from_text("", nil))), options: D::Options.new)
     list = texts.to_a
@@ -31,6 +32,7 @@ module DomainMessagesTest
 
   # Notices added at time 0 with the levels given, then expired at each
   # time; answers the texts left after each.
+  #: (untyped, untyped) -> Array[String] # a table value is mixed
   def self.left(levels, times)
     notices = D::Notices.new(message_history: H.new)
     list = levels.to_a
@@ -50,6 +52,7 @@ module DomainMessagesTest
     out
   end
 
+  #: (Carat::Domain::Notices) -> String
   def self.texts_of(notices)
     words = []
     i = 0
@@ -60,6 +63,7 @@ module DomainMessagesTest
     words.join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_messages")
 

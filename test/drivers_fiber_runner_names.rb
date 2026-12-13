@@ -52,6 +52,7 @@ module DriversFiberRunnerNamesTest
   end
 
   # Whether the block raises NotImplementedError, which is not a StandardError.
+  #: () -> bool
   def self.unimplemented
     begin
       yield
@@ -69,6 +70,15 @@ module DriversFiberRunnerNamesTest
     out
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_names")
 
@@ -85,9 +95,9 @@ module DriversFiberRunnerNamesTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     t.assert_equal([], describe(runner.running), "nothing runs before a submit")
     clock.advance(3.0)
-    runner.submit(Waiting.new(runner, "editor", "git signs"))
+    runner.submit(as_task(Waiting.new(runner, "editor", "git signs")))
     clock.advance(2.0)
-    runner.submit(Waiting.new(runner, "finder", "grep load"))
+    runner.submit(as_task(Waiting.new(runner, "finder", "grep load")))
     t.assert_equal(["1|editor|git signs|3.0", "2|finder|grep load|5.0"], describe(runner.running), "a task is listed from its submit, with its start time")
     runner.tick(0.0)
     t.assert_equal(["1|editor|git signs|3.0", "2|finder|grep load|5.0"], describe(runner.running), "a task that parks is still listed")
@@ -97,16 +107,16 @@ module DriversFiberRunnerNamesTest
     runner.tick(0.0)
     runner.tick(0.0)
     t.assert_equal([], describe(runner.running), "an ended task is no longer listed")
-    runner.submit(Quiet.new)
+    runner.submit(as_task(Quiet.new))
     t.assert_equal(["3|||7.0"], describe(runner.running), "a task that names nothing is listed with empty names")
     t.assert_equal(2.5, runner.running[0].age(9.5), "age is the time since the start")
 
     # The double lists what waits for a tick, at the time it was given.
     manual = Carat::Doubles::ManualAsync.new
     manual.now = 4.0
-    manual.submit(Waiting.new(manual, "plugin", "build"))
+    manual.submit(as_task(Waiting.new(manual, "plugin", "build")))
     manual.now = 6.5
-    gone = manual.submit(Waiting.new(manual, "editor", "idle work"))
+    gone = manual.submit(as_task(Waiting.new(manual, "editor", "idle work")))
     t.assert_equal(["1|plugin|build|4.0", "2|editor|idle work|6.5"], describe(manual.running), "the double lists its queued tasks")
     manual.cancel(gone)
     t.assert_equal(["1|plugin|build|4.0"], describe(manual.running), "a cancelled task leaves the double's list")

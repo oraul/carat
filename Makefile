@@ -107,9 +107,10 @@ SPINEL_RUN := sh tools/spinel_warnings.sh run
 # sprint adds its files to the list once they are clean, so nothing there
 # widens again; an empty list fails nothing. The test helpers, the adapters and
 # the drivers, the plugin layer (carat/plugins/, carat/plugin_api.rb, carat.rb,
-# and carat/version.rb), the use cases, the ports, and the domain layer
-# (carat/domain/) are in it.
-RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/adapters/ carat/drivers/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ carat/domain/
+# and carat/version.rb), the use cases, the ports, the domain layer
+# (carat/domain/), and the programs Spinel compiles besides carat/ (test/,
+# bench/, and bin/) are in it.
+RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/adapters/ carat/drivers/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ carat/domain/ test/ bench/ bin/
 export RBS_WIDEN_SCOPE
 # The same for --strict-rbs errors, which Spinel locates in the file of the
 # annotation or of the call that contradicts it (a call is located at the
@@ -117,8 +118,9 @@ export RBS_WIDEN_SCOPE
 # anywhere, so while errors outside this list remain, the guard compiles a
 # second time without the flag, which costs a whole analysis. The test
 # helpers, the adapters and the drivers, the plugin layer, the use cases, the
-# ports, and the domain layer (carat/domain/) are in it.
-RBS_STRICT_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/adapters/ carat/drivers/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ carat/domain/
+# ports, the domain layer (carat/domain/), and the programs Spinel compiles
+# besides carat/ (test/, bench/, and bin/) are in it.
+RBS_STRICT_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/adapters/ carat/drivers/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ carat/domain/ test/ bench/ bin/
 export RBS_STRICT_SCOPE
 BUILD_LOG    ?= build/release.log
 DIAGNOSE_LOG ?= build/diagnose/warnings.log

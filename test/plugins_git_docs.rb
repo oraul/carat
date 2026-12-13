@@ -53,11 +53,15 @@ module PluginsGitDocsTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_docs")
     actions = read("docs/actions.md")
     manifest = PLUGIN.new.manifest
-    keys = manifest.bindings + PLUGIN.new.panel_keymap + Carat::Plugins::Git::FileView::KEYMAP
+    keys = Array.new(0, "")
+    manifest.bindings.each { |line| keys << line.to_s }
+    PLUGIN.new.panel_keymap.each { |line| keys << line.to_s }
+    Carat::Plugins::Git::FileView::KEYMAP.each { |line| keys << line.to_s }
 
     # Every action of the manifest has a row of its own in docs/actions.md.
     t.table([

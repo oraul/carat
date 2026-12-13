@@ -26,6 +26,7 @@ module EditorFinderGrepDedentTest
   # lib/deep.rb: 60 lines, line N eight spaces and "vN = N", but line 20
   # (the hit), line 25 (empty), line 30 (ten spaces) and line 32 (eight
   # spaces and a hundred cells of text); at flat, line 10 is "module X".
+  #: (bool) -> String
   def self.deep(flat)
     out = +""
     n = 1
@@ -48,6 +49,7 @@ module EditorFinderGrepDedentTest
     out
   end
 
+  #: (Integer, Integer, bool, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, flat, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -60,6 +62,7 @@ module EditorFinderGrepDedentTest
     h
   end
 
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.preview(h)
     layer = h.state.tab.floats
     layer.at(layer.count - 1)
@@ -67,6 +70,7 @@ module EditorFinderGrepDedentTest
 
   # The characters of the cells from col from to col to, wide characters
   # once.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -78,6 +82,7 @@ module EditorFinderGrepDedentTest
   end
 
   # Whether the cells from col from to col to of the row are all blank.
+  #: (untyped, untyped, untyped, untyped) -> bool # a table value is mixed
   def self.blank?(h, row, from, to)
     c = from
     while c <= to
@@ -90,12 +95,14 @@ module EditorFinderGrepDedentTest
   # The cells line n of lib/deep.rb starts after the joint plus 4: its
   # indent less the shared one, which is 8 cells, none when the file has
   # its unindented line 10 (flat) in the window.
+  #: (Integer, bool) -> Integer
   def self.offset(n, flat)
     return 0 if flat && n == 10
     own = n == 30 ? 10 : 8
     flat ? own : own - 8
   end
 
+  #: (Integer, bool) -> String
   def self.text_of(n, flat)
     return "preview_title = 1" if n == 20
     return "deeper = 30" if n == 30
@@ -108,6 +115,7 @@ module EditorFinderGrepDedentTest
   # the last text cell are read whole, trailing blanks dropped, and held
   # against the bar, the space, the blanks of the relative indent, and the
   # text, cut at the last text cell with the mark when it does not fit.
+  #: (Carat::Testing, Carat::Doubles::EditorHarness, Integer, Integer, bool, String) -> void
   def self.rows_of(t, h, top, last, flat, label)
     float = preview(h)
     j = float.box_left
@@ -144,6 +152,7 @@ module EditorFinderGrepDedentTest
     t.assert_equal(want.join("\n"), got.join("\n"), "The rows of lines #{top} to #{last} start after the indent they do not share, #{label}")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_grep_dedent")
 

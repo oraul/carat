@@ -7,10 +7,12 @@ require_relative "../carat/testing"
 module DomainEditsTest
   D = Carat::Domain
 
+  #: (Integer, Integer) -> Carat::Domain::Position
   def self.pos(row, col)
     Carat::Domain::Position.new(row: row, col: col)
   end
 
+  #: (Integer) -> Array[String]
   def self.letters(n)
     out = []
     i = 0
@@ -22,7 +24,7 @@ module DomainEditsTest
   end
 
   # A table row's values are untyped; the splice takes typed arrays.
-  #: (untyped) -> Array[String]
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.strings(value)
     out = []
     i = 0
@@ -34,6 +36,7 @@ module DomainEditsTest
   end
 
   # The folds as [first, last, closed] triples.
+  #: (Carat::Domain::Folds) -> Array[untyped] # the rows read are mixed
   def self.fold_triples(folds)
     list = []
     i = 0
@@ -44,6 +47,7 @@ module DomainEditsTest
     list
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_edits")
 

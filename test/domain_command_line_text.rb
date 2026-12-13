@@ -9,18 +9,22 @@ module DomainCommandLineTextTest
 
   # Typed helpers: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped, untyped) -> Integer # a table value is mixed
   def self.back(text, at)
     C.word_back(text.to_s, at.to_i)
   end
 
+  #: (untyped, untyped) -> Integer # a table value is mixed
   def self.forward(text, at)
     C.word_forward(text.to_s, at.to_i)
   end
 
+  #: (untyped, untyped) -> Integer # a table value is mixed
   def self.removal(text, at)
     C.removal_start(text.to_s, at.to_i)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_command_line_text")
 

@@ -13,6 +13,7 @@ require_relative "../carat/testing"
 # tag characters (U+E0000 to U+E007F), besides the ones both already held.
 # Both answer the same for every code point of the table.
 module PluginsGitInvisibleTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_invisible")
 

@@ -27,6 +27,7 @@ module EditorCutExplorerTest
   # An editor of the size on a.md in a repository at /project with the
   # explorer alone, the tree opened; the file names of the two entries
   # after a.md are given, the second one modified.
+  #: (Integer, Integer, String, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, plain, marked)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.md", "alpha\n")
@@ -47,6 +48,7 @@ module EditorCutExplorerTest
 
   # The line of the tree's buffer that has the letter at its fourth
   # character, the first of a name.
+  #: (Carat::Doubles::EditorHarness, String) -> String
   def self.line_of(h, letter)
     s = h.assembly.buffers
     found = ""
@@ -66,10 +68,12 @@ module EditorCutExplorerTest
   # The tree row, on the screen, of the line that has the letter first in
   # its name: the lines start on the screen's row 1 in the order a.md, the
   # plain name, and the marked name.
+  #: (String) -> Integer
   def self.row_of(letter)
     letter == "p" ? 2 : 3
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_cut_explorer")
     sizes = [[24, 80, 24], [36, 120, 33], [48, 160, 36]]

@@ -37,6 +37,7 @@ module DomainThemeIconsTest
     [-1, -1, 1, 0, 0]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_icons")
 

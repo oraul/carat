@@ -10,11 +10,12 @@ module DomainFiletypeDockerfileTest
   # A table row's values are untyped, and an untyped argument would widen
   # the detector's parameter for the whole program, so the path is
   # converted here.
-  #: (untyped) -> String
+  #: (untyped) -> String # a table value is mixed
   def self.path_of(value)
     value.to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_filetype_dockerfile")
 

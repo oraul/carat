@@ -7,10 +7,12 @@ require_relative "../carat/testing"
 module DomainRegistersTest
   D = Carat::Domain
 
+  #: (String, bool) -> Carat::Domain::RegisterEntry
   def self.entry(text, linewise)
     Carat::Domain::RegisterEntry.new(text: text, kind: linewise ? :linewise : :charwise)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_registers")
 

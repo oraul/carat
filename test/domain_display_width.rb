@@ -8,25 +8,30 @@ module DomainDisplayWidthTest
   D = Carat::Domain
 
   # DisplayWidth.cut of a [text, width] row.
+  #: (untyped) -> String # a table value is mixed
   def self.cut(value)
     D::DisplayWidth.cut(Carat::Json.element(value, 0).to_s, Carat::Json.element(value, 1).to_i)
   end
 
   # DisplayWidth.fit of a [text, width] row.
+  #: (untyped) -> String # a table value is mixed
   def self.fit(value)
     D::DisplayWidth.fit(Carat::Json.element(value, 0).to_s, Carat::Json.element(value, 1).to_i)
   end
 
   # The cells DisplayWidth.fit of a [text, width] row takes.
+  #: (untyped) -> Integer # a table value is mixed
   def self.fit_cells(value)
     D::DisplayWidth.text_width(fit(value), 0)
   end
 
   # DisplayWidth.bytes_within of a [text, width] row.
+  #: (untyped) -> Integer # a table value is mixed
   def self.bytes_within(value)
     D::DisplayWidth.bytes_within(Carat::Json.element(value, 0).to_s, Carat::Json.element(value, 1).to_i)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_display_width")
 

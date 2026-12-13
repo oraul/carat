@@ -98,6 +98,7 @@ module UseCasesGitTransportEnvTest
   # What a child sees of four variables, one letter for each that is set.
   SEEN = "printf %s \"${GIT_SSH_COMMAND+a}${GIT_SSH+b}${GIT_ASKPASS+c}${SSH_ASKPASS+d}:${GIT_ALLOW_PROTOCOL}\""
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_git_transport_env")
 

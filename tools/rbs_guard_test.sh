@@ -8,8 +8,12 @@
 # a temporary directory.
 # Usage: sh tools/rbs_guard_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen strict targets design origin unplaced reasoned reasoned-defaults
+# exported
 # Run from the repository root.
 set -u
+# A caller may export the scopes (make does, for tools-test); each case sets
+# its own, so none is read from the environment.
+unset RBS_WIDEN_SCOPE RBS_STRICT_SCOPE
 here=$(cd "$(dirname "$0")" && pwd)
 script="$here/spinel_warnings.sh"
 fail=0
@@ -787,7 +791,18 @@ group_design() {
   same "deferred.md holds the request to Spinel" 1 "$([ "$(grep -c -E '^## .*strict-rbs' "$deferred")" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-widen strict targets design origin unplaced reasoned reasoned-defaults}
+# group_exported: the groups hold under the scopes a caller exports, as make
+# does for tools-test, naming test/, bench/, and bin/ as the Makefile does: no
+# group reads a scope from the environment it was run in.
+group_exported() {
+  for g in widen strict; do
+    got=$(RBS_WIDEN_SCOPE="carat/in/ test/ bench/ bin/" RBS_STRICT_SCOPE="carat/in/ test/ bench/ bin/" sh "$0" "$g" 2>&1)
+    same "the $g group passes under exported scopes" 0 "$?"
+    matches "it says $g is ok" "^ok   rbs guard: $g\$" "$got"
+  done
+}
+
+groups=${*:-widen strict targets design origin unplaced reasoned reasoned-defaults exported}
 for g in $groups; do
   case $g in
     widen) group_widen ;;
@@ -798,6 +813,7 @@ for g in $groups; do
     unplaced) group_unplaced ;;
     reasoned) group_reasoned ;;
     reasoned-defaults) group_reasoned_defaults ;;
+    exported) group_exported ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

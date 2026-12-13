@@ -11,10 +11,12 @@ require_relative "../carat/testing"
 module TestingNestedTableTest
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> Integer # a table value is mixed
   def self.ten(value)
     value.to_i * 10
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("testing_nested_table")
 

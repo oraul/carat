@@ -198,6 +198,7 @@ module EditorFinderGrepCancelTest
     [before, r.files.reads]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_grep_cancel")
 

@@ -163,7 +163,7 @@ module EditorExplorerGitTest
 
   # The mark in the last cell of a tree row on screen, "" for a row with
   # none, and the group the cell is drawn in.
-  #: (Carat::Doubles::EditorHarness, Integer) -> Array[untyped]
+  #: (Carat::Doubles::EditorHarness, Integer) -> Array[untyped] # the rows read are mixed
   def self.cell(h, index)
     [h.row(index + 1)[29, 1].to_s.strip, H.base(h.frame.hl_at(index + 1, 29))]
   end
@@ -186,6 +186,7 @@ module EditorExplorerGitTest
     r
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_explorer_git")
 

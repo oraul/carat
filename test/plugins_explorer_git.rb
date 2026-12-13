@@ -82,7 +82,7 @@ module PluginsExplorerGitTest
 
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
-  #: (Array[untyped]) -> Array[String]
+  #: (Array[untyped]) -> Array[String] # a table value is mixed
   def self.strings(values)
     out = Array.new(0, "")
     values.each { |v| out << v.to_s }
@@ -106,6 +106,7 @@ module PluginsExplorerGitTest
     tree.lines(host)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_explorer_git")
     state = state_of(CHANGES)

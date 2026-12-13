@@ -65,6 +65,7 @@ module PluginsProgramTaskLimitTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -79,7 +80,7 @@ module PluginsProgramTaskLimitTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     processes = Spill.new(text)
     read = Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner)
-    runner.submit(Reading.new(read, ["git", "log"]))
+    runner.submit(as_task(Reading.new(read, ["git", "log"])))
     i = 0
     while runner.running.length > 0 && i < 100
       runner.tick(0.0)
@@ -88,6 +89,15 @@ module PluginsProgramTaskLimitTest
     processes.killed
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_program_task_limit")
     make_dirs(DIR)

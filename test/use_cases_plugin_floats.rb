@@ -8,6 +8,7 @@ module UseCasesPluginFloatsTest
   API = Carat::PluginApi
 
   # A 12 by 40 editor on "a.txt".
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -18,6 +19,7 @@ module UseCasesPluginFloatsTest
 
   # The step of the frame the host answers to the plugin "test" for a
   # bordered float on a terminal of that many colors, with NO_COLOR or not.
+  #: (Integer, bool) -> Integer
   def self.step_at(colors, plain)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -30,6 +32,7 @@ module UseCasesPluginFloatsTest
 
   # Opens a float as the plugin "test", entered or not; answers the
   # window id.
+  #: (Carat::Doubles::EditorHarness, bool) -> Integer
   def self.open(h, enter)
     options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 2, width: 10, border: true, title: "", z: 50, enter: enter, wrap: false)
     h.plugins.window_requests.open_float("test", options, ["alpha", "beta"]).window
@@ -37,11 +40,13 @@ module UseCasesPluginFloatsTest
 
   # The window id of the plugin's unlisted float the request helper finds
   # for the plugin and id, -1 for none.
+  #: (Carat::Doubles::EditorHarness, String, Integer) -> Integer
   def self.found(h, name, id)
     float = h.plugins.window_requests.unlisted_float(name, id)
     float.nil? ? -1 : float.window.id
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugin_floats")
 

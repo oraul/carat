@@ -16,6 +16,7 @@ module EditorFloatInsetPaletteTest
   PROMPT = 62
 
   # An editor on a.txt of the size with the keys typed.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -26,12 +27,14 @@ module EditorFloatInsetPaletteTest
   end
 
   # The palette's float, the topmost.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.palette(h)
     layer = h.state.tab.floats
     layer.at(layer.count - 1)
   end
 
   # The first column from col on holding something but a space.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.text_col(h, row, from)
     c = from
     while c < h.frame.cols
@@ -42,10 +45,12 @@ module EditorFloatInsetPaletteTest
   end
 
   # The pad, bar, and space cells of a row as the codes, joined.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> String
   def self.lead(h, row, left)
     "#{h.frame.code_at(row, left + 1)} #{h.frame.code_at(row, left + 2)} #{h.frame.code_at(row, left + 3)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_float_inset_palette")
 

@@ -8,6 +8,7 @@ module DomainSubstituteTest
   D = Carat::Domain
 
   # The argument parsed: [fresh, pattern, replacement, flags, count, error].
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.args(text, allow)
     a = D::SubstituteArgs.parse(text.to_s, allow == true)
     [a.fresh, a.pattern, a.replacement, a.flags, a.count, a.error]
@@ -15,6 +16,7 @@ module DomainSubstituteTest
 
   # One line substituted with a pattern compiled for a substitute, the
   # previous string "PREV": [text, count], or the pattern's error.
+  #: (untyped, untyped, untyped, untyped, untyped) -> untyped # a table value is mixed
   def self.line(source, line, replacement, all, count_only)
     compiled = D::VimPattern.compile_substitute(source.to_s, false, false, "PREV", true)
     return compiled.error unless compiled.ok?
@@ -25,6 +27,7 @@ module DomainSubstituteTest
 
   # The flags applied to a fresh memory after the flags "g":
   # [all, report, count_only, case_mode, print], the last two as text.
+  #: (untyped) -> Array[untyped] # a table value is mixed
   def self.flags(text)
     memory = D::LastSubstitute.new
     memory.apply_flags("g")
@@ -32,6 +35,7 @@ module DomainSubstituteTest
     [memory.all, memory.report, memory.count_only, memory.case_mode.to_s, memory.print.to_s]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_substitute")
 

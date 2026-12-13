@@ -28,6 +28,7 @@ module EditorGrepCutAllocsTest
 
   # A grep over a file per number n below count, named prefix and n, each
   # holding the line with the needle.
+  #: (String, Integer) -> Carat::Plugins::Finder::Grep
   def self.index(prefix, count)
     grep = Carat::Plugins::Finder::Grep.new
     n = 0
@@ -41,6 +42,7 @@ module EditorGrepCutAllocsTest
 
   # The bytes building every row of the grep at WIDTH takes, -1 when a
   # collection ran meanwhile, which makes the figure meaningless.
+  #: (Carat::Plugins::Finder::Grep) -> Integer
   def self.cost(grep)
     cycle = GC.stat("cycle")
     before = GC.stat("bytes")
@@ -56,6 +58,7 @@ module EditorGrepCutAllocsTest
   # The bytes of building 40 rows with a cut path, a cut indented line,
   # and a number: the least of a few tries that no collection spoiled,
   # 1 million when all were.
+  #: () -> Integer
   def self.least
     least = 1_000_000
     try = 0
@@ -67,6 +70,7 @@ module EditorGrepCutAllocsTest
     least
   end
 
+  #: (String) -> Array[String]
   def self.shown(prefix)
     grep = index(prefix, 3)
     out = []
@@ -79,6 +83,7 @@ module EditorGrepCutAllocsTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_grep_cut_allocs")
 

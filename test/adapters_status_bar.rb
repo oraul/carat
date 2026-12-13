@@ -13,6 +13,7 @@ module AdaptersStatusBarTest
 
   # A state over one ten-row window of the lines, with the unicode icons;
   # the slots and the plugins' segments start empty.
+  #: (String, Integer) -> Carat::Domain::EditorState
   def self.state_for(path, count)
     lines = []
     count.to_i.times { |i| lines << "line #{i + 1}" }
@@ -36,6 +37,7 @@ module AdaptersStatusBarTest
   end
 
   # The bar of a state painted on a frame of one row, cols wide.
+  #: (untyped, untyped) -> Carat::Domain::Frame # a table value is mixed
   def self.paint(state, cols)
     frame = D::Frame.new(rows: 1, cols: cols.to_i)
     BAR.paint(frame, 0, cols.to_i, state)
@@ -44,12 +46,14 @@ module AdaptersStatusBarTest
 
   # The row a bar of width cols shows with left at the left and right at
   # the right end, its trailing blanks removed as row_text removes them.
+  #: (String, String, Integer) -> String
   def self.pad(left, right, cols)
     (left.to_s + " " * (cols.to_i - left.to_s.length - right.to_s.length) + right.to_s).rstrip
   end
 
   # The position's segment as the bar draws it: its gap and lead, the
   # padding of its field of 7 cells, and its text.
+  #: (String) -> String
   def self.tail(position)
     "  " + " " * (7 - position.to_s.length) + position.to_s
   end
@@ -58,6 +62,7 @@ module AdaptersStatusBarTest
   # position's text, and the percent at the right: the position ends on col
   # cols - 7, and the percent on col cols - 2 when there is one; its trailing
   # blanks removed as row_text removes them.
+  #: (String, untyped, String, String, Integer) -> String # a table value is mixed
   def self.bar(left, mid, position, percent, cols)
     return pad(left, mid.to_s + tail(position), cols.to_i - 6) if percent.to_s.empty?
     pad(left, mid.to_s + tail(position) + "  " + " " * (3 - percent.to_s.length) + percent.to_s, cols.to_i - 1)
@@ -66,6 +71,7 @@ module AdaptersStatusBarTest
   # The lsp state of its name.
   # Ends any progress and the hold after it, far from the times the
   # scenarios use.
+  #: () -> bool
   def self.settle
     SLOTS.clear_progress(1000.0)
     SLOTS.advance(2000.0, false)
@@ -78,6 +84,7 @@ module AdaptersStatusBarTest
   # The row of a plain scenario 60 wide after progress titled title with
   # each report's percent (-1 for none) at 10, drawn at seconds, reduced
   # motion, plain, and the icon set as given.
+  #: (untyped, untyped, untyped, untyped, untyped, untyped) -> String # a table value is mixed
   def self.progress(title, percents, seconds, reduced, plain, icons)
     s = scenario("plain")
     s.options.reducedmotion = reduced == true
@@ -96,6 +103,7 @@ module AdaptersStatusBarTest
   # The spinner cell of a progress drawn at each of count times from
   # first, a quarter of a second apart, joined: the character after the
   # label's ellipsis and a space.
+  #: (Float, Integer, bool, bool, String) -> String
   def self.spinner(first, count, reduced, plain, icons)
     out = +""
     k = 0
@@ -109,12 +117,14 @@ module AdaptersStatusBarTest
   end
 
   # A time in seconds as whole milliseconds.
+  #: (Float) -> Integer
   def self.millis(seconds)
     (seconds * 1000.0).round
   end
 
   # Whether the segment shows after progress reported at 10 and cleared at
   # ended (or never), drawn at seconds.
+  #: (Float, Float) -> bool
   def self.shown_at(ended, seconds)
     s = scenario("plain")
     SLOTS.set_progress("Indexing", "", -1, 10.0)
@@ -124,6 +134,7 @@ module AdaptersStatusBarTest
     paint(s, 60).row_text(0).include?("Indexing")
   end
 
+  #: (untyped) -> Symbol # a table value is mixed
   def self.lsp_state_of(name)
     case name.to_s
     when "starting" then :starting
@@ -138,6 +149,7 @@ module AdaptersStatusBarTest
 
   # The state of a reading view of docs/sample.md holding count rows, its
   # window scrolled to top.
+  #: (Integer, Integer) -> Carat::Domain::EditorState
   def self.reading_state(count, top)
     s = state_for(nil, count)
     s.buffer.owner = D::Buffer::READING_OWNER
@@ -147,6 +159,7 @@ module AdaptersStatusBarTest
   end
 
   # The highlight of count cells of a one-row frame from column from.
+  #: (Carat::Domain::Frame, Integer, Integer) -> Array[Integer]
   def self.groups(frame, from, count)
     out = [0]
     out.clear
@@ -159,6 +172,7 @@ module AdaptersStatusBarTest
   end
 
   # The state of a named case.
+  #: (untyped) -> Carat::Domain::EditorState # a table value is mixed
   def self.scenario(name)
     case name.to_s
     when "modified"
@@ -221,11 +235,13 @@ module AdaptersStatusBarTest
   end
 
   # A diagnostic of a severity on row 0.
+  #: (Integer) -> Carat::Domain::Diagnostic
   def self.diag(severity)
     D::Diagnostic.new(row: 0, col: 0, severity: severity.to_i, message: "m")
   end
 
   # A published list of the diagnostics of the severities.
+  #: (Array[Integer]) -> Carat::Domain::DiagnosticList
   def self.listed(severities)
     list = D::DiagnosticList.new
     severities.each { |severity| list.add(diag(severity)) }
@@ -234,6 +250,7 @@ module AdaptersStatusBarTest
 
   # One letter per cell of the bar row, by group: P the normal pill, S
   # StatusLine, d StatusLineDim, e the error count, and ? any other.
+  #: (Carat::Domain::Frame, Integer) -> String
   def self.group_letters(frame, cols)
     letters = ""
     cols.to_i.times do |x|
@@ -243,6 +260,7 @@ module AdaptersStatusBarTest
     letters
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_status_bar")
 

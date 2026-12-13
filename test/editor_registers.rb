@@ -5,6 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module EditorRegistersTest
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -13,6 +14,7 @@ module EditorRegistersTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_registers")
 

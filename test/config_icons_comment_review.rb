@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 module ConfigIconsCommentReviewTest
   # The text of the comment lines above the first line of a text that
   # starts with option.icons, joined by a space.
+  #: (String) -> String
   def self.comment_above(text)
     lines = text.split("\n")
     i = 0
@@ -28,6 +29,7 @@ module ConfigIconsCommentReviewTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("config_icons_comment_review")
     file = comment_above(File.read("config/default.caratrc"))

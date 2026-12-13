@@ -35,13 +35,22 @@ module PortsAsyncAbandonTest
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("ports_async_abandon")
 
     log = [""]
     log.clear
     port = Carat::Doubles::ManualAsync.new
-    id = port.submit(Holding.new(log))
+    id = port.submit(as_task(Holding.new(log)))
     port.cancel(id)
     port.tick(0.0)
     t.assert_equal(["abandon"], log, "a cancelled task abandons what it holds, once, and is never run or applied")

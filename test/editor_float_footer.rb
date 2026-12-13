@@ -14,6 +14,7 @@ module EditorFloatFooterTest
 
   # A 12 by 40 editor on "a.txt", with configuration lines over the
   # defaults.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.configured(lines)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -24,6 +25,7 @@ module EditorFloatFooterTest
   end
 
   # The n cells of screen row r from column from.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.cells(h, r, from, n)
     s = h.row(r)
     s += " " * (from + n - s.length) if s.length < from + n
@@ -32,6 +34,7 @@ module EditorFloatFooterTest
 
   # Opens a bordered float of the plugin "test", 2 rows by width columns
   # at row 2, column 4, and answers its window id.
+  #: (Carat::Doubles::EditorHarness, Integer, String) -> Integer
   def self.open(h, width, title)
     options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 2, width: width, border: true, title: title, z: 50, enter: false, wrap: false)
     id = h.plugins.window_requests.open_float("test", options, ["one", "two"]).window
@@ -40,12 +43,14 @@ module EditorFloatFooterTest
   end
 
   # Gives the float the footer and draws a frame; answers the response.
+  #: (Carat::Doubles::EditorHarness, Integer, String) -> Carat::PluginApi::Response
   def self.footer(h, id, text)
     response = h.plugins.window_requests.set_float_footer("test", id, text)
     h.redraw
     response
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_float_footer")
 

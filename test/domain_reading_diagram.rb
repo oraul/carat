@@ -43,6 +43,7 @@ module DomainReadingDiagramTest
   # block a highlighter tokenized (0 for none). A typed helper: a table
   # value is untyped, and an untyped argument widens the library method
   # it reaches for every test (docs/spinel-notes.md).
+  #: (String, String, bool, Integer) -> Carat::Domain::DocsText
   def self.page(text, set, band, lit)
     surface = D::DocsSurface.new(page: true, band: band, measure: 40, margin: 0, figure: 40)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -54,6 +55,7 @@ module DomainReadingDiagramTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -67,16 +69,19 @@ module DomainReadingDiagramTest
 
   # The row of a band 42 cells wide holding code at its left edge, ending
   # with label, 2 cells before the band's edge, when there is one.
+  #: (String, String) -> String
   def self.band_row(code, label)
     return code + " " * (42 - code.length) if label.empty?
     code + " " * (40 - code.length - label.length) + label + "  "
   end
 
   # The rows of a band 42 cells wide: a fill row, the rows, a fill row.
+  #: (Array[String]) -> Array[String]
   def self.padded(rows)
     [band_row("", "")] + rows + [band_row("", "")]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_diagram")
     mermaid = "```mermaid\nflowchart LR\n  a --> b\n```"

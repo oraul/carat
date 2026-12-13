@@ -20,11 +20,12 @@ module DomainThemeBackgroundTest
     "#{theme.name}|#{theme.paints_background?}"
   end
 
-  #: (Array[untyped], Integer) -> String
+  #: (Array[untyped], Integer) -> String # a table value is mixed
   def self.part(input, index)
     input[index].to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_background")
 

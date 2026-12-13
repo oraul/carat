@@ -33,7 +33,7 @@ module EditorSyntaxTest
     words.join(" ")
   end
 
-  #: (Array[untyped]) -> Carat::Doubles::EditorHarness
+  #: (Array[untyped]) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(plugins)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.rb", "def go = \"hi\" # note\nx = 1\ny = 2\n")
@@ -94,6 +94,7 @@ module EditorSyntaxTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_syntax")
 

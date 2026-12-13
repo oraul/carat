@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorWordCompletionTest
   # A 24 by 80 editor on "a.txt" with the text, "b.txt" listed behind it
   # with the other text, and "c.txt" on disk only.
+  #: (untyped, String) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text, other)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text.to_s)
@@ -19,6 +20,7 @@ module EditorWordCompletionTest
   end
 
   # The popup's labels in row order.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.labels(h)
     menu = h.assembly.completion_menu
     out = [""]
@@ -33,6 +35,7 @@ module EditorWordCompletionTest
 
   # What the keys left: the popup's labels, the selected label ("" for
   # none), the cursor's line, the mode, and the message.
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.after(text, keys)
     h = editor(text, "")
     h.type(keys.to_s)
@@ -40,6 +43,7 @@ module EditorWordCompletionTest
     [labels(h), menu.showing? ? menu.chosen.label : "", h.state.buffer.line(h.state.cursor.row), h.mode, h.message]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_word_completion")
 

@@ -43,6 +43,7 @@ module UseCasesPluginFilesTest
       end
       @actions << "#{name} #{context.count}"
       host.close_prompt if name == "plugin.fs.close"
+      nil
     end
 
     #: (Carat::PluginApi::Input) -> void
@@ -79,6 +80,7 @@ module UseCasesPluginFilesTest
 
   # A file system under /w: a.txt, b.txt, lib/x.rb, and the empty
   # directory empty; the editor runs there on a.txt with the fs plugin.
+  #: () -> UseCasesPluginFilesTest::Session
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/w")
@@ -94,6 +96,7 @@ module UseCasesPluginFilesTest
     Session.new(h, plugin)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugin_files")
 

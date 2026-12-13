@@ -12,10 +12,12 @@ module LintUntypedReasonsTest
   # The problem LintTest finds in a line, "" when none. A typed helper: a
   # table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.problem(line)
     LintTest.untyped_reason_problem(line.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_untyped_reasons")
     refused = "untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"

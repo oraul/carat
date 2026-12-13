@@ -21,12 +21,20 @@ module DriversFiberRunnerApplyRaiseTest
     end
   end
 
+  # The task as the runner takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other tests' subclasses and widens it.
+  #: () -> Carat::Domain::AsyncTask
+  def self.halfway
+    Halfway.new
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_apply_raise")
 
     clock = Carat::Doubles::ManualClock.new
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
-    runner.submit(Halfway.new)
+    runner.submit(halfway)
     runner.tick(0.0)
     t.assert_equal([1, true], [runner.failures, runner.take_applied], "a raising apply is counted and the screen is drawn again")
 

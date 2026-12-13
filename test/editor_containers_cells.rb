@@ -47,6 +47,7 @@ module EditorContainersCellsTest
     panel_lines(h)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_cells")
 

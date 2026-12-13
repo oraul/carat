@@ -11,6 +11,7 @@ require_relative "../carat/testing"
 # paragraph).
 module DocsPrTextReviewTest
   # The line of a text that starts with a prefix, or an empty string.
+  #: (String, String) -> String
   def self.line_starting(text, prefix)
     text.split("\n").each do |line|
       return line if line.start_with?(prefix)
@@ -18,6 +19,7 @@ module DocsPrTextReviewTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("docs_pr_text_review")
     text = File.read("openspec/changes/archive/2026-12-04-facet-polish/pr.md")

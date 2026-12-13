@@ -312,11 +312,14 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 module @MODULE@
   # A typed helper: a table value is untyped, and an untyped argument
-  # widens the library method it reaches for every test (docs/spinel-notes.md).
+  # widens the library method it reaches for every test, so the block
+  # converts it before the call (docs/spinel-notes.md).
+  #: (String) -> Integer
   def self.length_of(text)
     text.to_s.length
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("@NAME@")
 
@@ -326,7 +329,7 @@ module @MODULE@
       ["an empty line has no characters", "", 0],
       ["a word counts its characters", "abc", 3]
     ]) do |text|
-      length_of(text)
+      length_of(text.to_s)
     end
 
     t.finish

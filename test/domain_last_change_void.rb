@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # the symbol it stores would make that if answer a symbol or nil, which
 # Spinel widens to untyped (docs/spinel-notes.md).
 module DomainLastChangeVoidTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_last_change_void")
 

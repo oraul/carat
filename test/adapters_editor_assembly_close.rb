@@ -43,6 +43,7 @@ module AdaptersEditorAssemblyCloseTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_editor_assembly_close")
 

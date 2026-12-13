@@ -85,6 +85,15 @@ module PluginsTasksCrashTest
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks_crash")
 
@@ -119,7 +128,7 @@ module PluginsTasksCrashTest
     # A program job that raised tells its listener.
     listening = Listening.new
     job = Carat::UseCases::ProgramJob.new(processes: processes, tasks: runner, listener: listening, argv: ["git", "log"], environment: {})
-    runner.submit(job)
+    runner.submit(as_task(job))
     runner.tick(0.0)
     t.assert_equal(["-1 the job failed"], listening.ended_with, "a job that raised tells its listener it failed")
 

@@ -28,10 +28,12 @@ module EditorFinderPageKeysTest
   TEE = 0x2534
   DASH = 0x2500
 
+  #: (Integer) -> String
   def self.long_path(cells)
     "lib/zlong/" + ("d" * (cells - 13)) + ".rb"
   end
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -43,6 +45,7 @@ module EditorFinderPageKeysTest
   end
 
   # A finder session at rows by cols with the keys typed.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows, cols, [Carat::Plugins::Finder::Plugin.new])
     h.open("docs/guide.md")
@@ -52,6 +55,7 @@ module EditorFinderPageKeysTest
 
   # The characters of the cells from col from to col to, wide characters
   # once.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -64,6 +68,7 @@ module EditorFinderPageKeysTest
 
   # The groups of the cells of a row from col from to col to, as the
   # distinct dim flag of each: true when every cell is dim.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> bool
   def self.dim?(h, row, from, to)
     c = from
     while c <= to
@@ -73,6 +78,7 @@ module EditorFinderPageKeysTest
     true
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_page_keys")
 

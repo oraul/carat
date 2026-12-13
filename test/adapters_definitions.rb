@@ -96,19 +96,19 @@ module AdaptersDefinitionsTest
   # An editor over a.rb in the trusted /project with ruby-lsp installed,
   # b.rb beside it and c.rb outside, its initialize answered with the
   # capabilities given.
-  #: (Hash[String, untyped]) -> Rig
+  #: (Hash[String, untyped]) -> Rig # a table value is mixed
   def self.rig(capabilities)
     rig_with(capabilities, "")
   end
 
   # The rig with more lines in the user's configuration.
-  #: (Hash[String, untyped], String) -> Rig
+  #: (Hash[String, untyped], String) -> Rig # a table value is mixed
   def self.rig_with(capabilities, user)
     rig_opening(capabilities, user, "a.rb")
   end
 
   # The rig over a.rb opened under the name given.
-  #: (Hash[String, untyped], String, String) -> Rig
+  #: (Hash[String, untyped], String, String) -> Rig # a table value is mixed
   def self.rig_opening(capabilities, user, name)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -148,13 +148,14 @@ module AdaptersDefinitionsTest
     "file:" + "//" + path
   end
 
-  #: (String, Integer, Integer) -> Hash[String, untyped]
+  #: (String, Integer, Integer) -> Hash[String, untyped] # the rows read are mixed
   def self.location(path, line, character)
     at = { "line" => line, "character" => character }
     { "uri" => uri(path), "range" => { "start" => at, "end" => at } }
   end
 
   # The last body sent with the method, parsed, or nil.
+  #: (AdaptersDefinitionsTest::Rig, String) -> untyped # the rows read are mixed
   def self.last_of(r, name)
     bodies = r.processes.bodies
     i = bodies.length - 1
@@ -172,12 +173,14 @@ module AdaptersDefinitionsTest
   end
 
   # Answers the last definition request with the result.
+  #: (AdaptersDefinitionsTest::Rig, untyped) -> void # a table value is mixed
   def self.answer(r, result)
     r.messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => request_id(r), "result" => result }))
   end
 
   # The keys, their request sent at the next idle tick, the answer read
   # at the one after.
+  #: (AdaptersDefinitionsTest::Rig, String, untyped) -> void # a table value is mixed
   def self.asked(r, keys, result)
     r.type(keys.to_s)
     r.wait
@@ -281,13 +284,14 @@ module AdaptersDefinitionsTest
   # first row as the screen shows it from the text area's first column,
   # and the screen's last column on that row: the right border when the
   # row is not cut.
-  #: (Rig, Carat::Domain::FloatWindow) -> Array[untyped]
+  #: (Rig, Carat::Domain::FloatWindow) -> Array[untyped] # the rows read are mixed
   def self.drawn(r, float)
     window = float.window
     row = r.frame.text_rows[window.row].to_s
     [window.width, float.spec.width, row[window.col, window.width].to_s.rstrip, row[row.length - 1, 1].to_s]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_definitions")
 

@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorVisualTest
   # An editor over the default options: autoindent on, shiftwidth 2,
   # tabstop 2, expandtab on, as config/default.caratrc sets them.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -16,11 +17,13 @@ module EditorVisualTest
   end
 
   # The text and kind of a register, or nil when it is empty.
+  #: (Carat::Doubles::EditorHarness, untyped) -> Array[untyped] # a table value is mixed
   def self.register_of(h, name)
     entry = h.assembly.registers.read(name)
     entry.nil? ? nil : [entry.text, entry.kind]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_visual")
 

@@ -57,6 +57,7 @@ module PluginsContainerRequestsDisableTest
       when "plugin.follower.boom" then raise "boom"
       when "plugin.follower.leave" then host.run_ex("qa")
       end
+      nil
     end
   end
 
@@ -78,6 +79,7 @@ module PluginsContainerRequestsDisableTest
     follower.responses[at].to_s.sub("ok ", "").to_i
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_container_requests_disable")
 

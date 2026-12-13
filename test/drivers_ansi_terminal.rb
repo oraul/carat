@@ -49,6 +49,7 @@ module DriversAnsiTerminalTest
     io.readpartial(4096).to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_ansi_terminal")
     dark = "\e]11;rgb:1e1e/1e1e/2e2e\e\\"

@@ -21,6 +21,7 @@ module AdaptersFloatDimTest
   # Normal (1, 2), a comment on the cursor line (2, 2), a tab bar cell
   # (0, 2), the message row (7, 2), a blank cell (1, 10), and the float's
   # own text (4, 3).
+  #: (bool, bool) -> Array[Integer]
   def self.groups(modal, plain)
     frame = painted(modal, plain)
     [frame.hl_at(1, 2), frame.hl_at(2, 2), frame.hl_at(0, 2), frame.hl_at(7, 2), frame.hl_at(1, 10), frame.hl_at(4, 3)]
@@ -29,6 +30,7 @@ module AdaptersFloatDimTest
   # The frame of groups, painted: the float's rows, then the window text
   # behind it, and a diff's three groups: Added at (1, 12), Removed on the
   # cursor line at (2, 12), and Folded at (5, 20).
+  #: (bool, bool) -> Carat::Domain::Frame
   def self.painted(modal, plain)
     notices = D::Notices.new(message_history: D::MessageHistory.new)
     painter = Carat::Adapters::FloatPainter.new(cache: D::LineCache.new, notices: notices)
@@ -57,11 +59,13 @@ module AdaptersFloatDimTest
   # Whether the text of a.txt's first row is dimmed after the keys: the
   # group of the cell of "one".
   # The groups of the diff's three cells after a painted frame.
+  #: (bool, bool) -> Array[Integer]
   def self.diff_groups(modal, plain)
     frame = painted(modal, plain)
     [frame.hl_at(1, 12), frame.hl_at(2, 12), frame.hl_at(5, 20)]
   end
 
+  #: (String) -> bool
   def self.palette_dimmed(keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -74,6 +78,7 @@ module AdaptersFloatDimTest
 
   # The same for the finder over three files, and whether every float of
   # the tab page that is the finder's prompt is modal.
+  #: (String) -> bool
   def self.finder_dimmed(keys)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/p")
@@ -86,6 +91,7 @@ module AdaptersFloatDimTest
     H.base(h.frame.hl_at(0, column)) == H::INDENT_GUIDE
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_float_dim")
 

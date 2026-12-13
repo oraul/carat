@@ -348,12 +348,14 @@ module DomainThemeTest
   end
 
   # The options of text read as the project file.
+  #: (String) -> Carat::Domain::Options
   def self.theme_of(text)
     config = D::Config.new
     config.read(".caratrc", text, false)
     D::Options.from_config(config)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme")
 

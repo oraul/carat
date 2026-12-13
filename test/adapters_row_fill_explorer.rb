@@ -19,6 +19,7 @@ module AdaptersRowFillExplorerTest
   # An editor of the size on b.rb with the tree opened and its cursor
   # moved up one row, so the cursor row (a.md, row 2) and the current file
   # (b.rb, row 3) are two rows.
+  #: (Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/home/ada/proj")
@@ -33,6 +34,7 @@ module AdaptersRowFillExplorerTest
   end
 
   # The group ids, layers included, of the cells of row r from col c on, n of them.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> Array[Integer]
   def self.cells(h, r, c, n)
     out = []
     i = 0
@@ -43,6 +45,7 @@ module AdaptersRowFillExplorerTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_row_fill_explorer")
 

@@ -120,6 +120,7 @@ module AdaptersFramePresenterTest
   # The whole editor on the sample in an 80 by 47 frame (the 46 rows of
   # the mockup and the message row), the Ruby plugin loaded, the reading
   # view shown and the cursor on the title's first letter.
+  #: () -> Carat::Doubles::EditorHarness
   def self.sample_page
     files = Carat::Doubles::MemoryFiles.new
     files.put("sample.md", SAMPLE)
@@ -132,6 +133,7 @@ module AdaptersFramePresenterTest
 
   # The sample page with option.breadcrumbs never: the reading view shows
   # no winbar and no blank row.
+  #: () -> Carat::Doubles::EditorHarness
   def self.never_page
     files = Carat::Doubles::MemoryFiles.new
     files.put("sample.md", SAMPLE)
@@ -143,6 +145,7 @@ module AdaptersFramePresenterTest
   end
 
   # The highlight of count cells of a frame row from column from.
+  #: (Carat::Domain::Frame, Integer, Integer, Integer) -> Array[Integer]
   def self.cells_of(frame, row, from, count)
     out = [0]
     out.clear
@@ -155,6 +158,7 @@ module AdaptersFramePresenterTest
   end
 
   # Whether the screen shows the file name once and no [reading].
+  #: (Carat::Doubles::EditorHarness) -> bool
   def self.names_once?(h)
     names = 0
     i = 0
@@ -168,6 +172,7 @@ module AdaptersFramePresenterTest
   end
 
   # The first rows of the harness' screen, count of them, joined.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Array[String]
   def self.top_rows(h, count)
     out = [""]
     out.clear
@@ -182,6 +187,7 @@ module AdaptersFramePresenterTest
   # A state over one window showing the lines; the plugins' segments and
   # prompt start empty. The window rows these checks pin are those of no
   # winbar; test/editor_breadcrumbs.rb draws the winbars.
+  #: (Array[String], String) -> Carat::Domain::EditorState
   def self.state_for(lines, path)
     buffer = Carat::Domain::Buffer.new(lines: lines, path: path, line_ending: "\n")
     options = Carat::Domain::Options.new
@@ -215,6 +221,7 @@ module AdaptersFramePresenterTest
 
   # Delete, the C1 controls, and the format code points show as markers and
   # never reach a cell raw.
+  #: (Carat::Domain::Frame) -> bool
   def self.control_free?(frame)
     r = 0
     while r < frame.rows
@@ -231,6 +238,7 @@ module AdaptersFramePresenterTest
   end
 
   # Every cell's code point is ASCII.
+  #: (Carat::Domain::Frame) -> bool
   def self.ascii_frame?(frame)
     r = 0
     while r < frame.rows
@@ -245,6 +253,7 @@ module AdaptersFramePresenterTest
   end
 
   # The distinct characters of the cells in WinSeparator, sorted.
+  #: (Carat::Domain::Frame) -> Array[String]
   def self.separator_chars(frame)
     chars = []
     r = 0
@@ -270,6 +279,7 @@ module AdaptersFramePresenterTest
 
   # Renders lines in a visual mode with the anchor and the cursor given and
   # returns the frame; tabstop is 4 and the gutter six cells wide.
+  #: (Array[String], Symbol, Array[Integer], Array[Integer]) -> Carat::Domain::Frame
   def self.visual_frame(lines, mode, anchor, head)
     s = state_for(lines, "a.txt")
     s.mode = mode
@@ -307,6 +317,7 @@ module AdaptersFramePresenterTest
   # with the column counted from the start of the text, for a state whose
   # cursor is at (row, col), in a window of height rows with the text
   # scrolled to top.
+  #: (Array[String], Integer, Integer, Integer, Integer, Symbol) -> Array[String]
   def self.paired(lines, row, col, rows, top, mode)
     s = state_for(lines, "a.txt")
     s.mode = mode
@@ -316,6 +327,7 @@ module AdaptersFramePresenterTest
   end
 
   # The MatchParen cells of the first rows of a state, as paired lists them.
+  #: (Carat::Domain::EditorState, Integer) -> Array[String]
   def self.drawn_pairs(s, rows)
     f = draw(s, rows, 20)
     out = []
@@ -332,6 +344,7 @@ module AdaptersFramePresenterTest
   end
 
   # A pair whose window holds a closed fold on another row.
+  #: () -> Array[String]
   def self.folded_pair
     s = state_for(["a (b) c", "x", "y", "z"], "a.txt")
     s.window.folds.create(2, 3)
@@ -341,12 +354,14 @@ module AdaptersFramePresenterTest
   end
 
   # Lines whose brackets lie more code points apart than PAIR_BUDGET.
+  #: () -> Array[String]
   def self.over_budget
     wide = "x" * 100_001
     ["(", wide, wide, ")"]
   end
 
   # The MatchParen cells of the named case, by paired.
+  #: (String) -> Array[String]
   def self.pair_case(name)
     nm = D::Mode::NORMAL
     far = ["(", "a", "b", "c", "d", ")"]
@@ -375,6 +390,7 @@ module AdaptersFramePresenterTest
 
   # For the first rows of a frame, 1 where the cell at column col is on
   # the cursor-line layer and 0 elsewhere.
+  #: (Carat::Domain::Frame, Integer, Integer) -> Array[Integer]
   def self.lit_rows(frame, rows, col)
     out = []
     r = 0
@@ -387,6 +403,7 @@ module AdaptersFramePresenterTest
 
   # The cursor line in one case, by name: which of the first rows are lit
   # at a column, after the steps the case takes.
+  #: (String) -> Array[Integer]
   def self.cursor_line(name)
     s = state_for(["one", "two", "three"], "a.txt")
     s.options.cursorline = name != "off"
@@ -426,6 +443,7 @@ module AdaptersFramePresenterTest
   end
 
   # The cursor shape of a frame drawn in a mode, by its keymap name.
+  #: (String) -> Symbol
   def self.shape_in(mode)
     s = state_for(["one"], "a.txt")
     s.mode = D::Mode.from_name(mode) || D::Mode::NORMAL
@@ -452,6 +470,7 @@ module AdaptersFramePresenterTest
 
   # A window over "one", "two", "three" whose first two lines are one
   # closed fold, the cursor on "three".
+  #: () -> Carat::Domain::EditorState
   def self.folded_state
     s = state_for(["one", "two", "three"], "a.txt")
     s.window.folds.create(0, 1)
@@ -463,6 +482,7 @@ module AdaptersFramePresenterTest
   # The closed fold's row: its text in Folded in both carat themes, at
   # 16 colors, under option.icons ascii, under NO_COLOR, and on the
   # cursor line; the rows outside it and an open fold's in Normal.
+  #: (Carat::Testing) -> void
   def self.fold_checks(t)
     folded = D::Highlight::FOLDED
     # Scenario: A closed fold's row is in Folded.
@@ -524,6 +544,7 @@ module AdaptersFramePresenterTest
   # under option.icons ascii.
   # Scenario: Separators follow the border style
   # Scenario: A style with no line keeps the single lines
+  #: (Carat::Testing) -> void
   def self.separator_checks(t)
     t.cases([
       ["rounded keeps the Facet look", ["rounded", "unicode"], ["\u2500", "\u2502", "\u251C"]],
@@ -541,6 +562,7 @@ module AdaptersFramePresenterTest
   # the sign column is col 0, the numbers sit right-aligned at cols 1-3, and
   # the code starts at col 6 in a window with no sign, in a window of a
   # split, and at col 7 once the line count has four digits.
+  #: (Carat::Testing) -> void
   def self.gutter_checks(t)
     gutter_at(t, 24, 80)
     gutter_at(t, 36, 120)
@@ -569,6 +591,7 @@ module AdaptersFramePresenterTest
     t.assert_equal("L1|1", "#{f.row_text(0)[7, 2]}|#{f.row_text(0)[4, 1]}", "four digits widen the gutter to 7 at #{cols} columns")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_frame_presenter")
 

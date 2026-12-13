@@ -8,6 +8,7 @@ module DomainOptionsConfigTest
   D = Carat::Domain
 
   # The options of text read as the project file, and its problems.
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.options_of(text)
     config = D::Config.new
     config.read(".caratrc", text, false)
@@ -18,12 +19,14 @@ module DomainOptionsConfigTest
   VIM = [false, false, 8, 8, false, false, 0, 1000, 1000]
 
   # The key codes of keys in notation, with a Space leader.
+  #: (String) -> Array[Integer]
   def self.codes(text)
     D::KeyNotation.parse(text, " ").codes
   end
 
   # Every action name the keymap lines of config bind, so a check of the
   # lines against them finds no unknown action.
+  #: (Carat::Domain::Config) -> Hash[String, untyped] # the rows read are mixed
   def self.known_of(config)
     known = D::Keymap.no_actions
     i = 0
@@ -44,6 +47,7 @@ module DomainOptionsConfigTest
     keymap
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_options_config")
 

@@ -23,6 +23,7 @@ module EditorGitPanelCursorTest
 
   # A trusted editor of the size over a.txt in a repository at /project with
   # the git plugin alone, the panel opened, under the icon set.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, icons)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -39,6 +40,7 @@ module EditorGitPanelCursorTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_panel_cursor")
     side = H::SIDEBAR_LAYER

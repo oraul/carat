@@ -53,7 +53,7 @@ module EditorColorschemeTest
 
   # Rows are [label, [starting palette, keys], "message|repainted|theme"]:
   # each shipped palette from another one, then the other forms.
-  #: () -> Array[Array[untyped]]
+  #: () -> Array[Array[untyped]] # the rows read are mixed
   def self.rows
     rows = []
     D::Themes::NAMES.each do |name|
@@ -75,11 +75,12 @@ module EditorColorschemeTest
     rows
   end
 
-  #: (Array[untyped], Integer) -> String
+  #: (Array[untyped], Integer) -> String # a table value is mixed
   def self.part(input, index)
     input[index].to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_colorscheme")
 

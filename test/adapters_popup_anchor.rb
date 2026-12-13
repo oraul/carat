@@ -73,6 +73,7 @@ module AdaptersPopupAnchorTest
   end
 
   # The last hover request sent.
+  #: (Carat::Doubles::FakeProcesses) -> untyped # the rows read are mixed
   def self.last_hover(processes)
     bodies = processes.bodies
     i = bodies.length - 1
@@ -102,6 +103,7 @@ module AdaptersPopupAnchorTest
     box
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_popup_anchor")
 

@@ -9,6 +9,7 @@ module EditorFinderTest
 
   # /p with three files the finder lists and the ignored .git, build, and
   # tmp directories.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -23,12 +24,14 @@ module EditorFinderTest
 
   # An editor with the finder alone over the files, cols wide, on
   # lib/alpha.rb.
+  #: (Carat::Doubles::MemoryFiles, Integer) -> Carat::Doubles::EditorHarness
   def self.editor_on(files, cols)
     h = Carat::Doubles::EditorHarness.with_plugins(files, 24, cols, [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/alpha.rb")
     h
   end
 
+  #: (untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys, cols)
     h = editor_on(disk, cols.to_i)
     h.type(keys.to_s)
@@ -36,6 +39,7 @@ module EditorFinderTest
   end
 
   # The paths of the listed buffers, comma separated.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.listed(h)
     list = h.assembly.buffers
     out = []
@@ -49,6 +53,7 @@ module EditorFinderTest
 
   # Each float of the current tab page as its title, "|", and its lines;
   # the first float, the list, without its query row.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.floats(h)
     layer = h.state.tab.floats
     out = []
@@ -65,6 +70,7 @@ module EditorFinderTest
 
   # The prompt row: the first float's query row while the prompt is
   # open, the command-line row otherwise, without trailing blanks.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.prompt_row(h)
     layer = h.state.tab.floats
     return h.message_row.rstrip if h.mode != :cmdline || layer.count == 0
@@ -73,6 +79,7 @@ module EditorFinderTest
 
   # An 80-column editor on lib/alpha.rb holding text, over the same
   # files, the keys typed.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.word_session(text, keys)
     files = disk
     files.put("lib/alpha.rb", text.to_s)
@@ -82,22 +89,26 @@ module EditorFinderTest
   end
 
   # The prompt row and the first float's title, as one string.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.prompt_and_title(h)
     "#{prompt_row(h)}|#{first_title(h)}"
   end
 
   # The prompt row and the first word of the first float's title: Files,
   # Grep, Buffers, or Recent.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.prompt_and_kind(h)
     "#{prompt_row(h)}|#{first_title(h).split(" ")[0]}"
   end
 
   # The mode, the command-line row, and the floats.
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.view(h)
     [h.mode, prompt_row(h), floats(h)]
   end
 
   # The column of every window of the current tab page.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.columns(h)
     out = []
     windows = h.windows
@@ -111,6 +122,7 @@ module EditorFinderTest
 
   # A 24 by cols editor with the finder over the files, the configuration
   # lines over the defaults, the keys typed.
+  #: (String, String, Integer) -> Carat::Doubles::EditorHarness
   def self.configured(lines, keys, cols)
     config = Carat::Doubles::FixedConfig.with(lines.to_s)
     h = Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: cols.to_i, plugins: [Carat::Plugins::Finder::Plugin.new])
@@ -120,6 +132,7 @@ module EditorFinderTest
   end
 
   # The first and the after-last column of each float's box.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.boxes(h)
     layer = h.state.tab.floats
     out = []
@@ -133,12 +146,14 @@ module EditorFinderTest
   end
 
   # The first matching row's title for a path list typed into.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.first_title(h)
     shown = floats(h)
     shown.empty? ? "" : shown[0].to_s.split("|")[0].to_s
   end
 
   # The group of each listed column of a screen row, without its layer.
+  #: (Carat::Doubles::EditorHarness, Integer, Array[Integer]) -> Array[Integer]
   def self.row_groups(h, row, cols)
     out = []
     cols.each { |c| out << Carat::Domain::Highlight.base(h.frame.hl_at(row.to_i, c.to_i)) }
@@ -146,12 +161,14 @@ module EditorFinderTest
   end
 
   # A 24-bit color as the r;g;b of an SGR sequence.
+  #: (Integer) -> String
   def self.rgb(color)
     c = color.to_i
     "#{(c >> 16) & 255};#{(c >> 8) & 255};#{c & 255}"
   end
 
   # The window id of each float of the current tab page.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.float_ids(h)
     layer = h.state.tab.floats
     out = []
@@ -163,6 +180,7 @@ module EditorFinderTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder")
 

@@ -9,6 +9,7 @@ module EditorSlotsTest
   H = Carat::Domain::Highlight
 
   # /home/ada/proj with two files and a directory.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -20,6 +21,7 @@ module EditorSlotsTest
 
   # An editor on a.md with the registry's plugins, the ascii icons, and
   # the further configuration lines.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.editor(more)
     config = Carat::Doubles::FixedConfig.with("option.icons ascii\nplugin.explorer.width 30\n#{more}")
     h = Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: 80, plugins: Carat::Plugins::Registry.all)
@@ -28,6 +30,7 @@ module EditorSlotsTest
   end
 
   # Every window as [col, columns, name].
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.shape(h)
     layout = h.state.tab.layout
     out = []
@@ -41,6 +44,7 @@ module EditorSlotsTest
 
   # The windows, the current window's name, its cursor, and the message
   # after the keys.
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.after(more, keys)
     h = editor(more.to_s)
     h.type(keys.to_s)
@@ -51,6 +55,7 @@ module EditorSlotsTest
   OPEN = [[0, 30, "explorer"], [31, 49, "a.md"]]
   FILE = [[0, 80, "a.md"]]
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_slots")
 

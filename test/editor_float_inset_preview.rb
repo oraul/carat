@@ -14,6 +14,7 @@ module EditorFloatInsetPreviewTest
   ROOT = "/p"
   SPACE = 32
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -23,6 +24,7 @@ module EditorFloatInsetPreviewTest
   end
 
   # The finder or grep picker with the keys typed over the files.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows.to_i, cols.to_i, [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/alpha.rb")
@@ -31,6 +33,7 @@ module EditorFloatInsetPreviewTest
   end
 
   # The preview float, the last of the layer.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.preview(h)
     layer = h.state.tab.floats
     layer.at(layer.count - 1)
@@ -38,6 +41,7 @@ module EditorFloatInsetPreviewTest
 
   # The first column from col on that holds something but a space on the
   # row, -1 when none does.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.text_col(h, row, from)
     c = from
     while c < h.frame.cols
@@ -49,6 +53,7 @@ module EditorFloatInsetPreviewTest
 
   # The cells at the joint plus one to plus three, which hold nothing, as
   # "pad bar space" in 1 for a blank cell and 0 otherwise.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> String
   def self.blanks(h, row, joint)
     out = []
     k = 1
@@ -59,6 +64,7 @@ module EditorFloatInsetPreviewTest
     out.join(" ")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_float_inset_preview")
 

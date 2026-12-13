@@ -10,7 +10,7 @@ module DomainSelectionTest
   # A table row's values are untyped; the buffer and the position take typed
   # values, and an untyped argument would widen their parameters for the
   # whole program, so the helpers copy the lines and convert the numbers.
-  #: (untyped) -> Carat::Domain::Buffer
+  #: (untyped) -> Carat::Domain::Buffer # a table value is mixed
   def self.buffer_of(lines)
     copy = []
     i = 0
@@ -21,15 +21,17 @@ module DomainSelectionTest
     Carat::Domain::Buffer.new(lines: copy, path: nil, line_ending: "\n")
   end
 
-  #: (untyped) -> Carat::Domain::Position
+  #: (untyped) -> Carat::Domain::Position # a table value is mixed
   def self.pos(pair)
     Carat::Domain::Position.new(row: Carat::Json.element(pair, 0).to_i, col: Carat::Json.element(pair, 1).to_i)
   end
 
+  #: (untyped, untyped, untyped, untyped) -> Carat::Domain::Selection # a table value is mixed
   def self.selection_of(anchor, head, kind, to_end)
     Carat::Domain::Selection.new(anchor: pos(anchor), head: pos(head), kind: kind, to_end: to_end)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_selection")
 

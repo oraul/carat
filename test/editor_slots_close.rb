@@ -8,6 +8,7 @@ module EditorSlotsCloseTest
   ROOT = "/home/ada/proj"
 
   # An editor on a.md in /home/ada/proj with the registry's plugins.
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -20,6 +21,7 @@ module EditorSlotsCloseTest
 
   # The tab pages left, whether the explorer's buffer is gone from the
   # list, and the name the current window shows, after the keys.
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.after(keys)
     h = editor
     h.type(keys)
@@ -27,6 +29,7 @@ module EditorSlotsCloseTest
     [h.state.tabs.tab_count, h.assembly.buffers.scratch_for("explorer", "explorer").nil?, name.nil? ? "" : name]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_slots_close")
 

@@ -79,6 +79,7 @@ module AdaptersCommandContainersTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_command_containers")
     rows = "#{ID}\tweb\tnginx:1\trunning\n#{OTHER}\tdb\tpg:16\texited\n"

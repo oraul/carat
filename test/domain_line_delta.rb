@@ -12,7 +12,7 @@ module DomainLineDeltaTest
   J = Carat::Json
 
   # A table row's lines are untyped; the delta takes typed arrays.
-  #: (untyped) -> Array[String]
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.rows_of(value)
     out = [""]
     out.clear
@@ -33,6 +33,7 @@ module DomainLineDeltaTest
     "#{J.reach(c, "range.start.line")},#{J.reach(c, "range.start.character")}-#{J.reach(c, "range.end.line")},#{J.reach(c, "range.end.character")}:#{text}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_line_delta")
 

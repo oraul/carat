@@ -31,6 +31,7 @@ module DriversAnsiTerminalReplyTest
     term
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_ansi_terminal_reply")
     rest = "ff/ffff/ffff\e\\"

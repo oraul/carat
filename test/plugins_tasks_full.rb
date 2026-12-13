@@ -48,9 +48,11 @@ module PluginsTasksFullTest
         i += 1
       end
       host.message(last, false)
+      nil
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks_full")
 

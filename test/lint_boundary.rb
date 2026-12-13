@@ -12,10 +12,12 @@ module LintBoundaryTest
   # The problem LintTest finds in a line, "" when none. A typed helper: a
   # table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.problem(line)
     LintTest.boundary_problem(line.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_boundary")
     refused = "byteindex and byterindex take an offset only through Utf8.boundary, which skips a continuation byte"

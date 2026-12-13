@@ -14,6 +14,7 @@ module UseCasesDocsSurfaceTest
   TABLE = "| a | b |\n|---|---|\n| 1 | 2 |"
 
   # A 24 by 80 editor on notes.md holding text.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.session(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", text)
@@ -24,11 +25,13 @@ module UseCasesDocsSurfaceTest
 
   # The rows FormatDocs gives text for the surface, joined with "|",
   # under the documentation caps.
+  #: (Carat::Doubles::EditorHarness, String, Carat::Domain::DocsSurface) -> String
   def self.rows(h, text, surface)
     docs = h.assembly.format_docs.call(h.state, text, D::MarkdownText::RAW_LIMIT, D::MarkdownText::ROW_LIMIT, surface, Carat::Domain::Pacer::NONE)
     docs.texts.join("|")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_docs_surface")
     h = session("# Notes\n")

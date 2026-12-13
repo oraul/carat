@@ -26,6 +26,7 @@ module EditorFinderGrepRoomTest
 
   # /p with path holding the needle line on line number, after number - 1
   # empty lines, and a guide file that holds none.
+  #: (String, Integer) -> Carat::Doubles::MemoryFiles
   def self.disk(path, number)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -34,6 +35,7 @@ module EditorFinderGrepRoomTest
     files
   end
 
+  #: (Integer, Integer, String, Integer) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, path, number)
     h = Carat::Doubles::EditorHarness.with_plugins(disk(path, number), rows, cols, [Carat::Plugins::Finder::Plugin.new])
     h.open("docs/guide.md")
@@ -43,6 +45,7 @@ module EditorFinderGrepRoomTest
 
   # The characters of the cells from col from to col to, wide characters
   # once.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -57,6 +60,7 @@ module EditorFinderGrepRoomTest
   # - 1 characters after a cut mark), its number from col q for d digits,
   # and its code from the column after the gap to col last, cut with the
   # mark on the last cell; the cells between the columns blank.
+  #: (Carat::Doubles::EditorHarness, String, Integer, Integer, Integer, Integer, Integer, Integer) -> Array[untyped] # the rows read are mixed
   def self.row_of(h, path, p, n, q, digits, number, last)
     row = 4
     tail = path.length > n ? "…" + path[path.length - n + 1, n - 1] : path
@@ -67,6 +71,7 @@ module EditorFinderGrepRoomTest
     [want, got, span(h, row, p + n, q - 1).strip, span(h, row, q + digits, code - 1).strip]
   end
 
+  #: (Carat::Testing, Carat::Doubles::EditorHarness, String, Integer, Integer, Integer, Integer, Integer, Integer, String) -> void
   def self.check(t, h, path, p, n, q, digits, number, last, label)
     r = row_of(h, path, p, n, q, digits, number, last)
     t.assert_equal(r[0].join("|"), r[1].join("|"), label)
@@ -74,6 +79,7 @@ module EditorFinderGrepRoomTest
     t.assert_equal(SPACE, h.frame.code_at(4, last + 1), label + ": the cell after the code is padding")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_grep_room")
 
