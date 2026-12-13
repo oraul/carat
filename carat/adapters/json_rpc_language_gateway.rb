@@ -570,7 +570,10 @@ module Carat
             elsif method == "textDocument/publishDiagnostics"
               list = Json.field(params, "diagnostics")
               if Json.field(params, "uri").is_a?(String) && list.is_a?(Array)
-                published(server, JsonRpcLanguageGateway.server_text(params, "uri"), JsonRpcLanguageGateway.diagnostics_of(list))
+                uri = JsonRpcLanguageGateway.server_text(params, "uri")
+                if server.versions.key?(uri)
+                  published(server, uri, JsonRpcLanguageGateway.diagnostics_of(list))
+                end
               end
             elsif method == "window/showMessage"
               shown(JsonRpcLanguageGateway.server_count(params, "type"), JsonRpcLanguageGateway.server_text(params, "message"))
@@ -689,13 +692,13 @@ module Carat
         nil
       end
 
-      # Keeps a file's diagnostics as values, replacing its earlier ones,
-      # only for a document the server was told is open (its versions,
-      # which a didClose forgets), so a server cannot make the editor keep
-      # diagnostics for any number of URIs.
+      # Keeps a file's diagnostics as values, replacing its earlier ones.
+      # receive calls it only for a document the server was told is open
+      # (its versions, which a didClose forgets), before it builds the
+      # list, so a server cannot make the editor build or keep diagnostics
+      # for any number of URIs.
       #: (Domain::LanguageServer, String, Domain::DiagnosticList) -> void
       def published(server, uri, values)
-        return nil unless server.versions.key?(uri)
         server.diagnostics[uri] = values
         @published << uri unless @published.include?(uri)
         nil
