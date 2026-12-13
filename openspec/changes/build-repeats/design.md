@@ -24,7 +24,24 @@ The sprint file `docs/sprints/sprint.20261213T160208Z.md` has five tasks, in the
 
 ## Fold diagnose into the compiles (task 2)
 
-To be filled by the theme: the leg-by-leg coverage and the seconds of verify before and after, at d6d4a5f0.
+`make diagnose` runs `spinel-doctor` on every root (`bin/carat.rb`, `bin/carat-gen-config.rb`, the test runner), which analyzes each root again for legs the compiles that already run cover. `dev_compile` (`make dev-build`, `make test-build`), `make test-one`, `make build`, and `make gen-config` now set `SPINEL_WARN_UNRESOLVED=1`; Spinel prints `spinel: FILE:LINE: warning: ...` for an unresolved call or constant and nothing else changes (stderr only, no code generated differently), and the guard of `tools/spinel_warnings.sh`, whose pattern fails any warning line, fails the compile on it. Each leg of diagnose, and where it is covered once diagnose is no stage:
+
+- unsupported constructs: the compile of every root fails on one, in dev-build, test-build, build, and gen-config, which cover `bin/carat.rb`, the runner, every `bin/*.rb`, and `bin/carat-gen-config.rb`; nothing is lost.
+- unresolved calls: the warning lines of `SPINEL_WARN_UNRESOLVED=1` in those same compiles, failed by the guard; a stub-spinel row (`unresolved-dev`, `unresolved-others`) shows each of the five targets failing on one and passing without.
+- the build leg: the stages build the roots at `-O 0` (dev-build, test-build) and the release build (build); `make check` and the push skipped it already (`CHECK_SKIP`), so nothing changes.
+- the inference leg: it reports at info severity and never fails; `make diagnose` run by hand and `make types` still print it.
+- the advice leg: the boxing advice, also info severity and never failing; `make diagnose` by hand prints it.
+- the behavior leg: always skipped, since it compares against a CRuby, which this project never runs.
+
+The widened-slot counts diagnose printed ("544 widened slot(s) ... outside the scope: counted, not failed") are not checks of the stage either: the stages' compiles run with `--warn-widen` and the same scopes, through the same guard, so a slot inside the scope still fails the compile that finds it.
+
+The stage lists lose `diagnose` (`FAST_STAGES`, `CHECK_STAGES`), `tools/workflow.sh stages` stops naming it for a code change, and `CHECK_SKIP` and the `DIAGNOSE_SKIP` assignments of `make check` and `make check-stage`, which only skipped legs of that stage, go; `make diagnose` and `make diagnose-one` stay with `DIAGNOSE_SKIP ?= behavior`, so run by hand they run every leg but the behavior one.
+
+Seconds, at Spinel d6d4a5f0, the pin the worktree has:
+
+- verify before: the diagnose stage of verify (the legs `CHECK_SKIP` left: unsupported constructs and unresolved calls, over the three roots) took 264 s (`make diagnose DIAGNOSE_SKIP=behavior,build,inference,advice`, 4m23.7s of wall time, three roots one after another, the council's figure was about 270 s), at d6d4a5f0.
+- verify after: 0 s for that stage, which is gone; the compiles that carry its legs run as before, `SPINEL_WARN_UNRESOLVED=1` printing a line only for a call it cannot resolve, none on today's tree: `make dev-build` (46 s wall, analysis 27.9 s) and `make test-build` (236 s wall, analysis 96.4 s, a second compile after the `--strict-rbs` refusal included) passed with the variable set and printed no unresolved line, so the stage costs 0 s more at d6d4a5f0.
+- load: 4 cores, load average 2.3 at the start of the diagnose run and 3.1 at its end, 3.0 to 4.0 during the two builds (other deliveries and a profiling study ran at low priority on the same machine), so these wall-clock figures are noisy by about 15 s.
 
 ## The tests 4 at a time (task 3)
 
