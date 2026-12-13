@@ -7,7 +7,8 @@
 # build runs against a stub toolchain, with every output in a temporary
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard, once, runner-once, header, measures, probes, wired, docs-rule
+# groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
+# deferred
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -490,7 +491,49 @@ group_docs_rule() {
   done
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule"
+# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+entry() {
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+}
+
+# The roots the deferred entry counts: every program Spinel compiles has one
+# of them as its root, or the runner holds it.
+STRICT_ROOTS="bin/carat.rb bin/carat-gen-config.rb bench/keys.rb tools/spinel/gen_respond_to_tables.rb test/runner/run_all.rb test/domain_buffer.rb test/adapters_container_listing_deadline.rb test/plugins_tasks.rb test/editor_finder_groups.rb test/lint.rb"
+
+# group_deferred: the slots born in the toolchain's bundled files (a path
+# under lib/spinel/, which the guard counts apart and does not fail) are one
+# entry of docs/sprints/deferred.md, with their counts per root at the pin, a
+# row of the table naming the files of its count, and every repository file
+# the entry names present.
+group_deferred() {
+  title="The slots born in the toolchain's bundled files"
+  body=$(entry "$title")
+  same "deferred.md holds the entry once" 1 "$(grep -c -x -F -e "## $title" docs/sprints/deferred.md)"
+  for field in From Source Heading Where "Accepted when" Entry; do
+    same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"
+  done
+  same "the Heading line repeats the title" 1 "$(printf '%s\n' "$body" | grep -c -x -F -e "- Heading: $title")"
+  for word in 'lib/spinel/' process_detach enumerable pty rbs-strict d6d4a5f0 'tools/spinel_warnings.sh' 'classify'; do
+    has "the entry names $word" "$word" "$body"
+  done
+  same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c -x -F '| pin | root | slots born in a bundled file | files |')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  num='[0-9][0-9]*'
+  file='[a-z_/]*[.]rb'
+  for root in $STRICT_ROOTS; do
+    row=$(printf '%s\n' "$body" | grep -E -e "^\| $pin \| $root \| $num \| (none|$file $num(, $file $num)*) \|\$")
+    same "the row of $root at $pin" 1 "$(printf '%s\n' "$row" | grep -c .)"
+    got=$(printf '%s\n' "$row" | awk -F' [|] ' '{ sub(/ [|]$/, "", $4); n = split($4, F, ", "); s = 0; for (i = 1; i <= n; i++) if (F[i] != "none") { split(F[i], P, " "); s += P[2] } print $3 + 0, s }')
+    same "the files of the row of $root add up to its count" "$(printf '%s\n' "$got" | awk '{ print $1, $1 }')" "$got"
+  done
+  same "the table has a row for no other root" "$(printf '%s\n' $STRICT_ROOTS | wc -l | tr -d ' ')" "$(printf '%s\n' "$body" | grep -c -E -e "^\| $pin \| ")"
+  for f in $(printf '%s\n' "$body" | grep -o -E '`(carat|test|tools|bench|bin)/[A-Za-z0-9_./-]*[.]rb`' | tr -d '`' | sort -u); do
+    same "the file $f exists" 1 "$([ -f "$f" ] && echo 1 || echo 0)"
+  done
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -502,6 +545,7 @@ for g in $groups; do
     probes) group_probes ;;
     wired) group_wired ;;
     docs-rule) group_docs_rule ;;
+    deferred) group_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
