@@ -6,7 +6,7 @@
 # docs say it. The compile of each file group is the guard's own, through
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
-# groups: before guard-rule scope after deferred docs
+# groups: before guard-rule scope after deferred docs strict strict-design
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -253,7 +253,43 @@ group_docs() {
   same "docs/queue-feature.md says the domain layer is typed" 1 "$([ "$(printf '%s\n' "$queue" | grep -c -F -e 'rbs-domain typed carat/domain/')" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-before guard-rule scope after deferred docs}
+# group_strict: the strict scope of the guard names the layer whole, the
+# directory carat/domain/ (so a compile fails on a strict-rbs error located
+# there), and no --strict-rbs error is located there for bin/carat.rb, the
+# runner, and two test programs. Each root is compiled with --strict-rbs as
+# the guard's compile is (Spinel refuses the compile for an error and its log
+# holds them all), and the log is read with the guard's own rule against the
+# layer as the strict scope. An error a call elsewhere raises against a
+# signature of the layer is located at the call, so it belongs to that
+# layer's sprint and is recorded by the group strict-design. A compile that
+# never ran proves nothing, so it fails the group. The compiles run only when
+# the Makefile line is right.
+group_strict() {
+  val=$(make_var RBS_STRICT_SCOPE)
+  same "RBS_STRICT_SCOPE names carat/domain/" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F 'carat/domain/')"
+  files=$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -E '^carat/domain/.+[.]rb$')
+  same "RBS_STRICT_SCOPE names no single file of carat/domain/" 0 "$files"
+  [ "$fail" -eq 0 ] || return
+  for root in $ROOTS; do
+    name=$(printf '%s' "$root" | tr '/.' '__')
+    make -s widen-origins T="$root" WIDEN_DIR="$work/strict-$name" WIDEN_FLAGS='-c -O 0 --strict-rbs' > /dev/null 2>&1 &
+  done
+  wait
+  for root in $ROOTS; do
+    name=$(printf '%s' "$root" | tr '/.' '__')
+    slog=$(ls "$work/strict-$name"/*.log 2> /dev/null)
+    ran=0
+    [ -n "$slog" ] && ran=$(grep -c 'phase=frontend' "$slog")
+    same "strict: the compile of $root ran" 1 "$([ "$ran" -gt 0 ] && echo 1 || echo 0)"
+    # shellcheck disable=SC2086
+    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="carat/domain/" sh "$here/spinel_warnings.sh" check "strict $root" $slog 2>&1)
+    st=$?
+    same "strict: no error is located in the layer ($root)" 0 "$st"
+    [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+  done
+}
+
+groups=${*:-before guard-rule scope after deferred docs strict}
 for g in $groups; do
   case $g in
     before) group_before ;;
@@ -262,6 +298,7 @@ for g in $groups; do
     after) group_after ;;
     deferred) group_deferred ;;
     docs) group_docs ;;
+    strict) group_strict ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
