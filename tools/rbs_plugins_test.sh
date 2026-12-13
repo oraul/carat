@@ -10,7 +10,7 @@
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
-#         shallow pr-text
+#         shallow pr-text generated-plugin
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -330,7 +330,7 @@ group_pitfall_cause() {
 # the groups that compile with the real toolchain, which make tools-test does
 # not have, are left out and run by hand.
 group_wired() {
-  compiling=" git explorer containers finder tokens layer strict strict-bench "
+  compiling=" git explorer containers finder tokens layer strict strict-bench generated-plugin "
   for g in $(sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_plugins_test.sh"); do
     case "$compiling" in *" $g "*) continue ;; esac
     same "tools/tools_test.sh runs rbs_plugins_test.sh $g" 1 "$(grep -c -F -e "sh tools/rbs_plugins_test.sh $g' _" tools/tools_test.sh)"
@@ -376,7 +376,42 @@ group_pr_text() {
   same "the text names the helpers script of the shallow fix" 1 "$([ "$(part "$(cat "$pr")" '## Changes' '## Testing' | grep -c -F -e 'tools/rbs_helpers_test.sh')" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text}
+# group_generated_plugin: the plugin that make new-plugin writes, in a copy
+# of the tree, widens no slot that starts in its own directory when a root
+# that dispatches on_action to it is compiled with --warn-widen and read with
+# the guard's own rule (its void on_action ends in nil, as the layer's
+# plugins do, since a last expression that is a call on the host widens the
+# return though it is declared void). A compile that printed no slot at all
+# proves nothing, so it fails the group too.
+group_generated_plugin() {
+  copy="$work/generated"
+  mkdir -p "$copy"
+  tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build . | (cd "$copy" && tar -xf -)
+  git -C "$copy" init -q
+  NEW_ROOT="$copy" sh "$here/new.sh" plugin probe_plugin > "$work/generated.out" 2>&1
+  same "new.sh plugin wrote the plugin" 1 "$([ -f "$copy/carat/plugins/probe_plugin/plugin.rb" ] && echo 1 || echo 0)"
+  cat > "$copy/probe_root.rb" <<'ROOT'
+require_relative "carat/plugin_api"
+require_relative "carat/plugins/probe_plugin/plugin"
+
+plugin = Carat::Plugins::ProbePlugin::Plugin.new
+context = Carat::PluginApi::Context.new(count: 0, register: "", buffer: 0, window: 0, path: "", row: 0, col: 0)
+plugin.on_action("plugin.probe_plugin.run", context)
+ROOT
+  prefix=${PREFIX:-$(pwd)/tmp/.toolchain}
+  make -s -C "$copy" widen-origins T=probe_root.rb WIDEN_DIR="$copy/widen" PREFIX="$prefix" > /dev/null 2>&1
+  wlog=$(ls "$copy"/widen/*.log 2> /dev/null)
+  seen=0
+  [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
+  same "generated plugin: the compile of its root printed its slots" 1 "$([ "$seen" -gt 0 ] && echo 1 || echo 0)"
+  # shellcheck disable=SC2086
+  got=$(RBS_WIDEN_SCOPE="carat/plugins/probe_plugin/" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check generated-plugin $wlog 2>&1)
+  st=$?
+  same "generated plugin: no slot starts in its directory" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 20
+}
+
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -397,6 +432,7 @@ for g in $groups; do
     figures) group_figures ;;
     shallow) group_shallow ;;
     pr-text) group_pr_text ;;
+    generated-plugin) group_generated_plugin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

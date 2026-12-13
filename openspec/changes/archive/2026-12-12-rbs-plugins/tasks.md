@@ -45,3 +45,7 @@
 ## 9. Review round 3.1
 
 - [x] 9.1 The pull request text predates tasks 8.1 and 8.2 and no longer matches the change (finding: The pull request text predates tasks 8.1 and 8.2 and no longer matches the change) [review] (test: sh tools/rbs_plugins_test.sh pr-text)
+
+## 10. The generated plugin
+
+- [ ] 10.1 The plugin that make new-plugin writes widens the return of its on_action, which fails the build of generators-check in CI [sprint 2] (test: sh tools/rbs_plugins_test.sh generated-plugin)
