@@ -115,10 +115,11 @@ module Carat
       # Adds a target unless LIMIT are kept.
       #: (String, Integer, Integer) -> void
       def add_target(path, line, character)
-        return if target_paths.length >= LIMIT
+        return nil if target_paths.length >= LIMIT
         target_paths << path
         target_rows << line
         target_characters << character
+        nil
       end
 
       #: () -> Integer

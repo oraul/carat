@@ -3,6 +3,7 @@ require_relative "buffer"
 require_relative "search_pattern"
 require_relative "search_budget"
 require_relative "search_hit"
+require_relative "search_match"
 
 module Carat
   module Domain
@@ -124,13 +125,9 @@ module Carat
       # cannot pay for the scan. The length is charged on every call and
       # never refunded: finding from costs up to the line's length on text
       # that is not ASCII (docs/spinel-notes.md), whatever the scan reads.
-      # Returns the MatchData, or nil. Typed by parameter lines: Spinel
-      # cannot pin MatchData, so a signature naming it is not applied.
-      # @rbs pattern: SearchPattern
-      # @rbs text: String
-      # @rbs length: Integer
-      # @rbs from: Integer
-      # @rbs budget: SearchBudget
+      # Returns the match as a SearchMatch, read from the engine's
+      # MatchData, which Spinel cannot pin, or nil.
+      #: (SearchPattern, String, Integer, Integer, SearchBudget) -> SearchMatch?
       def self.match_at(pattern, text, length, from, budget)
         return nil if from > length
         size = pattern.size
@@ -140,7 +137,19 @@ module Carat
         found = pattern.regexp.match(text, from)
         used = found.nil? ? length - from + 1 : found.end(0) - from + 1
         budget.refund(worst - used * size)
-        found
+        return nil if found.nil?
+        count = found.size.to_i
+        starts = Array.new(count, -1)
+        stops = Array.new(count, -1)
+        k = 0
+        while k < count
+          unless found[k].nil?
+            starts[k] = found.begin(k).to_i
+            stops[k] = found.end(k).to_i
+          end
+          k += 1
+        end
+        SearchMatch.new(starts: starts, stops: stops)
       rescue RegexpError, ArgumentError
         budget.stop
         nil
@@ -229,11 +238,11 @@ module Carat
           while !found.nil? && ((!wrapped && at == row && resting_col(found.begin(0), length) <= col) || !buffer.drawn?(at, text, found.begin(0)))
             found = match_at(pattern, text, length, found.begin(0) + 1, budget)
           end
-          return if budget.stopped
+          return nil if budget.stopped
           unless found.nil?
             hit.wrapped = true if wrapped
             hit.land(at, found.begin(0), found.end(0))
-            return
+            return nil
           end
           break if wrapped && at == row
           at += 1
@@ -244,6 +253,7 @@ module Carat
           end
         end
         hit.status = :missing
+        nil
       end
 
       # One search backward from (row, col) into hit: the last match on
@@ -259,11 +269,11 @@ module Carat
           length = text.length
           limit = !wrapped && at == row ? col : length + 1
           start = last_before(pattern, text, length, limit, budget, buffer, at)
-          return if budget.stopped
+          return nil if budget.stopped
           if start >= 0
             hit.wrapped = true if wrapped
             hit.land(at, start, end_at(pattern, text, length, start, budget))
-            return
+            return nil
           end
           break if wrapped && at == row
           at -= 1
@@ -273,6 +283,7 @@ module Carat
           end
         end
         hit.status = :missing
+        nil
       end
     end
   end

@@ -27,18 +27,17 @@ module Carat
       Parser.new(text: text).parse
     end
 
-    # Typed readers of a parsed value. Spinel types what parse returns
-    # untyped, and from Spinel 2440954d1 on each [] generated on an untyped
-    # receiver costs code generation two walks of the whole program
-    # (docs/spinel-notes.md), so a parsed value is read through these, whose
-    # [] is on a receiver typed Hash or Array.
+    # Readers of a parsed value. Spinel types what parse returns untyped, and
+    # a value handed to a method that pins a Hash or an Array widens that
+    # slot (the argument is untyped), so a parsed value is read in place,
+    # after the is_a? check, by these and nowhere else.
 
     # The member key of an object; nil when value is not an object or holds
     # no such member.
     #: (untyped, String) -> untyped # JSON values are genuinely mixed
     def self.field(value, key)
       return nil unless value.is_a?(Hash)
-      object_field(value, key)
+      value[key]
     end
 
     # The element at index of an array; nil when value is not an array or
@@ -46,7 +45,7 @@ module Carat
     #: (untyped, Integer) -> untyped # JSON values are genuinely mixed
     def self.element(value, index)
       return nil unless value.is_a?(Array)
-      array_element(value, index)
+      value[index]
     end
 
     # The value at a dotted path of members, a segment of digits an array
@@ -58,16 +57,6 @@ module Carat
         at = digits?(segment) ? element(at, segment.to_i) : field(at, segment)
       end
       at
-    end
-
-    #: (Hash[String, untyped], String) -> untyped # JSON values are genuinely mixed
-    def self.object_field(object, key)
-      object[key]
-    end
-
-    #: (Array[untyped], Integer) -> untyped # JSON values are genuinely mixed
-    def self.array_element(list, index)
-      list[index]
     end
 
     #: (String) -> bool
@@ -174,12 +163,14 @@ module Carat
         else
           error("expected #{word}")
         end
+        nil
       end
 
       #: () -> void
       def descend
         @depth += 1
         error("nesting too deep") if @depth > MAX_DEPTH
+        nil
       end
 
       #: () -> Hash[String, untyped] # JSON values are genuinely mixed

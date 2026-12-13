@@ -1094,17 +1094,18 @@ group_buffer_list_withdraw() {
 }
 
 # close_tab and close_window gather the views the hidden slots of a closed tab
-# page keep in one private kept_views(page), which drops their folds as it
-# goes, so close_tab walks the windows once and the slots through that helper
-# and drop_slot_folds, a second walk of the slots, is gone.
+# page keep in one private keep_views(page, out), which fills the list it is
+# handed and drops their folds as it goes (it was kept_views(page) before the
+# typing of the layer), so close_tab walks the windows once and the slots
+# through that helper and drop_slot_folds, a second walk of the slots, is gone.
 group_buffer_list_slots() {
   f=carat/domain/buffer_list.rb
-  has "buffer-list-slots: kept_views gathers the kept views" "$f" 'def kept_views(page)'
+  has "buffer-list-slots: keep_views gathers the kept views" "$f" 'def keep_views(page, out)'
   lacks "buffer-list-slots: no kept_buffers beside it" "$f" 'def kept_buffers'
   lacks "buffer-list-slots: no drop_slot_folds" "$f" 'drop_slot_folds'
   body=$(awk '/^      def close_tab\(/ { on = 1 } on { print } on && /^      end$/ { exit }' "$f")
   case $body in
-    *'kept_views('*) ;;
+    *'keep_views('*) ;;
     *) echo "FAIL buffer-list-slots: close_tab does not gather the kept views"; fail=1 ;;
   esac
   loops=$(printf '%s\n' "$body" | grep -c 'while ')

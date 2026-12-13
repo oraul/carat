@@ -87,6 +87,7 @@ module Carat
         at = list.length
         at -= 1 while at > 0 && list[at - 1] > byte
         list.insert(at, byte) unless at > 0 && list[at - 1] == byte
+        nil
       end
 
       # Whether the word starts with the pattern, ignoring ASCII case.

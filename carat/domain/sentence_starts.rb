@@ -20,9 +20,10 @@ module Carat
       #: (Integer, Integer) -> void
       def add(row, col)
         last = rows.length - 1
-        return if last >= 0 && (rows[last] > row || (rows[last] == row && cols[last] >= col))
+        return nil if last >= 0 && (rows[last] > row || (rows[last] == row && cols[last] >= col))
         rows << row
         cols << col
+        nil
       end
 
       #: () -> Integer

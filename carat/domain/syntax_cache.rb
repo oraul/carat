@@ -100,6 +100,7 @@ module Carat
       #: (String, Integer, Array[Integer], Integer) -> void
       def store(text, start, tokens, end_state)
         current.store(SyntaxLine.new(text: text, start: start, tokens: tokens, end_state: end_state))
+        nil
       end
 
       # Records the end state of the row at valid and moves valid past it,
