@@ -6,7 +6,7 @@
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
-#   metrics-fields
+#   metrics-fields baseline-analysis
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -637,7 +637,59 @@ group_metrics_fields() {
   same "analysis_budget --counts of an absent report prints three question marks" "? ? ?" "$(cat "$work/out")"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields}
+# group_baseline_analysis: tools/build_baseline.sh has a column of the
+# analysis phase itself, which the an_* column is not: the an_ phases leave
+# out analysis_fixpoint and analysis_renarrow, the passes that make most of
+# the analysis (48,014 ms of an_ phases against an analysis of 96,410 ms in
+# the real report of the runner at d6d4a5f0, below), so the sum read as the
+# analysis by half. The report is that of make test-build at d6d4a5f0, its
+# phase lines from frontend to cc_compile.
+group_baseline_analysis() {
+  cat > "$work/phases.report" <<'PHASES'
+spinel-timing: phase=frontend ms=733.0
+spinel-timing: phase=an_elab_record ms=347.2
+spinel-timing: phase=an_desugar_register ms=4150.5
+spinel-timing: phase=an_class_structure ms=963.4
+spinel-timing: phase=an_block_inline ms=81.6
+spinel-timing: phase=an_pre_fixpoint ms=2271.6
+spinel-timing: phase=an_cls_facts ms=16302.5
+spinel-timing: phase=analysis_fixpoint ms=49260.7 rounds=4
+spinel-timing: phase=analysis_renarrow ms=4821.8 rounds=2
+spinel-timing: phase=an_post_fixpoint ms=900.7
+spinel-timing: phase=an_enum_late ms=115.4
+spinel-timing: phase=an_procs ms=787.2
+spinel-timing: phase=an_method_backstops ms=5015.7
+spinel-timing: phase=an_late_widen ms=4148.5
+spinel-timing: phase=an_nullable_returns ms=6926.4
+spinel-timing: phase=an_procs_settled ms=136.0
+spinel-timing: phase=an_proc_returns ms=164.3
+spinel-timing: phase=an_storage ms=163.4
+spinel-timing: phase=an_value_types ms=2020.3
+spinel-timing: phase=an_env_value_recv_check ms=5.1
+spinel-timing: phase=an_env_value_flows ms=0.9
+spinel-timing: phase=an_reconcile_check ms=1368.6
+spinel-timing: phase=an_operand_order ms=515.8
+spinel-timing: phase=an_arm_facts ms=9.6
+spinel-timing: phase=an_raise_facts ms=340.0
+spinel-timing: phase=analysis ms=96410.2
+spinel-timing: phase=an_elab_points ms=1279.6 builds=23 extends=6
+spinel-timing: phase=codegen_program ms=108466.7
+spinel-timing: phase=cc_compile ms=20642.5 units=291 miss=146 jobs=4
+PHASES
+  head=$(sh "$repo/tools/build_baseline.sh" header 2>&1 | sed -n 1p)
+  same "the head names the analysis column after the sum of the an_ phases" \
+    "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |" "$head"
+  got=$(sh "$repo/tools/build_baseline.sh" row d6d4a5f0 runner cold 171 "$work/phases.report" 65128803 3311 2>&1)
+  same "the row holds the analysis phase itself, 96410 ms, beside the an_ sum of 48014 ms" \
+    "| d6d4a5f0 | runner | cold | 171 | 733 | 48014 | 96410 | 16302 | 49261 | 108467 | 20642 | 65128803 | 3311 |" "$got"
+  grep -v '^spinel-timing: phase=analysis ' "$work/phases.report" > "$work/phases.noanalysis"
+  got=$(sh "$repo/tools/build_baseline.sh" row d6d4a5f0 runner cold 171 "$work/phases.noanalysis" 65128803 3311 2>&1)
+  same "a report without the analysis phase reads ? in its column" \
+    "| d6d4a5f0 | runner | cold | 171 | 733 | 48014 | ? | 16302 | 49261 | 108467 | 20642 | 65128803 | 3311 |" "$got"
+  same "the header comment of the script says the analysis phase itself" 1 "$(sed -n '1,25p' "$repo/tools/build_baseline.sh" | grep -c 'the analysis phase itself')"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -654,6 +706,7 @@ for g in $groups; do
     budget-ratio) group_budget_ratio ;;
     budget-bounds) group_budget_bounds ;;
     metrics-fields) group_metrics_fields ;;
+    baseline-analysis) group_baseline_analysis ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

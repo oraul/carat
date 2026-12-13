@@ -2101,6 +2101,7 @@ expect "build repeats: the ci-docs group passes" 0 "^ok   build repeats: ci-docs
 expect "build repeats: the budget-ratio group passes" 0 "^ok   build repeats: budget-ratio$" sh "$here/build_repeats_test.sh" budget-ratio
 expect "build repeats: the budget-bounds group passes" 0 "^ok   build repeats: budget-bounds$" sh "$here/build_repeats_test.sh" budget-bounds
 expect "build repeats: the metrics-fields group passes" 0 "^ok   build repeats: metrics-fields$" sh "$here/build_repeats_test.sh" metrics-fields
+expect "build repeats: the baseline-analysis group passes" 0 "^ok   build repeats: baseline-analysis$" sh "$here/build_repeats_test.sh" baseline-analysis
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count

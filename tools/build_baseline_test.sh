@@ -56,13 +56,13 @@ group_rows() {
   [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
   report_file
   head=$(sh "$script" header 2>&1)
-  same "header" "| pin | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |" "$head"
+  same "header" "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |" "$head"
   got=$(sh "$script" row d6d4a5f0 "one test" cold 59 "$work/report" 18718017 1171 2>&1)
-  same "a row holds each column of the report" "| d6d4a5f0 | one test | cold | 59 | 333 | 13032 | 8382 | 15393 | 39120 | 16406 | 18718017 | 1171 |" "$got"
+  same "a row holds each column of the report" "| d6d4a5f0 | one test | cold | 59 | 333 | 13032 | 19427 | 8382 | 15393 | 39120 | 16406 | 18718017 | 1171 |" "$got"
   grep -v 'cc_compile' "$work/report" > "$work/report.nocc"
   got=$(sh "$script" row 5d4a2888 runner warm 611 "$work/report.nocc" 61296303 0 2>&1)
-  same "a phase the report lacks reads ?" "| 5d4a2888 | runner | warm | 611 | 333 | 13032 | 8382 | 15393 | 39120 | ? | 61296303 | 0 |" "$got"
+  same "a phase the report lacks reads ?" "| 5d4a2888 | runner | warm | 611 | 333 | 13032 | 19427 | 8382 | 15393 | 39120 | ? | 61296303 | 0 |" "$got"
   sh "$script" nonsense > /dev/null 2>&1
   same "an unknown command is refused with status 2" 2 "$?"
 }
@@ -103,6 +103,7 @@ cat >&2 <<REPORT
 spinel-timing: phase=frontend ms=${n}00.0
 spinel-timing: phase=an_cls_facts ms=${n}0.0
 spinel-timing: phase=an_late_widen ms=$n.0
+spinel-timing: phase=analysis ms=${n}50.0
 spinel-timing: phase=analysis_fixpoint ms=$((n * 13)).0 rounds=2
 spinel-timing: phase=codegen_program ms=${n}000.0
 spinel-timing: phase=cc_compile ms=$((n * 7)).0 units=1 miss=1 jobs=1
@@ -166,13 +167,13 @@ group_compiles() {
   same "the run passes" 0 "$?"
   same "the table is its head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
   same "the head is the table's" "$(sh "$script" header)" "$(sed -n 1,2p "$work/out")"
-  rows=$(sed -n '3,$p' "$work/out" | awk -F'|' '{ print $2 "|" $3 "|" $4 "|" $6 "|" $7 "|" $8 "|" $9 "|" $10 "|" $11 "|" $12 "|" $13 }')
-  want=" abcdef01 | one test | cold | 100 | 11 | 10 | 13 | 1000 | 7 | 101 | 3 
- abcdef01 | one test | warm | 200 | 22 | 20 | 26 | 2000 | 14 | 102 | 3 
- abcdef01 | one test | edit | 300 | 33 | 30 | 39 | 3000 | 21 | 103 | 3 
- abcdef01 | runner | cold | 400 | 44 | 40 | 52 | 4000 | 28 | 104 | 3 
- abcdef01 | runner | warm | 500 | 55 | 50 | 65 | 5000 | 35 | 105 | 3 
- abcdef01 | runner | edit | 600 | 66 | 60 | 78 | 6000 | 42 | 106 | 3 "
+  rows=$(sed -n '3,$p' "$work/out" | awk -F'|' '{ print $2 "|" $3 "|" $4 "|" $6 "|" $7 "|" $8 "|" $9 "|" $10 "|" $11 "|" $12 "|" $13 "|" $14 }')
+  want=" abcdef01 | one test | cold | 100 | 11 | 150 | 10 | 13 | 1000 | 7 | 101 | 3 
+ abcdef01 | one test | warm | 200 | 22 | 250 | 20 | 26 | 2000 | 14 | 102 | 3 
+ abcdef01 | one test | edit | 300 | 33 | 350 | 30 | 39 | 3000 | 21 | 103 | 3 
+ abcdef01 | runner | cold | 400 | 44 | 450 | 40 | 52 | 4000 | 28 | 104 | 3 
+ abcdef01 | runner | warm | 500 | 55 | 550 | 50 | 65 | 5000 | 35 | 105 | 3 
+ abcdef01 | runner | edit | 600 | 66 | 650 | 60 | 78 | 6000 | 42 | 106 | 3 "
   same "each row holds its compile's figures" "$(printf '%s\n' "$want" | squash)" "$(printf '%s\n' "$rows" | squash)"
   same "six compiles ran" 6 "$(wc -l < "$work/stub/log" | tr -d ' ')"
   same "the roots in order" "test/editor_motions.rb test/editor_motions.rb test/editor_motions.rb test/runner/run_all.rb test/runner/run_all.rb test/runner/run_all.rb" \
