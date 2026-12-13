@@ -51,4 +51,4 @@
 
 ## 9. The CI fix, the lint test
 
-- [ ] 9.1 The lint test builds with no unresolved call on a poly receiver, its readers and keywords signed with the record they return [sprint 2] (test: sh tools/rbs_tests_test.sh lint-builds)
+- [x] 9.1 The lint test builds with no unresolved call on a poly receiver, its readers and keywords signed with the record they return [sprint 2] (test: sh tools/rbs_tests_test.sh lint-builds)
