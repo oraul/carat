@@ -77,6 +77,7 @@ module Carat
         else
           self.next_cols = 0
         end
+        nil
       end
 
       # The next command acts on no selection.
@@ -113,9 +114,9 @@ module Carat
       # Text typed in insert mode.
       #: (String) -> void
       def add_text(text)
-        return if replaying
+        return nil if replaying
         self.typed = typed + text
-        return unless resumed?
+        return nil unless resumed?
         last = steps.length - 1
         if last >= 0 && steps[last].empty?
           texts[last] = texts[last] + text
@@ -123,6 +124,7 @@ module Carat
           steps << ""
           texts << text
         end
+        nil
       end
 
       # An insert-mode action: Enter, Backspace, Delete, or Tab, with the
@@ -130,15 +132,16 @@ module Carat
       # took the last typed character out.
       #: (String, String, bool) -> void
       def add_action(name, text, back)
-        return if replaying
+        return nil if replaying
         if back
           self.typed = typed[0, typed.length - 1] unless typed.empty?
         else
           self.typed = typed + text
         end
-        return unless resumed?
+        return nil unless resumed?
         steps << name
         texts << ""
+        nil
       end
 
       # The insert session ended.
