@@ -23,7 +23,7 @@
 
 ## 4. The reading text and the requests
 
-- [ ] 4.1 carat/domain/markdown_text.rb, docs_text.rb, and reading_links.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_reading_links.rb)
+- [x] 4.1 carat/domain/markdown_text.rb, docs_text.rb, and reading_links.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_reading_links.rb)
 - [ ] 4.2 carat/domain/completion_docs.rb, definition_request.rb, fuzzy_match.rb, buffer_words.rb, and plugin_ui.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_fuzzy_match.rb)
 
 ## 5. The layer in the scope, and the figures
