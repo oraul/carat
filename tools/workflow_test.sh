@@ -2938,10 +2938,38 @@ group_tdd_memo_key() {
   expect "tdd-memo-key: a new fix commit, another compiler, and another pin run again, the same ones read the memo" 0 '^runs: 2 3 5 5 7 9 9$' memo_key "$work/memo-key"
 }
 
+# memo_parallel DIR: five tasks whose checks each mark themselves live in
+# DIR.live for a while and record how many marks they see (1.1 sleeps longest,
+# so a later task finishes first), and an open task 1.3 between them; prints
+# the most checks seen live at once, the exit status of tdd, and its lines.
+memo_parallel() {
+  d=$1
+  mkdir -p "$d.live" "$d" && cd "$d" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  mkdir -p openspec/changes/c
+  printf '# Tasks\n\n' > openspec/changes/c/tasks.md
+  for n in 1 2 4 5 6; do
+    if [ "$n" = 1 ]; then nap=1; else nap=0.4; fi
+    printf 'touch "%s.live/$$"\nsleep %s\nls "%s.live" | wc -l >> "%s.peak"\nrm "%s.live/$$"\ntest -f f%s.txt\n' "$d" "$nap" "$d" "$d" "$d" "$n" > "check_$n.sh"
+    commit_all "test(t1-$n): require f$n.txt"
+    echo "$n" > "f$n.txt" && commit_all "feat(t1-$n): add f$n.txt"
+    if [ "$n" = 2 ]; then printf -- '- [x] 1.2 task (test: sh check_2.sh)\n- [ ] 1.3 open (test: sh check_3.sh)\n' >> openspec/changes/c/tasks.md
+    else printf -- '- [x] 1.%s task (test: sh check_%s.sh)\n' "$n" "$n" >> openspec/changes/c/tasks.md; fi
+  done
+  commit_all "docs: tasks"
+  cd "$root"
+  memo_tdd "$d" > "$d.out" 2>&1
+  status=$?
+  printf 'max=%s exit=%s %s\n' "$(sort -n "$d.peak" | tail -n 1 | tr -d ' ')" "$status" "$(tr '\n' ' ' < "$d.out")"
+}
+
+group_tdd_memo_parallel() {
+  expect "tdd-memo-parallel: 5 proofs run at most 2 at once, the lines come in the order of the tasks, the open task is refused in its place" 0 '^max=2 exit=1 confirmed 1\.1 confirmed 1\.2 refused 1\.3: still open confirmed 1\.4 confirmed 1\.5 confirmed 1\.6 $' memo_parallel "$work/memo-parallel"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
