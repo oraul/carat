@@ -5,34 +5,32 @@
 # inference that did not converge), which Spinel prints and still exits 0
 # on.
 #
-# Two kinds of line are scoped, so a layer is held clean while the rest is
-# still being typed. A slot --warn-widen reports ("parameter `x` of `f`
+# There is no scope: every slot --warn-widen reports ("parameter `x` of `f`
 # widened to untyped", "the return of `f` widened to untyped") fails the
-# build when its chain starts in the widening scope, the files and the
-# directories (with a trailing slash) that RBS_WIDEN_SCOPE lists: it starts
-# where the value that widened it was born, the file of the last note of the
-# chain that has a location, wherever the slot itself is; the notes, the
-# chain back to that value, print with it. A slot that starts outside the
-# scope is counted and printed as outside, though it is located inside. The
-# slots Spinel makes itself, and the ones of a signature that says untyped,
-# have no place a layer can type: they are named by the rule of classify,
-# counted apart, and never fail a build. A --strict-rbs error
-# ("spinel: FILE:LINE: --strict-rbs: ...") fails the build when it is
-# located in RBS_STRICT_SCOPE, and so does one with no place. One outside
-# its scope is counted and printed, never failed; an empty scope fails
-# nothing. The scopes are variables of the Makefile.
+# build, wherever it is located and wherever its chain starts, and so does
+# every --strict-rbs error ("spinel: FILE:LINE: --strict-rbs: ..."), located
+# or not. The slots no signature in carat can name are named by the rule of
+# classify, counted apart, and never fail a build: the ones Spinel makes
+# itself, the ones of a signature that says untyped (lint holds those, each
+# with its reason), and the ones born in a file bundled with the toolchain
+# (a path under lib/spinel/, where the value that widened them was born: the
+# builtins and the packages of the installed Spinel). A chain that starts in
+# carat's code fails even when the slot is located in a bundled file.
 #
 # Spinel refuses the whole compile, and writes nothing, when --strict-rbs
-# finds an error anywhere. When the command of run, or the compile of the
-# wrapper, carries --strict-rbs, fails, and every error it printed is
-# outside the scope, the compile is made again without that flag, so an
-# error of a layer not yet typed does not stop a build; one inside the
-# scope fails it with no second compile.
+# finds an error anywhere, so a refused compile is a failed build, named by
+# its errors, and is never compiled again.
+#
+# RBS_WIDEN_SCOPE, when a caller sets it, narrows check to the files and the
+# directories (with a trailing slash) it lists: a slot that starts elsewhere
+# is counted and not failed. The tools tests and the measuring groups of the
+# layer scripts use it to count what starts in a layer; no make target sets
+# it, and the Makefile refuses it.
 #
 # check LABEL FILE...: print every failing line of the files once (a
 # missing file has none), then "LABEL: Spinel printed N warning(s)", and
-# exit 1 when there was one; print how many slots and errors are outside
-# the scopes when there are some; exit 0 otherwise. diagnose and
+# exit 1 when there was one; print how many slots are outside the narrowed
+# scope when a caller set one; exit 0 otherwise. diagnose and
 # diagnose-one run it on the log of lines they collected.
 #
 # run LABEL LOG WHAT -- COMMAND...: run the command, which is a compile
@@ -60,9 +58,9 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 # classify FILE...: read the lines of the files and print the lines that
 # fail a build, each once (a missing file has none), with the notes of a
 # slot that fails, then a last line "@counts W S F M D": the slots that
-# start outside the widening scope, the --strict-rbs errors outside the
-# strict scope, the errors that fail, the slots Spinel makes itself, and the
-# slots of a signature that says untyped.
+# start outside the scope a caller narrowed check to (0 with none), 0, the
+# --strict-rbs errors, the slots Spinel makes itself or that were born in a
+# bundled file, and the slots of a signature that says untyped.
 #
 # A slot is counted where its chain starts: the file of the last note of
 # its chain that has a location, the hop where the value was born, or the
@@ -81,8 +79,8 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 # untyped still fails where its chain starts.
 # The same slot printed with another chain is another slot.
 classify() {
-  cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v strict="${RBS_STRICT_SCOPE:-}" '
-    BEGIN { nw = split(widen, W, " "); ns = split(strict, S, " ") }
+  cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v narrow="${RBS_WIDEN_SCOPE+set}" '
+    BEGIN { nw = split(widen, W, " ") }
     function inscope(p, list, n,    i, s) {
       sub(/^\.\//, "", p)
       for (i = 1; i <= n; i++) {
@@ -205,6 +203,7 @@ classify() {
       made = 0
       declared = 0
       if (head ~ /parameter `__cond[rk]`/) made = 1
+      if (origin ~ /\/lib\/spinel\//) made = 1
       for (i = 1; i <= nn; i++) if (nt[i] ~ /has no typed form/) made = 1
       if (!made && nn > 0 && nlocated == 0) {
         for (i = 1; i <= nn; i++) if (nt[i] ~ /by construction|never bound|synthesized node/) made = 1
@@ -217,7 +216,7 @@ classify() {
       }
       if (made) { mout++; return }
       if (declared) { dout++; return }
-      if (!inscope(origin, W, nw)) { wout++; return }
+      if (narrow != "" && !inscope(origin, W, nw)) { wout++; return }
       print head
       for (i = 1; i <= nn; i++) print nt[i]
     }
@@ -225,13 +224,6 @@ classify() {
       flush()
       if ($0 in seen) next
       seen[$0] = 1
-      rest = substr($0, 9)
-      if (rest !~ /^--strict-rbs: /) {
-        loc = rest
-        sub(/: --strict-rbs: .*$/, "", loc)
-        sub(/:[0-9]+$/, "", loc)
-        if (!inscope(loc, S, ns)) { sout++; next }
-      }
       sfail++
       print
       next

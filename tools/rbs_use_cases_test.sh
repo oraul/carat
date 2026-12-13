@@ -31,13 +31,30 @@ make_var() {
   make -pn 2> /dev/null | sed -n "s/^$1 *[:?]*= *//p" | head -n 1
 }
 
-# scope VAR: the scope variable VAR of the Makefile names the two paths of
-# the layer, each once.
-scope() {
-  val=$(make_var "$1")
-  for path in carat/use_cases/ carat/ports/; do
-    same "$1 names $path" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F "$path")"
+# scope_gone VARIABLE PATH...: the Makefile no longer defines the scope
+# variable, which make refuses, and the guard (with no scope in its
+# environment) fails on a slot that starts, or a --strict-rbs error located, in
+# each path, so the layer is held by the whole program, not by a list.
+scope_gone() {
+  sg_var=$1
+  shift
+  same "$sg_var is gone from the Makefile" "" "$(make_var "$sg_var")"
+  for sg_path in "$@"; do
+    case $sg_path in */) sg_file="${sg_path}probe.rb" ;; *) sg_file=$sg_path ;; esac
+    if [ "$sg_var" = RBS_WIDEN_SCOPE ]; then
+      printf 'spinel: %s:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)\n' "$sg_file" > "$work/scope_gone.log"
+    else
+      printf 'spinel: %s:7: --strict-rbs: inline RBS annotation contradicted: parameter h of send\n' "$sg_file" > "$work/scope_gone.log"
+    fi
+    env -u RBS_WIDEN_SCOPE -u RBS_STRICT_SCOPE sh "$here/spinel_warnings.sh" check scope "$work/scope_gone.log" > /dev/null 2>&1
+    same "a $sg_var failure in $sg_path fails the guard" 1 "$?"
   done
+}
+
+# scope VAR: the scope variable VAR is gone from the Makefile and the guard
+# fails on what starts or is located in the two paths of the layer.
+scope() {
+  scope_gone "$1" carat/use_cases/ carat/ports/
 }
 
 # group_scope_widen: the widening scope names the layer, so every compile

@@ -31,14 +31,31 @@ make_var() {
   make -pn 2> /dev/null | sed -n "s/^$1 *[:?]*= *//p" | head -n 1
 }
 
-# group_scopes: both scopes of the guard name the three paths of the test
-# helpers, each once.
+# scope_gone VARIABLE PATH...: the Makefile no longer defines the scope
+# variable, which make refuses, and the guard (with no scope in its
+# environment) fails on a slot that starts, or a --strict-rbs error located, in
+# each path, so the layer is held by the whole program, not by a list.
+scope_gone() {
+  sg_var=$1
+  shift
+  same "$sg_var is gone from the Makefile" "" "$(make_var "$sg_var")"
+  for sg_path in "$@"; do
+    case $sg_path in */) sg_file="${sg_path}probe.rb" ;; *) sg_file=$sg_path ;; esac
+    if [ "$sg_var" = RBS_WIDEN_SCOPE ]; then
+      printf 'spinel: %s:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)\n' "$sg_file" > "$work/scope_gone.log"
+    else
+      printf 'spinel: %s:7: --strict-rbs: inline RBS annotation contradicted: parameter h of send\n' "$sg_file" > "$work/scope_gone.log"
+    fi
+    env -u RBS_WIDEN_SCOPE -u RBS_STRICT_SCOPE sh "$here/spinel_warnings.sh" check scope "$work/scope_gone.log" > /dev/null 2>&1
+    same "a $sg_var failure in $sg_path fails the guard" 1 "$?"
+  done
+}
+
+# group_scopes: neither scope of the guard is in the Makefile any more, and a
+# slot or an error in the three paths of the test helpers fails the guard.
 group_scopes() {
   for v in RBS_WIDEN_SCOPE RBS_STRICT_SCOPE; do
-    val=$(make_var "$v")
-    for path in carat/testing.rb carat/test_support.rb carat/doubles/; do
-      same "$v names $path" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F "$path")"
-    done
+    scope_gone "$v" carat/testing.rb carat/test_support.rb carat/doubles/
   done
 }
 

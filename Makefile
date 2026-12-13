@@ -54,8 +54,7 @@ TEST_OPT    ?= 0
 DEV_FLAGS   := -O $(TEST_OPT) --incremental
 # The checks every compile carries (tools/spinel_warnings.sh): --warn-widen
 # prints each slot Spinel widens to untyped and --strict-rbs refuses a
-# signature the code contradicts; the guard fails a build on what is in
-# RBS_WIDEN_SCOPE and RBS_STRICT_SCOPE and counts the rest.
+# signature the code contradicts; the guard fails a build on either.
 RBS_FLAGS   := --warn-widen --strict-rbs
 export SPINEL_CACHE_DIR ?= $(CURDIR)/build/spinel-cache
 # The development build of the editor (make dev-build): bin/carat.rb with
@@ -100,28 +99,15 @@ DIAGNOSE_SKIP ?= behavior
 # compiler, which collects the warnings of every root in DIAGNOSE_LOG.
 SPINEL_WARNINGS := sh tools/spinel_warnings.sh check
 SPINEL_RUN := sh tools/spinel_warnings.sh run
-# The scope of the guard (tools/spinel_warnings.sh): a slot --warn-widen
-# widens to untyped fails a build when its chain starts in a file or a
-# directory (with its trailing slash) listed here, wherever the slot is
-# located, and is counted and printed when it starts anywhere else. A layer's
-# sprint adds its files to the list once they are clean, so nothing there
-# widens again; an empty list fails nothing. The test helpers, the adapters and
-# the drivers, the plugin layer (carat/plugins/, carat/plugin_api.rb, carat.rb,
-# and carat/version.rb), the use cases, the ports, the domain layer
-# (carat/domain/), and the programs Spinel compiles besides carat/ (test/,
-# bench/, and bin/) are in it.
-RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/adapters/ carat/drivers/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ carat/domain/ test/ bench/ bin/
-export RBS_WIDEN_SCOPE
-# The same for --strict-rbs errors, which Spinel locates in the file of the
-# annotation or of the call that contradicts it (a call is located at the
-# root of the compile, line 0). Spinel refuses a compile that holds one
-# anywhere, so while errors outside this list remain, the guard compiles a
-# second time without the flag, which costs a whole analysis. The test
-# helpers, the adapters and the drivers, the plugin layer, the use cases, the
-# ports, the domain layer (carat/domain/), and the programs Spinel compiles
-# besides carat/ (test/, bench/, and bin/) are in it.
-RBS_STRICT_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/adapters/ carat/drivers/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ carat/domain/ test/ bench/ bin/
-export RBS_STRICT_SCOPE
+# The guard has no scope: every compile fails on a widened slot or a
+# --strict-rbs error wherever it starts or is located (the slots Spinel makes
+# itself, the ones of a signature that says untyped, and the ones born in a
+# file bundled with the toolchain are counted apart). RBS_WIDEN_SCOPE and
+# RBS_STRICT_SCOPE, the lists the layers' sprints used to extend, are gone, and
+# make refuses a run that sets either, so nothing narrows a build silently.
+ifneq ($(origin RBS_WIDEN_SCOPE)$(origin RBS_STRICT_SCOPE),undefinedundefined)
+$(error RBS_WIDEN_SCOPE and RBS_STRICT_SCOPE are gone: every compile fails on a widened slot or a --strict-rbs error wherever it starts, see docs/spinel-notes.md)
+endif
 BUILD_LOG    ?= build/release.log
 DIAGNOSE_LOG ?= build/diagnose/warnings.log
 GEN_CONFIG_LOG ?= build/gen-config.log
@@ -164,12 +150,11 @@ ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(AN
 # the machine, so a root over its bound is compiled to C once more (no C
 # compiler time) and fails only when that compile is over it too:
 # $(call ratio_repeat,ROOT,OUTPUT) is the command tools/analysis_budget.sh --check
-# runs, which writes Spinel's phase report to its argument. It leaves out
-# --strict-rbs, which only checks the signatures: Spinel refuses the whole
-# compile for one error outside the scope, as it does the runner's, and the
-# first compile retries without the flag, so a repeat with it would be
-# refused and never count.
-ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(filter-out --strict-rbs,$(RBS_FLAGS)) -o $(2).repeat.c 2> "$$1" > /dev/null'
+# runs, which writes Spinel's phase report to its argument with the flags of
+# every compile (RBS_FLAGS): Spinel refuses a compile for a --strict-rbs error
+# anywhere and nothing compiles again without the flag, so the first compile
+# has already passed them.
+ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(RBS_FLAGS) -o $(2).repeat.c 2> "$$1" > /dev/null'
 # The build-time baseline (tools/build_baseline.sh): make build-baseline
 # compiles the test of T (default test/editor_motions.rb) and the runner as
 # make test-one and make test-build do, with --warn-widen besides, cold,
