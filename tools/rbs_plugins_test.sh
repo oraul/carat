@@ -10,7 +10,7 @@
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
-#         shallow pr-text generated-plugin pitfall-builtin pr-findings
+#         shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -439,7 +439,22 @@ group_pr_findings() {
   done
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings}
+# group_notes_strict: the notes and the design say the same of the strict scope:
+# no strict-rbs error is left in the layer after the widening fixes, the two
+# errors of the git panel's marks and cuts having gone with their typed
+# literals, so the notes do not say that nothing of the layer needed a fix.
+group_notes_strict() {
+  taught=$(grep -F -e '- What typing the plugin layer taught: ' docs/spinel-notes.md)
+  design=$(change_file design.md)
+  same "the notes do not say no signature or code needed a fix" 0 "$(printf '%s\n' "$taught" | grep -c -F -e 'needed a fix for it')"
+  same "the notes say the zero holds after the widening fixes" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e 'after the widening fixes')" -gt 0 ] && echo 1 || echo 0)"
+  same "the notes say the two errors went with the typed literals" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e 'went with their typed literals')" -gt 0 ] && echo 1 || echo 0)"
+  strict=$(part "$(cat "$design")" '## The strict scope' '')
+  same "the design's strict scope says the zero holds after the widening fixes" 1 "$([ "$(printf '%s\n' "$strict" | grep -c -F -e 'after the widening fixes')" -gt 0 ] && echo 1 || echo 0)"
+  same "the design's strict scope says the two errors went with the typed literals" 1 "$([ "$(printf '%s\n' "$strict" | grep -c -F -e 'went with their typed literals')" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -462,6 +477,7 @@ for g in $groups; do
     shallow) group_shallow ;;
     pr-text) group_pr_text ;;
     pr-findings) group_pr_findings ;;
+    notes-strict) group_notes_strict ;;
     generated-plugin) group_generated_plugin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
