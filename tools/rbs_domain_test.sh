@@ -7,6 +7,7 @@
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
 # groups: before guard-rule scope after deferred docs strict strict-design
+# queue-budget
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -315,7 +316,17 @@ group_strict_design() {
   done
 }
 
-groups=${*:-before guard-rule scope after deferred docs strict strict-design}
+# group_queue_budget: the line of docs/queue-feature.md that says the sprint
+# typed the layer fits the feature lane's budget of 6976 bytes with the rest
+# of the file, as the group queue of tools/widen_origins_test.sh holds it.
+group_queue_budget() {
+  size=$(wc -c < docs/queue-feature.md | tr -d ' ')
+  same "docs/queue-feature.md is within the feature lane's budget" 1 "$([ "$size" -le 6976 ] && echo 1 || echo 0)"
+  queue=$(grep -F -e 'Build time (T2 user requests' docs/queue-feature.md)
+  same "the build time line still says the domain layer is typed" 1 "$([ "$(printf '%s\n' "$queue" | grep -c -F -e 'rbs-domain typed carat/domain/')" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-before guard-rule scope after deferred docs strict strict-design queue-budget}
 for g in $groups; do
   case $g in
     before) group_before ;;
@@ -326,6 +337,7 @@ for g in $groups; do
     docs) group_docs ;;
     strict) group_strict ;;
     strict-design) group_strict_design ;;
+    queue-budget) group_queue_budget ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
