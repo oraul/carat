@@ -2121,6 +2121,15 @@ expect "widen origins: the target group passes" 0 "^ok   widen origins: target$"
 expect "widen origins: the design group passes" 0 "^ok   widen origins: design$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh design' _ "$here/.."
 expect "widen origins: the queue group passes" 0 "^ok   widen origins: queue$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh queue' _ "$here/.."
 
+# The strict RBS of every compile (tools/rbs_strict_test.sh): the groups that
+# need no compile of the real toolchain; the ones that do (runner-once,
+# header, probes) are run by name, the probes by make tools-test itself.
+expect "rbs strict: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_strict_test.sh" nope
+expect "rbs strict: the guard group passes" 0 "^ok   rbs strict: guard$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh guard' _ "$here/.."
+expect "rbs strict: the once group passes" 0 "^ok   rbs strict: once$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh once' _ "$here/.."
+expect "rbs strict: the measures group passes" 0 "^ok   rbs strict: measures$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh measures' _ "$here/.."
+expect "rbs strict: the wired group passes" 0 "^ok   rbs strict: wired$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh wired' _ "$here/.."
+
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.
 expect "rbs guard: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_guard_test.sh" nope
