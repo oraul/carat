@@ -7,7 +7,7 @@
 # build runs against a stub toolchain, with every output in a temporary
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard, once, runner-once, header, measures, probes
+# groups: guard, once, runner-once, header, measures, probes, wired
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -417,7 +417,20 @@ group_probes() {
   matches "make tools-test runs the probes" 'rbs_probes[.]sh' "$dry"
 }
 
-all_groups="guard once runner-once header measures probes"
+# group_wired: every group that needs no compile of the real toolchain has a
+# case in tools/tools_test.sh, which make tools-test runs; the groups that
+# compile it (the runner's make test-build, the header generator, the probes)
+# are run by name.
+group_wired() {
+  compiling="runner-once header probes"
+  for g in $all_groups; do
+    case " $compiling " in *" $g "*) continue ;; esac
+    same "tools/tools_test.sh has a case for the group $g" 1 "$(grep -c -F -e "sh tools/rbs_strict_test.sh $g' _" "$here/tools_test.sh")"
+    same "and its row says it passes" 1 "$(grep -c -F -e "expect \"rbs strict: the $g group passes\" 0 \"^ok   rbs strict: $g\$\"" "$here/tools_test.sh")"
+  done
+}
+
+all_groups="guard once runner-once header measures probes wired"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -427,6 +440,7 @@ for g in $groups; do
     header) group_header ;;
     measures) group_measures ;;
     probes) group_probes ;;
+    wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
