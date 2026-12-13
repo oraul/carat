@@ -10,7 +10,7 @@
 ## 2. Fold make diagnose's live legs into the compiles that already run
 
 - [x] 2.1 dev-build and test-build compile with SPINEL_WARN_UNRESOLVED=1 and fail on an unresolved warning line of a stub spinel [sprint 2] (test: sh tools/build_repeats_test.sh unresolved-dev)
-- [ ] 2.2 test-one, build, and gen-config compile with SPINEL_WARN_UNRESOLVED=1 and fail on an unresolved warning line of a stub spinel [sprint 2] (test: sh tools/build_repeats_test.sh unresolved-others)
+- [x] 2.2 test-one, build, and gen-config compile with SPINEL_WARN_UNRESOLVED=1 and fail on an unresolved warning line of a stub spinel [sprint 2] (test: sh tools/build_repeats_test.sh unresolved-others)
 - [ ] 2.3 diagnose leaves FAST_STAGES and CHECK_STAGES, and make diagnose and make diagnose-one stay [sprint 2] (test: sh tools/build_repeats_test.sh stages)
 - [ ] 2.4 The stages tools/workflow.sh names for a code change no longer include diagnose [sprint 2] (test: sh tools/build_repeats_test.sh workflow-stages)
 - [ ] 2.5 The design records why each leg of diagnose is covered and the seconds of verify before and after, and docs/conventions.md says the new rule [sprint 2] (test: sh tools/build_repeats_test.sh diagnose-docs)
