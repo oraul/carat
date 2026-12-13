@@ -161,8 +161,7 @@ group_docs() {
   sec=$(sed -n '/^## The reasons on untyped$/,/^## /p' "$design")
   same "it records the form the reason takes" 1 "$(printf '%s\n' "$sec" | grep -c '^- Form: ')"
   same "it records the forms Spinel refused" 1 "$(printf '%s\n' "$sec" | grep -c 'inline RBS syntax error')"
-  found=$(printf '%s\n' "$sec" | grep -o -E '[0-9]+ reasoned untyped' | head -n 1 | grep -o -E '^[0-9]+')
-  same "the sweep's recorded count is a ceiling of the tree's, which only goes down" 1 "$([ -n "$found" ] && [ "$(sh "$script" count carat)" -le "$found" ] && echo 1 || echo 0)"
+  same "the sweep's recorded count is a ceiling of the tree's, which only goes down" 0 "$(sh "$script" recorded "$design" carat > /dev/null 2>&1; echo $?)"
   same "it records the rules that read a signature" 1 "$(printf '%s\n' "$sec" | grep -c '^- Readers: ')"
 }
 

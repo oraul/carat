@@ -17,6 +17,12 @@
 #   tools/untyped_reasons.sh held                print the held count
 #   tools/untyped_reasons.sh check LIMIT DIR...  fail on a bare untyped or on
 #                                                more reasoned ones than LIMIT
+#   tools/untyped_reasons.sh recorded DESIGN DIR...
+#                                                fail when the count DESIGN
+#                                                records, in its section "The
+#                                                reasons on untyped", is
+#                                                below the tree's: the record
+#                                                is a ceiling
 set -u
 
 usage() {
@@ -24,6 +30,7 @@ usage() {
   echo "       tools/untyped_reasons.sh bare DIR..." >&2
   echo "       tools/untyped_reasons.sh held" >&2
   echo "       tools/untyped_reasons.sh check LIMIT DIR..." >&2
+  echo "       tools/untyped_reasons.sh recorded DESIGN DIR..." >&2
   exit 2
 }
 
@@ -69,6 +76,12 @@ held() {
   sed -n 's/^  UNTYPED_REASONS = \([0-9][0-9]*\)$/\1/p' "$root/test/lint.rb"
 }
 
+# recorded_count DESIGN: the first count of `N reasoned untyped` in the
+# section "The reasons on untyped" of the design, empty when it has none.
+recorded_count() {
+  awk '/^## / { inside = ($0 == "## The reasons on untyped") } inside' "$1" | grep -o -E '[0-9]+ reasoned untyped' | head -n 1 | grep -o -E '^[0-9]+'
+}
+
 [ $# -ge 1 ] || usage
 mode=$1
 shift
@@ -106,6 +119,22 @@ case $mode in
       echo "the tree has $n reasoned untyped, fewer than the $limit held: lower UNTYPED_REASONS"
     fi
     exit "$status"
+    ;;
+  recorded)
+    [ $# -ge 2 ] || usage
+    design=$1
+    shift
+    [ -f "$design" ] || { echo "$design does not exist"; exit 1; }
+    found=$(recorded_count "$design")
+    if [ -z "$found" ]; then
+      echo "the design records no count of reasoned untyped"
+      exit 1
+    fi
+    n=$(scan reasoned "$@" | wc -l | tr -d ' ')
+    if [ "$found" -lt "$n" ]; then
+      echo "the design records $found reasoned untyped, fewer than the $n of the tree"
+      exit 1
+    fi
     ;;
   *) usage ;;
 esac
