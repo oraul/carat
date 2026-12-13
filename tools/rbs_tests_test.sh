@@ -111,12 +111,18 @@ group_sign_domain() {
   signed sign-domain "test/domain_*.rb" "test/ports_*.rb" "test/config_*.rb" "test/json.rb" "test/testing_*.rb" "test/doubles_*.rb"
 }
 
-all_groups="bench sign-domain"
+# group_sign_adapters: the adapters tests are signed and out of the signing debt.
+group_sign_adapters() {
+  signed sign-adapters "test/adapters_*.rb"
+}
+
+all_groups="bench sign-domain sign-adapters"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
+    sign-adapters) group_sign_adapters ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
