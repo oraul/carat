@@ -107,8 +107,9 @@ SPINEL_RUN := sh tools/spinel_warnings.sh run
 # sprint adds its files to the list once they are clean, so nothing there
 # widens again; an empty list fails nothing. The test helpers, the plugin
 # layer (carat/plugins/, carat/plugin_api.rb, carat.rb, and carat/version.rb),
-# the use cases, and the ports are in it.
-RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/
+# the use cases, the ports, and the programs Spinel compiles besides
+# carat/ (test/, bench/, and bin/) are in it.
+RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ test/ bench/ bin/
 export RBS_WIDEN_SCOPE
 # The same for --strict-rbs errors, which Spinel locates in the file of the
 # annotation or of the call that contradicts it (a call is located at the
