@@ -7,9 +7,10 @@
 # in the two directories, which Spinel makes or an untyped caller elsewhere
 # starts, is one entry of docs/sprints/deferred.md. The strict group holds the
 # same for the guard's strict scope: it names the two directories whole, and no
-# --strict-rbs error is located in them for any root measured.
+# --strict-rbs error is located in them for any root measured; the strict-figures
+# group holds the design to the errors and the reasoned untyped it records.
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
-# groups: scopes deferred figures strict
+# groups: scopes deferred figures strict strict-figures
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -106,6 +107,39 @@ group_strict() {
   done
 }
 
+# group_strict_figures: the design records, in the section "The strict adapters
+# and drivers", the --strict-rbs errors of each root measured at the pin before
+# and after the fixes (0 located in the two directories after, the others
+# counted and not the layer's), and the reasoned untyped of the two
+# directories, which did not go up, none bare; the notes record the fixes.
+group_strict_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(awk '$0 == "## The strict adapters and drivers" { on = 1; print; next } /^## / { on = 0 } on { print }' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## The strict adapters and drivers')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
+  same "the table of the errors has its head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '| pin | typing | root | --strict-rbs errors | located in the layer | located elsewhere |')"
+  num='[0-9][0-9]*'
+  for root in $roots; do
+    same "$root before the fixes at $pin" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| before \| $root \| $num \| $num \| $num \|\$")"
+    same "$root after the fixes at $pin has no error located in the layer" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| after \| $root \| $num \| 0 \| $num \|\$")"
+  done
+  bad=$(printf '%s\n' "$sec" | awk -F' [|] ' '$1 == "| '"$pin"'" && ($2 == "before" || $2 == "after") { if ($4 + 0 != $5 + $6) print $2, $3 }')
+  same "every row's errors are the ones in the layer and the ones elsewhere" "" "$bad"
+  line=$(printf '%s\n' "$sec" | sed -n 's/^- reasoned untyped in carat\/adapters\/ and carat\/drivers\/ (strict): \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p' | head -n 1)
+  same "the design counts the reasoned untyped before and after the fixes" 1 "$([ -n "$line" ] && echo 1 || echo 0)"
+  if [ -n "$line" ]; then
+    before=${line% *}
+    after=${line#* }
+    same "the reasoned untyped did not go up" 1 "$([ "$after" -le "$before" ] && echo 1 || echo 0)"
+    same "the reasoned untyped after is the count the tree has" "$after" "$(sh "$here/untyped_reasons.sh" count carat/adapters carat/drivers)"
+  fi
+  sh "$here/untyped_reasons.sh" bare carat/adapters carat/drivers > /dev/null 2>&1
+  same "no untyped of the two directories is bare" 0 "$?"
+  same "the notes record the fixes of the adapters and the drivers" 1 "$([ "$(grep -c -F -e 'Fixing the signatures of the adapters and the drivers' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
+}
+
 # entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
 entry() {
   awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
@@ -132,10 +166,12 @@ group_deferred() {
   for root in $roots; do
     same "the row of $root at d6d4a5f0" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| d6d4a5f0 \| $root \| $num \| $num \| $num \|\$")"
   done
-  # the counts are the design's rows after the typing, once
+  # the counts are the design's rows after the typing, once (the section of
+  # the typed adapters: the strict section has rows of its own)
   design=$(change_file design.md)
+  typed=$(awk '$0 == "## The typed adapters and drivers" { on = 1; print; next } /^## / { on = 0 } on { print }' "$design")
   for root in $roots; do
-    want=$(awk -F' [|] ' -v root="$root" '$1 == "| d6d4a5f0" && $2 == "after" && $3 == root { print $5 " | " $6 " | " $7 }' "$design")
+    want=$(printf '%s\n' "$typed" | awk -F' [|] ' -v root="$root" '$1 == "| d6d4a5f0" && $2 == "after" && $3 == root { print $5 " | " $6 " | " $7 }')
     got=$(printf '%s\n' "$body" | sed -n "s/^| d6d4a5f0 | $(printf '%s' "$root" | sed 's/[./]/[&]/g') | \(.*\) |\$/\1/p")
     same "the row of $root is the design's row after the typing" "$want" "$got"
   done
@@ -201,13 +237,14 @@ group_figures() {
   same "the notes record the typing of the adapters and the drivers" 1 "$([ "$(grep -c -F -e 'Typing the adapters and the drivers' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-scopes deferred figures strict}
+groups=${*:-scopes deferred figures strict strict-figures}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
     deferred) group_deferred ;;
     figures) group_figures ;;
     strict) group_strict ;;
+    strict-figures) group_strict_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

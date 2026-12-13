@@ -2120,6 +2120,7 @@ expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" s
 expect "rbs adapters: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_adapters_test.sh" nope
 expect "rbs adapters: the deferred group passes" 0 "^ok   rbs adapters: deferred$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh deferred' _ "$here/.."
 expect "rbs adapters: the figures group passes" 0 "^ok   rbs adapters: figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh figures' _ "$here/.."
+expect "rbs adapters: the strict-figures group passes" 0 "^ok   rbs adapters: strict-figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh strict-figures' _ "$here/.."
 
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
