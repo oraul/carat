@@ -25,7 +25,7 @@ Types every slot Spinel widens to untyped that starts in carat/adapters/ and car
 
 - Run sh tools/workflow.sh tdd for the change: every one of the 38 tasks (1.1 to 13.3) is confirmed, each failing test commit red before its fix and green after it.
 - Run the security review of the worktree diff against origin/main in each review round: its findings, with the code review's, became the review tasks 3.1 to 13.3, each closed with its own test, and none is left open.
-- Run the code review of the worktree diff against origin/main in each review round: the findings of rounds 1.1 to 1.6 and 2.1 and of the round 1.1 after the CI failure were all applied test first, and the last round before the archive ended with no finding.
+- Run the code review of the worktree diff against origin/main in each review round: the findings of rounds 1.1 to 1.6 and 2.1, of the round 1.1 after the CI failure, of round 3.1, and of the round 1.1 after round 3.1 were all applied test first, and the last round before the archive ended with no finding.
 - Compare the baseline rows of make build-baseline at d6d4a5f0 before and after the typing: the runner's --warn-widen count goes from 3,261 to 3,107 and its cold analysis from 58,462 ms to 50,259 ms, one test's from 1,971 to 1,844 and from 20,337 ms to 17,098 ms, at 2 re-narrowing rounds before and after.
 - Compile bin/carat.rb, the test runner, and seven test programs with the guard on: no widened slot and no --strict-rbs error starts in the two directories any more, where 121 slots started in bin/carat.rb and 127 in the runner before the typing.
 
