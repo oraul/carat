@@ -45,4 +45,4 @@
 
 ## 8. Review findings
 
-- [ ] 8.1 reasoned() splits a def's parameters on every comma, not at depth 1 (finding: reasoned() splits a def's parameters on every comma, not at depth 1) [review] (test: sh tools/rbs_guard_test.sh reasoned-defaults)
+- [x] 8.1 reasoned() splits a def's parameters on every comma, not at depth 1 (finding: reasoned() splits a def's parameters on every comma, not at depth 1) [review] (test: sh tools/rbs_guard_test.sh reasoned-defaults)
