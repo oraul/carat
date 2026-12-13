@@ -225,7 +225,35 @@ group_deferred() {
   done
 }
 
-groups=${*:-before guard-rule scope after deferred}
+# group_docs: docs/conventions.md and docs/spinel-notes.md say the widening
+# scope names the layer, docs/spinel-notes.md says what typing it taught (a
+# void method ends in nil, the typed SearchMatch, the reasoned untyped
+# parameter of the JSON writer) and gives the figures at the pin,
+# docs/codebase-map.md names the notes in the Rules line of each group of the
+# layer, and docs/queue-feature.md says the sprint typed the layer.
+group_docs() {
+  row=$(grep -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)
+  scope=$(grep -F -e 'both scopes name the test helpers' docs/spinel-notes.md)
+  same "docs/conventions.md names carat/domain/ in the scopes row" 1 "$(printf '%s\n' "$row" | grep -c -F -e '`carat/domain/`')"
+  same "docs/spinel-notes.md names carat/domain/ in the scopes line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e '`carat/domain/`')"
+  taught=$(grep -F -e '- What typing the domain layer taught: ' docs/spinel-notes.md)
+  same "docs/spinel-notes.md says what typing the domain layer taught" 1 "$(printf '%s\n' "$taught" | grep -c .)"
+  for word in nil SearchMatch __cond0 "-> void"; do
+    same "what typing the domain layer taught names $word" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  figures=$(grep -F -e '- Typing the domain layer (' docs/spinel-notes.md)
+  same "docs/spinel-notes.md gives the figures of the domain layer at the pin" 1 "$([ "$(printf '%s\n' "$figures" | grep -c -F -e "$pin")" -gt 0 ] && echo 1 || echo 0)"
+  rules=$(awk '/^## Entities$/ { on = 1; next } on && /^## / { on = 0 } on && /^Rules: / { print }' docs/codebase-map.md)
+  total=$(printf '%s\n' "$rules" | grep -c .)
+  named=$(printf '%s\n' "$rules" | grep -c -F -e 'docs/spinel-notes.md, What typing the domain layer taught')
+  same "every group of the Entities layer names the notes in its Rules line" "$total" "$named"
+  same "the Entities layer has groups" 1 "$([ "$total" -gt 0 ] && echo 1 || echo 0)"
+  queue=$(grep -F -e 'Build time (T2 user requests' docs/queue-feature.md)
+  same "docs/queue-feature.md says the domain layer is typed" 1 "$([ "$(printf '%s\n' "$queue" | grep -c -F -e 'rbs-domain typed carat/domain/')" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-before guard-rule scope after deferred docs}
 for g in $groups; do
   case $g in
     before) group_before ;;
@@ -233,6 +261,7 @@ for g in $groups; do
     scope) group_scope ;;
     after) group_after ;;
     deferred) group_deferred ;;
+    docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

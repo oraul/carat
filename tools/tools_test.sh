@@ -2158,6 +2158,7 @@ expect "rbs domain: the before group passes" 0 "^ok   rbs domain: before$" sh -c
 expect "rbs domain: the guard-rule group passes" 0 "^ok   rbs domain: guard-rule$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh guard-rule' _ "$here/.."
 expect "rbs domain: the after group passes" 0 "^ok   rbs domain: after$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh after' _ "$here/.."
 expect "rbs domain: the deferred group passes" 0 "^ok   rbs domain: deferred$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh deferred' _ "$here/.."
+expect "rbs domain: the docs group passes" 0 "^ok   rbs domain: docs$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh docs' _ "$here/.."
 
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
 # tools/untyped_reasons_test.sh): an unknown group is refused, and each group
