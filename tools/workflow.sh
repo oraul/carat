@@ -30,12 +30,20 @@
 #       an ID with no task line it can read, and a red that fails only on a missing
 #       file or a load error its command names, unless its output holds
 #       a FAIL row (the red's output is written to
-#       $WORKFLOW_STATE/red-output while it is checked); the fix is the
+#       $WORKFLOW_STATE/red-output.ID while it is checked); the fix is the
 #       last commit of the scope. Test commands run with stdin closed. Prints
 #       "confirmed ID" or "refused ID: why" per task, writes the
 #       confirmed ids to $WORKFLOW_STATE/confirmed (default build/workflow/CHANGE),
 #       and exits 1 when any task is refused. BASE (default origin/main)
-#       starts the commit range.
+#       starts the commit range. Each run that came out as wanted (a
+#       shared command passing at the parent of its red commit, a red
+#       that fails, a fix that passes) is memoized under
+#       build/workflow/memo/, keyed by the commit, the normalized
+#       command, the sha256 of tmp/.toolchain/bin/spinel, and the pin
+#       (SPINEL_REF, else the Makefile's), and a later run reads the
+#       verdict instead of running the pair again; a refusal is never
+#       stored. It runs at most 2 proofs at once, their lines printed in
+#       the order of the tasks.
 #   sh tools/workflow.sh outcome CHANGE SPRINT   reports each task of the
 #       sprint file "done N: TITLE" when every tasks.md line marked
 #       "[sprint N]" is in $WORKFLOW_STATE/confirmed, else "deferred N: TITLE
@@ -121,16 +129,56 @@ tasks_file() {
 
 # runs_at SHA COMMAND [LOG]: COMMAND's exit status in a throwaway worktree
 # at SHA, kept inside its own temporary directory, stdin closed, its output
-# kept in LOG when given and dropped otherwise.
+# kept in LOG when given and dropped otherwise. A run that never started (no
+# temporary directory, no worktree) gives 125 and writes no LOG, a status a
+# command is not trusted to give, so a caller never reads it as a failure.
 runs_at() {
-  dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 2
-  git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 2; }
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 125
+  git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 125; }
   top=$(pwd -P)
   (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
   status=$?
   git worktree remove --force "$dir/wt" > /dev/null 2>&1
   rm -rf "$dir"
   return $status
+}
+
+# sha256 TEXT: the hex sha256 of TEXT.
+sha256() { printf '%s' "$1" | { sha256sum 2> /dev/null || shasum -a 256; } | cut -d ' ' -f 1; }
+
+# The memo of the proof: the verdict of a run that came out as the proof
+# wants, one file under build/workflow/memo/ named by the sha256 of its key,
+# the commit, the normalized command, the sha256 of the installed spinel
+# (none when absent), and the pin (SPINEL_REF of the environment, else the
+# Makefile's), holding "pass" or "fail". A run that came out otherwise
+# refuses its task, and a refusal is never stored.
+MEMO=build/workflow/memo
+
+# toolchain_key: the compiler and the pin a verdict was measured with, read
+# once by a run of tdd.
+toolchain_key() {
+  if [ -f tmp/.toolchain/bin/spinel ]; then tk=$({ sha256sum < tmp/.toolchain/bin/spinel 2> /dev/null || shasum -a 256 < tmp/.toolchain/bin/spinel; } | cut -d ' ' -f 1); else tk=none; fi
+  pin=${SPINEL_REF:-$(sed -n -E 's/^SPINEL_REF[[:space:]]*\?=[[:space:]]*([^[:space:]#]+).*/\1/p' Makefile 2> /dev/null | head -n 1)}
+  printf '%s %s\n' "$tk" "${pin:-none}"
+}
+
+# memo_path SHA COMMAND: the memo file of the pair.
+memo_path() { printf '%s/%s\n' "$MEMO" "$(sha256 "$1
+$(normal "$2")
+$MEMO_TOOLCHAIN")"; }
+
+# recorded SHA COMMAND VERDICT: whether the memo holds VERDICT for the pair.
+recorded() {
+  rfile=$(memo_path "$1" "$2")
+  [ -f "$rfile" ] && [ "$(cat "$rfile")" = "$3" ]
+}
+
+# record SHA COMMAND VERDICT: keeps VERDICT for the pair. The verdict is
+# written to a temp file of its own (mktemp, not the pid, which the 2 proofs
+# at once share) and moved into place.
+record() {
+  rfile=$(memo_path "$1" "$2")
+  mkdir -p "$MEMO" && rtmp=$(mktemp "$rfile.XXXXXX") && echo "$3" > "$rtmp" && mv "$rtmp" "$rfile"
 }
 
 # missing_paths LOG: the missing path each missing-file line of the output LOG
@@ -187,6 +235,7 @@ tdd() {
   base=${BASE:-origin/main}
   state=${WORKFLOW_STATE:-build/workflow/$change}
   mkdir -p "$state"
+  MEMO_TOOLCHAIN=$(toolchain_key)
   [ -n "$only" ] || : > "$state/confirmed"
   touch "$state/confirmed"
   log=$(git log --reverse --format='%H %s' "$base..HEAD")
@@ -202,20 +251,98 @@ tdd() {
     echo "refused $only: no task line with a proof"
     return 1
   fi
+  # prove_gone ID COMMAND: the proof of a gone task, its line on the output.
+  prove_gone() {
+    (sh -c "$2") < /dev/null > /dev/null 2>&1
+    gone_status=$?
+    case $gone_status in
+      1) echo "confirmed $1 (gone)"; return 0 ;;
+      0) echo "refused $1: its search still finds the code" ;;
+      *) echo "refused $1: its search did not run cleanly (exit $gone_status)" ;;
+    esac
+    return 1
+  }
+  # prove ID COMMAND: the proof of a test task, its line on the output, and
+  # the exit status 0 when it is confirmed. Each run that came out as wanted
+  # is kept in the memo, and one the memo holds does not run again.
+  prove() {
+    id=$1
+    arg=$2
+    if greps "$arg"; then echo "refused $id: a grep of the source is no test"; return 1; fi
+    sharers=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { n++ } END { print n + 0 }')
+    scope="t$(printf '%s' "$id" | tr '.' '-')"
+    red=$(printf '%s\n' "$log" | awk -v s="$scope" 'index($2, "test(" s "):") == 1 { print $1; exit }')
+    green=$(printf '%s\n' "$log" | awk -v s="$scope" -v r="$red" '
+      r != "" && $1 == r { after = 1; next }
+      after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
+      END { print last }')
+    if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; return 1; fi
+    if [ "$sharers" -gt 1 ] && ! recorded "$red^" "$arg" pass; then
+      if runs_at "$red^" "$arg"; then record "$red^" "$arg" pass; else echo "refused $id: its shared test fails at the parent of its red commit $(printf '%.12s' "$red")"; return 1; fi
+    fi
+    if ! recorded "$red" "$arg" fail; then
+      redlog="$state/red-output.$id"
+      rm -f "$redlog"
+      runs_at "$red" "$arg" "$redlog"
+      red_status=$?
+      if [ "$red_status" -eq 0 ]; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; return 1; fi
+      if [ "$red_status" -eq 125 ] && [ ! -f "$redlog" ]; then echo "refused $id: its test could not start at its red commit $(printf '%.12s' "$red") (no temporary directory or worktree)"; return 1; fi
+      if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; return 1; fi
+      rm -f "$redlog"
+      record "$red" "$arg" fail
+    fi
+    if ! recorded "$green" "$arg" pass; then
+      if runs_at "$green" "$arg"; then record "$green" "$arg" pass; else echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; return 1; fi
+    fi
+    echo "confirmed $id"
+    return 0
+  }
+  # At most 2 proofs run at once, each a background job of this run's process
+  # group with its lines kept in a file of the state directory; the oldest is
+  # awaited first, so its lines come out in the order of the tasks.
+  queue=""
+  queued=0
+  # reap: awaits the oldest proof, prints its lines, and keeps its id when it is confirmed.
+  reap() {
+    head_job=${queue%%
+*}
+    case $queue in *'
+'*) queue=${queue#*
+} ;; *) queue="" ;; esac
+    queued=$((queued - 1))
+    wait "${head_job%% *}"
+    reap_status=$?
+    cat "$state/proof.${head_job#* }.out"
+    rm -f "$state/proof.${head_job#* }.out"
+    if [ "$reap_status" -eq 0 ]; then grep -q -x -F "${head_job#* }" "$state/confirmed" || echo "${head_job#* }" >> "$state/confirmed"; else failed=1; fi
+  }
+  drain() { while [ "$queued" -gt 0 ]; do reap; done; }
+  # start ID COMMAND...: runs the proof as a background job.
+  start() {
+    while [ "$queued" -ge 2 ]; do reap; done
+    jobid=$1
+    shift
+    "$@" < /dev/null > "$state/proof.$jobid.out" 2>&1 3<&- &
+    queue="${queue:+$queue
+}$! $jobid"
+    queued=$((queued + 1))
+  }
   while IFS= read -r line <&3; do
     [ -n "$line" ] || continue
     mark=$(field "$line" 1)
     if [ "$mark" = "$line" ]; then
       [ -n "$only" ] && continue
+      drain
       echo "refused ${line#- }: no (test: ...), (dup-of: ...), or (gone: ...)"; failed=1; continue
     fi
     id=$(field "$line" 2)
     [ -z "$only" ] || [ "$id" = "$only" ] || continue
     kind=$(field "$line" 3)
     arg=$(field "$line" 4)
-    if [ "$mark" = " " ]; then echo "refused $id: still open"; failed=1; continue; fi
+    if [ "$mark" = " " ]; then drain; echo "refused $id: still open"; failed=1; continue; fi
     case "$kind" in
       dup-of)
+        drain
         orig_line=$(printf '%s\n' "$all" | grep -E "^- \[x\] $(printf '%s' "$arg" | sed 's/\./\\./g') " | head -n 1)
         if [ -z "$orig_line" ]; then echo "refused $id: no done task $arg"; failed=1
         elif [ "$(sprint_of "$line")" != "$(sprint_of "$orig_line")" ]; then echo "refused $id: a duplicate must serve the same sprint task as $arg"; failed=1
@@ -225,35 +352,13 @@ tdd() {
 "
         fi
         continue ;;
-      gone)
-        (sh -c "$arg") < /dev/null > /dev/null 2>&1
-        gone_status=$?
-        case $gone_status in
-          1) confirm "$id" gone ;;
-          0) echo "refused $id: its search still finds the code"; failed=1 ;;
-          *) echo "refused $id: its search did not run cleanly (exit $gone_status)"; failed=1 ;;
-        esac
-        continue ;;
+      gone) start "$id" prove_gone "$id" "$arg"; continue ;;
     esac
-    if greps "$arg"; then echo "refused $id: a grep of the source is no test"; failed=1; continue; fi
-    sharers=$(printf '%s\n' "$owners" | awk -F "$tab" -v c="$(normal "$arg")" '$2 == c { n++ } END { print n + 0 }')
-    scope="t$(printf '%s' "$id" | tr '.' '-')"
-    red=$(printf '%s\n' "$log" | awk -v s="$scope" 'index($2, "test(" s "):") == 1 { print $1; exit }')
-    green=$(printf '%s\n' "$log" | awk -v s="$scope" -v r="$red" '
-      r != "" && $1 == r { after = 1; next }
-      after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
-      END { print last }')
-    if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
-    if [ "$sharers" -gt 1 ] && ! runs_at "$red^" "$arg"; then echo "refused $id: its shared test fails at the parent of its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
-    redlog="$state/red-output"
-    if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
-    if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
-    rm -f "$redlog"
-    if ! runs_at "$green" "$arg"; then echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
-    confirm "$id"
+    start "$id" prove "$id" "$arg"
   done 3<<LINES
 $all
 LINES
+  drain
   while IFS= read -r pair <&3; do
     [ -n "$pair" ] || continue
     did=${pair%% *}
@@ -416,7 +521,7 @@ case "$cmd" in
     paths=$(git diff --name-only "${BASE:-origin/main}...HEAD") || refuse "no diff from ${BASE:-origin/main}"
     . "$here/rules.sh"
     if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map|architecture)\.md)$'; then
-      echo "build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates"
+      echo "build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates"
     elif printf '%s\n' "$paths" | grep -q -E "$TOOLS_RE|^\\.claude/"; then
       echo "docs-lint gates tools-test"
     else

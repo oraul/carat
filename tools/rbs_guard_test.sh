@@ -80,7 +80,7 @@ if [ -n "$out" ]; then
   : > "$out"
   chmod +x "$out"
 fi
-[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1.0\nspinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
 [ -f "$STUB_OUT/stderr.txt" ] && cat "$STUB_OUT/stderr.txt" >&2
 [ -f "$STUB_OUT/status.txt" ] && exit "$(cat "$STUB_OUT/status.txt")"
 exit 0
@@ -434,7 +434,7 @@ group_targets() {
   # CI compiles through make only, and the steps are the ones with the guard
   same "CI runs no spinel or spin directly" 0 "$(grep -h -E '^[[:space:]]*(- )?run: ' .github/workflows/*.yml | grep -c -E 'spinel |spin ')"
   for step in dev-build config-current test-build bench-budget; do
-    same "CI's pull request workflow compiles with make $step" 1 "$(grep -c "run: make $step\$" .github/workflows/ci.yml)"
+    same "CI's pull request workflow compiles with make $step" 1 "$(sed -n '/^  checks:$/,/^  generators:$/p' .github/workflows/ci.yml | grep -c "run: make $step\$")"
   done
   same "main's workflow builds with make build" 1 "$(grep -c 'run: make build$' .github/workflows/main.yml)"
 

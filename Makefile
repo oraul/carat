@@ -61,9 +61,10 @@ export SPINEL_CACHE_DIR ?= $(CURDIR)/build/spinel-cache
 # The development build of the editor (make dev-build): bin/carat.rb with
 # DEV_FLAGS into DEV_BIN, which CI's smoke test runs on pull requests in
 # place of the release build. On four cores its C compiled in 2.5 s cold
-# against 15 s for the release build at -O 2; the analysis, about 14 s,
-# is the same for both. It is kept out of build/bin, so spin build never
-# takes it for an up to date release binary.
+# against 15 s for the release build at -O 2;
+# the analysis, about 28 s, is the same for both (27.9 s at d6d4a5f0).
+# It is kept out of build/bin, so spin build never takes it for an up to
+# date release binary.
 DEV_BIN     := build/dev/carat
 # The editor binary the smoke test runs (test/smoke_editor.rb reads it):
 # the release build by default, DEV_BIN when CI, whose stages leave out
@@ -80,12 +81,11 @@ BUDGET_BIN  := build/bench/keys-budget
 # T names the test program of make test-one and make diagnose-one.
 T          ?=
 # The spinel-doctor legs make diagnose skips. The behavior leg compares
-# against a CRuby, which this project never runs. make check runs only the
-# legs that can fail it: it skips the build leg, since make build and make
-# test-build have just compiled every root, and the inference and advice
-# legs, which report at info severity and never fail, and which cost a
-# second analysis of each root (spinel --emit-rbs); make diagnose and
-# make types print them.
+# against a CRuby, which this project never runs. make diagnose runs by
+# hand, in no stage: the compiles that already run carry its legs that can
+# fail (SPINEL_WARN_UNRESOLVED in dev_compile, test-one, build, and
+# gen-config; the compile itself fails on an unsupported construct), and the
+# inference and advice legs report at info severity and never fail.
 DIAGNOSE_SKIP ?= behavior
 # A Spinel warning fails every target that compiles with Spinel
 # (tools/spinel_warnings.sh): dev-build, test-build, and bench-budget
@@ -148,6 +148,28 @@ TYPES_RBS    := tmp/.types/carat.rbs
 ANALYSIS_ROOTS  ?= bin/carat.rb $(TEST_RUNNER)
 ANALYSIS_ROUNDS ?= 2
 ANALYSIS_MS     ?= 45000
+# The regression guard of a Spinel bump: the analysis milliseconds of a
+# root over its an_cls_facts milliseconds, which fails when over the bound
+# (tools/analysis_budget.sh). A pass of the analysis that gets slower leaves
+# an_cls_facts alone and raises the ratio, as the bump to 5d4a2888 did about
+# fivefold (the runner's 5.9 became 28.2, the editor's 4.1 became 10.6). The
+# bounds are set at the d6d4a5f0 figures with a small margin, 6.2 for the
+# test runner (measured 4.8 to 6.1) and 4.4 for the other roots (measured
+# 3.9 to 4.2), and are only ever tightened, never raised: see the design of
+# the change build-repeats for the figures each was set from.
+ANALYSIS_RATIO        ?= 4.4
+ANALYSIS_RATIO_RUNNER ?= 6.2
+ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(ANALYSIS_RATIO_RUNNER)"
+# The ratio moves by about a fifth between runs of one tree with the load of
+# the machine, so a root over its bound is compiled to C once more (no C
+# compiler time) and fails only when that compile is over it too:
+# $(call ratio_repeat,ROOT,OUTPUT) is the command tools/analysis_budget.sh --check
+# runs, which writes Spinel's phase report to its argument. It leaves out
+# --strict-rbs, which only checks the signatures: Spinel refuses the whole
+# compile for one error outside the scope, as it does the runner's, and the
+# first compile retries without the flag, so a repeat with it would be
+# refused and never count.
+ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(filter-out --strict-rbs,$(RBS_FLAGS)) -o $(2).repeat.c 2> "$$1" > /dev/null'
 # The build-time baseline (tools/build_baseline.sh): make build-baseline
 # compiles the test of T (default test/editor_motions.rb) and the runner as
 # make test-one and make test-build do, with --warn-widen besides, cold,
@@ -172,44 +194,44 @@ UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timi
 # $(call dev_compile,LABEL,ROOT,OUTPUT,FAILURE) compiles ROOT with DEV_FLAGS
 # into OUTPUT, with Spinel's phase report in OUTPUT.timing, fails with
 # "LABEL: FAILURE" or on a warning (tools/spinel_warnings.sh), and prints
-# the unit summary.
+# the unit summary. It sets SPINEL_WARN_UNRESOLVED, so Spinel prints a
+# warning line for each unresolved call or constant, which the same guard
+# fails: the leg of make diagnose that finds them, in the compile itself.
 define dev_compile
 	@mkdir -p $(dir $(3))
 	@rm -f $(3)
 	@echo "spinel $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)"
-	@SP_TIMING=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)
+	@SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)
 	@$(UNIT_SUMMARY) $(3).timing
 endef
 # The canonical stage list: make check runs it in order, and CI runs the
-# same targets but two: diagnose, a second analysis of every root, about a
-# minute, kept off pull requests, and gates, which need the branch's
-# history, which a pull request's checkout lacks; build,
+# same targets but gates, which need the branch's history, which a pull
+# request's checkout lacks; diagnose is no stage, a second analysis of every
+# root for legs the compiles already carry, left to run by hand; build,
 # the release build, runs with its smoke test only on a push to main
 # (.github/workflows/main.yml), pull requests smoke testing dev-build. docs-lint
 # comes right after doctor: it needs no build and fails in a second.
 # generators-check follows the tests: it copies the tree, runs the five
 # generators there, and compiles, lints, and tests the copy, so it takes a
 # second full analysis of the library; it is not one of FAST_STAGES, the push
-# runs the tests but not that copy, and CI runs it after the tests.
-CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run generators-check diagnose no-cruby bench-budget metrics tools-test gates
+# runs the tests but not that copy, and CI runs it in the job generators beside the tests.
+CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run generators-check no-cruby bench-budget metrics tools-test gates
 # The stages a push needs, which make stages prints and the workflow runs
 # each through make check-stage S=NAME (tools/workflow.sh stages names those a
 # branch's diff needs, build and this whole list for a code change, a test
-# keeping the two the same): the two CI leaves out, the tests, the measurement
+# keeping the two the same): the one CI leaves out, the tests, the measurement
 # (metrics and the builds it reads), and tools-test, which tests the tools,
 # agents, and workflow file of the delivery workflow (tools/ci_scope.sh counts those as
 # code for CI too). Every other stage runs once, in CI, on every pull
 # request, except build, which runs on a push to main
 # (.github/workflows/main.yml).
-FAST_STAGES := docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates
+FAST_STAGES := docs-lint dev-build test-build test-run bench-budget metrics tools-test gates
 # The measurement make metrics writes from the builds of dev-build,
 # test-build, and bench-budget (tools/metrics.sh), and the base make
 # metrics-compare compares it with: CI restores the measurement of the last
 # push to main there.
 METRICS_OUT  := build/metrics/current.tsv
 BASE_METRICS ?= build/metrics/base.tsv
-# The spinel-doctor legs the stages skip (see DIAGNOSE_SKIP).
-CHECK_SKIP   := behavior,build,inference,advice
 # The generated files make config-current checks.
 GENERATED    := carat/domain/default_config.rb carat/plugins/registry.rb
 # OpenSpec at one exact version, never a tag the registry moves: it runs
@@ -347,7 +369,7 @@ no-cruby:
 ## build: compile every bin/*.rb into build/bin and print how to run the editor from anywhere
 build:
 	@echo "spin build"
-	@$(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }
+	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }
 	@echo
 	@echo "Built $(CURDIR)/build/bin/carat"
 	@echo "To run it from anywhere, add an alias to your shell profile (~/.bashrc, ~/.zshrc, or ~/.config/fish/config.fish):"
@@ -358,7 +380,7 @@ build:
 ## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build
 dev-build:
 	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile)
-	sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
+	$(ANALYSIS_BOUNDS) $(call ratio_repeat,bin/carat.rb,$(DEV_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
 
 ## run: build and run the editor on FILE (default README.md), e.g. make run FILE=path/to/file
 run:
@@ -386,9 +408,9 @@ test: build test-build test-run
 ## test-build: compile the test runner, every test program in one, into build/test/run_all with the development flags (-O 0, --incremental) and check its analysis against the analysis budget
 test-build:
 	$(call dev_compile,test-build,$(TEST_RUNNER),$(TEST_BIN),$(TEST_RUNNER) did not compile; no test ran)
-	sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
+	$(ANALYSIS_BOUNDS) $(call ratio_repeat,$(TEST_RUNNER),$(TEST_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
 
-## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, and compare its output with its committed snapshot; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
+## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, 4 at a time (RUN_TESTS_JOBS), and compare its output with its committed snapshot, printed in the order of the tests; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
 test-run:
 	sh tools/run_tests.sh $(TEST_BIN) $(TESTS)
 
@@ -399,7 +421,7 @@ test-one:
 	@mkdir -p $(ONE_DIR)
 	@rm -f $(ONE_BIN)
 	@echo "spinel $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)"
-	@$(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)
+	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)
 	sh tools/run_tests.sh $(ONE_BIN) $(T)
 
 ## lint: compile and run only the lint test program (make test-one T=test/lint.rb)
@@ -470,9 +492,9 @@ profile:
 
 ## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 2); warn when it takes more than ANALYSIS_MS milliseconds (default 45000). make test-build checks the runner's own report
 analysis-budget:
-	SPIN_FLAGS="$$(spin flags)" sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
+	SPIN_FLAGS="$$(spin flags)" $(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
 
-## build-baseline: print the build-time baseline, one row per compile: the test T (default test/editor_motions.rb) and the runner, each cold (an empty cache directory of its own), warm (the same directory again), and after a one-line edit of BASELINE_EDIT (default carat/domain/buffer.rb), all in a copy of the tree under build/baseline, with the pin, the wall seconds, the phases of Spinel's report, the bytes of C, and the --warn-widen count; it leaves the shared compile cache alone and takes as long as six compiles
+## build-baseline: print the build-time baseline, one row per compile: the test T (default test/editor_motions.rb) and the runner, each cold (an empty cache directory of its own), warm (the same directory again), and after a one-line edit of BASELINE_EDIT (default carat/domain/buffer.rb), all in a copy of the tree under build/baseline, with the pin, the wall seconds, the phases of Spinel's report (the analysis phase itself among them), the bytes of C, the --warn-widen count, and the peak memory of the Spinel process in megabytes (read from /proc, ? where there is none); it leaves the shared compile cache alone and takes as long as six compiles
 build-baseline:
 	sh tools/build_baseline.sh run $(if $(T),$(T),test/editor_motions.rb) $(TEST_RUNNER) $(BASELINE_EDIT) $(BASELINE_DIR) $(BASELINE_FLAGS)
 
@@ -490,7 +512,7 @@ types:
 gen-config:
 	@mkdir -p $(dir $(GEN_CONFIG_LOG))
 	@echo "spin build carat-gen-config, then run it"
-	@$(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) || { rm -f $(GEN_CONFIG_BIN); exit 1; }
+	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) || { rm -f $(GEN_CONFIG_BIN); exit 1; }
 	@$(GEN_CONFIG_BIN)
 
 ## config-current: run gen-config and fail when it changed the config mirror or the plugin registry, which were then stale
@@ -523,14 +545,13 @@ gates:
 stages:
 	@echo $(FAST_STAGES)
 
-## check-stage: run one stage of CHECK_STAGES as make check runs it, e.g. make check-stage S=diagnose
-check-stage: DIAGNOSE_SKIP = $(CHECK_SKIP)
+## check-stage: run one stage of CHECK_STAGES as make check runs it, e.g. make check-stage S=docs-lint; S=diagnose, a stage until build-repeats, only says it is none and passes, because the verify of a delivery runs the stages of main's copy of tools/workflow.sh, which names it until this change is on main
 check-stage:
-	@case " $(CHECK_STAGES) " in *" $(S) "*) ;; *) echo "usage: make check-stage S=STAGE, one of: $(CHECK_STAGES)" >&2; exit 2 ;; esac
-	@$(MAKE) --no-print-directory $(S) DIAGNOSE_SKIP=$(DIAGNOSE_SKIP)
+	@case "$(S)" in diagnose) echo "diagnose: no longer a stage, run make diagnose by hand"; exit 0 ;; esac; \
+	case " $(CHECK_STAGES) " in *" $(S) "*) ;; *) echo "usage: make check-stage S=STAGE, one of: $(CHECK_STAGES)" >&2; exit 2 ;; esac; \
+	$(MAKE) --no-print-directory $(S)
 
-## check: every stage, the push's FAST_STAGES and the ones CI runs besides, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, generators-check, diagnose with the legs that can fail it, no-cruby, bench-budget, metrics, tools-test, and gates
-check: DIAGNOSE_SKIP = $(CHECK_SKIP)
+## check: every stage, the push's FAST_STAGES and the ones CI runs besides, the stages of CHECK_STAGES in order: doctor, docs-lint, build, dev-build and test-build with their analysis budgets, config-current, test-run, generators-check, no-cruby, bench-budget, metrics, tools-test, and gates
 check: $(CHECK_STAGES)
 
 # ---------------------------------------------------------------- scaffold
@@ -583,6 +604,6 @@ help:
 	@echo "Carat targets:"
 	@grep -E '^## [a-z-]+:' $(MAKEFILE_LIST) | sed -E 's/^## ([a-z-]+): (.*)/  \1\t\2/' | expand -t 16
 	@echo
-	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
+	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
 .PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help

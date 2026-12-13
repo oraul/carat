@@ -774,7 +774,7 @@ group_checks3() {
     mkdir -p carat && echo x > carat/x.rb && commit_all "chore: touch"
     BASE=base sh "$wsh" stages; status=$?; cd "$root"; return $status
   }
-  expect "checks3: a carat change runs every fast stage, the tools tests included" 0 '^build docs-lint dev-build test-build test-run diagnose bench-budget metrics tools-test gates$' st3
+  expect "checks3: a carat change runs every fast stage, the tools tests included" 0 '^build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates$' st3
   mkdir -p "$work/c3/openspec/changes/archive/2026-11-29-c" "$work/c3-state"
   (cd "$work/c3" && git_q init -q && echo base > README && commit_all "chore: base")
   body "$work/c3-state/body.md"
@@ -2851,10 +2851,179 @@ group_tdd_wait_dead() {
   expect "tdd-wait-dead: the start and the wait still pass the runner's guard" 0 '^ok$' tdd_guarded "$a"
 }
 
+# memo_repo DIR COUNT: a repository with a change c whose one task 1.1 has a
+# red commit and a fix commit, and a check that appends the short sha of the
+# commit it ran at to the file COUNT, so the runs of a proof can be counted.
+memo_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'git rev-parse --short HEAD >> "%s"\ntest -f a.txt\n' "$2" > check_a.sh && commit_all "test(t1-1): require a.txt"
+  echo a > a.txt && commit_all "feat(t1-1): add a.txt"
+  mkdir -p openspec/changes/c
+  printf '# Tasks\n\n- [x] 1.1 add a.txt (test: sh check_a.sh)\n' > openspec/changes/c/tasks.md
+  commit_all "docs: tasks"
+  cd "$root"
+}
+# memo_tdd DIR: tdd of the change c in DIR, with the state next to it.
+memo_tdd() { (cd "$1" && BASE=base WORKFLOW_STATE="$1-state" sh "$wsh" tdd c); }
+# memo_runs COUNT: the number of runs the check counted.
+memo_runs() { if [ -f "$1" ]; then wc -l < "$1" | tr -d ' '; else echo 0; fi; }
+
+# A pair already proven runs nothing: the second tdd of the same commits,
+# command, toolchain, and pin counts no run, and the memo holds one verdict
+# for the red commit and one for the fix.
+memo_hit() {
+  memo_repo "$1" "$1.count"
+  memo_tdd "$1" > "$1.out1" 2>&1
+  r1=$(memo_runs "$1.count")
+  memo_tdd "$1" > "$1.out2" 2>&1
+  r2=$(memo_runs "$1.count")
+  printf 'runs1=%s runs2=%s files=%s %s %s\n' "$r1" "$r2" "$(ls "$1/build/workflow/memo" 2> /dev/null | wc -l | tr -d ' ')" "$(cat "$1.out1")" "$(cat "$1.out2")"
+}
+
+# A refusal is never stored: a test that passes at its red commit (1.1) and
+# one that fails at its fix commit (1.2) are refused again by the second tdd,
+# which runs the red of the first and the fix of the second again, and reads
+# the red of the second, which failed as it should, from the memo.
+memo_refusal() {
+  d=$1
+  mkdir -p "$d" && cd "$d" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'echo r >> "%s.c1"\ntrue\n' "$d" > check_p.sh && commit_all "test(t1-1): a test that passes"
+  echo p > p.txt && commit_all "feat(t1-1): add p.txt"
+  printf 'echo r >> "%s.c2"\ntest -f q.txt\n' "$d" > check_q.sh && commit_all "test(t1-2): require q.txt"
+  echo x > x.txt && commit_all "feat(t1-2): add x.txt, not q.txt"
+  mkdir -p openspec/changes/c
+  printf '# Tasks\n\n- [x] 1.1 pass (test: sh check_p.sh)\n- [x] 1.2 fail (test: sh check_q.sh)\n' > openspec/changes/c/tasks.md
+  commit_all "docs: tasks"
+  cd "$root"
+  memo_tdd "$d" > "$d.out1" 2>&1
+  a1=$(memo_runs "$d.c1") a2=$(memo_runs "$d.c2")
+  memo_tdd "$d" > "$d.out2" 2>&1
+  printf 'c1=%s,%s c2=%s,%s files=%s %s\n' "$a1" "$(memo_runs "$d.c1")" "$a2" "$(memo_runs "$d.c2")" "$(ls "$d/build/workflow/memo" 2> /dev/null | wc -l | tr -d ' ')" "$(grep -c '^refused' "$d.out2")"
+}
+
+group_tdd_memo_hit() {
+  expect "tdd-memo-hit: a pair already proven runs nothing the second time, the memo holds a verdict per run, and both runs confirm" 0 '^runs1=2 runs2=2 files=2 confirmed 1\.1 confirmed 1\.1$' memo_hit "$work/memo-hit"
+  expect "tdd-memo-hit: a refusal is never stored: the pass at a red and the failure at a fix run again, the red that failed rightly is read" 0 '^c1=1,2 c2=2,3 files=1 2$' memo_refusal "$work/memo-refusal"
+}
+
+# The key of a verdict holds the commit, the command, the compiler, and the
+# pin: after a first tdd (2 runs) the counts of runs are read after a new fix
+# commit (the red is read, the fix runs), a compiler of the toolchain (both
+# run), the same compiler (none), another compiler (both), a pin (both), and
+# the same pin (none).
+memo_key() {
+  d=$1
+  memo_repo "$d" "$d.count"
+  memo_tdd "$d" > /dev/null 2>&1
+  seq=$(memo_runs "$d.count")
+  (cd "$d" && echo more >> a.txt && commit_all "fix(t1-1): extend a.txt")
+  memo_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  mkdir -p "$d/tmp/.toolchain/bin" && echo one > "$d/tmp/.toolchain/bin/spinel"
+  memo_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  memo_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  echo two > "$d/tmp/.toolchain/bin/spinel"
+  memo_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  SPINEL_REF=pin-a memo_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  SPINEL_REF=pin-a memo_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  echo "runs: $seq"
+}
+
+group_tdd_memo_key() {
+  expect "tdd-memo-key: a new fix commit, another compiler, and another pin run again, the same ones read the memo" 0 '^runs: 2 3 5 5 7 9 9$' memo_key "$work/memo-key"
+}
+
+# memo_parallel DIR: five tasks whose checks each mark themselves live in
+# DIR.live for a while and record how many marks they see (1.1 sleeps longest,
+# so a later task finishes first), and an open task 1.3 between them; prints
+# the most checks seen live at once, the exit status of tdd, and its lines.
+memo_parallel() {
+  d=$1
+  mkdir -p "$d.live" "$d" && cd "$d" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  mkdir -p openspec/changes/c
+  printf '# Tasks\n\n' > openspec/changes/c/tasks.md
+  for n in 1 2 4 5 6; do
+    if [ "$n" = 1 ]; then nap=1; else nap=0.4; fi
+    printf 'touch "%s.live/$$"\nsleep %s\nls "%s.live" | wc -l >> "%s.peak"\nrm "%s.live/$$"\ntest -f f%s.txt\n' "$d" "$nap" "$d" "$d" "$d" "$n" > "check_$n.sh"
+    commit_all "test(t1-$n): require f$n.txt"
+    echo "$n" > "f$n.txt" && commit_all "feat(t1-$n): add f$n.txt"
+    if [ "$n" = 2 ]; then printf -- '- [x] 1.2 task (test: sh check_2.sh)\n- [ ] 1.3 open (test: sh check_3.sh)\n' >> openspec/changes/c/tasks.md
+    else printf -- '- [x] 1.%s task (test: sh check_%s.sh)\n' "$n" "$n" >> openspec/changes/c/tasks.md; fi
+  done
+  commit_all "docs: tasks"
+  cd "$root"
+  memo_tdd "$d" > "$d.out" 2>&1
+  status=$?
+  printf 'max=%s exit=%s %s\n' "$(sort -n "$d.peak" | tail -n 1 | tr -d ' ')" "$status" "$(tr '\n' ' ' < "$d.out")"
+}
+
+group_tdd_memo_parallel() {
+  expect "tdd-memo-parallel: 5 proofs run at most 2 at once, the lines come in the order of the tasks, the open task is refused in its place" 0 '^max=2 exit=1 confirmed 1\.1 confirmed 1\.2 refused 1\.3: still open confirmed 1\.4 confirmed 1\.5 confirmed 1\.6 $' memo_parallel "$work/memo-parallel"
+}
+
+group_tdd_memo_docs() {
+  w="$root/docs/workflow.md"
+  h="$root/tools/workflow.sh"
+  expect "tdd-memo-docs: workflow.md says tdd memoizes its verdicts under build/workflow/memo/" 0 '^ok$' has "$w" 'memoizes the verdict of each run that came out as wanted under `build/workflow/memo/`'
+  expect "tdd-memo-docs: workflow.md says what keys a verdict" 0 '^ok$' has "$w" 'the commit, the normalized command, the sha256 of `tmp/.toolchain/bin/spinel`, and the pin'
+  expect "tdd-memo-docs: workflow.md says a refusal is never stored and at most 2 proofs run at once" 0 '^ok$' has "$w" 'never stores a refusal, and runs at most 2 proofs at once'
+  expect "tdd-memo-docs: the header of workflow.sh says the memo and its place" 0 '^ok$' sh -c "sed -n '1,60p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'build/workflow/memo/' && echo ok"
+  expect "tdd-memo-docs: the header says the 2 proofs at once and the red output of each task" 0 '^ok$' sh -c "sed -n '1,60p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -q -F 'at most 2 proofs at once' && sed -n '1,60p' '$h' | grep -q -F 'red-output.ID' && echo ok"
+}
+
+# memo_unstarted DIR: a first tdd with a temporary directory that cannot be
+# made, so no proof starts, then a second with the usual one. A run that never
+# started is no failing red: the first stores no verdict and refuses 1.1 as
+# unstarted, the second runs the red and the fix (2 runs) and confirms.
+memo_unstarted() {
+  d=$1
+  memo_repo "$d" "$d.count"
+  TMPDIR="$d.nodir" memo_tdd "$d" > "$d.out1" 2>&1
+  f1=$(ls "$d/build/workflow/memo" 2> /dev/null | wc -l | tr -d ' ')
+  r1=$(grep -c '^refused 1\.1: its test could not start at its red commit' "$d.out1")
+  memo_tdd "$d" > "$d.out2" 2>&1
+  printf 'first files=%s unstarted=%s second runs=%s %s\n' "$f1" "$r1" "$(memo_runs "$d.count")" "$(cat "$d.out2")"
+}
+
+group_review_red_unstarted() {
+  expect "review-red-unstarted: a red that never started stores no verdict and is refused as unstarted, and the next run runs it" 0 '^first files=0 unstarted=1 second runs=2 confirmed 1\.1$' memo_unstarted "$work/memo-unstarted"
+}
+
+# memo_record_race DIR: record of workflow.sh, with its mv wrapped so that a
+# second record of the same key, from this same shell and so with the same
+# pid, runs between the write of the first and its mv, as 2 background proofs
+# of one key can; prints the status of the first, the files of the memo, and
+# the verdict kept. A temp file named by the pid alone is moved by the second
+# and gone for the first, which fails.
+memo_record_race() {
+  d=$1
+  mkdir -p "$d" && cd "$d" || return 1
+  eval "$(sed -n -e '/^MEMO=/p' -e '/^sha256() /p' -e '/^normal() /p' -e '/^memo_path() /,/; }$/p' -e '/^record() {$/,/^}$/p' "$wsh")"
+  MEMO_TOOLCHAIN=tk
+  inner=
+  mv() {
+    if [ -z "$inner" ]; then inner=1; record abc123 'sh a.sh' pass; fi
+    command mv "$@"
+  }
+  record abc123 'sh a.sh' pass 2> /dev/null
+  status=$?
+  printf 'status=%s files=%s verdict=%s\n' "$status" "$(ls "$MEMO" | wc -l | tr -d ' ')" "$(cat "$MEMO"/* | tr '\n' ' ')"
+  cd "$root"
+}
+
+group_review_record_temp() {
+  expect "review-record-temp: 2 records of one key from one pid both succeed and leave one verdict file" 0 '^status=0 files=1 verdict=pass $' memo_record_race "$work/memo-record"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

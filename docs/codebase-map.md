@@ -1691,6 +1691,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/backlog_sweep_test.sh`
 - `tools/backlog_sweeps_sprint_test.sh`
 - `tools/build_baseline_test.sh`
+- `tools/build_repeats_test.sh`
 - `tools/code_band_docs_test.sh`
 - `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`

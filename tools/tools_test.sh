@@ -368,8 +368,8 @@ expect "rules: TOOLS_RE matches every repository path tools-test reads" 0 "^chec
 
 mkdir -p "$work/metrics"
 cd "$work/metrics" || exit 1
-printf 'spinel-timing: phase=analysis ms=1000.0 x=1\nspinel-timing: phase=analysis_renarrow rounds=2\n' > carat.timing
-printf 'spinel-timing: phase=analysis ms=2000.0 x=1\nspinel-timing: phase=analysis_renarrow rounds=3\n' > runner.timing
+printf 'spinel-timing: phase=analysis ms=1000.0 x=1\nspinel-timing: phase=analysis_fixpoint ms=1.0 rounds=4\nspinel-timing: phase=analysis_renarrow rounds=2\nspinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=1 changed=0\nspinel-timing: pass=infer_write_types ms=1.0 calls=14 changed=9\n' > carat.timing
+printf 'spinel-timing: phase=analysis ms=2000.0 x=1\nspinel-timing: phase=analysis_fixpoint ms=1.0 rounds=5\nspinel-timing: phase=analysis_renarrow rounds=3\nspinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=3 changed=1\nspinel-timing: pass=infer_write_types ms=1.0 calls=26 changed=17\n' > runner.timing
 # The fake's allocations per key read BENCH_SMALL.BENCH_LARGE, 27.0 when
 # neither is set, so a case sees the keys a scenario's runs took.
 cat > "$work/bin/fake-bench" <<'EOF'
@@ -1876,7 +1876,7 @@ cat > "$tc/bin/spinel" <<EOF
 out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
 [ -n "\$out" ] && { : > "\$out"; chmod +x "\$out"; }
-[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1.0\nspinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
 [ -n "\${STUB_CLEAN:-}" ] || echo "$WARNING" >&2
 exit \${STUB_STATUS:-0}
 EOF
@@ -2000,6 +2000,7 @@ expect "workflow: the v1-records group passes with the tools and every sweep bac
 expect "workflow: the groups of the runner's answers, the agent starts, and the ship steps pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-reviewed-head push-gate-fix-loop gates-copy-refresh pr-body-stale
 expect "workflow: the groups of the contributor's tier and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" contributor-tier contributor-tier-docs
 expect "workflow: the groups of the shared tdd command rule, its docs, and its review fixes pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer
+expect "workflow: the groups of the tdd memo, its key, its 2 proofs at once, and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
@@ -2082,6 +2083,34 @@ expect "build baseline: the symlink-dirs group passes" 0 "^ok   build baseline: 
 expect "build baseline: the symlink-edit group passes" 0 "^ok   build baseline: symlink-edit$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh symlink-edit' _ "$here/.."
 expect "build baseline: the edit-left-out group passes" 0 "^ok   build baseline: edit-left-out$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh edit-left-out' _ "$here/.."
 expect "build baseline: the space-tree group passes" 0 "^ok   build baseline: space-tree$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh space-tree' _ "$here/.."
+
+# The build-repeats test (tools/build_repeats_test.sh): an unknown group is
+# refused, and each group runs on a stub toolchain or reads the files it names.
+expect "build repeats: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_repeats_test.sh" nope
+expect "build repeats: the unresolved-dev group passes" 0 "^ok   build repeats: unresolved-dev$" sh "$here/build_repeats_test.sh" unresolved-dev
+expect "build repeats: the unresolved-others group passes" 0 "^ok   build repeats: unresolved-others$" sh "$here/build_repeats_test.sh" unresolved-others
+expect "build repeats: the stages group passes" 0 "^ok   build repeats: stages$" sh "$here/build_repeats_test.sh" stages
+expect "build repeats: the workflow-stages group passes" 0 "^ok   build repeats: workflow-stages$" sh "$here/build_repeats_test.sh" workflow-stages
+expect "build repeats: the diagnose-docs group passes" 0 "^ok   build repeats: diagnose-docs$" sh "$here/build_repeats_test.sh" diagnose-docs
+expect "build repeats: the tests-order group passes" 0 "^ok   build repeats: tests-order$" sh "$here/build_repeats_test.sh" tests-order
+expect "build repeats: the tests-four group passes" 0 "^ok   build repeats: tests-four$" sh "$here/build_repeats_test.sh" tests-four
+expect "build repeats: the tests-docs group passes" 0 "^ok   build repeats: tests-docs$" sh "$here/build_repeats_test.sh" tests-docs
+expect "build repeats: the ci-jobs group passes" 0 "^ok   build repeats: ci-jobs$" sh "$here/build_repeats_test.sh" ci-jobs
+expect "build repeats: the ci-job-setup group passes" 0 "^ok   build repeats: ci-job-setup$" sh "$here/build_repeats_test.sh" ci-job-setup
+expect "build repeats: the ci-docs group passes" 0 "^ok   build repeats: ci-docs$" sh "$here/build_repeats_test.sh" ci-docs
+expect "build repeats: the budget-ratio group passes" 0 "^ok   build repeats: budget-ratio$" sh "$here/build_repeats_test.sh" budget-ratio
+expect "build repeats: the budget-bounds group passes" 0 "^ok   build repeats: budget-bounds$" sh "$here/build_repeats_test.sh" budget-bounds
+expect "build repeats: the metrics-fields group passes" 0 "^ok   build repeats: metrics-fields$" sh "$here/build_repeats_test.sh" metrics-fields
+expect "build repeats: the baseline-analysis group passes" 0 "^ok   build repeats: baseline-analysis$" sh "$here/build_repeats_test.sh" baseline-analysis
+expect "build repeats: the budget-memory group passes" 0 "^ok   build repeats: budget-memory$" sh "$here/build_repeats_test.sh" budget-memory
+expect "build repeats: the budget-figures group passes" 0 "^ok   build repeats: budget-figures$" sh "$here/build_repeats_test.sh" budget-figures
+expect "build repeats: the review-test-files-dir group passes" 0 "^ok   build repeats: review-test-files-dir$" sh "$here/build_repeats_test.sh" review-test-files-dir
+expect "build repeats: the review-ratio-repeat group passes" 0 "^ok   build repeats: review-ratio-repeat$" sh "$here/build_repeats_test.sh" review-ratio-repeat
+expect "build repeats: the review-repeat-strict group passes" 0 "^ok   build repeats: review-repeat-strict$" sh "$here/build_repeats_test.sh" review-repeat-strict
+expect "build repeats: the review-ratio-comment group passes" 0 "^ok   build repeats: review-ratio-comment$" sh "$here/build_repeats_test.sh" review-ratio-comment
+expect "build repeats: the review-generators-ratio group passes" 0 "^ok   build repeats: review-generators-ratio$" sh "$here/build_repeats_test.sh" review-generators-ratio
+expect "build repeats: the review-tools-rows group passes" 0 "^ok   build repeats: review-tools-rows$" sh "$here/build_repeats_test.sh" review-tools-rows
+expect "build repeats: the verify-retired group passes" 0 "^ok   build repeats: verify-retired$" sh "$here/build_repeats_test.sh" verify-retired
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count
