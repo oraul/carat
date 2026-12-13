@@ -6,10 +6,13 @@
 # docs say it. The compile of each file group is the guard's own, through
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
-# groups: before guard-rule
+# groups: before guard-rule scope
 # Run from the repository root.
 set -u
+here=$(cd "$(dirname "$0")" && pwd)
 fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-rbs-domain-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
 
 # same NAME WANT GOT: report a difference between two texts.
 same() {
@@ -96,11 +99,54 @@ group_guard_rule() {
   done
 }
 
-groups=${*:-before guard-rule}
+# make_var NAME: the value of the Makefile variable NAME.
+make_var() {
+  make -pn 2> /dev/null | sed -n "s/^$1 *[:?]*= *//p" | head -n 1
+}
+
+# starts NAME PATHS ROOT: compile the program ROOT with --warn-widen as the
+# guard's widening compile does, and read the log with the guard's own rule
+# against the scope PATHS: a slot that starts there fails. A compile that
+# printed no slot at all proves nothing, so it fails the group too.
+starts() {
+  name=$1
+  paths=$2
+  root=$3
+  dir="$work/$name"
+  make -s widen-origins T="$root" WIDEN_DIR="$dir/widen" > /dev/null 2>&1
+  wlog=$(ls "$dir"/widen/*.log 2> /dev/null)
+  seen=0
+  [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
+  same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
+  # shellcheck disable=SC2086
+  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name" $wlog 2>&1)
+  st=$?
+  same "$name: no slot starts in $paths ($root)" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+}
+
+# group_scope: the widening scope of the guard names the layer whole, the
+# directory carat/domain/, and no single file of it (each file of the groups
+# before it was added by its own task and the directory replaces them), and
+# no slot starts in the layer for bin/carat.rb, the test runner, and a test
+# program. The compiles run only when the Makefile line is right.
+group_scope() {
+  val=$(make_var RBS_WIDEN_SCOPE)
+  same "RBS_WIDEN_SCOPE names carat/domain/" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F 'carat/domain/')"
+  files=$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -E '^carat/domain/.+[.]rb$')
+  same "RBS_WIDEN_SCOPE names no single file of carat/domain/" 0 "$files"
+  [ "$fail" -eq 0 ] || return
+  starts domain-bin carat/domain/ bin/carat.rb
+  starts domain-runner carat/domain/ test/runner/run_all.rb
+  starts domain-test carat/domain/ test/domain_buffer.rb
+}
+
+groups=${*:-before guard-rule scope}
 for g in $groups; do
   case $g in
     before) group_before ;;
     guard-rule) group_guard_rule ;;
+    scope) group_scope ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
