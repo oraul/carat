@@ -385,7 +385,7 @@ test-build:
 	$(call dev_compile,test-build,$(TEST_RUNNER),$(TEST_BIN),$(TEST_RUNNER) did not compile; no test ran)
 	sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
 
-## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, and compare its output with its committed snapshot; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
+## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, 4 at a time (RUN_TESTS_JOBS), and compare its output with its committed snapshot, printed in the order of the tests; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
 test-run:
 	sh tools/run_tests.sh $(TEST_BIN) $(TESTS)
 

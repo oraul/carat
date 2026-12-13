@@ -45,7 +45,13 @@ Seconds, at Spinel d6d4a5f0, the pin the worktree has:
 
 ## The tests 4 at a time (task 3)
 
-To be filled by the theme: the seconds of `make test-run` before and after, at d6d4a5f0.
+`tools/run_tests.sh` ran each test in a process of its own, one after the other. It now runs `RUN_TESTS_JOBS` of them at once (default 4, the cores of the machine; `RUN_TESTS_JOBS=1` is the old sequence, and a count that is not a positive number is refused): `xargs -n 1 -P` starts a worker per test, which runs the runner on the test's name with its standard output and error merged into `build/test/NAME.out` and writes the exit status to `build/test/NAME.status`. Nothing is printed until every test has run; then one loop prints, for each test in the order of the arguments, the same `ok` line, or the same `FAIL` line with its `diff -u` against the snapshot, and the summary and the exit status are counted by that loop, so they are those of one job. A test is still compared with its snapshot byte for byte, and one without a snapshot still fails.
+
+- order: the lines, the diffs, the summary line, and the exit status of a run of 4 jobs equal those of a run of 1 job whatever order the tests end in; the row `tests-order` runs a stub whose first test ends last (it waits for the test after it) and compares the two runs byte for byte, but for the file times a `diff -u` header prints, which no two runs print alike.
+- the process: every test runs in a process of its own, as before, so a test's exit status, its output, and its snapshot are its own; the row `tests-four` shows 8 distinct processes for 8 tests and never more than 4 at once (2 with `RUN_TESTS_JOBS=2`).
+- make test-run before: 130 s (2m10s of wall time, `make test-run RUN_TESTS_JOBS=1`, 416 tests of 416 passed), at d6d4a5f0.
+- make test-run after: 64 s (`make test-run`, 4 at once, the same 416 of 416 passed and the same lines), at d6d4a5f0, 66 s less; the tests are CPU-bound on 4 cores and the machine was not idle, so the gain is bounded by what the other work left.
+- load: 4 cores, load average 2.3 at the start of the run of one job and 2.7 at its end, 2.7 at the start of the run of four and 2.6 at its end (other deliveries and a profiling study ran at low priority on the same machine), so these wall-clock figures are noisy by about 15 s; the gain is far outside that band.
 
 ## The second CI job (task 4)
 
