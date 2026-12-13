@@ -2129,6 +2129,7 @@ expect "rbs strict: the guard group passes" 0 "^ok   rbs strict: guard$" sh -c '
 expect "rbs strict: the once group passes" 0 "^ok   rbs strict: once$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh once' _ "$here/.."
 expect "rbs strict: the measures group passes" 0 "^ok   rbs strict: measures$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh measures' _ "$here/.."
 expect "rbs strict: the wired group passes" 0 "^ok   rbs strict: wired$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh wired' _ "$here/.."
+expect "rbs strict: the docs-rule group passes" 0 "^ok   rbs strict: docs-rule$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh docs-rule' _ "$here/.."
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.

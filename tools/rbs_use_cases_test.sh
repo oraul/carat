@@ -259,7 +259,7 @@ group_figures() {
 # group_docs: the notes say what typing the use cases and the ports taught
 # and record the layer's counts before and after (the runner's, as the
 # design's table has them), the map lists the test of the layer, and the
-# conventions and the notes name the layer in both scopes of the guard.
+# conventions and the notes name the layer in the compile rule (no scope).
 group_docs() {
   notes=docs/spinel-notes.md
   taught=$(grep -F -e '- What typing the use cases and ports taught: ' "$notes")
@@ -275,10 +275,10 @@ group_docs() {
   same "the figures line says the runner's slots starting in the layer went from $row to 0" 1 "$([ "$(printf '%s\n' "$figs" | grep -c -F -e "from $row to 0")" -gt 0 ] && echo 1 || echo 0)"
   same "the map lists the test of the layer" 1 "$(grep -c -x -F -e '- `tools/rbs_use_cases_test.sh`' docs/codebase-map.md)"
   for path in carat/use_cases/ carat/ports/; do
-    row=$(grep -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)
-    same "the conventions name $path in the scopes row" 1 "$([ "$(printf '%s\n' "$row" | grep -c -F -e "$path")" -gt 0 ] && echo 1 || echo 0)"
-    guard=$(grep -F -e 'both scopes name the test helpers' "$notes")
-    same "the notes name $path in the scopes bullet" 1 "$([ "$(printf '%s\n' "$guard" | grep -c -F -e "$path")" -gt 0 ] && echo 1 || echo 0)"
+    row=$(grep -F -e '| `RBS_FLAGS` |' docs/conventions.md)
+    same "the conventions name $path in the compile rule row" 1 "$([ "$(printf '%s\n' "$row" | grep -c -F -e "$path")" -gt 0 ] && echo 1 || echo 0)"
+    guard=$(grep -F -e '- Every Spinel compile carat runs (' "$notes")
+    same "the notes name $path in the compile rule bullet" 1 "$([ "$(printf '%s\n' "$guard" | grep -c -F -e "$path")" -gt 0 ] && echo 1 || echo 0)"
   done
 }
 

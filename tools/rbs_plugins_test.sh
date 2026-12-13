@@ -204,15 +204,15 @@ group_untyped() {
   same "UNTYPED_REASONS of test/lint.rb is at most $limit" 1 "$([ "$held" -le "$limit" ] && echo 1 || echo 0)"
 }
 
-# group_docs: docs/conventions.md and docs/spinel-notes.md say both scopes
-# name the layer, and docs/spinel-notes.md says what typing it taught and
+# group_docs: docs/conventions.md and docs/spinel-notes.md say the compile
+# rule holds the layer (no scope: the whole program), and docs/spinel-notes.md says what typing it taught and
 # what the strict scope sees.
 group_docs() {
-  row=$(grep -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)
-  scope=$(grep -F -e 'both scopes name the test helpers' docs/spinel-notes.md)
+  row=$(grep -F -e '| `RBS_FLAGS` |' docs/conventions.md)
+  scope=$(grep -F -e '- Every Spinel compile carat runs (' docs/spinel-notes.md)
   for path in $LAYER; do
-    same "docs/conventions.md names $path in the scopes row" 1 "$(printf '%s\n' "$row" | grep -c -F -e "\`$path\`")"
-    same "docs/spinel-notes.md names $path in the scopes line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e "\`$path\`")"
+    same "docs/conventions.md names $path in the compile rule row" 1 "$(printf '%s\n' "$row" | grep -c -F -e "\`$path\`")"
+    same "docs/spinel-notes.md names $path in the compile rule line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e "\`$path\`")"
   done
   taught=$(grep -F -e '- What typing the plugin layer taught: ' docs/spinel-notes.md)
   same "docs/spinel-notes.md says what typing the plugin layer taught" 1 "$(printf '%s\n' "$taught" | grep -c .)"

@@ -7,7 +7,7 @@
 # build runs against a stub toolchain, with every output in a temporary
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard, once, runner-once, header, measures, probes, wired
+# groups: guard, once, runner-once, header, measures, probes, wired, docs-rule
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -430,7 +430,67 @@ group_wired() {
   done
 }
 
-all_groups="guard once runner-once header measures probes wired"
+# has NAME WORD TEXT: the text holds the word, as written (no pattern).
+has() {
+  if ! printf '%s\n' "$3" | grep -q -F -e "$2"; then
+    echo "fail: $1"
+    printf 'wanted the text: %s\n' "$2"
+    fail=1
+  fi
+}
+
+# hasnt NAME WORD TEXT: the text does not hold the word.
+hasnt() {
+  if printf '%s\n' "$3" | grep -q -F -e "$2"; then
+    echo "fail: $1"
+    printf 'wanted no text: %s\n' "$2"
+    fail=1
+  fi
+}
+
+# group_docs_rule: docs/conventions.md and docs/spinel-notes.md say the rule:
+# every Ruby file Spinel compiles carries inline RBS, and every compile of
+# carat's fails on a widened slot or a strict-rbs error, with no scope, a
+# compile --strict-rbs refuses never compiled again, and the slots born in the
+# toolchain's bundled files counted apart; no document or layer script reads
+# the scopes that are gone.
+group_docs_rule() {
+  rule='- Every method, attribute, and instance variable '
+  for doc in conventions spinel-notes; do
+    line=$(grep -F -e "$rule" "docs/$doc.md")
+    same "docs/$doc.md has the inline RBS rule once" 1 "$(printf '%s\n' "$line" | grep -c .)"
+    has "docs/$doc.md says every Ruby file Spinel compiles" 'every Ruby file Spinel compiles' "$line"
+    has "the inline RBS rule of docs/$doc.md says every compile fails on a widened slot or a strict-rbs error" 'every compile fails on a widened slot or a strict-rbs error' "$line"
+  done
+  untyped=$(grep -F -e "$rule" docs/conventions.md)
+  has "docs/conventions.md says an untyped needs its reason" ' ends its line with ' "$untyped"
+  has "docs/conventions.md says the count only goes down" 'so it only goes down' "$untyped"
+
+  row=$(grep -F -e '| `RBS_FLAGS` |' docs/conventions.md)
+  same "docs/conventions.md has the RBS_FLAGS row once" 1 "$(printf '%s\n' "$row" | grep -c .)"
+  for word in '`--warn-widen --strict-rbs`' 'no scope' 'every compile' 'wherever' 'a widened slot' 'a strict-rbs error' 'never compiled again' 'RBS_WIDEN_SCOPE' 'RBS_STRICT_SCOPE' 'bundled'; do
+    has "the RBS_FLAGS row says $word" "$word" "$row"
+  done
+  same "docs/conventions.md has no row of the scope variables" 0 "$(grep -c -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)"
+
+  notes=$(grep -F -e '- Every Spinel compile carat runs (' docs/spinel-notes.md)
+  same "docs/spinel-notes.md has the compile rule once" 1 "$(printf '%s\n' "$notes" | grep -c .)"
+  for word in '`RBS_FLAGS`' '`--warn-widen` and `--strict-rbs`' 'no scope' 'wherever' 'lib/spinel/' 'docs/sprints/deferred.md' 'never compiled again' 'tools/spinel_warnings.sh'; do
+    has "the compile rule of the notes says $word" "$word" "$notes"
+  done
+  for word in 'both scopes name' 'strict scope' 'widening scope' 'compiles again without the flag'; do
+    hasnt "the compile rule of the notes no longer says $word" "$word" "$notes"
+  done
+
+  # the layer scripts read the rule where it is now
+  for f in "$here"/rbs_*_test.sh; do
+    [ "$f" = "$here/rbs_strict_test.sh" ] && continue
+    same "$(basename "$f") reads no row of the scope variables" 0 "$(grep -c -F -e 'RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' "$f")"
+    same "$(basename "$f") reads no line that names both scopes" 0 "$(grep -c -F -e 'both scopes name the test helpers' "$f")"
+  done
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -441,6 +501,7 @@ for g in $groups; do
     measures) group_measures ;;
     probes) group_probes ;;
     wired) group_wired ;;
+    docs-rule) group_docs_rule ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

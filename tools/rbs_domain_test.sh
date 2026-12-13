@@ -243,17 +243,17 @@ group_deferred() {
   done
 }
 
-# group_docs: docs/conventions.md and docs/spinel-notes.md say the widening
-# scope names the layer, docs/spinel-notes.md says what typing it taught (a
+# group_docs: docs/conventions.md and docs/spinel-notes.md say the compile
+# rule holds the layer (no scope: the whole program), docs/spinel-notes.md says what typing it taught (a
 # void method ends in nil, the typed SearchMatch, the reasoned untyped
 # parameter of the JSON writer) and gives the figures at the pin,
 # docs/codebase-map.md names the notes in the Rules line of each group of the
 # layer, and docs/queue-feature.md says the sprint typed the layer.
 group_docs() {
-  row=$(grep -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)
-  scope=$(grep -F -e 'both scopes name the test helpers' docs/spinel-notes.md)
-  same "docs/conventions.md names carat/domain/ in the scopes row" 1 "$(printf '%s\n' "$row" | grep -c -F -e '`carat/domain/`')"
-  same "docs/spinel-notes.md names carat/domain/ in the scopes line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e '`carat/domain/`')"
+  row=$(grep -F -e '| `RBS_FLAGS` |' docs/conventions.md)
+  scope=$(grep -F -e '- Every Spinel compile carat runs (' docs/spinel-notes.md)
+  same "docs/conventions.md names carat/domain/ in the compile rule row" 1 "$(printf '%s\n' "$row" | grep -c -F -e '`carat/domain/`')"
+  same "docs/spinel-notes.md names carat/domain/ in the compile rule line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e '`carat/domain/`')"
   taught=$(grep -F -e '- What typing the domain layer taught: ' docs/spinel-notes.md)
   same "docs/spinel-notes.md says what typing the domain layer taught" 1 "$(printf '%s\n' "$taught" | grep -c .)"
   for word in nil SearchMatch __cond0 "-> void"; do
