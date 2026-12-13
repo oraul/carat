@@ -5,7 +5,7 @@
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
-#   tests-order tests-four tests-docs
+#   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -347,7 +347,37 @@ group_tests_docs() {
   same "the Makefile's test-run help says 4 at a time" 1 "$(grep -c '^## test-run: .*4 at a time' "$repo/Makefile")"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs}
+# job_lines FILE JOB: the lines of the job JOB of a workflow, from its
+# "  JOB:" line to the next job.
+job_lines() {
+  awk -v h="  $2:" '$0 == h { on = 1; print; next } /^  [a-z][-a-z]*:$/ { on = 0 } /^[a-z]/ { on = 0 } on' "$1"
+}
+
+# group_ci_jobs: ci.yml runs make generators-check in a job of its own,
+# generators, and in no other; the job checks runs the rest of the full
+# checks; and spin, the required check, only joins them: it runs after both
+# whatever they say and fails unless both succeeded, so a failing generators
+# job still fails the check branch protection requires.
+group_ci_jobs() {
+  ci="$repo/.github/workflows/ci.yml"
+  same "ci.yml runs make generators-check once" 1 "$(grep -c '^        run: make generators-check' "$ci")"
+  same "the job generators runs make generators-check" 1 "$(job_lines "$ci" generators | grep -c '^        run: make generators-check')"
+  same "the job generators is a job" 1 "$(grep -c '^  generators:$' "$ci")"
+  same "the job checks is a job" 1 "$(grep -c '^  checks:$' "$ci")"
+  same "the job checks runs no generators-check" 0 "$(job_lines "$ci" checks | grep -c 'run: make generators-check')"
+  same "the job spin runs no generators-check" 0 "$(job_lines "$ci" spin | grep -c 'generators-check')"
+  same "the job checks still runs make test-build" 1 "$(job_lines "$ci" checks | grep -c '^        run: make test-build$')"
+  same "the job generators does not run make test-build" 0 "$(job_lines "$ci" generators | grep -c '^        run: make test-build$')"
+  same "the required check spin stays a job" 1 "$(grep -c '^  spin:$' "$ci")"
+  spin=$(job_lines "$ci" spin)
+  same "spin runs after checks and generators" 1 "$(printf '%s\n' "$spin" | grep -c '^    needs: \[checks, generators\]$')"
+  same "spin runs whatever they say" 1 "$(printf '%s\n' "$spin" | grep -c '^    if: always()$')"
+  same "spin fails unless checks succeeded" 1 "$(printf '%s\n' "$spin" | grep -c 'needs[.]checks[.]result')"
+  same "spin fails unless generators succeeded" 1 "$(printf '%s\n' "$spin" | grep -c 'needs[.]generators[.]result')"
+  same "spin checks out and compiles nothing" 0 "$(printf '%s\n' "$spin" | grep -c 'actions/checkout\|run: make')"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -358,6 +388,7 @@ for g in $groups; do
     tests-order) group_tests_order ;;
     tests-four) group_tests_four ;;
     tests-docs) group_tests_docs ;;
+    ci-jobs) group_ci_jobs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
