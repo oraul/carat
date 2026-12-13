@@ -7,7 +7,8 @@
 # carat's code controls starts in them and no --strict-rbs error is located
 # in them or names them.
 # Usage: sh tools/rbs_tests_test.sh [GROUP...]   with no group, every group runs;
-# groups: bench
+# groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
+# sign-editor-f, sign-editor-gz, sign-lint
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -104,10 +105,18 @@ group_bench() {
   same "bench: the signing debt names no entry of bench/" 0 "$(debt_has bench/keys.rb)"
 }
 
-groups=${*:-bench}
+# group_sign_domain: the domain, ports, config, json, testing, and doubles
+# tests are signed and out of the signing debt.
+group_sign_domain() {
+  signed sign-domain "test/domain_*.rb" "test/ports_*.rb" "test/config_*.rb" "test/json.rb" "test/testing_*.rb" "test/doubles_*.rb"
+}
+
+all_groups="bench sign-domain"
+groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     bench) group_bench ;;
+    sign-domain) group_sign_domain ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
