@@ -25,9 +25,9 @@
 #          print every name with both values; fail when an allocs.* or
 #          rounds.* value grew or was not measured, a name of BASE missing
 #          from CURRENT included, and likewise for total_rounds.*,
-#          settle_changed.*, and write_calls.*; warn when a us.* or analysis_ms.* value
-#          grew by more than TIME_TOLERANCE percent; a missing BASE is a
-#          notice and passes
+#          settle_changed.*, and write_calls.*; warn when a us.* or
+#          analysis_ms.* value grew by more than TIME_TOLERANCE percent; a
+#          missing BASE is a notice and passes
 #
 # Environment: CARAT_TIMING (build/dev/carat.timing), RUNNER_TIMING
 # (build/test/run_all.timing), BENCH_BIN (build/bench/keys-budget),
