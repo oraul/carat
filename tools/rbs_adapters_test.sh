@@ -192,6 +192,16 @@ change_file() {
   echo "openspec/changes/rbs-adapters/$1"
 }
 
+# holds_commit SHA: 0 when HEAD holds the commit. A shallow clone that cut the
+# history short of it (CI checks out two commits) cannot say, and passes; a
+# whole clone fails for a commit it does not hold.
+holds_commit() {
+  git merge-base --is-ancestor "$1" HEAD 2> /dev/null && return 0
+  [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" = true ] || return 1
+  git cat-file -e "$1^{commit}" 2> /dev/null && return 1
+  return 0
+}
+
 # group_figures: main is merged in (the design names the commit of main it
 # merged, which HEAD holds), the pin is the one the Makefile names, and the
 # design records, in the section "The typed adapters and drivers", the rows of
@@ -209,7 +219,7 @@ group_figures() {
   sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
   same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
   if [ -n "$sha" ]; then
-    git merge-base --is-ancestor "$sha" HEAD 2> /dev/null
+    holds_commit "$sha"
     same "HEAD holds that commit" 0 "$?"
   fi
   same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
