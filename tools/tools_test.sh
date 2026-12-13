@@ -2104,6 +2104,12 @@ expect "build repeats: the metrics-fields group passes" 0 "^ok   build repeats: 
 expect "build repeats: the baseline-analysis group passes" 0 "^ok   build repeats: baseline-analysis$" sh "$here/build_repeats_test.sh" baseline-analysis
 expect "build repeats: the budget-memory group passes" 0 "^ok   build repeats: budget-memory$" sh "$here/build_repeats_test.sh" budget-memory
 expect "build repeats: the budget-figures group passes" 0 "^ok   build repeats: budget-figures$" sh "$here/build_repeats_test.sh" budget-figures
+expect "build repeats: the review-test-files-dir group passes" 0 "^ok   build repeats: review-test-files-dir$" sh "$here/build_repeats_test.sh" review-test-files-dir
+expect "build repeats: the review-ratio-repeat group passes" 0 "^ok   build repeats: review-ratio-repeat$" sh "$here/build_repeats_test.sh" review-ratio-repeat
+expect "build repeats: the review-repeat-strict group passes" 0 "^ok   build repeats: review-repeat-strict$" sh "$here/build_repeats_test.sh" review-repeat-strict
+expect "build repeats: the review-ratio-comment group passes" 0 "^ok   build repeats: review-ratio-comment$" sh "$here/build_repeats_test.sh" review-ratio-comment
+expect "build repeats: the review-generators-ratio group passes" 0 "^ok   build repeats: review-generators-ratio$" sh "$here/build_repeats_test.sh" review-generators-ratio
+expect "build repeats: the review-tools-rows group passes" 0 "^ok   build repeats: review-tools-rows$" sh "$here/build_repeats_test.sh" review-tools-rows
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count
