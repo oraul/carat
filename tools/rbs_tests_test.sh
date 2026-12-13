@@ -8,7 +8,9 @@
 # in them or names them.
 # Usage: sh tools/rbs_tests_test.sh [GROUP...]   with no group, every group runs;
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
-# sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule
+# sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
+# unwidened-domain, unwidened-adapters,
+# unwidened-all
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -183,10 +185,84 @@ group_docs_rule() {
   same "the lesson names the signing debt that is gone" 1 "$(printf '%s\n' "$taught" | grep -c -F -e 'signing debt')"
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule"
+# paths_of PATTERN...: the programs the shell globs match, from the root, one
+# line of words, in the form the scopes of the guard list them.
+paths_of() {
+  out=""
+  for pat in "$@"; do
+    # shellcheck disable=SC2086
+    for f in $pat; do [ -f "$f" ] && out="$out $f"; done
+  done
+  printf '%s\n' "${out# }"
+}
+
+# starts NAME PATHS ROOT...: compile each ROOT (the runner, a named test, the
+# key benchmark, bin/carat.rb) with --warn-widen as the guard's widening
+# compile does, side by side, and read each log with the guard's own rule
+# (tools/spinel_warnings.sh check) against the scope PATHS: a slot that carat's
+# code controls and whose chain starts there fails. The slots Spinel makes
+# itself and the ones a signature declares untyped are left out by that rule,
+# and a slot started by an untyped caller elsewhere is counted where it
+# starts. A compile that printed no slot at all proves nothing, so it fails the
+# group too.
+starts() {
+  name=$1
+  paths=$2
+  shift 2
+  for root in "$@"; do
+    tag=$(printf '%s' "$root" | tr '/.' '__')
+    make -s widen-origins T="$root" WIDEN_DIR="$work/$name-$tag" > /dev/null 2>&1 &
+  done
+  wait
+  for root in "$@"; do
+    tag=$(printf '%s' "$root" | tr '/.' '__')
+    wlog=$(ls "$work/$name-$tag"/*.log 2> /dev/null)
+    seen=0
+    [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
+    same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
+    # shellcheck disable=SC2086
+    got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name $root" $wlog 2>&1)
+    st=$?
+    same "$name: no slot starts in the paths of the group ($root)" 0 "$st"
+    [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+  done
+}
+
+# The runner, which loads every test, and the named tests, one of each group.
+RUNNER=test/runner/run_all.rb
+
+# group_unwidened_bin: no widened slot starts in bench/ or bin/, for the key
+# benchmark and the editor.
+group_unwidened_bin() {
+  starts unwidened-bin "bench/ bin/" bench/keys.rb bin/carat.rb
+}
+
+# group_unwidened_domain: no widened slot starts in the domain, ports, config,
+# json, testing, and doubles tests, for the runner and a domain test.
+group_unwidened_domain() {
+  starts unwidened-domain "$(paths_of "test/domain_*.rb" "test/ports_*.rb" "test/config_*.rb" "test/json.rb" "test/testing_*.rb" "test/doubles_*.rb")" "$RUNNER" test/domain_buffer.rb
+}
+
+# group_unwidened_adapters: no widened slot starts in the adapters tests, for
+# the runner and an adapters test.
+group_unwidened_adapters() {
+  starts unwidened-adapters "$(paths_of "test/adapters_*.rb")" "$RUNNER" test/adapters_container_listing_deadline.rb
+}
+
+# group_unwidened_all: no widened slot starts anywhere in test/ (the runner
+# and the lint tests included), for the runner and a named test of each group.
+group_unwidened_all() {
+  starts unwidened-all "test/" "$RUNNER" test/domain_buffer.rb test/adapters_container_listing_deadline.rb test/plugins_tasks.rb test/editor_finder_groups.rb test/lint.rb
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-all"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
+    unwidened-bin) group_unwidened_bin ;;
+    unwidened-domain) group_unwidened_domain ;;
+    unwidened-adapters) group_unwidened_adapters ;;
+    unwidened-all) group_unwidened_all ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
