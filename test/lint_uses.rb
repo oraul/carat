@@ -16,6 +16,7 @@ module LintUsesTest
   # holds the given text, joined with a bar. A typed helper: a table value is
   # untyped, and an untyped argument widens the library method it reaches
   # for every test (docs/spinel-notes.md).
+  #: (untyped, untyped, untyped, untyped) -> String # a table value is mixed
   def self.problems(edits, drawing, fonts, middle)
     text = "## Domain\n\n### Edits\n\nBelongs: edits.\n\nStays out: drawing.\n\nUses: #{edits}\n\n- `carat/domain/a.rb`\n\n## Adapters\n\n### Drawing\n\nBelongs: frames.\n\nStays out: edits.\n\nUses: #{drawing}\n\n- `carat/adapters/b.rb`\n\n### Fonts\n\nBelongs: faces.\n\nStays out: frames.\n\nUses: #{fonts}\n\n- `carat/adapters/c.rb`\n"
     paths = ["carat/domain/a.rb", "carat/adapters/b.rb", "carat/adapters/c.rb"]
@@ -25,6 +26,7 @@ module LintUsesTest
 
   # The problems of the real map against the require_relative edges of every
   # Ruby file of the five roots.
+  #: () -> Array[String]
   def self.real
     paths = LintTest.map_ruby_files
     sources = []
@@ -32,6 +34,7 @@ module LintUsesTest
     LintTest.map_uses_problems(File.read(LintTest::MAP).to_s, paths, sources)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_uses")
     edge = "require_relative \"../domain/a\"\nclass B\nend\n"

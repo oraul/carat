@@ -12,10 +12,12 @@ module LintClassMethodsTest
   # The problem LintTest finds in a line, "" when none. A typed helper: a
   # table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.problem(line)
     LintTest.class_method_problem(line.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_class_methods")
     refused = "public_class_method keeps nothing: Spinel drops an unnamed method with no warning, with or without it"

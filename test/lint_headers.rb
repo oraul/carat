@@ -13,10 +13,12 @@ module LintHeadersTest
   # The problems header_problems finds in a text, joined with a bar. A typed
   # helper: a table value is untyped, and an untyped argument widens the
   # library method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.problems(text)
     LintTest.header_problems(text.to_s).join("|")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_headers")
 
