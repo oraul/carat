@@ -10,7 +10,7 @@
 # --strict-rbs error is located in them for any root measured; the strict-figures
 # group holds the design to the errors and the reasoned untyped it records.
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
-# groups: scopes deferred figures strict strict-figures
+# groups: scopes deferred figures strict strict-figures blank-ends
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -237,7 +237,17 @@ group_figures() {
   same "the notes record the typing of the adapters and the drivers" 1 "$([ "$(grep -c -F -e 'Typing the adapters and the drivers' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures}
+# group_blank_ends: no file of carat/adapters/ or carat/drivers/ leaves a
+# blank line before an end line, as a method moved out of the end of a class
+# leaves one; no file of origin/main ends a body that way.
+group_blank_ends() {
+  found=$(find carat/adapters carat/drivers -name '*.rb' | LC_ALL=C sort | while IFS= read -r file; do
+    awk -v file="$file" '/^[ \t]*end[ \t]*$/ && blank { print file ":" NR ": a blank line before end" } { blank = ($0 ~ /^[ \t]*$/) }' "$file"
+  done)
+  same "no blank line is left before an end line in the two directories" "" "$found"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -245,6 +255,7 @@ for g in $groups; do
     figures) group_figures ;;
     strict) group_strict ;;
     strict-figures) group_strict_figures ;;
+    blank-ends) group_blank_ends ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
