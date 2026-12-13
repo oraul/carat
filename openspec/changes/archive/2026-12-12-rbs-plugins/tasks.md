@@ -54,3 +54,8 @@
 
 - [x] 11.1 The pitfall says no builtin class has an encode, but Spinel's runtime lists one (finding: The pitfall says no builtin class has an encode, but Spinel's runtime lists one) [review] (test: sh tools/rbs_plugins_test.sh pitfall-builtin)
 - [x] 11.2 The Testing section counts one code-review finding, but the tasks hold two [review] findings (finding: The Testing section counts one code-review finding, but the tasks hold two [review] findings) [review] (test: sh tools/rbs_plugins_test.sh pr-findings)
+
+## 12. Review round 1.2
+
+- [ ] 12.1 The notes say the layer needed no strict-rbs fix, the design and pull request text say the change removed two errors (finding: The notes say the layer needed no strict-rbs fix, the design and pull request text say the change removed two errors) [review] (test: sh tools/rbs_plugins_test.sh notes-strict)
+- [ ] 12.2 A comma is missing in the entry's list of declared untyped (finding: A comma is missing in the entry's list of declared untyped) [review] (test: sh tools/rbs_plugins_test.sh deferred-comma)
