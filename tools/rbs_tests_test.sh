@@ -10,7 +10,7 @@
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
 # unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
-# unwidened-all, widen-scope, strict, strict-scope, deferred, wired
+# unwidened-all, widen-scope, strict, strict-scope, deferred, wired, figures
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -391,7 +391,84 @@ group_wired() {
   done
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred wired"
+# change_file NAME: the path of NAME in the change rbs-tests, open or archived.
+change_file() {
+  for dir in openspec/changes/rbs-tests openspec/changes/archive/*-rbs-tests; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-tests/$1"
+}
+
+# section DESIGN HEADING: the lines of the section of DESIGN that HEADING
+# opens, its heading line first.
+section() {
+  awk -v h="## $2" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' "$1"
+}
+
+# holds SHA: HEAD holds the commit SHA. A checkout marked shallow that lacks
+# the commit (CI's, with two commits of history) cannot say, so it counts as
+# holding it; a checkout that has the commit, or the whole history, is asked.
+holds() {
+  git merge-base --is-ancestor "$1" HEAD 2> /dev/null && return 0
+  [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" = true ] || return 1
+  git cat-file -e "$1^{commit}" 2> /dev/null && return 1
+  return 0
+}
+
+FIG_BASE_HEAD='| pin | typing | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |'
+FIG_SLOT_HEAD='| pin | typing | root | widened | located in the programs | starting in the programs |'
+
+# group_figures: the design records, in the section "Figures before and
+# after the typing", the pin the Makefile names, the commit of main it merged
+# (which HEAD holds), which figures were taken while the other sprints were
+# open, the rows of make build-baseline before and after (one test and the
+# runner, each cold, warm, and edit), the slots of each root measured, with
+# none starting in the programs after, the reasoned untyped of the programs
+# before and after (the count of the tree), and the runner's analysis seconds
+# and re-narrowing rounds before and after.
+group_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "Figures before and after the typing")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## Figures before and after the typing')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
+  sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
+  same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
+  if [ -n "$sha" ]; then
+    holds "$sha"
+    same "HEAD holds that commit" 0 "$?"
+  fi
+  same "the design says which figures were taken while the other sprints were open" 1 "$(printf '%s\n' "$sec" | grep -c '^- Figures taken while the other sprints were open: ')"
+  same "the baseline table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F "$FIG_BASE_HEAD")"
+  num='[0-9][0-9]*'
+  for typing in before after; do
+    for compile in "one test" runner; do
+      for cache in cold warm edit; do
+        same "the baseline row of $typing, $compile, $cache" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| $typing \| $compile \| $cache \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \| $num \|\$")"
+      done
+    done
+  done
+  same "the slots table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F "$FIG_SLOT_HEAD")"
+  for root in $DEFER_ROOTS; do
+    same "$root before the typing has its row" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| before \| $root \| $num \| $num \| $num \|\$")"
+    same "$root after the typing starts nothing in the programs" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| after \| $root \| $num \| $num \| 0 \|\$")"
+  done
+  untyped=$(printf '%s\n' "$sec" | sed -n 's/^- Reasoned untyped in test\/, bench\/, and bin\/: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p')
+  same "the design counts the reasoned untyped before and after" 1 "$([ -n "$untyped" ] && echo 1 || echo 0)"
+  if [ -n "$untyped" ]; then
+    now=$(sh "$here/untyped_reasons.sh" count test bench bin)
+    same "the reasoned untyped after is the programs' count" "${untyped#* }" "$now"
+  fi
+  rounds=$(printf '%s\n' "$sec" | sed -n 's/^- Analysis of the runner: before [0-9.][0-9.]* s, fixpoint [0-9][0-9]* rounds* and re-narrowing \([0-9][0-9]*\) rounds*; after [0-9.][0-9.]* s, fixpoint [0-9][0-9]* rounds* and re-narrowing \([0-9][0-9]*\) rounds*[.;:,].*$/\1 \2/p')
+  same "the design gives the runner's analysis seconds and re-narrowing rounds before and after" 1 "$([ -n "$rounds" ] && echo 1 || echo 0)"
+  if [ -n "$rounds" ]; then
+    same "the runner's re-narrowing after is within the budget of 2 rounds" 1 "$([ "${rounds#* }" -le 2 ] && echo 1 || echo 0)"
+  fi
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred wired figures"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -406,6 +483,7 @@ for g in $groups; do
     strict-scope) group_strict_scope ;;
     deferred) group_deferred ;;
     wired) group_wired ;;
+    figures) group_figures ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
