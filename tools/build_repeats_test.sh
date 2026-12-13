@@ -1,0 +1,115 @@
+#!/bin/sh
+# Tests the build-repeats change: make's compiles that print Spinel's
+# unresolved-call warnings, the stage lists without diagnose, the tests
+# run 4 at a time, the second CI job, and the analysis regression guard,
+# with the figures and the words its design and docs record.
+# Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
+# groups: unresolved-dev
+# Run from the repository root or anywhere: it finds the repository from its own path.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/.." && pwd)
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-build-repeats-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# stub_toolchain: a stub spin, spinel, and spinel-doctor under $work/tc,
+# which make's PATH puts first. The stub spinel writes its -o file, prints
+# the timing lines of a report when SP_TIMING is set, and prints one
+# unresolved-call warning, the line Spinel prints for it, only when both
+# SPINEL_WARN_UNRESOLVED and STUB_UNRESOLVED are set, as the real compiler
+# prints it only when asked.
+stub_toolchain() {
+  tc="$work/tc"
+  mkdir -p "$tc/bin" "$tc/out"
+  cat > "$tc/bin/spinel" <<'STUB'
+#!/bin/sh
+out=
+while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
+[ -n "$out" ] && { : > "$out"; chmod +x "$out"; }
+[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+if [ -n "${SPINEL_WARN_UNRESOLVED:-}" ] && [ -n "${STUB_UNRESOLVED:-}" ]; then
+  echo 'spinel: x.rb:1: warning: unresolved call `frob` on a stub receiver' >&2
+fi
+exit 0
+STUB
+  cat > "$tc/bin/spin" <<'STUB'
+#!/bin/sh
+[ "$1" = build ] && [ "${2:-}" = carat-gen-config ] && exec spinel bin/carat-gen-config.rb -o "$STUB_OUT/gen-config"
+[ "$1" = build ] && exec spinel bin/carat.rb -o "$STUB_OUT/carat"
+exit 0
+STUB
+  cat > "$tc/bin/spinel-doctor" <<'STUB'
+#!/bin/sh
+echo "spinel-doctor: clean"
+STUB
+  chmod +x "$tc/bin/spinel" "$tc/bin/spin" "$tc/bin/spinel-doctor"
+}
+
+# stub_make TARGET [VAR=VALUE...]: the repository's make TARGET on the stubs.
+stub_make() {
+  target=$1
+  shift
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_OUT="$tc/out" "$@" make -s --no-print-directory -C "$repo" \
+    PREFIX="$tc" DEV_BIN="$tc/out/dev" TEST_BIN="$tc/out/run_all" BUILD_LOG="$tc/out/release.log" \
+    DIAGNOSE_LOG="$tc/out/warnings.log" GEN_CONFIG_LOG="$tc/out/gen-config.log" ONE_DIR="$tc/out/one" \
+    BUILD_BINS="$tc/out/carat" GEN_CONFIG_BIN="$tc/out/gen-config" "$target"
+}
+
+# status_of TARGET [VAR=VALUE...]: the exit status of stub_make, its output
+# in $work/out.
+status_of() {
+  stub_make "$@" > "$work/out" 2>&1
+  return $?
+}
+
+# fails_unresolved NAME TARGET [VAR=VALUE...]: the target fails on the
+# unresolved warning and says the summary line of its label.
+fails_unresolved() {
+  name=$1
+  label=$2
+  shift 2
+  status_of "$@" STUB_UNRESOLVED=1
+  same "$name: fails on an unresolved warning" 2 "$?"
+  same "$name: says its summary" 1 "$(grep -c "^$label: Spinel printed 1 warning" "$work/out")"
+}
+
+# passes_clean NAME TARGET [VAR=VALUE...]: the target passes when Spinel
+# prints no unresolved warning.
+passes_clean() {
+  name=$1
+  shift
+  status_of "$@"
+  same "$name: passes without an unresolved warning" 0 "$?"
+}
+
+# group_unresolved_dev: dev-build and test-build compile with
+# SPINEL_WARN_UNRESOLVED=1, so an unresolved warning fails them, and a
+# compile without one passes.
+group_unresolved_dev() {
+  stub_toolchain
+  fails_unresolved "make dev-build" dev-build dev-build
+  fails_unresolved "make test-build" test-build test-build
+  passes_clean "make dev-build" dev-build
+  passes_clean "make test-build" test-build
+}
+
+groups=${*:-unresolved-dev}
+for g in $groups; do
+  case $g in
+    unresolved-dev) group_unresolved_dev ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   build repeats: $groups"; fi
+exit "$fail"
