@@ -11,6 +11,9 @@
 # exported
 # Run from the repository root.
 set -u
+# A caller may export the scopes (make does, for tools-test); each case sets
+# its own, so none is read from the environment.
+unset RBS_WIDEN_SCOPE RBS_STRICT_SCOPE
 here=$(cd "$(dirname "$0")" && pwd)
 script="$here/spinel_warnings.sh"
 fail=0
