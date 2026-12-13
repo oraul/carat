@@ -7,7 +7,7 @@
 # untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
-# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred figures docs
+# groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred figures shallow docs
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -257,6 +257,21 @@ group_docs() {
   done
 }
 
+# group_shallow: CI checks out a pull request with a shallow history, where a
+# commit of main the design names may be absent from the object store, and the
+# figures groups of this test and of the helpers test then say the same as a
+# full clone does: a commit that cannot be read is not a commit HEAD lacks.
+group_shallow() {
+  clone="$work/shallow"
+  mkdir "$clone" && git -C "$clone" init -q && git -C "$clone" fetch -q --depth=1 "$PWD" HEAD && git -C "$clone" checkout -q FETCH_HEAD
+  same "the clone is shallow" true "$(git -C "$clone" rev-parse --is-shallow-repository)"
+  for t in rbs_helpers_test rbs_use_cases_test; do
+    out=$(cd "$clone" && sh "tools/$t.sh" figures 2>&1)
+    same "the figures group of $t passes in a shallow clone" 0 "$?"
+    same "the figures group of $t says ok in a shallow clone" 1 "$(printf '%s\n' "$out" | grep -c -E '^ok   ')"
+  done
+}
+
 # dispatched: the groups of this script's final case statement.
 dispatched() {
   sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_use_cases_test.sh"
@@ -276,7 +291,7 @@ group_wired() {
   done
 }
 
-groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred figures docs}
+groups=${*:-scope-widen scope-strict wired events jobs edits handlers files strict reasons deferred figures shallow docs}
 for g in $groups; do
   case $g in
     scope-widen) group_scope_widen ;;
@@ -291,6 +306,7 @@ for g in $groups; do
     reasons) group_reasons ;;
     deferred) group_deferred ;;
     figures) group_figures ;;
+    shallow) group_shallow ;;
     docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
