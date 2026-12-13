@@ -247,3 +247,25 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 | d6d4a5f0 | test/plugins_tasks.rb | 6 (2, 4) | 0 | 0 |
 | d6d4a5f0 | test/editor_finder_groups.rb | 35 (26, 9) | 0 | 0 |
 | d6d4a5f0 | test/lint.rb | 0 (0, 0) | 22 | 0 |
+
+## The slots born in the toolchain's bundled files
+
+- From: the delivery of rbs-strict, task 1 of `docs/sprints/sprint.20261211T110416Z.md`, whose guard has no scope any more
+- Source: the sprint file's rule that a widening Spinel forces is recorded in this file, never left out of the check, no sprint task
+- Heading: The slots born in the toolchain's bundled files
+- Where: the files bundled with the installed Spinel, the paths under `lib/spinel/` of its toolchain (`builtins/process_detach.rb`, `builtins/enumerable.rb`, and `packages/pty/pty.rb`), whose slots the guard (`tools/spinel_warnings.sh`, `classify`) counts apart with the ones Spinel makes and does not fail, since carat's code controls none of them; a slot of carat's code whose chain ends in one of them is not among them and fails where it is located
+- Accepted when: a change of Spinel gives the three slots a typed form (the `pid` that `Process.detach` answers, the `ifnone` default of `find` and the `__self` of the generated `all?` of `Enumerable`, and the `args`, `chdir`, and the return of `PTY.spawn` with the splat parameters of `PTY.open`), or carat stops reaching them, so the counts below are 0 at the pin that carries it and the guard can drop the rule that names `lib/spinel/`; until then the rule stays, and a slot of another file of the toolchain is a new entry
+- Entry: at d6d4a5f0 every program compiles with both flags and the guard fails on nothing but what these files and the slots Spinel makes itself leave, counted on 2026-12-13 for each root below (`make widen-origins T=ROOT`, whose "toolchain" count is the origin in these files, the slots counted once each by their chain). `builtins/process_detach.rb` is the `pid` of `Process.detach`'s waiter (`self[:__process_waiter_pid] || Process.__no_waiter_pid` is untyped, a hash read of the builtin itself); `builtins/enumerable.rb` holds the `find` that takes `ifnone = nil` and the `all?` with a `__self` Spinel synthesizes; `packages/pty/pty.rb` is `PTY.spawn` and `PTY.open`, which only the runner of the roots counted reaches (twelve slots, the splat parameters of the package among them). No signature of carat can name them: the slot is in a file carat does not own, and its chain is born there
+
+| pin | root | slots born in a bundled file | files |
+| --- | --- | --- | --- |
+| d6d4a5f0 | bin/carat.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
+| d6d4a5f0 | bin/carat-gen-config.rb | 0 | none |
+| d6d4a5f0 | bench/keys.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
+| d6d4a5f0 | tools/spinel/gen_respond_to_tables.rb | 0 | none |
+| d6d4a5f0 | test/runner/run_all.rb | 16 | builtins/enumerable.rb 3, builtins/process_detach.rb 1, packages/pty/pty.rb 12 |
+| d6d4a5f0 | test/domain_buffer.rb | 1 | builtins/process_detach.rb 1 |
+| d6d4a5f0 | test/adapters_container_listing_deadline.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
+| d6d4a5f0 | test/plugins_tasks.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
+| d6d4a5f0 | test/editor_finder_groups.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
+| d6d4a5f0 | test/lint.rb | 0 | none |
