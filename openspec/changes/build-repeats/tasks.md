@@ -51,4 +51,4 @@
 
 - [x] 8.1 The five review groups of build_repeats_test.sh are not run by make tools-test (finding: The five review groups of build_repeats_test.sh are not run by make tools-test) [review] (test: sh tools/build_repeats_test.sh review-tools-rows)
 - [x] 8.2 A red run that never started is memoized as a failing red (finding: A red run that never started is memoized as a failing red) [review] (test: sh tools/workflow_test.sh review-red-unstarted)
-- [ ] 8.3 record names its temp file by $$, which both background proofs share (finding: record names its temp file by $$, which both background proofs share) [review] (test: sh tools/workflow_test.sh review-record-temp)
+- [x] 8.3 record names its temp file by $$, which both background proofs share (finding: record names its temp file by $$, which both background proofs share) [review] (test: sh tools/workflow_test.sh review-record-temp)
