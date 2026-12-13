@@ -2110,6 +2110,7 @@ expect "build repeats: the review-repeat-strict group passes" 0 "^ok   build rep
 expect "build repeats: the review-ratio-comment group passes" 0 "^ok   build repeats: review-ratio-comment$" sh "$here/build_repeats_test.sh" review-ratio-comment
 expect "build repeats: the review-generators-ratio group passes" 0 "^ok   build repeats: review-generators-ratio$" sh "$here/build_repeats_test.sh" review-generators-ratio
 expect "build repeats: the review-tools-rows group passes" 0 "^ok   build repeats: review-tools-rows$" sh "$here/build_repeats_test.sh" review-tools-rows
+expect "build repeats: the verify-retired group passes" 0 "^ok   build repeats: verify-retired$" sh "$here/build_repeats_test.sh" verify-retired
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count

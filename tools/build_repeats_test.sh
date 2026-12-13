@@ -7,7 +7,7 @@
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
 #   metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat
-#   review-repeat-strict review-ratio-comment review-generators-ratio review-tools-rows
+#   review-repeat-strict review-ratio-comment review-generators-ratio review-tools-rows verify-retired
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -894,7 +894,20 @@ group_review_tools_rows() {
   same "every group has its row in tools_test.sh" "" "$missing"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict review-ratio-comment review-generators-ratio review-tools-rows}
+# group_verify_retired: the verify of a delivery runs the stages of main's
+# copy of tools/workflow.sh, which names diagnose until this change lands, so
+# make check-stage S=diagnose passes with a notice that says it is no stage
+# and runs nothing, and a name that never was a stage is still refused.
+group_verify_retired() {
+  out=$(make -s --no-print-directory -C "$repo" check-stage S=diagnose 2>&1)
+  same "check-stage S=diagnose passes" 0 "$?"
+  same "check-stage S=diagnose says it is no stage and runs nothing" "diagnose: no longer a stage, run make diagnose by hand" "$out"
+  out=$(make -s --no-print-directory -C "$repo" check-stage S=nonesuch 2>&1)
+  same "check-stage S=nonesuch is refused" 2 "$?"
+  same "the refusal names the stages, without diagnose" "usage: make check-stage S=STAGE, one of: $(words_of CHECK_STAGES)" "$(printf '%s\n' "$out" | sed -n 1p)"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict review-ratio-comment review-generators-ratio review-tools-rows verify-retired}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -920,6 +933,7 @@ for g in $groups; do
     review-ratio-comment) group_review_ratio_comment ;;
     review-generators-ratio) group_review_generators_ratio ;;
     review-tools-rows) group_review_tools_rows ;;
+    verify-retired) group_verify_retired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
