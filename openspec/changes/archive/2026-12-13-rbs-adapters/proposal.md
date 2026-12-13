@@ -19,3 +19,9 @@ None: no editor behavior changes (`skip_specs`).
 
 - The other layers (domain, use cases, plugins), the test programs, and the strict switch everywhere: the other RBS sprints.
 - The Spinel bump to 5d4a2888 and any Spinel change: what needs one goes with its figures to `docs/sprints/deferred.md`.
+
+## Documents left as they are
+
+- CLAUDE.md: unchanged, the Makefile edit only widens two scope lists with two directories; no command, target, or rule changes.
+- docs/conventions.md: unchanged, no target is added or removed, and the command list stays as it is.
+- docs/workflow.md: unchanged, no step of the workflow changes.
