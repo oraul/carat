@@ -11,7 +11,7 @@
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
 # unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
 # unwidened-all, widen-scope, strict, strict-scope, deferred, wired, figures,
-# generated
+# generated, lint-builds
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -379,13 +379,13 @@ group_deferred() {
 }
 
 # group_wired: every group of this test that needs no compile (all but the
-# unwidened-* groups and strict, which compile with the real toolchain that
+# unwidened-* groups, strict, and lint-builds, which compile with the real toolchain that
 # tools/tools_test.sh does not have, and this one) has a case in
 # tools/tools_test.sh that runs it and expects its ok line.
 group_wired() {
   for g in $all_groups; do
     case $g in
-      unwidened-*|strict|wired) continue ;;
+      unwidened-*|strict|wired|lint-builds) continue ;;
     esac
     same "tools/tools_test.sh runs the $g group" 1 "$(grep -c -F -e "sh tools/rbs_tests_test.sh $g' _" "$here/tools_test.sh")"
     same "tools/tools_test.sh expects the ok line of the $g group" 1 "$(grep -c -F -e "\"^ok   rbs tests: $g\$\" sh -c" "$here/tools_test.sh")"
@@ -487,7 +487,20 @@ group_generated() {
   same "the generated test has no untyped without its reason" "" "$bare"
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred wired figures generated"
+# group_lint_builds: the lint test compiles with the flags of a build and no
+# warning that fails a build: typed_readers and signature_keywords are
+# signed with the record they return, so reader.name is a call on a known
+# type and not on a mixed one ("unresolved call 'name' on poly receiver"),
+# which make lint, and so generators-check, fails on.
+group_lint_builds() {
+  out="$work/lint-builds.out"
+  make -s test-one T=test/lint.rb > "$out" 2>&1
+  code=$?
+  same "make test-one of test/lint.rb builds" 0 "$code"
+  same "the lint test compiles with no unresolved call on a poly receiver" 0 "$(grep -c -F -e 'unresolved call' "$out")"
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred wired figures generated lint-builds"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -504,6 +517,7 @@ for g in $groups; do
     wired) group_wired ;;
     figures) group_figures ;;
     generated) group_generated ;;
+    lint-builds) group_lint_builds ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;

@@ -48,3 +48,7 @@
 ## 8. The CI fix
 
 - [x] 8.1 The test program that make new-test writes signs its helper and its main, so make lint passes on the generators' output [sprint 2] (test: sh tools/rbs_tests_test.sh generated)
+
+## 9. The CI fix, the lint test
+
+- [ ] 9.1 The lint test builds with no unresolved call on a poly receiver, its readers and keywords signed with the record they return [sprint 2] (test: sh tools/rbs_tests_test.sh lint-builds)
