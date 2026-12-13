@@ -21,9 +21,9 @@
 
 Measured at d6d4a5f0 once theme 1 was applied (`--strict-rbs` compiles of `bin/carat.rb` and the runner, `-c -O 0`): one error is located in the two directories, the return pin of `JsonRpcLanguageGateway#content_changes` (declared `Hash[String, untyped]`, widened to untyped), and the others belong to the plugins (`carat/plugins/git/plugin.rb`, `test/plugins_containers_table.rb`, `test/plugins_git_docs.rb`) and to the use cases (`carat/use_cases/plugins/file_requests.rb`).
 
-- [x] 2.1 The gateway's content_changes answers the Hash[String, untyped] its pin declares, so no --strict-rbs error is located in carat/adapters/json_rpc_language_gateway.rb [sprint 1] (test: make test-one T=test/adapters_hover.rb)
-- [x] 2.2 The strict scope names carat/adapters/ and carat/drivers/ whole and no --strict-rbs error is located there for bin/carat.rb, the test runner, and the test programs measured [sprint 1] (test: sh tools/rbs_adapters_test.sh strict)
-- [x] 2.3 The design records the layer's --strict-rbs errors and its reasoned untyped count before and after at d6d4a5f0, every untyped left in the two directories' signatures carrying its reason [sprint 1] (test: sh tools/rbs_adapters_test.sh strict-figures)
+- [x] 2.1 The gateway's content_changes answers the Hash[String, untyped] its pin declares, so no --strict-rbs error is located in carat/adapters/json_rpc_language_gateway.rb [sprint 2] (test: make test-one T=test/adapters_hover.rb)
+- [x] 2.2 The strict scope names carat/adapters/ and carat/drivers/ whole and no --strict-rbs error is located there for bin/carat.rb, the test runner, and the test programs measured [sprint 2] (test: sh tools/rbs_adapters_test.sh strict)
+- [x] 2.3 The design records the layer's --strict-rbs errors and its reasoned untyped count before and after at d6d4a5f0, every untyped left in the two directories' signatures carrying its reason [sprint 2] (test: sh tools/rbs_adapters_test.sh strict-figures)
 
 ## 3. Findings of review round 1.1
 

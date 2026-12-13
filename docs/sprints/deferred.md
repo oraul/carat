@@ -171,12 +171,3 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 | d6d4a5f0 | test/adapters_hover.rb | 188 | 53 | 6 |
 | d6d4a5f0 | test/drivers_disk_files.rb | 188 | 53 | 6 |
 | d6d4a5f0 | test/plugins_explorer.rb | 188 | 53 | 6 |
-
-## Task 2: Fix every signature in carat/adapters/ and carat/drivers/ that the code contradicts
-
-- Source: the user's words of 2026-12-11 (no queue line holds them): "And make strict the RBs, so this way we avoid forgetting things"
-- Heading: `rbs-adapters-strict`
-- Where: carat/adapters/ (56 untyped signature lines in 12 files at planning) and carat/drivers/ (8 in 4 files); docs/spinel-notes.md:40 (Spinel applies the signatures before inference and trusts them unverified, so a signature describes what the program stores), :47 (a dropped method's signature not applied), and the notes on override returns and dropped `# @rbs` pins
-- Accepted when: the red commit adds carat/adapters/ and carat/drivers/ to the strict scope of rbs-foundations' guard, so every compile fails on each strict-rbs error located in the layer (a call, assignment, or return that drops, widens, or contradicts a signature); after the fixes, each one the signature or the code, whichever is wrong, with a row where the behavior was wrong, --strict-rbs reports nothing located in the layer and every build passes with it in the scope; every untyped left in the layer's signatures carries its reason and the count went down or stayed; make check passes
-- Entry: the user's words of 2026-12-11: "And make strict the RBs, so this way we avoid forgetting things". As planned: every Spinel compile carat runs (make build, test-build, test-one, the bench and the allocation budget, CI) passes --strict-rbs, so a call, assignment or return that drops, widens or contradicts a signature is refused at compile time, and --warn-widen, whose warnings tools/spinel_warnings.sh already turns into a failure, so a new slot widened to untyped fails the build where it is written; each layer's sprint turns them on for its layer's programs as soon as that layer is clean, and the last turns them on everywhere. The root-cause request names signatures that disagree with the code as a suspect of the slow analysis, so the strict-rbs errors fixed here are counted with the widenings.
-- From: docs/sprints/sprint.20261211T110414Z.md
