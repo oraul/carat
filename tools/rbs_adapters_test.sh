@@ -14,6 +14,7 @@
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
 #         comment-block drain-queue publish-open wired-publish-open sprint-tags
 #         wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text
+#         wired-pr-text
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -424,7 +425,13 @@ group_pr_text() {
   same "a Changes bullet names the shallow-clone fix of holds_commit" 1 "$(awk '/^## Changes/ { inside = 1; next } /^## / { inside = 0 } inside && /^- / && /holds_commit/ && /shallow/ { c++ } END { print c + 0 }' "$pr")"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text}
+# group_wired_pr_text: tools/tools_test.sh runs the group pr-text of this test
+# from the root.
+group_wired_pr_text() {
+  same "tools/tools_test.sh runs rbs_adapters_test.sh pr-text" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh pr-text' _" tools/tools_test.sh)"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -446,6 +453,7 @@ for g in $groups; do
     shallow-ancestry) group_shallow_ancestry ;;
     wired-shallow-ancestry) group_wired_shallow_ancestry ;;
     pr-text) group_pr_text ;;
+    wired-pr-text) group_wired_pr_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
