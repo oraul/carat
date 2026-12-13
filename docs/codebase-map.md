@@ -1473,6 +1473,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_file_uri.rb`
 - `test/domain_line_delta.rb`
 - `test/domain_completion_docs.rb`
+- `test/adapters_message_type.rb`
 
 ### Driver and port tests
 
