@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorExMarksTest
   # The editor over text with the default configuration, the cursor on
   # row 0.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text)
     config = Carat::Doubles::FixedConfig.with("option.number false\noption.relativenumber false\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -18,12 +19,14 @@ module EditorExMarksTest
 
   # Keys typed on text: the cursor, the message, and the lines after
   # them. Typed: a table value is untyped (docs/spinel-notes.md).
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.run(text, keys)
     h = editor(text)
     h.type(keys.to_s)
     [h.cursor, h.message, h.lines.join("|")]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_ex_marks")
 

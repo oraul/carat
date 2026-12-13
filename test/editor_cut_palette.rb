@@ -35,6 +35,7 @@ module EditorCutPaletteTest
 
   # An editor of the size on a.txt with the plugin, the palette open on
   # plugin.pair.
+  #: (Integer, Integer, String, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, blank, word)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -45,6 +46,7 @@ module EditorCutPaletteTest
   end
 
   # The list rows of the topmost float, under its query row.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.lines(h)
     floats = h.state.tab.floats
     all = floats.at(floats.count - 1).window.buffer.lines
@@ -52,6 +54,7 @@ module EditorCutPaletteTest
   end
 
   # The list row that starts with the text after its two inset cells, "".
+  #: (Carat::Doubles::EditorHarness, String) -> String
   def self.row_starting(h, text)
     found = ""
     lines(h).each do |line|
@@ -60,6 +63,7 @@ module EditorCutPaletteTest
     found
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_cut_palette")
     sizes = [[24, 80], [36, 120], [48, 160]]

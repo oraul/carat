@@ -83,6 +83,7 @@ module EditorBreadcrumbsTest
   # An editor over a.rb in the trusted /project with ruby-lsp installed
   # and the user lines given, its initialize answered with the
   # capabilities given.
+  #: (String, Hash[String, untyped]) -> EditorBreadcrumbsTest::Rig # a table value is mixed
   def self.rig(lines, capabilities)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -109,6 +110,7 @@ module EditorBreadcrumbsTest
   # An editor whose current window shows a scratch buffer, a slot's as
   # the explorer's, with the user lines given and a server without
   # capabilities.
+  #: (String) -> EditorBreadcrumbsTest::Rig
   def self.scratch_rig(lines)
     r = rig(lines, {})
     scratch = D::Buffer.from_text("tree\n", nil)
@@ -119,11 +121,13 @@ module EditorBreadcrumbsTest
   end
 
   # A server offering document symbols, with the user lines given.
+  #: (String) -> EditorBreadcrumbsTest::Rig
   def self.outlining(lines)
     rig(lines, { "documentSymbolProvider" => true })
   end
 
   # The last body sent with the method, parsed, or nil.
+  #: (EditorBreadcrumbsTest::Rig, String) -> untyped # the rows read are mixed
   def self.last_of(r, name)
     bodies = r.processes.bodies
     i = bodies.length - 1
@@ -136,11 +140,13 @@ module EditorBreadcrumbsTest
   end
 
   # The id of the last symbol request sent.
+  #: (EditorBreadcrumbsTest::Rig) -> Integer
   def self.symbol_id(r)
     J.field(last_of(r, "textDocument/documentSymbol"), "id").to_i
   end
 
   # Answers the request with the id with the result, then an idle tick.
+  #: (EditorBreadcrumbsTest::Rig, Integer, Array[untyped]) -> void # a table value is mixed
   def self.answer(r, id, result)
     r.messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => id, "result" => result }))
     r.wait
@@ -148,16 +154,19 @@ module EditorBreadcrumbsTest
   end
 
   # The text of a frame row from col, cut to width.
+  #: (EditorBreadcrumbsTest::Rig, Integer, Integer, Integer) -> String
   def self.cut(r, index, col, width)
     r.row(index)[col, width].to_s.rstrip
   end
 
   # A symbol named name over the rows from first to last, in the flat
   # SymbolInformation form.
+  #: (String, Integer, Integer) -> Hash[String, untyped] # the rows read are mixed
   def self.flat(name, first, last)
     { "name" => name, "kind" => 5, "location" => { "uri" => A_URI, "range" => { "start" => { "line" => first, "character" => 0 }, "end" => { "line" => last, "character" => 0 } } } }
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_breadcrumbs")
 

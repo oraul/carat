@@ -13,6 +13,7 @@ module EditorEmptyStatesTest
   ROOT = "/p"
 
   # /p with lib/alpha.rb and docs/guide.md.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -22,6 +23,7 @@ module EditorEmptyStatesTest
   end
 
   # A finder over the disk with the keys typed, no color when plain.
+  #: (String, bool) -> Carat::Doubles::EditorHarness
   def self.finder(keys, plain)
     h = Carat::Doubles::EditorHarness.new(files: disk, config: Carat::Doubles::FixedConfig.with(""), rows: 24, cols: 80, plugins: [Carat::Plugins::Finder::Plugin.new])
     h.terminal.no_color = true if plain
@@ -31,6 +33,7 @@ module EditorEmptyStatesTest
   end
 
   # The list float's lines after the query row.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.list(h)
     lines = h.state.tab.floats.at(0).window.buffer.lines
     lines[1, lines.length - 1].to_a
@@ -38,6 +41,7 @@ module EditorEmptyStatesTest
 
   # The group, without its layer, of the cell of the list float's row r (0
   # is the query row) at its text column col.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group(h, r, col)
     window = h.state.tab.floats.at(0).window
     H.base(h.frame.hl_at(window.row + r, window.col + col))
@@ -45,6 +49,7 @@ module EditorEmptyStatesTest
 
   # The explorer over a root whose only entries are ignored, so its tree
   # lists none.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.explorer(icons)
     config = Carat::Doubles::FixedConfig.with("option.icons #{icons}\nplugin.explorer.ignore lib docs\n")
     h = Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: 80, plugins: Carat::Plugins::Registry.all)
@@ -53,6 +58,7 @@ module EditorEmptyStatesTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_empty_states")
     extra = H::POPUP_MENU_EXTRA

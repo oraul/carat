@@ -16,6 +16,7 @@ module EditorExplorerCursorRowTest
   # An editor of the size on b.rb with the tree opened and its cursor moved
   # up one row: the tree is docs (row 1), a.md (row 2, the cursor's), and
   # b.rb (row 3, the current file).
+  #: (Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/home/ada/proj")
@@ -29,6 +30,7 @@ module EditorExplorerCursorRowTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_explorer_cursor_row")
     side = H::SIDEBAR_LAYER

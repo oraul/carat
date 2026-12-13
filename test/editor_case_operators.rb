@@ -13,6 +13,7 @@ require_relative "../carat/testing"
 # letters" and the :s row in editor_substitute.rb prove the callers of the
 # per-letter rule outside the operators.
 module EditorCaseOperatorsTest
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -23,6 +24,7 @@ module EditorCaseOperatorsTest
 
   # The text of a recase, the way the library takes it: a typed string and
   # a symbol for the table's word.
+  #: (String, String) -> String
   def self.recased(text, how)
     kind = :replace
     kind = :toggle if how == "toggle"
@@ -31,6 +33,7 @@ module EditorCaseOperatorsTest
     Carat::Domain::Operators.recase(text, kind, "x")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_case_operators")
 

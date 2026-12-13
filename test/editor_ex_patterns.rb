@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorExPatternsTest
   # The editor over text with the default configuration, the cursor at
   # row.
+  #: (untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text, row)
     config = Carat::Doubles::FixedConfig.with("option.number false\noption.relativenumber false\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -19,6 +20,7 @@ module EditorExPatternsTest
 
   # Keys typed on text from a row: the cursor, the message, and the lines
   # after them. Typed: a table value is untyped (docs/spinel-notes.md).
+  #: (untyped, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.run(text, row, keys)
     h = editor(text, row)
     h.type(keys.to_s)
@@ -28,6 +30,7 @@ module EditorExPatternsTest
   # The range text resolves to on the lines, with the cursor on row, when
   # the search may spend units: [first, last, error]. Typed: a table value
   # is untyped.
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.found(text, units)
     buffer = Carat::Domain::Buffer.new(lines: ["a", "b", "a"], path: nil, line_ending: "\n")
     budget = Carat::Domain::SearchBudget.new(left: units.to_i)
@@ -36,6 +39,7 @@ module EditorExPatternsTest
     [r.first, r.last, r.error]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_ex_patterns")
 

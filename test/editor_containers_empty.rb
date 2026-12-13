@@ -35,6 +35,7 @@ module EditorContainersEmptyTest
     [""].drop(1)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_empty")
 

@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorCommentsTest
   # An editor over the default options with one file open: a ".rb" path
   # is a ruby buffer, a ".txt" path one of no filetype.
+  #: (untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(path, text)
     files = Carat::Doubles::MemoryFiles.new
     files.put(path.to_s, text.to_s)
@@ -15,6 +16,7 @@ module EditorCommentsTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_comments")
     ten = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n"
