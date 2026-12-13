@@ -13,7 +13,7 @@
 # groups: scopes deferred figures strict strict-figures blank-ends
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
 #         comment-block drain-queue publish-open wired-publish-open sprint-tags
-#         wired-sprint-tags shallow-ancestry
+#         wired-sprint-tags shallow-ancestry wired-shallow-ancestry
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -404,7 +404,13 @@ group_shallow_ancestry() {
   done
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry}
+# group_wired_shallow_ancestry: tools/tools_test.sh runs the group
+# shallow-ancestry of this test from the root.
+group_wired_shallow_ancestry() {
+  same "tools/tools_test.sh runs rbs_adapters_test.sh shallow-ancestry" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh shallow-ancestry' _" tools/tools_test.sh)"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -424,6 +430,7 @@ for g in $groups; do
     sprint-tags) group_sprint_tags ;;
     wired-sprint-tags) group_wired_sprint_tags ;;
     shallow-ancestry) group_shallow_ancestry ;;
+    wired-shallow-ancestry) group_wired_shallow_ancestry ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
