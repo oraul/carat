@@ -281,12 +281,19 @@ module Carat
         value.is_a?(Float) ? [whole_part(value.to_f), 0].max : 0
       end
 
-      # The percent of a progress report, 0 to 100, -1 when it gives none.
+      # The percent of a progress report, 0 to 100, -1 when it gives none. A
+      # Float reads as an Integer does: 100 from 100.0 up (Infinity, 1e30
+      # too), 0 from 0.0 down, its integer part between; a NaN fails both
+      # comparisons and whole_part reads it as 0.
       #: (untyped) -> Integer # a JSON value of a language server's message is mixed
       def self.percent_given(report)
         percent = Json.field(report, "percentage")
         return bounded_to(percent.to_i, 0, 100) if percent.is_a?(Integer)
-        percent.is_a?(Float) ? bounded_to(whole_part(percent.to_f), 0, 100) : -1
+        return -1 unless percent.is_a?(Float)
+        value = percent.to_f
+        return 100 if value >= 100.0
+        return 0 if value <= 0.0
+        bounded_to(whole_part(value), 0, 100)
       end
 
       # The integer part of a float a server wrote, only when it lies between
