@@ -133,6 +133,31 @@ runs_at() {
   return $status
 }
 
+# sha256 TEXT: the hex sha256 of TEXT.
+sha256() { printf '%s' "$1" | { sha256sum 2> /dev/null || shasum -a 256; } | cut -d ' ' -f 1; }
+
+# The memo of the proof: the verdict of a run that came out as the proof
+# wants, one file under build/workflow/memo/ named by the sha256 of its key,
+# the commit and the normalized command, holding "pass" or "fail". A run that
+# came out otherwise refuses its task, and a refusal is never stored.
+MEMO=build/workflow/memo
+
+# memo_path SHA COMMAND: the memo file of the pair.
+memo_path() { printf '%s/%s\n' "$MEMO" "$(sha256 "$1
+$(normal "$2")")"; }
+
+# recorded SHA COMMAND VERDICT: whether the memo holds VERDICT for the pair.
+recorded() {
+  rfile=$(memo_path "$1" "$2")
+  [ -f "$rfile" ] && [ "$(cat "$rfile")" = "$3" ]
+}
+
+# record SHA COMMAND VERDICT: keeps VERDICT for the pair.
+record() {
+  rfile=$(memo_path "$1" "$2")
+  mkdir -p "$MEMO" && echo "$3" > "$rfile.$$" && mv "$rfile.$$" "$rfile"
+}
+
 # missing_paths LOG: the missing path each missing-file line of the output LOG
 # names, by message form: the word after "cannot load such file -- ", the
 # quoted or bare word after "cannot open", the word before ": No such file";
@@ -244,12 +269,19 @@ tdd() {
       after && (index($2, "(" s "):") || index($2, "(" s ")!:")) && index($2, "test(") != 1 { last = $1 }
       END { print last }')
     if [ -z "$red" ] || [ -z "$green" ]; then echo "refused $id: no test($scope) commit before its fix"; failed=1; continue; fi
-    if [ "$sharers" -gt 1 ] && ! runs_at "$red^" "$arg"; then echo "refused $id: its shared test fails at the parent of its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
-    redlog="$state/red-output"
-    if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
-    if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
-    rm -f "$redlog"
-    if ! runs_at "$green" "$arg"; then echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
+    if [ "$sharers" -gt 1 ] && ! recorded "$red^" "$arg" pass; then
+      if runs_at "$red^" "$arg"; then record "$red^" "$arg" pass; else echo "refused $id: its shared test fails at the parent of its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
+    fi
+    if ! recorded "$red" "$arg" fail; then
+      redlog="$state/red-output"
+      if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; failed=1; continue; fi
+      if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; failed=1; continue; fi
+      rm -f "$redlog"
+      record "$red" "$arg" fail
+    fi
+    if ! recorded "$green" "$arg" pass; then
+      if runs_at "$green" "$arg"; then record "$green" "$arg" pass; else echo "refused $id: its test fails at its fix commit $(printf '%.12s' "$green")"; failed=1; continue; fi
+    fi
     confirm "$id"
   done 3<<LINES
 $all
