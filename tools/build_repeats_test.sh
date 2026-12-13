@@ -7,7 +7,7 @@
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
 #   metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat
-#   review-repeat-strict review-ratio-comment review-generators-ratio
+#   review-repeat-strict review-ratio-comment review-generators-ratio review-tools-rows
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -880,7 +880,21 @@ group_review_generators_ratio() {
   same "and says the repeat is why it is accepted" 1 "$(grep -c 'the generators job runs the ratio check and its repeat too.*accepted' "$design")"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict review-ratio-comment review-generators-ratio}
+# group_review_tools_rows: tools/tools_test.sh, which make tools-test runs,
+# holds one row for each group this file runs by default, so a later change
+# that breaks a group cannot leave make tools-test, FAST_STAGES, and CI green.
+group_review_tools_rows() {
+  list=$(sed -n 's/^groups=\${\*:-\(.*\)}$/\1/p' "$here/build_repeats_test.sh")
+  same "the default groups are read" yes "$([ -n "$list" ] && echo yes)"
+  missing=
+  for g in $list; do
+    row='build repeats: '"$g"'$" sh "$here/build_repeats_test.sh" '"$g"
+    [ "$(grep -c -F -e "$row" "$repo/tools/tools_test.sh")" = 1 ] || missing="$missing $g"
+  done
+  same "every group has its row in tools_test.sh" "" "$missing"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict review-ratio-comment review-generators-ratio review-tools-rows}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -905,6 +919,7 @@ for g in $groups; do
     review-repeat-strict) group_review_repeat_strict ;;
     review-ratio-comment) group_review_ratio_comment ;;
     review-generators-ratio) group_review_generators_ratio ;;
+    review-tools-rows) group_review_tools_rows ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
