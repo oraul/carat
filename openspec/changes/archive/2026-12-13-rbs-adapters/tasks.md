@@ -76,3 +76,9 @@ The pull request text was written before the CI-failure tasks 10.1 and 10.2, so 
 
 - [x] 11.1 The pull request text predates tasks 10.1 and 10.2 and counts 30 tasks (finding: The pull request text predates tasks 10.1 and 10.2 and counts 30 tasks): pr.md counts every task of tasks.md and the review tasks from 3.1 to the last, and a Changes bullet names the shallow-clone fix of holds_commit, and the group pr-text holds it [review] (test: sh tools/rbs_adapters_test.sh pr-text)
 - [x] 11.2 The pr-text group has no case in tools_test.sh (finding: The pr-text group has no case in tools_test.sh): tools/tools_test.sh runs the group pr-text of the adapters test, and the group wired-pr-text holds it [review] (test: sh tools/rbs_adapters_test.sh wired-pr-text)
+
+## 12. Findings of review round 3.1
+
+The strict group of tools/rbs_use_cases_test.sh took a compile for run only when its log held a strict-rbs error line, which a clean tree no longer prints; the use cases test is merged from main, and the group is not wired in tools_test.sh because it compiles, so the delivery repairs it and holds it with a compiling group of the adapters test, which tools-test leaves out as it does the group strict.
+
+- [ ] 12.1 The strict group of rbs_use_cases_test.sh fails on the merged tree because no strict error is left to print (finding: The strict group of rbs_use_cases_test.sh fails on the merged tree because no strict error is left to print): the group proves the compile ran from the spinel-timing line of the analysis fixpoint, which a clean compile always prints, and the group use-cases-strict of the adapters test holds it [review] (test: sh tools/rbs_adapters_test.sh use-cases-strict)

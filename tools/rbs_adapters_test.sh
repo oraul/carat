@@ -14,7 +14,7 @@
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
 #         comment-block drain-queue publish-open wired-publish-open sprint-tags
 #         wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text
-#         wired-pr-text
+#         wired-pr-text use-cases-strict
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -434,7 +434,19 @@ group_wired_pr_text() {
   same "tools/tools_test.sh runs rbs_adapters_test.sh pr-text" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh pr-text' _" tools/tools_test.sh)"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text}
+# group_use_cases_strict: the strict group of tools/rbs_use_cases_test.sh
+# passes on this tree, where no --strict-rbs error is left in the root it
+# compiles: the group proves the compile ran from a line a clean compile
+# always prints, not from an error line that a clean tree no longer has. It
+# compiles with the real toolchain, so make tools-test leaves it out.
+group_use_cases_strict() {
+  got=$(sh "$here/rbs_use_cases_test.sh" strict 2>&1)
+  st=$?
+  same "the strict group of rbs_use_cases_test.sh passes on this tree" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 20
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text use-cases-strict}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -457,6 +469,7 @@ for g in $groups; do
     wired-shallow-ancestry) group_wired_shallow_ancestry ;;
     pr-text) group_pr_text ;;
     wired-pr-text) group_wired_pr_text ;;
+    use-cases-strict) group_use_cases_strict ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
