@@ -151,7 +151,7 @@ so a new failure shows up as a diff with the failing table row in it.
 the explorer open, the dot command beside the commands it repeats, a thousand single-line edits, grep over 150,000 lines, and the reading view's row ruler down a generated Markdown file
 The test doubles are not in the production require graph
 `test/adapters_assembly.rb` is the shared-instance guard
-The analysis budget fails when Spinel's analysis of a compile root needs more than 2 re-narrowing rounds
+The analysis budget fails when Spinel's analysis of a compile root needs more than 1 re-narrowing round
 `make diagnose` runs `spinel-doctor`
 Continuous integration is two workflows.
 PHRASES

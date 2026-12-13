@@ -8,7 +8,7 @@
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
-# deferred
+# deferred, tighten
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -79,7 +79,7 @@ if [ -n "$out" ]; then
   : > "$out"
   chmod +x "$out"
 fi
-[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1.0\nspinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1.0\nspinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=%s\n' "${STUB_ROUNDS:-0}" >&2
 [ -f "$STUB_OUT/stderr.txt" ] && cat "$STUB_OUT/stderr.txt" >&2
 [ -f "$STUB_OUT/status.txt" ] && exit "$(cat "$STUB_OUT/status.txt")"
 exit 0
@@ -533,7 +533,51 @@ group_deferred() {
   done
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred"
+# group_tighten: the analysis budget allows 1 re-narrowing round, the figure
+# both roots measure at the pin, and no document, comment, or test says 2: the
+# Makefile's default, what make dev-build, make test-build, and make
+# analysis-budget refuse (a report of 2 rounds fails, one of 1 passes), and
+# the places that name it agree; ANALYSIS_ROUNDS is never raised.
+group_tighten() {
+  val=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -pn -C "$here/.." 2> /dev/null | sed -n 's/^ANALYSIS_ROUNDS *[:?]*= *//p' | head -n 1)
+  same "the Makefile's ANALYSIS_ROUNDS is 1" 1 "$val"
+  same "the Makefile assigns ANALYSIS_ROUNDS once" 1 "$(grep -c -E -e '^ANALYSIS_ROUNDS +[?:]*=' "$here/../Makefile")"
+  for t in dev-build test-build; do
+    reset
+    export STUB_ROUNDS=1
+    build "$t"
+    same "$t: a report of 1 re-narrowing round passes" 0 "$st"
+    reset
+    export STUB_ROUNDS=2
+    build "$t"
+    same "$t: a report of 2 re-narrowing rounds fails" 2 "$st"
+    matches "$t: it says what the budget is" 'needs 2 re-narrowing rounds, more than 1' "$out"
+  done
+  reset
+  export STUB_ROUNDS=1
+  build analysis-budget ANALYSIS_ROOTS=bin/carat.rb
+  same "analysis-budget: a report of 1 round passes" 0 "$st"
+  reset
+  export STUB_ROUNDS=2
+  build analysis-budget ANALYSIS_ROOTS=bin/carat.rb
+  same "analysis-budget: a report of 2 rounds fails" 2 "$st"
+  matches "analysis-budget: it says what the budget is" 'needs 2 re-narrowing rounds, more than 1' "$out"
+  unset STUB_ROUNDS
+  reset
+
+  # what says the number agrees
+  row=$(grep -F -e '| `make analysis-budget` |' "$here/../docs/conventions.md")
+  has "the conventions' row of analysis-budget says 1 round" 'more than 1 re-narrowing round,' "$row"
+  rule=$(grep -F -e '- The analysis budget fails when ' "$here/../docs/conventions.md")
+  has "the conventions' rule says 1 round" 'more than 1 re-narrowing round;' "$rule"
+  mk=$(grep -F -e '## analysis-budget:' "$here/../Makefile")
+  has "the Makefile's help says the default is 1" 'more than ANALYSIS_ROUNDS re-narrowing rounds (default 1)' "$mk"
+  for f in "$here/../docs/conventions.md" "$here/../docs/spinel-notes.md" "$here/../Makefile" "$here/architecture_map_test.sh" "$here/spinel_pin_test.sh"; do
+    same "$(basename "$f") does not say the budget is 2 rounds" 0 "$(grep -c -E -e 'more than 2 re-narrowing|(budget|within) (of )?(the )?(two|2) re-narrowing|(the )?two re-narrowing rounds of the budget|default 2[);]' "$f")"
+  done
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -546,6 +590,7 @@ for g in $groups; do
     wired) group_wired ;;
     docs-rule) group_docs_rule ;;
     deferred) group_deferred ;;
+    tighten) group_tighten ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
