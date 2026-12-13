@@ -152,7 +152,7 @@ ANALYSIS_MS     ?= 45000
 # an_cls_facts alone and raises the ratio, as the bump to 5d4a2888 did about
 # fivefold (the runner's 5.9 became 28.2, the editor's 4.1 became 10.6). The
 # bounds are set at the d6d4a5f0 figures with a small margin, 6.2 for the
-# test runner (measured 5.5 to 5.9) and 4.4 for the other roots (measured
+# test runner (measured 4.8 to 6.1) and 4.4 for the other roots (measured
 # 3.9 to 4.2), and are only ever tightened, never raised: see the design of
 # the change build-repeats for the figures each was set from.
 ANALYSIS_RATIO        ?= 4.4
