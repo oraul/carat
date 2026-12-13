@@ -272,6 +272,7 @@ module Carat
           when "plugin.finder.open_vsplit" then pick(host, :vsplit)
           when "plugin.finder.open_tab" then pick(host, :tab)
           end
+          nil
         end
 
         # The typed text changed: filter again from the first row.
@@ -315,6 +316,7 @@ module Carat
           close(host)
           return if input.cancelled || path.empty?
           open_path(host, path, :edit, line, column)
+          nil
         end
 
         private
@@ -328,15 +330,15 @@ module Carat
           root = host.working_directory.text
           listing = list(host, source, root)
           unless listing.ok
-            host.message(listing.message, true)
+            host.message(listing.message.to_s, true)
             return
           end
           opened = host.live_prompt(PROMPT_ID, PROMPT, query, KEYS)
           unless opened.ok
-            host.message(opened.message, true)
+            host.message(opened.message.to_s, true)
             return
           end
-          host.message(listing.message, false) unless listing.message.empty?
+          host.message(listing.message.to_s, false) unless listing.message.empty?
           @root = root
           @paths = listing.lines
           @widest = widest_cells(@paths)
@@ -473,6 +475,7 @@ module Carat
             k -= 1
           end
           @matches = matches
+          nil
         end
 
         # Searches the lines for the query: one row per kept line, best first.
@@ -535,6 +538,7 @@ module Carat
           host.close_prompt
           close(host)
           open_path(host, path, how, line, column) unless path.empty?
+          nil
         end
 
         #: () -> String
@@ -619,7 +623,7 @@ module Carat
         def refresh(host)
           cols = @cols
           box = host.float_frame(true)
-          step = box.step
+          step = box.step.to_i
           height = @rows - 7 - step
           height = QUERY_ROWS + 1 if height < QUERY_ROWS + 1
           body = height - QUERY_ROWS
@@ -939,6 +943,7 @@ module Carat
             r += 1
           end
           host.style_float(@list_float, row, spans)
+          nil
         end
 
         # Styles the list float's one sentence, EMPTY, dim, with no row
@@ -947,6 +952,7 @@ module Carat
         def style_empty(host)
           return unless @dimmed
           host.style_float(@list_float, -1, [QUERY_ROWS, SPACE.length, EMPTY.length, @extra_group])
+          nil
         end
 
         # Appends the spans of one row of the list at the screen row of the
@@ -1028,6 +1034,7 @@ module Carat
           row = @index.marked_row
           return if row < 0
           host.style_float(@preview_float, -1, [row, 0, 1, @match_group])
+          nil
         end
 
         # Opens the path, relative to the working directory, in the
@@ -1049,11 +1056,13 @@ module Carat
           return unless opened.ok && line > 0
           moved = host.move_cursor(line - 1, column)
           host.message(moved.message, true) unless moved.ok
+          nil
         end
 
         #: (Carat::PluginApi::Host, Carat::PluginApi::WindowResponse) -> void
         def report(host, response)
           host.message(response.message, true) unless response.ok
+          nil
         end
       end
     end

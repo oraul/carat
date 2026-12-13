@@ -224,6 +224,7 @@ module Carat
           when "plugin.git.blame" then @view.start(host, "blame")
           when "plugin.git.diff_close" then @view.close(host)
           end
+          nil
         end
 
         # The commit message the prompt read: the host runs the commit as a
@@ -240,6 +241,7 @@ module Carat
           end
           @message = input.text
           guard(host, AFTER_COMMIT)
+          nil
         end
 
         #: (Carat::PluginApi::Command) -> void
@@ -257,6 +259,7 @@ module Carat
           else
             start(host)
           end
+          nil
         end
 
         # The panel window's own keys, as keymap lines; the rest fall
@@ -309,6 +312,7 @@ module Carat
           else
             show(host, StatusReader.read(result.text))
           end
+          nil
         end
 
         # Colors a line of the diff buffer, and the letter of a panel row:
@@ -374,6 +378,7 @@ module Carat
           cancel(host)
           @stage = ROOT_STAGE
           ask(host, Argv.read("", ["rev-parse", "--show-toplevel"]), "git root")
+          nil
         end
 
         # Opens the prompt that reads the commit message.
@@ -381,6 +386,7 @@ module Carat
         def ask_message(host)
           response = host.prompt(COMMIT_ID, "Commit message: ", "")
           host.message("git: #{response.message}", true) unless response.ok
+          nil
         end
 
         # Starts a push or a pull: refused at once while a push or a pull
@@ -400,6 +406,7 @@ module Carat
           @pull_root = ""
           @pull_head = ""
           ask_pull(host, ["rev-parse", "--show-toplevel"], "", PULL_ROOT)
+          nil
         end
 
         # Whether a push or a pull is under way: its job runs, or the reads
@@ -423,6 +430,7 @@ module Carat
             @pulling = 0
             host.message("git: #{response.message}", true)
           end
+          nil
         end
 
         # Cancels the comparison task in flight.
@@ -457,6 +465,7 @@ module Carat
           elsif stage == DIFF_FILES
             mark_files(host, text)
           end
+          nil
         end
 
         # The root of the pull answered: the pull goes on only with exactly
@@ -473,6 +482,7 @@ module Carat
           else
             host.message("git: the repository root could not be read, nothing was #{@pull_word == "push" ? "pushed" : "pulled"}", true)
           end
+          nil
         end
 
         # The filter check of the pull answered: the pull goes on only when
@@ -497,6 +507,7 @@ module Carat
           else
             host.message("git: refused, the repository's own configuration sets the filter driver #{SafeText.of(key)}", true)
           end
+          nil
         end
 
         # The pull ended well: reads HEAD again when HEAD was read before.
@@ -504,6 +515,7 @@ module Carat
         def read_head(host)
           return if @pull_head.empty?
           ask_pull(host, ["rev-parse", "HEAD"], @pull_root, AFTER_HEAD)
+          nil
         end
 
         # Asks the host to mark the open buffers of the files the pull
@@ -523,6 +535,7 @@ module Carat
           else
             host.message("git: #{response.number} open buffers changed on disk, :e! reloads them", false)
           end
+          nil
         end
 
         # Whether the text is a full object name: 40 or 64 hex digits.
@@ -547,6 +560,7 @@ module Carat
           else
             host.message("git: #{response.message}", true)
           end
+          nil
         end
 
         # Cancels the push or the pull that runs, through cancel_task, which
@@ -570,6 +584,7 @@ module Carat
           else
             host.message("git: #{response.message}", true)
           end
+          nil
         end
 
         # Closes the panel and any ask in flight for it.
@@ -602,6 +617,7 @@ module Carat
           else
             host.message("git: #{response.message}", true)
           end
+          nil
         end
 
         # The root git answered: exactly one line, an absolute path holding
@@ -619,6 +635,7 @@ module Carat
           root = PluginApi::Paths.normalize(root)
           @root = root
           guard(host, AFTER_STATUS)
+          nil
         end
 
         # Asks the repository's configuration for filter drivers before a
@@ -631,6 +648,7 @@ module Carat
           @stage = FILTER_STAGE
           @after = after
           ask(host, Argv.read(@root, FilterCheck::WORDS), "git filters")
+          nil
         end
 
         # The check answered: refuses with the key when the repository sets
@@ -650,6 +668,7 @@ module Carat
           elsif @after == AFTER_COMMIT
             commit(host)
           end
+          nil
         end
 
         # Says that the repository's own configuration sets a filter driver
@@ -660,6 +679,7 @@ module Carat
           text = "git: refused, the repository's own configuration sets the filter driver #{SafeText.of(key)}"
           host.message(text, true)
           show_failure(host, text) if @after == AFTER_STATUS
+          nil
         end
 
         # Asks the host to commit with the message the prompt read.
@@ -671,6 +691,7 @@ module Carat
           else
             host.message("git: #{response.message}", true)
           end
+          nil
         end
 
         # Opens the file of the panel's row in the editing window, or as a
@@ -697,6 +718,7 @@ module Carat
           target = host.editing_window.window
           response = target == 0 ? host.open_as_tab(relative) : host.open_file(target, relative)
           host.message(response.message, !response.ok) unless response.message.empty?
+          nil
         end
 
         # Stages the file of the panel's row: `git --literal-pathspecs add --
@@ -710,6 +732,7 @@ module Carat
           @change = "Staged #{SafeText.of(path)}"
           @label = "git add"
           guard(host, AFTER_ADD)
+          nil
         end
 
         # Unstages the file of the panel's row: first asks whether HEAD
@@ -725,6 +748,7 @@ module Carat
           cancel(host)
           @stage = HEAD_STAGE
           ask(host, Argv.read(@root, ["rev-parse", "--verify", "--quiet", "HEAD"]), "git HEAD")
+          nil
         end
 
         # HEAD answered: with a commit, `git --literal-pathspecs restore
@@ -739,6 +763,7 @@ module Carat
           else
             change(host, ["restore", "--staged", "--"] + @unstaged, "Unstaged #{shown}", "git restore")
           end
+          nil
         end
 
         # The path of the panel's row, "" when the row is no entry or its
@@ -771,6 +796,7 @@ module Carat
           @stage = CHANGE_STAGE
           @change = note
           ask(host, Argv.change(@root, words), label)
+          nil
         end
 
         # The first line of the text without its newline, "" when it holds
@@ -796,8 +822,10 @@ module Carat
           lines.clear
           rows = [0]
           rows.clear
-          marks = {}
-          cuts = {}
+          marks = {"" => 0}
+          marks.clear
+          cuts = {"" => 0}
+          cuts.clear
           add_group(lines, rows, marks, cuts, width, STAGED_HEADING, true)
           add_group(lines, rows, marks, cuts, width, CHANGES_HEADING, false)
           if lines.empty? && !list.truncated
@@ -814,7 +842,7 @@ module Carat
           @rows = rows
           fresh = host.scratch_window(TITLE).window == 0
           opened = host.open_scratch(TITLE, panel_side(host), width, lines, panel_keymap)
-          host.message(opened.message, true) unless opened.ok || opened.message.empty?
+          host.message(opened.message.to_s, true) unless opened.ok || opened.message.empty?
           host.move_cursor(first_entry, 0) if fresh && opened.ok && first_entry > 0
         end
 
@@ -861,6 +889,7 @@ module Carat
           row = row[0, width].to_s if row.length > width
           @failure = row
           host.open_scratch(TITLE, panel_side(host), width, [row], panel_keymap)
+          nil
         end
 
         # One row: the path as safe text, cut from the left to leave a space

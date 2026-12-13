@@ -114,7 +114,7 @@ module Carat
           else
             scan(0)
           end
-          encode
+          pack_state
         end
 
         private
@@ -151,7 +151,7 @@ module Carat
         # Packs what is still open, the outermost two frames and the first
         # two heredocs.
         #: () -> Integer
-        def encode
+        def pack_state
           heredocs = @pending > LineState::MAX_HEREDOCS ? LineState::MAX_HEREDOCS : @pending
           first_heredoc = heredocs > 0 ? LineState.pack_heredoc(@terms[0], @indents[0], @raws[0]) : 0
           second_heredoc = heredocs > 1 ? LineState.pack_heredoc(@terms[1], @indents[1], @raws[1]) : 0
@@ -195,6 +195,7 @@ module Carat
             i += 1
           end
           map << col + 1
+          nil
         end
 
         # Appends a token for the bytes [from, to) in a group, joined to the
@@ -220,6 +221,7 @@ module Carat
           out << start
           out << length
           out << id
+          nil
         end
 
         # ------------------------------------------------------------ bytes
@@ -315,6 +317,7 @@ module Carat
             end
           end
           emit(from, size, Groups::COMMENT)
+          nil
         end
 
         # ---------------------------------------------------------- heredoc

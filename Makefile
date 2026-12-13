@@ -105,15 +105,18 @@ SPINEL_RUN := sh tools/spinel_warnings.sh run
 # directory (with its trailing slash) listed here, wherever the slot is
 # located, and is counted and printed when it starts anywhere else. A layer's
 # sprint adds its files to the list once they are clean, so nothing there
-# widens again; an empty list fails nothing. The test helpers are in it.
-RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/domain/json.rb carat/domain/manifest_check.rb carat/domain/keymap.rb carat/domain/vim_pattern.rb carat/domain/options.rb carat/domain/config.rb
+# widens again; an empty list fails nothing. The test helpers, the plugin
+# layer (carat/plugins/, carat/plugin_api.rb, carat.rb, and carat/version.rb),
+# and the domain files typed so far are in it.
+RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/domain/json.rb carat/domain/manifest_check.rb carat/domain/keymap.rb carat/domain/vim_pattern.rb carat/domain/options.rb carat/domain/config.rb
 export RBS_WIDEN_SCOPE
 # The same for --strict-rbs errors, which Spinel locates in the file of the
 # annotation or of the call that contradicts it (a call is located at the
 # root of the compile, line 0). Spinel refuses a compile that holds one
 # anywhere, so while errors outside this list remain, the guard compiles a
-# second time without the flag, which costs a whole analysis.
-RBS_STRICT_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/
+# second time without the flag, which costs a whole analysis. The test
+# helpers and the plugin layer are in it.
+RBS_STRICT_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb
 export RBS_STRICT_SCOPE
 BUILD_LOG    ?= build/release.log
 DIAGNOSE_LOG ?= build/diagnose/warnings.log
