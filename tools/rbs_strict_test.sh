@@ -7,7 +7,7 @@
 # build runs against a stub toolchain, with every output in a temporary
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard, once, runner-once
+# groups: guard, once, runner-once, header
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -310,13 +310,56 @@ group_runner_once() {
   same "the runner is analyzed once" 1 "$(grep -c '^spinel-timing: phase=analysis ms' "$timing")"
 }
 
-all_groups="guard once runner-once"
+# group_header: the header generator (tools/spinel/gen_respond_to_tables.rb)
+# is signed so --strict-rbs passes: its real compile, through the guard with
+# both flags, prints no error and no slot. Every compile of it, the one of
+# make spinel-header and the one of tools/generators_check.sh header, goes
+# through the guard with both flags, so a refusal or a widened slot fails
+# it.
+group_header() {
+  root=$(cd "$here/.." && pwd)
+  toolchain=${PREFIX:-$root/tmp/.toolchain}
+  out=$(cd "$root" && env PATH="$toolchain/bin:$PATH" sh "$script" run header "$work/header.log" "the header generator did not compile" -- spinel tools/spinel/gen_respond_to_tables.rb --warn-widen --strict-rbs -o "$work/header-gen" 2>&1)
+  st=$?
+  same "the header generator compiles with both flags through the guard" 0 "$st"
+  lacks "it prints no strict-rbs error" '--strict-rbs:' "$out"
+  lacks "it prints no widened slot" 'widened to untyped' "$out"
+
+  # generators-check compiles it on the stubs: both flags, through the guard
+  mkdir -p "$work/nosrc"
+  header_check() {
+    out=$(env PATH="$tc/bin:$PATH" STUB_OUT="$tc/out" SPINEL_REF=pin SPINEL_SRC="$work/nosrc" sh "$here/generators_check.sh" header "$root" 2>&1)
+    st=$?
+  }
+  reset
+  header_check
+  same "generators-check compiles the header generator" 0 "$st"
+  matches "its compile carries both flags" 'gen_respond_to_tables[.]rb .*--warn-widen --strict-rbs' "$(cat "$tc/out/args.log")"
+  reset
+  printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
+  header_check
+  same "generators-check fails on a strict-rbs error" 1 "$st"
+  matches "it prints the error" '^spinel: tools/spinel/b[.]rb:9: --strict-rbs:' "$out"
+  matches "it counts the error" 'Spinel printed 1 warning' "$out"
+  reset
+  printf '%s\n' "$WIDE" > "$tc/out/stderr.txt"
+  header_check
+  same "generators-check fails on a widened slot" 1 "$st"
+  matches "it prints the slot" '^spinel: tools/other/a[.]rb:3:9: warning: parameter `x` of `f` widened to untyped' "$out"
+
+  # make spinel-header compiles it through the guard with both flags
+  dry=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory -C "$root" PREFIX="$tc" spinel-header 2>&1)
+  matches "make spinel-header compiles the generator through the guard with both flags" 'spinel_warnings[.]sh run .*spinel .*gen_respond_to_tables[.]rb.* --warn-widen --strict-rbs' "$dry"
+}
+
+all_groups="guard once runner-once header"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     guard) group_guard ;;
     once) group_once ;;
     runner-once) group_runner_once ;;
+    header) group_header ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
