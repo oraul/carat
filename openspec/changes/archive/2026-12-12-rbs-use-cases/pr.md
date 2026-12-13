@@ -22,11 +22,11 @@ Types the use cases and the ports (carat/use_cases/ and carat/ports/) so that no
 
 ## Testing
 
-- Run the delivery's test-first proof (tools/workflow.sh tdd) on the head, which confirmed all 16 tasks: each test fails on its red commit and passes on its fix.
+- Run the delivery's test-first proof (tools/workflow.sh tdd) on the head, which confirmed all 18 tasks: each test fails on its red commit and passes on its fix.
 - Run BASE=origin/main sh tools/gates.sh static on the head, every gate ok.
 - Run the groups of tools/rbs_use_cases_test.sh, which compile a test program at d6d4a5f0 with the guard's flags and find 0 widened slots starting in the layer and 0 strict-rbs errors located in it, as the design records for the nine roots.
 - Run the security review of the diff, the last round with no finding.
-- Run the code review of the diff over its rounds, which found two issues in the tests of the reasoned untyped count (a hard-coded figure and a group not run by make tools-test or CI), both fixed test first, and the last round with no finding.
+- Run the code review of the diff over its rounds and read the CI run, which found four issues (a hard-coded figure and a group not run by make tools-test or CI in the reasoned untyped test, a figures group that failed in a shallow checkout, and this text gone stale), all fixed test first, and the last round with no finding.
 
 ---
 
