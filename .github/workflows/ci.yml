@@ -1,9 +1,10 @@
 name: ci
 
-# Pull requests only: the full checks, under the job spin, the check branch
-# protection requires. A push to main, and a run by hand, run main.yml,
-# which measures main, warms the compile cache, and builds and smoke tests
-# the release binary; no step runs in both.
+# Pull requests only: the full checks, in the jobs checks and generators,
+# which run side by side, and the job spin, the check branch protection
+# requires, which joins them. A push to main, and a run by hand, run
+# main.yml, which measures main, warms the compile cache, and builds and
+# smoke tests the release binary; no step runs in both.
 on:
   pull_request:
 
@@ -19,11 +20,11 @@ permissions:
   checks: read
 
 jobs:
-  spin:
+  checks:
     runs-on: ubuntu-latest
     # The steps mirror CHECK_STAGES in the Makefile, whose comment records
     # why CI leaves out the gates, which the
-    # push runs (the workflow runs the stages tools/workflow.sh stages names, through make check-stage, and main's gates.sh origin and static before its push); every other stage runs only here. CI adds the comparison with main's
+    # push runs (the workflow runs the stages tools/workflow.sh stages names, through make check-stage, and main's gates.sh origin and static before its push); every other stage runs only here, but generators-check, which the job generators runs beside this one. CI adds the comparison with main's
     # measurement, which needs main's run on the same kind of runner.
     env:
       # The optimization level of the development builds (the editor of the
@@ -155,14 +156,6 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: make test-run CARAT_BIN=build/dev/carat
 
-      # The five generators of tools/new.sh write their files in a copy of
-      # the tree, which is then compiled, linted, and tested, so a change
-      # that leaves a generator writing code that no longer builds fails
-      # here (tools/generators_check.sh).
-      - name: Generators
-        if: steps.scope.outputs.run == 'true'
-        run: make generators-check CARAT_BIN=build/dev/carat
-
       # One key of the cursor scenario of the benchmark must allocate fewer
       # than ALLOC_BUDGET objects, and one key of the float, finder, and
       # palette scenarios fewer than its SCENARIO_BUDGETS maximum (see the
@@ -199,3 +192,123 @@ jobs:
       - name: Compare with main
         if: steps.scope.outputs.run == 'true'
         run: make metrics-compare BASE_METRICS=build/metrics/main/current.tsv
+
+  # make generators-check in a job of its own, beside checks: it compiles the
+  # tree again in a copy, which the checks job's sequence of steps no longer
+  # waits for. The setup is the one of checks (the scope decision, the
+  # toolchain, the compile cache, the refusing ruby), and the editor the
+  # copy's smoke test runs is built here, since a job has no other's files.
+  generators:
+    runs-on: ubuntu-latest
+    env:
+      # The optimization level of the development builds (the editor of the
+      # smoke test, the test runner, and the benchmark of the allocation
+      # budget); the Makefile reads it, and it is part of the compile
+      # cache's key.
+      TEST_OPT: "0"
+    steps:
+      - name: Check out carat
+        uses: actions/checkout@v4
+        with:
+          # The first parent too, which the scope step compares with.
+          fetch-depth: 2
+
+      # The job always runs and reports, so a required check on it passes;
+      # tools/ci_scope.sh says whether the checks below are needed. They are
+      # skipped when only documentation no test reads changed, also since
+      # the pull request's last head whose spin check passed. The script and
+      # the rules it sources are the base's, read from the merge commit's
+      # first parent, so a pull request never decides by its own scope
+      # script or documentation rules whether the checks that test them run.
+      - name: Scope
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/base-tools"
+          git show HEAD^1:tools/ci_scope.sh > "$RUNNER_TEMP/base-tools/ci_scope.sh"
+          git show HEAD^1:tools/rules.sh > "$RUNNER_TEMP/base-tools/rules.sh"
+          sh "$RUNNER_TEMP/base-tools/ci_scope.sh"
+
+      - name: Resolve the Spinel commit
+        id: spinel
+        if: steps.scope.outputs.run == 'true'
+        run: echo "rev=$(make -s spinel-rev)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the toolchain from cache
+        id: toolchain-cache
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: tmp/.toolchain
+          key: spinel-${{ runner.os }}-${{ steps.spinel.outputs.rev }}
+
+      # The runner image ships Ruby. The Makefile puts tools/noruby, a ruby
+      # that refuses to run, first on the PATH of every target, so a cold
+      # toolchain build proves that the toolchain builds with no Ruby
+      # interpreter, and no later step can reach the runner's Ruby either.
+      - name: Build and install the toolchain without Ruby
+        if: steps.scope.outputs.run == 'true' && steps.toolchain-cache.outputs.cache-hit != 'true'
+        run: make toolchain
+
+      # The objects of the units of C of the three development builds
+      # (spinel --incremental, SPINEL_CACHE_DIR): the editor of the smoke
+      # test, the test runner, and the benchmark of the allocation budget.
+      # They are keyed by the Spinel commit, the optimization level, and
+      # the OS, which all change the objects. The hash of every Ruby source
+      # the three builds read ends the key, so every change saves its own
+      # entry, and the fallback restores the newest entry of the same
+      # compiler and level: a unit whose text did not change is not
+      # compiled again. A pull request can restore what its own runs and
+      # main's saved; main.yml compiles the three builds on a push to main
+      # whose sources main has not compiled, so main keeps a warm entry for
+      # every unit a pull request compiles.
+      - name: Restore the compile cache
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: build/spinel-cache
+          key: spinel-units-${{ runner.os }}-${{ steps.spinel.outputs.rev }}-O${{ env.TEST_OPT }}-${{ hashFiles('carat.rb', 'carat/**/*.rb', 'bin/**/*.rb', 'test/**/*.rb', 'bench/**/*.rb') }}
+          restore-keys: |
+            spinel-units-${{ runner.os }}-${{ steps.spinel.outputs.rev }}-O${{ env.TEST_OPT }}-
+
+      # Fails unless the ruby every make target reaches is the stub.
+      - name: Doctor
+        if: steps.scope.outputs.run == 'true'
+        run: make doctor
+
+      # The editor the copy's smoke test runs (CARAT_BIN below), compiled
+      # with the development flags as in checks; its units are the cache's.
+      - name: Build the editor for the smoke test
+        if: steps.scope.outputs.run == 'true'
+        run: make dev-build
+
+      # The five generators of tools/new.sh write their files in a copy of
+      # the tree, which is then compiled, linted, and tested, so a change
+      # that leaves a generator writing code that no longer builds fails
+      # here (tools/generators_check.sh).
+      - name: Generators
+        if: steps.scope.outputs.run == 'true'
+        run: make generators-check CARAT_BIN=build/dev/carat
+
+  # The check branch protection requires: it runs after checks and
+  # generators whatever they say (a job whose needs failed would be skipped,
+  # and a skipped required check passes), and fails unless both succeeded,
+  # so a failing generators job fails the pull request.
+  spin:
+    runs-on: ubuntu-latest
+    needs: [checks, generators]
+    if: always()
+    steps:
+      - name: Both jobs succeeded
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          GENERATORS: ${{ needs.generators.result }}
+        run: |
+          echo "checks: $CHECKS, generators: $GENERATORS"
+          [ "$CHECKS" = success ] && [ "$GENERATORS" = success ]
