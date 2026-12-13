@@ -10,7 +10,7 @@
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
 # unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
-# unwidened-all, widen-scope, strict
+# unwidened-all, widen-scope, strict, strict-scope
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -333,7 +333,13 @@ group_strict() {
   strict_roots strict "$PROGRAMS" bin/carat.rb bench/keys.rb "$RUNNER" test/domain_buffer.rb test/adapters_container_listing_deadline.rb test/plugins_tasks.rb test/editor_finder_groups.rb test/lint.rb
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict"
+# group_strict_scope: the strict scope names test/, bench/, and bin/, so a
+# build fails on a strict-rbs error located there.
+group_strict_scope() {
+  names_programs RBS_STRICT_SCOPE
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -345,6 +351,7 @@ for g in $groups; do
     unwidened-all) group_unwidened_all ;;
     widen-scope) group_widen_scope ;;
     strict) group_strict ;;
+    strict-scope) group_strict_scope ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
