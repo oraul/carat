@@ -47,3 +47,7 @@ The red of task 1.14 removed nothing and added an assertion the tree already met
 ## 6. Findings of review round 1.4
 
 - [x] 6.1 The writer thread reads the shared @outboxes array that spawn appends to (finding: The writer thread reads the shared @outboxes array that spawn appends to): spawn hands its own local queue to write_input, which hands it to drain through the thread block, so the thread never touches @outboxes, and the group drain-queue holds it [review] (test: sh tools/rbs_adapters_test.sh drain-queue)
+
+## 7. Findings of review round 1.5
+
+- [ ] 7.1 diagnostics are built before the open-document check (finding: diagnostics are built before the open-document check): receive checks that the server holds the uri in its versions before it calls diagnostics_of, so a publication for a document never opened builds no Diagnostic, and the group publish-open holds it, wired by the group wired-publish-open [review] (test: sh tools/rbs_adapters_test.sh publish-open)
