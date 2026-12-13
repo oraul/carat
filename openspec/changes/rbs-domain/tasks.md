@@ -42,3 +42,7 @@
 
 - [x] 7.1 The guard counts a located widened-slot chain whose only note passes an untyped parameter on untraced as declared untyped, when that parameter's signature says untyped with a reason; one with no reasoned untyped still fails [sprint 1] (test: sh tools/rbs_guard_test.sh reasoned)
 - [x] 7.2 The design records the rule and the four __cond0 slots of carat/domain/json.rb with their counts per root at d6d4a5f0 [sprint 1] (test: sh tools/rbs_domain_test.sh guard-rule)
+
+## 8. Review findings
+
+- [ ] 8.1 reasoned() splits a def's parameters on every comma, not at depth 1 (finding: reasoned() splits a def's parameters on every comma, not at depth 1) [review] (test: sh tools/rbs_guard_test.sh reasoned-defaults)
