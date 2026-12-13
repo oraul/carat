@@ -6,6 +6,7 @@
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
+#   metrics-fields
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -578,7 +579,65 @@ group_budget_bounds() {
   same "the Makefile names both bounds" "ANALYSIS_RATIO ?= 4.4 ANALYSIS_RATIO_RUNNER ?= 6.2" "$(sed -n 's/^\(ANALYSIS_RATIO[A-Z_]*\) *?= *\([0-9.]*\)$/\1 ?= \2/p' "$repo/Makefile" | tr '\n' ' ' | sed 's/ $//')"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds}
+# measure PIN OUT: tools/metrics.sh measure at the real reports of PIN, with
+# a stub benchmark, into the file OUT; the output is in $work/out.
+measure() {
+  report "$1" carat > "$work/m-carat.timing"
+  report "$1" runner > "$work/m-runner.timing"
+  printf '#!/bin/sh\nfor s in "$@"; do echo "$s lines=1 total=   5.0us allocs=1.0"; done\n' > "$work/bench"
+  CARAT_TIMING="$work/m-carat.timing" RUNNER_TIMING="$work/m-runner.timing" BENCH_RUN="sh $work/bench" \
+    sh "$repo/tools/metrics.sh" measure "$2" lh > "$work/out" 2>&1
+}
+
+# group_metrics_fields: tools/metrics.sh records the total rounds (fixpoint
+# and re-narrowing), the slots an_settle_seed_boxes changed, and the calls of
+# infer_write_types, for the editor and for the runner, and compares them
+# with main: a value that grew or was not measured fails. The real d6d4a5f0
+# reports against themselves pass; the real 5d4a2888 report of the editor
+# fails, its infer_write_types calls grown from 14 to 20 and its
+# an_settle_seed_boxes changed from 0 to 1.
+group_metrics_fields() {
+  measure d6d4a5f0 "$work/d6.tsv"
+  same "measure at d6d4a5f0 succeeds" 0 "$?"
+  same "the editor's total rounds are the fixpoint's 7 and the re-narrowing's 1" "total_rounds.carat	8" "$(grep '^total_rounds[.]carat' "$work/d6.tsv")"
+  same "the editor's settle changed" "settle_changed.carat	0" "$(grep '^settle_changed[.]carat' "$work/d6.tsv")"
+  same "the editor's infer_write_types calls" "write_calls.carat	14" "$(grep '^write_calls[.]carat' "$work/d6.tsv")"
+  same "the runner's total rounds" "total_rounds.runner	6" "$(grep '^total_rounds[.]runner' "$work/d6.tsv")"
+  same "the runner's settle changed" "settle_changed.runner	1" "$(grep '^settle_changed[.]runner' "$work/d6.tsv")"
+  same "the runner's infer_write_types calls" "write_calls.runner	26" "$(grep '^write_calls[.]runner' "$work/d6.tsv")"
+  measure 5d4a2888 "$work/5d.tsv"
+  same "measure at 5d4a2888 succeeds" 0 "$?"
+  sh "$repo/tools/metrics.sh" compare "$work/d6.tsv" "$work/d6.tsv" > "$work/out" 2>&1
+  same "the d6d4a5f0 figures against themselves pass" 0 "$?"
+  sh "$repo/tools/metrics.sh" compare "$work/d6.tsv" "$work/5d.tsv" > "$work/out" 2>&1
+  same "the 5d4a2888 figures against d6d4a5f0 fail" 1 "$?"
+  same "the failure names the calls of infer_write_types" 1 "$(grep -c '^FAIL .*write_calls[.]carat .*14 -> 20' "$work/out")"
+  same "the failure names the slots an_settle_seed_boxes changed" 1 "$(grep -c '^FAIL .*settle_changed[.]carat .*0 -> 1' "$work/out")"
+  same "a total of rounds that fell does not fail" 1 "$(grep -c '^ok .*total_rounds[.]carat .*8 -> 5' "$work/out")"
+  printf 'total_rounds.carat\t8\n' > "$work/base.tsv"
+  printf 'total_rounds.carat\t9\n' > "$work/cur.tsv"
+  sh "$repo/tools/metrics.sh" compare "$work/base.tsv" "$work/cur.tsv" > "$work/out" 2>&1
+  same "a total of rounds that grew fails" 1 "$?"
+  printf 'total_rounds.carat\t8\n' > "$work/base.tsv"
+  printf 'total_rounds.carat\t?\n' > "$work/cur.tsv"
+  sh "$repo/tools/metrics.sh" compare "$work/base.tsv" "$work/cur.tsv" > "$work/out" 2>&1
+  same "a total of rounds that was not measured fails" 1 "$?"
+  printf 'write_calls.runner\t26\n' > "$work/base.tsv"
+  : > "$work/cur.tsv"
+  sh "$repo/tools/metrics.sh" compare "$work/base.tsv" "$work/cur.tsv" > "$work/out" 2>&1
+  same "a recorded count the run lacks fails" 1 "$?"
+  grep -v '^\(total_rounds\|settle_changed\|write_calls\)' "$work/d6.tsv" > "$work/old.tsv"
+  sh "$repo/tools/metrics.sh" compare "$work/old.tsv" "$work/d6.tsv" > "$work/out" 2>&1
+  same "a base of main from before the counts passes, the names new" 0 "$?"
+  same "and prints them as new" 1 "$(grep -c '^new .*write_calls[.]carat' "$work/out")"
+  report d6d4a5f0 carat > "$work/c.timing"
+  sh "$repo/tools/analysis_budget.sh" --counts "$work/c.timing" > "$work/out" 2>&1
+  same "analysis_budget --counts prints total rounds, settle changed, and write calls" "8 0 14" "$(cat "$work/out")"
+  sh "$repo/tools/analysis_budget.sh" --counts "$work/absent.timing" > "$work/out" 2>&1
+  same "analysis_budget --counts of an absent report prints three question marks" "? ? ?" "$(cat "$work/out")"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -594,6 +653,7 @@ for g in $groups; do
     ci-docs) group_ci_docs ;;
     budget-ratio) group_budget_ratio ;;
     budget-bounds) group_budget_bounds ;;
+    metrics-fields) group_metrics_fields ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
