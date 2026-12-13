@@ -267,10 +267,13 @@ jobs:
       # compiled again. A pull request can restore what its own runs and
       # main's saved; main.yml compiles the three builds on a push to main
       # whose sources main has not compiled, so main keeps a warm entry for
-      # every unit a pull request compiles.
+      # every unit a pull request compiles. This job only restores: it
+      # compiles the editor alone, and the entry checks saves, under the
+      # same key, holds the units of all three builds, so it must not take
+      # the key first.
       - name: Restore the compile cache
         if: steps.scope.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: build/spinel-cache
           key: spinel-units-${{ runner.os }}-${{ steps.spinel.outputs.rev }}-O${{ env.TEST_OPT }}-${{ hashFiles('carat.rb', 'carat/**/*.rb', 'bin/**/*.rb', 'test/**/*.rb', 'bench/**/*.rb') }}
