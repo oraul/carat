@@ -30,7 +30,7 @@
 ## 5. Guard against an analysis regression on a bump
 
 - [x] 5.1 tools/analysis_budget.sh fails a root whose analysis milliseconds over its an_cls_facts milliseconds exceed a bound, real d6d4a5f0 lines passing and real 5d4a2888 lines failing [sprint 5] (test: sh tools/build_repeats_test.sh budget-ratio)
-- [ ] 5.2 The Makefile holds the bounds, the runner's and the other roots', set at the d6d4a5f0 figures and only ever tightened [sprint 5] (test: sh tools/build_repeats_test.sh budget-bounds)
+- [x] 5.2 The Makefile holds the bounds, the runner's and the other roots', set at the d6d4a5f0 figures and only ever tightened [sprint 5] (test: sh tools/build_repeats_test.sh budget-bounds)
 - [ ] 5.3 tools/metrics.sh records and compares with main the total rounds, an_settle_seed_boxes changed=, and infer_write_types calls, failing when one grew [sprint 5] (test: sh tools/build_repeats_test.sh metrics-fields)
 - [ ] 5.4 tools/build_baseline.sh has a true analysis column, the analysis phase itself [sprint 5] (test: sh tools/build_repeats_test.sh baseline-analysis)
 - [ ] 5.5 The Makefile comment says the measured 28 s, and the peak memory is recorded through make [sprint 5] (test: sh tools/build_repeats_test.sh budget-memory)
