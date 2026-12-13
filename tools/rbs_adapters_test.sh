@@ -13,6 +13,7 @@
 # groups: scopes deferred figures strict strict-figures blank-ends
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
 #         comment-block drain-queue publish-open wired-publish-open sprint-tags
+#         wired-sprint-tags
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -352,7 +353,13 @@ group_sprint_tags() {
   done
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags}
+# group_wired_sprint_tags: tools/tools_test.sh runs the group sprint-tags of
+# this test from the root.
+group_wired_sprint_tags() {
+  same "tools/tools_test.sh runs rbs_adapters_test.sh sprint-tags" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh sprint-tags' _" tools/tools_test.sh)"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -370,6 +377,7 @@ for g in $groups; do
     publish-open) group_publish_open ;;
     wired-publish-open) group_wired_publish_open ;;
     sprint-tags) group_sprint_tags ;;
+    wired-sprint-tags) group_wired_sprint_tags ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
