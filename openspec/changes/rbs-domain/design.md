@@ -40,7 +40,7 @@ The slots of the layer per root, from `make widen-origins` and the guard's rule 
 | d6d4a5f0 | before | test/domain_buffer.rb | 1163 | 196 | 73 | 0 |
 | d6d4a5f0 | before | test/editor_motions.rb | 1971 | 218 | 90 | 0 |
 
-The strict-rbs errors the compiles print (7 for bin/carat.rb and test/editor_motions.rb, 2 for test/domain_buffer.rb, 14 distinct for the runner) are located in `carat/plugins/git/plugin.rb`, `carat/adapters/json_rpc_language_gateway.rb`, `carat/adapters/editor_assembly.rb`, `carat/use_cases/plugins/file_requests.rb`, `test/`, and the root of the runner: none in the layer. Two of them name a signature of the layer, `LineDelta.change` taking `Array[String]` where `JsonRpcLanguageGateway` passes an untyped list, located at the call; they belong to the adapters sprint.
+The strict-rbs errors the compiles print (7 for bin/carat.rb and test/editor_motions.rb, 2 for test/domain_buffer.rb, 14 distinct for the runner) are located in `carat/plugins/git/plugin.rb`, `carat/adapters/json_rpc_language_gateway.rb`, `carat/adapters/editor_assembly.rb`, `carat/use_cases/plugins/file_requests.rb`, `test/`, and the root of the runner: none in the layer. One of them (the same call in every root that reaches it) names a signature of the layer, `LineDelta.change` taking `Array[String]` where `JsonRpcLanguageGateway` passes an untyped list, located at the call; it belongs to the adapters sprint (the section "The strict scope" gives the figures per root).
 
 ## The guard's rule for a reasoned untyped parameter
 
@@ -94,6 +94,32 @@ The layer's `--warn-widen` count in `bin/carat.rb` went from 217 located slots t
 
 - Reasoned untyped in the layer: 45 before, 35 after
 - Analysis won back: none that shows, and none claimed. Spinel's analysis (`SP_TIMING=1` in the logs of `make widen-origins`) took 117.9 s for the runner, its fixpoint 4 rounds and its re-narrowing 2 rounds, against the 104.4 s of the section above, the same rounds; 35.5 s for `bin/carat.rb` (fixpoint 3 rounds, re-narrowing 2 rounds), 29.7 s for `test/domain_buffer.rb`, and 36.3 s for `test/editor_motions.rb` (fixpoint 3 rounds, re-narrowing 2 rounds) against its 43.0 s before. The re-narrowing rounds did not move, and the seconds are inside the noise of shared cores (the base figures were taken under a different load, and the plugins' design gives 127.7 s for the runner after its typing): the layer's typing removes slots, and the slots it removed were the shape of a void method with a mixed return, which the analysis settles in the first rounds, so no figure here is offered as a win.
+
+## The strict scope
+
+The user's decision of 2026-12-11 ("And make strict the RBs, so this way we avoid forgetting things") and task 6.1: `RBS_STRICT_SCOPE` in the Makefile names `carat/domain/` whole, beside the test helpers and the plugin layer, so a compile fails on each `--strict-rbs` error located in the layer. Spinel locates a call that contradicts a signature at the call, or at the root of the compile (line 0), and names the place of the signature in the message; the guard fails the error by where it is located, so an error a call elsewhere raises against a signature of the layer is located at the call, counted outside the scope, and left to the sprint of that layer.
+
+Measured at d6d4a5f0, each root compiled to C with `make widen-origins` and `-c -O 0 --strict-rbs` (Spinel refuses a compile that holds an error and its log holds them all), the distinct errors counted from the logs: the rows before are the tree of main at 50b97154 (the layer untyped, before rbs-plugins merged), the rows after the tree of this change at the end of task 6.1 with main merged at d3a1a197. `printed` is the number of distinct errors, `located` those located in a file of the layer, `naming` those located elsewhere that name a signature of the layer as the place of the declaration.
+
+| pin | typing | root | strict-rbs errors printed | located in the layer | naming a signature of the layer |
+| --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | before | bin/carat.rb | 7 | 0 | 1 |
+| d6d4a5f0 | before | test/runner/run_all.rb | 14 | 0 | 1 |
+| d6d4a5f0 | before | test/domain_buffer.rb | 2 | 0 | 0 |
+| d6d4a5f0 | before | test/editor_motions.rb | 7 | 0 | 1 |
+| d6d4a5f0 | after | bin/carat.rb | 3 | 0 | 1 |
+| d6d4a5f0 | after | test/runner/run_all.rb | 10 | 0 | 1 |
+| d6d4a5f0 | after | test/domain_buffer.rb | 0 | 0 | 0 |
+| d6d4a5f0 | after | test/editor_motions.rb | 3 | 0 | 1 |
+
+None is located in the layer before or after, so the strict scope holds it clean and no signature of the layer was wrong: the typing of tasks 1 to 5 added no error, and there was no row to add for a behavior that a wrong signature had hidden. The errors that went between the rows are the four of the git plugin (`marks` and `cuts` of `add_group`, `@marks` and `@cuts`), which rbs-plugins typed; every one left is located in a caller's layer or a test program.
+
+The errors the layer's signatures draw from callers in other layers, at the same pin:
+
+- `LineDelta.change` (`carat/domain/line_delta.rb:16`), whose `sent` parameter is declared `Array[String]`, is called with an untyped `server.texts[uri]` by `carat/adapters/json_rpc_language_gateway.rb:750`: one error in every root that reaches the gateway (`bin/carat.rb`, the runner, `test/editor_motions.rb`), located at the call. It is the same call as the one slot a caller elsewhere starts in the table of the figures after the typing, and it is left to rbs-adapters, which owns the gateway; the signature of the layer is right, the caller passes the wrong kind.
+- The other errors printed (`JsonRpcLanguageGateway#content_changes`'s return pin, `copied_lines` of `carat/use_cases/plugins/file_requests.rb`, the `cancel` parameter `id` that the async port, the fiber runner, the manual async double, and a test declare, and the two `key_of` calls of the plugin tests) name no signature of the layer; they belong to rbs-use-cases, rbs-adapters, and the test programs.
+
+The reasoned untyped of the layer went from 45 to 35 (the figures after the typing), so the count went down and every one left carries its reason.
 
 ## Risks
 
