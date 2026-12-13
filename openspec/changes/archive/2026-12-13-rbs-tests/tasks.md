@@ -47,4 +47,4 @@
 
 ## 8. The CI fix
 
-- [ ] 8.1 The test program that make new-test writes signs its helper and its main, so make lint passes on the generators' output [sprint 2] (test: sh tools/rbs_tests_test.sh generated)
+- [x] 8.1 The test program that make new-test writes signs its helper and its main, so make lint passes on the generators' output [sprint 2] (test: sh tools/rbs_tests_test.sh generated)
