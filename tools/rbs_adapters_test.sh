@@ -14,7 +14,7 @@
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
 #         comment-block drain-queue publish-open wired-publish-open sprint-tags
 #         wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text
-#         wired-pr-text use-cases-strict
+#         wired-pr-text use-cases-strict pr-rounds
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -446,7 +446,18 @@ group_use_cases_strict() {
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 20
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text use-cases-strict}
+# group_pr_rounds: the Testing bullet of pr.md that names the code review
+# lists every round whose findings were applied, round 3.1 and the round 1.1
+# after it among them; tools/tools_test.sh runs this group from the root.
+group_pr_rounds() {
+  pr=$(change_file pr.md)
+  bullet=$(grep -F "Run the code review of the worktree diff" "$pr")
+  same "the code review bullet names round 3.1" 1 "$(printf '%s\n' "$bullet" | grep -c -F "round 3.1")"
+  same "the code review bullet names the round 1.1 after round 3.1" 1 "$(printf '%s\n' "$bullet" | grep -c -F "round 1.1 after round 3.1")"
+  same "tools/tools_test.sh runs rbs_adapters_test.sh pr-rounds" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh pr-rounds' _" tools/tools_test.sh)"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text use-cases-strict pr-rounds}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -470,6 +481,7 @@ for g in $groups; do
     pr-text) group_pr_text ;;
     wired-pr-text) group_wired_pr_text ;;
     use-cases-strict) group_use_cases_strict ;;
+    pr-rounds) group_pr_rounds ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
