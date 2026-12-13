@@ -29,10 +29,12 @@ module EditorFinderWideTest
 
   # A project whose widest path is cells wide: "lib/zlong/", the letter d,
   # and ".rb".
+  #: (Integer) -> String
   def self.long_path(cells)
     "lib/zlong/" + ("d" * (cells - 13)) + ".rb"
   end
 
+  #: (Integer) -> Carat::Doubles::MemoryFiles
   def self.disk(widest)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -46,6 +48,7 @@ module EditorFinderWideTest
   # A finder session on a terminal of that many colors, plain (NO_COLOR) or
   # not, over a project whose widest path is that many cells, with the keys
   # typed.
+  #: (Integer, Integer, Integer, bool, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, colors, plain, widest, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk(widest), rows, cols, [Carat::Plugins::Finder::Plugin.new])
     h.terminal.colors = colors
@@ -58,6 +61,7 @@ module EditorFinderWideTest
   # The list float's left, text width, after-last box column, top row, and
   # after-last row, then with a preview its left, text width, and after-last
   # box column.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.boxes(h)
     layer = h.state.tab.floats
     list = layer.at(0)
@@ -72,6 +76,7 @@ module EditorFinderWideTest
   end
 
   # The list rows a box shows: its rows less the two borders and the query.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.list_rows(h)
     list = h.state.tab.floats.at(0)
     list.box_bottom - list.box_top - 3
@@ -79,6 +84,7 @@ module EditorFinderWideTest
 
   # The characters of the cells from col from to col to, wide characters
   # once.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -91,6 +97,7 @@ module EditorFinderWideTest
 
   # The first and last row and the first and last column of the cells in
   # the SHADOW group of the screen, "none" for no cell.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> String
   def self.shaded(h, rows, cols)
     n = 0
     top = rows
@@ -115,6 +122,7 @@ module EditorFinderWideTest
     n == 0 ? "none" : "rows #{top}-#{bottom} cols #{left}-#{right}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_wide")
     d = Carat::Domain::ColorDepth

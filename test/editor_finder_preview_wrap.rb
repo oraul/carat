@@ -35,12 +35,14 @@ module EditorFinderPreviewWrapTest
 
   # A path of that many cells under lib/zlong, so the joint stands where
   # the page's rows put it.
+  #: (Integer) -> String
   def self.long_path(cells)
     "lib/zlong/" + ("d" * (cells - 13)) + ".rb"
   end
 
   # lib/wrap.rb: a short line, a line of four spaces and 100 a, 60 x then a
   # space and 30 y, a z, and a line of 40 spaces and 80 b.
+  #: () -> String
   def self.wrap_text
     "# short\n" + "    " + "a" * 100 + "\n" + "x" * 60 + " " + "y" * 30 + "\nz\n" + " " * 40 + "b" * 80 + "\n"
   end
@@ -48,6 +50,7 @@ module EditorFinderPreviewWrapTest
   # lib/g.rb: 60 lines "line N", the line at hit holding needle and 114 x
   # (120 cells), and the lines at long (a first and a last, inclusive)
   # 120 cells too.
+  #: (Integer, Integer, Integer) -> String
   def self.grep_text(hit, from, to)
     out = +""
     n = 1
@@ -64,6 +67,7 @@ module EditorFinderPreviewWrapTest
     out
   end
 
+  #: (String, String) -> Carat::Doubles::MemoryFiles
   def self.files(wrap, grep)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -76,6 +80,7 @@ module EditorFinderPreviewWrapTest
 
   # A finder session at rows by cols with the configuration lines, plain
   # (NO_COLOR) or not, the keys typed.
+  #: (Carat::Doubles::MemoryFiles, Integer, Integer, String, bool, String) -> Carat::Doubles::EditorHarness
   def self.picker(files, rows, cols, lines, plain, keys)
     config = Carat::Doubles::FixedConfig.with(lines.to_s)
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: rows, cols: cols, plugins: [Carat::Plugins::Finder::Plugin.new])
@@ -85,6 +90,7 @@ module EditorFinderPreviewWrapTest
     h
   end
 
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.preview(h)
     layer = h.state.tab.floats
     layer.at(layer.count - 1)
@@ -92,6 +98,7 @@ module EditorFinderPreviewWrapTest
 
   # The characters of the cells from col from to col to, wide characters
   # once, a blank cell as a space.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -103,6 +110,7 @@ module EditorFinderPreviewWrapTest
   end
 
   # Whether any cell of the preview's text rows holds an ellipsis.
+  #: (Carat::Doubles::EditorHarness, Carat::Domain::FloatWindow) -> bool
   def self.ellipsis?(h, float)
     r = float.window.row
     while r < float.window.row + float.window.height
@@ -117,11 +125,13 @@ module EditorFinderPreviewWrapTest
   end
 
   # The mark column's two cells of a row as its arrow, a space.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> bool
   def self.marked?(h, row, col)
     h.frame.code_at(row, col) == ARROW && h.frame.code_at(row, col + 1) == SPACE
   end
 
   # The first row of the preview whose cell at the mark column is the bar.
+  #: (Carat::Doubles::EditorHarness, Carat::Domain::FloatWindow) -> Integer
   def self.bar_row(h, float)
     r = float.window.row
     while r < float.window.row + float.window.height
@@ -131,6 +141,7 @@ module EditorFinderPreviewWrapTest
     -1
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_preview_wrap")
     disk = files(wrap_text, "needle\n")

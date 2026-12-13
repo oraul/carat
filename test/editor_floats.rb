@@ -9,6 +9,7 @@ module EditorFloatsTest
   API = Carat::PluginApi
 
   # A 12 by 40 editor on "a.txt", forty lines "line 1" to "line 40".
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     text = +""
@@ -26,6 +27,7 @@ module EditorFloatsTest
 
   # The editor of editor with configuration lines over the defaults, at
   # rows by cols.
+  #: (String, Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.configured(lines, rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     text = +""
@@ -42,12 +44,14 @@ module EditorFloatsTest
   end
 
   # The n cells of screen row r from column from, blanks past its end.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.cells(h, r, from, n)
     s = h.row(r)
     s += " " * (from + n - s.length) if s.length < from + n
     s[from, n].to_s
   end
 
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.strings(values)
     out = []
     values.each { |v| out << v.to_s }
@@ -56,16 +60,19 @@ module EditorFloatsTest
 
   # Opens a float through the request family as the plugin "test" and
   # draws a frame; answers the window id, 0 when refused.
+  #: (Carat::Doubles::EditorHarness, Carat::PluginApi::FloatOptions, Array[String]) -> Integer
   def self.open(h, options, lines)
     response = h.plugins.window_requests.open_float("test", options, lines)
     h.redraw
     response.window
   end
 
+  #: (String, Integer, Integer, Integer, Integer, bool, String, Integer, bool) -> Carat::PluginApi::FloatOptions
   def self.options(anchor, row, col, height, width, border, title, z, enter)
     API::FloatOptions.new(anchor: anchor, row: row, col: col, height: height, width: width, border: border, title: title, z: z, enter: enter, wrap: false)
   end
 
+  #: (Integer) -> Array[String]
   def self.numbered(count)
     out = []
     i = 1
@@ -78,6 +85,7 @@ module EditorFloatsTest
 
   # The groups, without their layer, of the first count cells of the
   # float's text row.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Array[Integer]
   def self.float_groups(h, row, count)
     window = h.state.tab.floats.at(0).window
     out = []
@@ -89,12 +97,14 @@ module EditorFloatsTest
     out
   end
 
+  #: (untyped) -> Array[Integer] # a table value is mixed
   def self.ints(values)
     out = []
     values.each { |v| out << v.to_i }
     out
   end
 
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Array[String]
   def self.rows(h, from, to)
     out = []
     r = from
@@ -105,6 +115,7 @@ module EditorFloatsTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_floats")
 

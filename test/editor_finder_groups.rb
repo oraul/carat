@@ -136,11 +136,13 @@ module EditorFinderGroupsTest
   end
 
   # The context of an action: no buffer, nothing under the cursor.
+  #: () -> Carat::PluginApi::Context
   def self.context
     API::Context.new(count: 1, register: "", buffer: 1, window: 1, path: "", row: 0, col: 0)
   end
 
   # A finder over the double, opened and moved once with the next key.
+  #: (bool) -> EditorFinderGroupsTest::FakeHost
   def self.opened(refuse)
     host = FakeHost.new(refuse)
     plugin = Carat::Plugins::Finder::Plugin.new
@@ -150,6 +152,7 @@ module EditorFinderGroupsTest
     host
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_groups")
 

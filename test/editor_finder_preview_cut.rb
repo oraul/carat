@@ -29,6 +29,7 @@ module EditorFinderPreviewCutTest
   # The lines of lib/cut.rb for a preview of c text cells: a short one, one
   # exactly c wide, one a cell too wide, one with spaces where the cut
   # falls, and one with a wide character across the last two cells.
+  #: (Integer) -> String
   def self.cut_lines(c)
     out = +"# short\n"
     out << "b" * c + "\n"
@@ -38,6 +39,7 @@ module EditorFinderPreviewCutTest
     out
   end
 
+  #: (Integer) -> Carat::Doubles::MemoryFiles
   def self.disk(c)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -49,6 +51,7 @@ module EditorFinderPreviewCutTest
   # The preview of the finder at rows by cols, wide enough to hold nothing
   # that matters: its text width, which the lines are built from, one cell
   # wider where no depth step is drawn (NO_COLOR).
+  #: (Integer, Integer, bool) -> Integer
   def self.preview_width(rows, cols, plain)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -60,12 +63,14 @@ module EditorFinderPreviewCutTest
     preview(h).window.width - 2
   end
 
+  #: (String) -> Carat::Domain::Config
   def self.config_of(lines)
     Carat::Doubles::FixedConfig.with(lines.to_s)
   end
 
   # The finder over lib/cut.rb with its lines, the keys typed; lines are
   # the configuration lines, ascii and plain the depth and the colour.
+  #: (Integer, Integer, String, String, bool) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys, lines, plain)
     c = preview_width(rows, cols, plain)
     h = Carat::Doubles::EditorHarness.new(files: disk(c), config: config_of(lines), rows: rows, cols: cols, plugins: [Carat::Plugins::Finder::Plugin.new])
@@ -75,6 +80,7 @@ module EditorFinderPreviewCutTest
     h
   end
 
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.preview(h)
     layer = h.state.tab.floats
     layer.at(layer.count - 1)
@@ -82,6 +88,7 @@ module EditorFinderPreviewCutTest
 
   # The characters of the cells from col from to col to, wide characters
   # once, a blank cell as a space.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -92,6 +99,7 @@ module EditorFinderPreviewCutTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_preview_cut")
 
@@ -148,6 +156,7 @@ module EditorFinderPreviewCutTest
   end
 
   # How many cells of the preview's text area hold the mark.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> Integer
   def self.count_marks(h, row, x, c)
     n = 0
     k = 0
@@ -159,6 +168,7 @@ module EditorFinderPreviewCutTest
   end
 
   # Whether a cell of the c cells from x on the row holds the code.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer, Integer) -> bool
   def self.row_has(h, row, x, c, code)
     k = 0
     while k < c
@@ -169,6 +179,7 @@ module EditorFinderPreviewCutTest
   end
 
   # The first row of the float whose cell at the joint plus 2 is the bar.
+  #: (Carat::Doubles::EditorHarness, Carat::Domain::FloatWindow) -> Integer
   def self.bar_row(h, float)
     row = float.window.row
     while row < float.window.row + float.window.height
@@ -178,6 +189,7 @@ module EditorFinderPreviewCutTest
     -1
   end
 
+  #: (Carat::Doubles::EditorHarness, Integer, Carat::Domain::FloatWindow) -> Integer
   def self.bar_col(h, row, float)
     h.frame.code_at(row, float.box_left + 2) == 0x258E ? float.box_left + 2 : -1
   end

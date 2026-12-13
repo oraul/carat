@@ -24,6 +24,7 @@ module EditorFinderThirdsTest
   SPACE = 32
   BAR = 0x258E
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -33,6 +34,7 @@ module EditorFinderThirdsTest
     files
   end
 
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows, cols, [Carat::Plugins::Finder::Plugin.new])
     h.open("docs/guide.md")
@@ -42,6 +44,7 @@ module EditorFinderThirdsTest
 
   # The list float's left, text width, and after-last box column, then the
   # preview's left, text width, and after-last box column.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.boxes(h)
     layer = h.state.tab.floats
     list = layer.at(0)
@@ -57,6 +60,7 @@ module EditorFinderThirdsTest
 
   # The characters of the cells from col from to col to, wide characters
   # once.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -68,6 +72,7 @@ module EditorFinderThirdsTest
   end
 
   # The glyphs on a column from row from to row to, one string.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.column(h, col, from, to)
     out = +""
     r = from
@@ -78,6 +83,7 @@ module EditorFinderThirdsTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_thirds")
 

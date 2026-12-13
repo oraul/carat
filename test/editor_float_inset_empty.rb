@@ -14,6 +14,7 @@ module EditorFloatInsetEmptyTest
   ROOT = "/p"
   SPACE = 32
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -23,6 +24,7 @@ module EditorFloatInsetEmptyTest
   end
 
   # The picker of the keys over the files at the size.
+  #: (untyped, untyped, String) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows.to_i, cols.to_i, [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/alpha.rb")
@@ -31,11 +33,13 @@ module EditorFloatInsetEmptyTest
   end
 
   # The list float, the first of the layer.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.list(h)
     h.state.tab.floats.at(0)
   end
 
   # The first column from col on holding something but a space.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.text_col(h, row, from)
     c = from
     while c < h.frame.cols
@@ -47,11 +51,13 @@ module EditorFloatInsetEmptyTest
 
   # The column of the first text of the list's row under the query row,
   # counted from the box's left border.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.offset(h)
     float = list(h)
     text_col(h, float.window.row + 1, float.box_left + 1) - float.box_left
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_float_inset_empty")
 

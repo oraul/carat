@@ -53,6 +53,7 @@ module EditorFinderPageTest
     end
   end
 
+  #: (Integer, Integer) -> String
   def self.pad(n, width)
     text = n.to_s
     text = "0" + text while text.length < width
@@ -60,12 +61,14 @@ module EditorFinderPageTest
   end
 
   # The name of file n: lib/f000.rb to lib/f099.rb.
+  #: (Integer) -> String
   def self.name(n)
     "lib/f" + pad(n, 3) + ".rb"
   end
 
   # A project of count files, each holding its number, and with grep lib/g.rb
   # holding 60 lines "needle NN".
+  #: (Integer, bool) -> EditorFinderPageTest::CountingFiles
   def self.disk(count, grep)
     files = CountingFiles.new
     files.move_to(ROOT)
@@ -86,6 +89,7 @@ module EditorFinderPageTest
   end
 
   # A finder session at rows by cols over files, the keys typed.
+  #: (EditorFinderPageTest::CountingFiles, Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(files, rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(files, rows, cols, [Carat::Plugins::Finder::Plugin.new])
     h.open(name(0))
@@ -95,6 +99,7 @@ module EditorFinderPageTest
 
   # The characters of the cells from col from to col to, wide characters
   # once.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -107,12 +112,14 @@ module EditorFinderPageTest
 
   # The list rows of the picker at rows by cols: the rows less the border,
   # the query, and the step on both ends.
+  #: (Integer) -> Integer
   def self.list_rows(rows)
     rows - 9
   end
 
   # The screen row of the highlight, the row of the list whose mark is the
   # bar, -1 for none.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Integer
   def self.bar_row(h, rows)
     r = 4
     while r < 4 + list_rows(rows)
@@ -123,6 +130,7 @@ module EditorFinderPageTest
   end
 
   # The path text of the list rows, from the first row down.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Array[String]
   def self.shown(h, rows)
     out = []
     r = 4
@@ -134,18 +142,21 @@ module EditorFinderPageTest
   end
 
   # The highlighted row's path text and its screen row.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Array[untyped] # the rows read are mixed
   def self.lit(h, rows)
     r = bar_row(h, rows)
     [span(h, r, 5, 38).strip, r]
   end
 
   # The reads of the files the keys took, then the last path.
+  #: (Carat::Doubles::EditorHarness, EditorFinderPageTest::CountingFiles, String) -> Integer
   def self.read_after(h, files, keys)
     before = files.reads
     h.type(keys.to_s)
     files.reads - before
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_page")
 

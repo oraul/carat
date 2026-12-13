@@ -22,6 +22,7 @@ module EditorFinderStepCellsTest
   ROOT = "/p"
   H = Carat::Domain::Highlight
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -33,6 +34,7 @@ module EditorFinderStepCellsTest
 
   # A finder session on a terminal of that many colors, plain (NO_COLOR) or
   # not, with the keys typed.
+  #: (Integer, Integer, Integer, bool, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, colors, plain, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows, cols, [Carat::Plugins::Finder::Plugin.new])
     h.terminal.colors = colors
@@ -45,6 +47,7 @@ module EditorFinderStepCellsTest
   # The list's left and after-last box column and its box's top and
   # after-last row, then, with a preview, the preview's after-last column
   # and its text width, and the list's text width.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.boxes(h)
     layer = h.state.tab.floats
     list = layer.at(0)
@@ -56,6 +59,7 @@ module EditorFinderStepCellsTest
   # The columns of the cells in the SHADOW group of the screen: the first
   # and last row and the first and last column they take, "none" for no
   # cell.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> String
   def self.shaded(h, rows, cols)
     n = 0
     top = rows
@@ -80,6 +84,7 @@ module EditorFinderStepCellsTest
     n == 0 ? "none" : "rows #{top}-#{bottom} cols #{left}-#{right}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_step_cells")
     d = Carat::Domain::ColorDepth
