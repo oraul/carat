@@ -2,8 +2,8 @@
 
 ## 1. The guard has no scope
 
-- [ ] 1.1 A widened slot or a strict-rbs error fails every kind of build wherever it starts or is located, a bundled file of the toolchain aside [sprint 1] (test: sh tools/rbs_strict_test.sh guard)
-- [ ] 1.2 A compile that --strict-rbs refuses fails at once and is never compiled again [sprint 1] (test: sh tools/rbs_strict_test.sh once)
+- [x] 1.1 A widened slot or a strict-rbs error fails every kind of build wherever it starts or is located, a bundled file of the toolchain aside [sprint 1] (test: sh tools/rbs_strict_test.sh guard)
+- [x] 1.2 A compile that --strict-rbs refuses fails at once and is never compiled again [sprint 1] (test: sh tools/rbs_strict_test.sh once)
 - [ ] 1.3 The runner's compile of make test-build prints no line of compiling again and analyzes once [sprint 1] (gone: ! sh tools/rbs_strict_test.sh runner-once)
 
 ## 2. Every compile carries both flags
