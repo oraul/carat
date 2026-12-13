@@ -12,7 +12,7 @@
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes deferred figures strict strict-figures blank-ends
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
-#         comment-block drain-queue
+#         comment-block drain-queue publish-open wired-publish-open
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -319,7 +319,27 @@ group_drain_queue() {
   same "the thread block of write_input names no @outboxes" 0 "$(method_body write_input "$file" | grep -c -F '@outboxes')"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue}
+# group_publish_open: receive checks that the server was told the document is
+# open before it builds the DiagnosticList, so a server publishing for a URI the
+# editor never opened costs no Diagnostic objects: the versions check comes on a
+# line before the diagnostics_of call in receive.
+group_publish_open() {
+  file=carat/adapters/json_rpc_language_gateway.rb
+  body=$(method_body receive "$file")
+  checked=$(printf '%s\n' "$body" | grep -n -F 'versions.key?' | head -1 | cut -d: -f1)
+  built=$(printf '%s\n' "$body" | grep -n -F 'diagnostics_of' | head -1 | cut -d: -f1)
+  same "receive checks the open documents" 1 "$(printf '%s\n' "$body" | grep -c -F 'versions.key?')"
+  same "receive builds the list once" 1 "$(printf '%s\n' "$body" | grep -c -F 'diagnostics_of')"
+  same "the check comes before the list is built" yes "$([ -n "$checked" ] && [ -n "$built" ] && [ "$checked" -lt "$built" ] && echo yes || echo no)"
+}
+
+# group_wired_publish_open: tools/tools_test.sh runs the group publish-open of
+# this test from the root.
+group_wired_publish_open() {
+  same "tools/tools_test.sh runs rbs_adapters_test.sh publish-open" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh publish-open' _" tools/tools_test.sh)"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -334,6 +354,8 @@ for g in $groups; do
     map-order) group_map_order ;;
     comment-block) group_comment_block ;;
     drain-queue) group_drain_queue ;;
+    publish-open) group_publish_open ;;
+    wired-publish-open) group_wired_publish_open ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
