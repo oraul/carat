@@ -2144,6 +2144,7 @@ module LintTest
       want_rows << []
     end
     t.assert_equal(want_rows, inline_rows, "an unsigned def, an attr with no type, and an untyped with no reason fail in carat/, test/, bench/, bin/, and test/runner/")
+    t.assert_equal(["", "", "the programs have 364 reasoned untyped, more than the 363 held in PROGRAM_UNTYPED_REASONS: type the signature instead"], [program_untyped_reasons_problem(362, 363), program_untyped_reasons_problem(363, 363), program_untyped_reasons_problem(364, 363)], "the count of reasoned untyped of the programs")
     t.assert_equal([true, true, true, true, false, false, false], [inline_rbs_path?("carat/domain/x.rb"), inline_rbs_path?("test/x.rb"), inline_rbs_path?("test/runner/run_all.rb"), inline_rbs_path?("bench/keys.rb"), inline_rbs_path?("tools/x.rb"), inline_rbs_path?("carat.rb"), inline_rbs_path?("test/x.rb.expected")], "the paths the inline RBS rule reads")
     t.assert_equal(["", "", "the tree has 144 reasoned untyped, more than the 143 held in UNTYPED_REASONS: type the signature instead"], [untyped_reasons_problem(142, 143), untyped_reasons_problem(143, 143), untyped_reasons_problem(144, 143)], "the count of reasoned untyped")
     t.assert_equal([true, true, false, false], [plugin_reference?("x = Carat::Domain::Buffer.new"), plugin_reference?("UseCases::PluginHost"), plugin_reference?("# Domain:: in a comment"), plugin_reference?("Carat::PluginApi::Paths.join(a, b)")], "the plugin reference rule")

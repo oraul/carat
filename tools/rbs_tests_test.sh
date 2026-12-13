@@ -8,7 +8,7 @@
 # in them or names them.
 # Usage: sh tools/rbs_tests_test.sh [GROUP...]   with no group, every group runs;
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
-# sign-editor-f, sign-editor-gz, sign-lint
+# sign-editor-f, sign-editor-gz, sign-lint, untyped
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -142,7 +142,23 @@ group_sign_lint() {
   same "sign-lint: test/lint.rb names no signing debt" 0 "$(grep -c 'INLINE_RBS_DEBT\|inline_rbs_debt' test/lint.rb)"
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint"
+# group_untyped: every untyped of the programs carries its reason, and the
+# reasoned ones are held by PROGRAM_UNTYPED_REASONS of test/lint.rb, a budget of
+# their own beside the library's UNTYPED_REASONS, that lint reads and that only
+# goes down.
+group_untyped() {
+  bare=$(sh "$here/untyped_reasons.sh" bare test bench bin 2>&1)
+  same "no untyped of the programs lacks its reason" "" "$bare"
+  same "PROGRAM_UNTYPED_REASONS is defined once in test/lint.rb" 1 "$(grep -c '^  PROGRAM_UNTYPED_REASONS = [0-9][0-9]*$' test/lint.rb)"
+  held=$(sed -n 's/^  PROGRAM_UNTYPED_REASONS = \([0-9][0-9]*\)$/\1/p' test/lint.rb)
+  now=$(sh "$here/untyped_reasons.sh" count test bench bin)
+  same "the programs hold no more reasoned untyped than the budget" 1 "$([ -n "$held" ] && [ "$now" -le "$held" ] && echo 1 || echo 0)"
+  same "lint reads the budget of the programs" 1 "$([ "$(grep -c 'PROGRAM_UNTYPED_REASONS' test/lint.rb)" -ge 3 ] && echo 1 || echo 0)"
+  same "no other file holds the budget" 0 "$(grep -l '^ *PROGRAM_UNTYPED_REASONS = ' test/*.rb test/runner/*.rb tools/*.sh 2>/dev/null | grep -vc '^test/lint.rb$')"
+  same "the library's count still ignores the programs" 1 "$(grep -c 'path.start_with?("carat/") && untyped_reasoned?(line)' test/lint.rb)"
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -154,6 +170,7 @@ for g in $groups; do
     sign-editor-f) group_sign_editor_f ;;
     sign-editor-gz) group_sign_editor_gz ;;
     sign-lint) group_sign_lint ;;
+    untyped) group_untyped ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
