@@ -192,7 +192,7 @@ module DomainSubstituteTest
     unless taken.nil?
       t.assert_equal([1, 2, 3, true, false], [taken.begin(0), taken.end(0), taken.size, taken.taken?(1), taken.taken?(2)], "a match answers its bounds, its size, and the groups that took part")
     end
-    t.assert_equal(true, D::Search.match_at(pair, "xyz", 3, 0, D::SearchBudget.new(left: D::SearchBudget::SEARCH)).nil?, "no match is nil")
+    t.assert_equal(true, D::Search.match_at(pair, "xyw", 3, 0, D::SearchBudget.new(left: D::SearchBudget::SEARCH)).nil?, "no match is nil")
 
     # Scenario "A replacement past the budget is never built" (substitute):
     # 131072 copies of a 128 KiB match would be 16 GiB; the size is

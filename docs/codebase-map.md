@@ -92,6 +92,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/search.rb`: `Search`
 - `carat/domain/search_budget.rb`: `SearchBudget`
 - `carat/domain/search_hit.rb`: `SearchHit`
+- `carat/domain/search_match.rb`: `SearchMatch`
 - `carat/domain/search_pattern.rb`: `SearchPattern`
 - `carat/domain/search_prompt.rb`: `SearchPrompt`
 - `carat/domain/sentence_starts.rb`: `SentenceStarts`
