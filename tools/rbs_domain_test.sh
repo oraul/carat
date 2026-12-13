@@ -7,7 +7,7 @@
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
 # groups: before guard-rule scope after deferred docs strict strict-design
-# queue-budget sweep-slots
+# queue-budget sweep-slots use-cases-figures
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -337,7 +337,18 @@ group_sweep_slots() {
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 10
 }
 
-groups=${*:-before guard-rule scope after deferred docs strict strict-design queue-budget sweep-slots}
+# group_use_cases_figures: the figures group of tools/rbs_use_cases_test.sh
+# holds the tree's reasoned untyped to the count its design recorded or below
+# (the typing of another layer, this one, lowers the tree's count after that
+# design was written), so it passes with the domain layer typed.
+group_use_cases_figures() {
+  got=$(sh "$here/rbs_use_cases_test.sh" figures 2>&1)
+  st=$?
+  same "the figures group of rbs_use_cases_test passes" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 10
+}
+
+groups=${*:-before guard-rule scope after deferred docs strict strict-design queue-budget sweep-slots use-cases-figures}
 for g in $groups; do
   case $g in
     before) group_before ;;
@@ -350,6 +361,7 @@ for g in $groups; do
     strict-design) group_strict_design ;;
     queue-budget) group_queue_budget ;;
     sweep-slots) group_sweep_slots ;;
+    use-cases-figures) group_use_cases_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2164,6 +2164,7 @@ expect "rbs domain: the docs group passes" 0 "^ok   rbs domain: docs$" sh -c 'cd
 expect "rbs domain: the strict-design group passes" 0 "^ok   rbs domain: strict-design$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh strict-design' _ "$here/.."
 expect "rbs domain: the queue-budget group passes" 0 "^ok   rbs domain: queue-budget$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh queue-budget' _ "$here/.."
 expect "rbs domain: the sweep-slots group passes" 0 "^ok   rbs domain: sweep-slots$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh sweep-slots' _ "$here/.."
+expect "rbs domain: the use-cases-figures group passes" 0 "^ok   rbs domain: use-cases-figures$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh use-cases-figures' _ "$here/.."
 
 # The typed use cases and ports (tools/rbs_use_cases_test.sh): the groups that
 # need no compile. The groups that compile (events, jobs, handlers, edits,
