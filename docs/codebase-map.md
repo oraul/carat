@@ -1586,6 +1586,10 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/build_baseline.sh`
 - `tools/metrics.sh`
 - `tools/noruby/ruby`
+- `tools/probes/clean.rb`
+- `tools/probes/contradict.rb`
+- `tools/probes/widen.rb`
+- `tools/rbs_probes.sh`
 - `tools/run_tests.sh`
 - `tools/spinel/gen_respond_to_tables.rb`
 - `tools/spinel/spinel_rt_responds_generated.h`
@@ -1711,6 +1715,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/rbs_helpers_test.sh`
 - `tools/rbs_plugins_test.sh`
 - `tools/rbs_review_test.sh`
+- `tools/rbs_strict_test.sh`
 - `tools/rbs_tests_test.sh`
 - `tools/rbs_use_cases_test.sh`
 - `tools/reading_look_test.sh`
