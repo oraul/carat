@@ -430,6 +430,7 @@ module Carat
             @paths[at] = file
             @texts[at] = text
           end
+          nil
         end
 
         # Forgets the buffer's text and clears its signs.
@@ -443,6 +444,7 @@ module Carat
           @texts.delete_at(at)
           host = @host
           host.clear_signs(buffer) unless host.nil?
+          nil
         end
 
         # The first line without its control characters, cut to NAME_LIMIT

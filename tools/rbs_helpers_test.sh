@@ -7,7 +7,7 @@
 # docs/sprints/deferred.md; and the design records the figures at the pin
 # main names.
 # Usage: sh tools/rbs_helpers_test.sh [GROUP...]   with no group, every group runs;
-# groups: scopes testing doubles deferred figures
+# groups: scopes testing doubles deferred figures shallow
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -123,6 +123,16 @@ change_file() {
   echo "openspec/changes/rbs-foundations/$1"
 }
 
+# holds SHA: HEAD holds the commit SHA. A checkout marked shallow that lacks
+# the commit (CI's, with two commits of history) cannot say, so it counts as
+# holding it; a checkout that has the commit, or the whole history, is asked.
+holds() {
+  git merge-base --is-ancestor "$1" HEAD 2> /dev/null && return 0
+  [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" = true ] || return 1
+  git cat-file -e "$1^{commit}" 2> /dev/null && return 1
+  return 0
+}
+
 # group_figures: main is merged in (the design names the commit of main it
 # merged, which HEAD holds), the pin is the one the Makefile names, and the
 # design records, in the section "The typed test helpers", the rows of make
@@ -140,12 +150,8 @@ group_figures() {
   sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
   same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
   if [ -n "$sha" ]; then
-    git merge-base --is-ancestor "$sha" HEAD 2> /dev/null
-    held=$?
-    # A shallow checkout (CI's) may not hold the commit's object at all: it
-    # cannot be read, so it is not one HEAD lacks.
-    if [ "$held" -eq 128 ] && [ "$(git rev-parse --is-shallow-repository)" = true ] && ! git cat-file -e "$sha^{commit}" 2> /dev/null; then held=0; fi
-    same "HEAD holds that commit" 0 "$held"
+    holds "$sha"
+    same "HEAD holds that commit" 0 "$?"
   fi
   same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
   num='[0-9][0-9]*'
@@ -165,7 +171,31 @@ group_figures() {
   same "the notes record the runner's count before and after" 1 "$([ "$(grep -c -F -e '3,311' docs/spinel-notes.md)" -gt 0 ] && [ "$(grep -c -F -e '3,258' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-scopes testing doubles deferred figures}
+# group_shallow: CI checks out two commits, so a commit of main that the design
+# names can be absent from a checkout whose history is cut; its figures check
+# then cannot say whether HEAD holds the commit and does not fail on it, while
+# a checkout with the whole history still fails for a commit it does not hold.
+# The group runs the figures group in two temporary repositories holding the
+# design, the Makefile, and the notes: one marked shallow, one not.
+group_shallow() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  repo="$work/shallow"
+  mkdir -p "$repo/openspec/changes/rbs-foundations" "$repo/docs"
+  cp "$design" "$repo/openspec/changes/rbs-foundations/design.md"
+  cp Makefile "$repo/Makefile"
+  cp docs/spinel-notes.md "$repo/docs/spinel-notes.md"
+  git -c init.defaultBranch=main init -q "$repo"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m 'chore: seed'
+  full=$(cd "$repo" && sh "$here/rbs_helpers_test.sh" figures 2>&1)
+  same "a checkout with the whole history fails for a commit it does not hold" 1 "$(printf '%s\n' "$full" | grep -c -x -F 'fail: HEAD holds that commit')"
+  git -C "$repo" rev-parse HEAD > "$repo/.git/shallow"
+  cut=$(cd "$repo" && sh "$here/rbs_helpers_test.sh" figures 2>&1)
+  same "a shallow checkout lacking the commit does not fail on it" 0 "$(printf '%s\n' "$cut" | grep -c -x -F 'fail: HEAD holds that commit')"
+}
+
+groups=${*:-scopes testing doubles deferred figures shallow}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -173,6 +203,7 @@ for g in $groups; do
     doubles) group_doubles ;;
     deferred) group_deferred ;;
     figures) group_figures ;;
+    shallow) group_shallow ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

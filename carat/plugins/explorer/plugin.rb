@@ -144,6 +144,7 @@ module Carat
             @git.load(@git_root, result.text)
             redraw(host)
           end
+          nil
         end
 
         # Follows the file of the current window: buffer_open, window_focus,
@@ -167,6 +168,7 @@ module Carat
             return unless in_tree?(host, context.window)
             tree_action(host, name, context.row)
           end
+          nil
         end
 
         #: (Carat::PluginApi::Command) -> void
@@ -178,6 +180,7 @@ module Carat
           else
             toggle(host, current_window(host))
           end
+          nil
         end
 
         #: (Carat::PluginApi::Input) -> void
@@ -192,6 +195,7 @@ module Carat
           when "rename" then finish_rename(host, target, input)
           when "delete" then finish_delete(host, target, input)
           end
+          nil
         end
 
         # Colors the sentence of an empty tree in the dim group, one token
@@ -264,6 +268,7 @@ module Carat
           else
             host.focus_window(shown)
           end
+          nil
         end
 
         #: (Carat::PluginApi::Host) -> void
@@ -274,6 +279,7 @@ module Carat
           else
             host.focus_window(shown)
           end
+          nil
         end
 
         # Opens the tree, or refreshes and focuses it, with the current file
@@ -286,13 +292,14 @@ module Carat
           tree.build(host)
           opened = host.open_scratch(TITLE, side(host), width(host), tree_lines(host, tree), keymap)
           unless opened.ok
-            report_window(host, opened)
+            host.message(opened.message.to_s, true) unless opened.message.empty?
             return
           end
           mark_current(host, tree)
           row = tree.row_of(@followed)
           host.move_cursor(row, 0) if row >= 0
           ask_git(host, tree)
+          nil
         end
 
         # The id of the current window, for an ex command, which carries no
@@ -350,6 +357,7 @@ module Carat
           when "plugin.explorer.close" then report(host, host.close_scratch(TITLE))
           when "plugin.explorer.help" then host.message(HELP, false)
           end
+          nil
         end
 
         # A directory expands (l) or toggles (<CR> and o); a file opens
@@ -371,6 +379,7 @@ module Carat
             return
           end
           open_path(host, n.path, how)
+          nil
         end
 
         # The path goes to the host as it is, never inside an ex command
@@ -391,6 +400,7 @@ module Carat
           else
             report_window(host, host.open_file(target, relative))
           end
+          nil
         end
 
         # No window shows a file: the tree's window takes the file, and the
@@ -442,6 +452,7 @@ module Carat
           refresh(host, tree)
           host.move_cursor(0, 0)
           ask_git(host, tree)
+          nil
         end
 
         # ------------------------------------------------ file operations
@@ -452,6 +463,7 @@ module Carat
           dir = tree.root
           dir = n.directory ? n.path : PluginApi::Paths.dirname(n.path) unless n.nil?
           ask(host, "create", dir, "Create in #{label(tree, dir)}/: ", "")
+          nil
         end
 
         #: (Carat::PluginApi::Host, Tree, Integer) -> void
@@ -459,6 +471,7 @@ module Carat
           n = tree.at(row)
           return if n.nil?
           ask(host, "rename", n.path, "Rename to: ", n.name)
+          nil
         end
 
         #: (Carat::PluginApi::Host, Tree, Integer) -> void
@@ -466,6 +479,7 @@ module Carat
           n = tree.at(row)
           return if n.nil?
           ask(host, "delete", n.path, "Delete #{n.name}? (y/n): ", "")
+          nil
         end
 
         #: (Carat::PluginApi::Host, String, String, String, String) -> void
@@ -476,6 +490,7 @@ module Carat
           else
             report(host, asked)
           end
+          nil
         end
 
         #: (Carat::PluginApi::Host, String, Carat::PluginApi::Input) -> void
@@ -499,6 +514,7 @@ module Carat
           row = tree.row_of(created)
           host.move_cursor(row, 0) if row >= 0
           host.message("Created #{PluginApi::Paths.relative(cwd(host), created)}", false)
+          nil
         end
 
         #: (Carat::PluginApi::Host, String, Carat::PluginApi::Input) -> void
@@ -517,6 +533,7 @@ module Carat
           row = tree.row_of(target)
           host.move_cursor(row, 0) if row >= 0
           host.message("Renamed #{PluginApi::Paths.basename(path)} to #{input.text}", false)
+          nil
         end
 
         #: (Carat::PluginApi::Host, String, Carat::PluginApi::Input) -> void
@@ -535,6 +552,7 @@ module Carat
           tree.collapse(path)
           refresh(host, tree)
           host.message("Deleted #{PluginApi::Paths.relative(cwd(host), path)}", false)
+          nil
         end
 
         # ------------------------------------------------------- helpers
@@ -608,6 +626,7 @@ module Carat
           @git_task = 0
           @git_stage = ROOT_STAGE
           submit_git(host, GitWords.read(tree.root, ["rev-parse", "--show-toplevel"]), "explorer git root")
+          nil
         end
 
         # Submits the git argv as a program task when GitWords calls it safe.
@@ -625,6 +644,7 @@ module Carat
           else
             no_git_state(host)
           end
+          nil
         end
 
         # The root git answered, exactly one line, an absolute path holding
@@ -641,6 +661,7 @@ module Carat
           @git_root = PluginApi::Paths.normalize(line)
           @git_stage = FILTER_STAGE
           submit_git(host, GitWords.read(@git_root, GitFilters::WORDS), "explorer git filters")
+          nil
         end
 
         # The one line of the root's answer without its one trailing line
@@ -669,6 +690,7 @@ module Carat
           end
           @git_stage = STATUS_STAGE
           submit_git(host, GitWords.read(@git_root, ["status", "--porcelain", "-z", "--untracked-files=all"]), "explorer git status")
+          nil
         end
 
         # Shows no git state: the marks are cleared and the tree drawn again.
@@ -747,12 +769,14 @@ module Carat
         #: (Carat::PluginApi::Host, Carat::PluginApi::Response) -> void
         def report(host, response)
           host.message(response.message, !response.ok) unless response.message.empty?
+          nil
         end
 
         # Shows a window response's message, as an error when it failed.
         #: (Carat::PluginApi::Host, Carat::PluginApi::WindowResponse) -> void
         def report_window(host, response)
           host.message(response.message, !response.ok) unless response.message.empty?
+          nil
         end
 
         # The tree window's own keys, as keymap lines; the rest fall

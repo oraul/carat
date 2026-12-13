@@ -36,7 +36,7 @@ module Carat
           old_count = old_size - head - tail
           new_count = new_size - head - tail
           return marks if old_count == 0 && new_count == 0
-          kept = Array.new(new_count, false)
+          kept = Array.new(new_count, 0)
           removed = Array.new(new_count + 1, 0)
           removed[new_count] = old_count if align(old_lines, new_lines, head, old_count, new_count, kept, removed) < 0
           place(marks, head, kept, removed)
@@ -52,7 +52,7 @@ module Carat
         # Marks in kept each middle line of new_lines that stays and counts
         # in removed the lines removed before each, and answers the number
         # of edit steps; -1 past MAX_EDITS steps leaves both untouched.
-        #: (Array[String], Array[String], Integer, Integer, Integer, Array[bool], Array[Integer]) -> Integer
+        #: (Array[String], Array[String], Integer, Integer, Integer, Array[Integer], Array[Integer]) -> Integer
         def self.align(old_lines, new_lines, head, old_count, new_count, kept, removed)
           limit = old_count + new_count
           limit = MAX_EDITS if limit > MAX_EDITS
@@ -98,7 +98,7 @@ module Carat
         end
 
         # Walks the saved frontiers back from the end, step by step.
-        #: (Array[Integer], Integer, Integer, Integer, Array[bool], Array[Integer]) -> void
+        #: (Array[Integer], Integer, Integer, Integer, Array[Integer], Array[Integer]) -> void
         def self.backtrack(trace, edits, old_count, new_count, kept, removed)
           x = old_count
           y = new_count
@@ -113,7 +113,7 @@ module Carat
             while x > from_x && y > from_y
               x -= 1
               y -= 1
-              kept[y] = true if y < new_count
+              kept[y] = 1 if y < new_count
             end
             removed[from_y] += 1 if !down && from_y >= 0 && from_y <= new_count
             x = from_x
@@ -123,18 +123,18 @@ module Carat
           while x > 0 && y > 0
             x -= 1
             y -= 1
-            kept[y] = true if y < new_count
+            kept[y] = 1 if y < new_count
           end
         end
 
         # Turns each gap between kept lines into its marks.
-        #: (Array[Integer], Integer, Array[bool], Array[Integer]) -> void
+        #: (Array[Integer], Integer, Array[Integer], Array[Integer]) -> void
         def self.place(marks, head, kept, removed)
           count = kept.length
           last = -1
           j = 0
           while j <= count
-            if j == count || kept[j]
+            if j == count || kept[j] == 1
               gone = 0
               i = last + 1
               while i <= j

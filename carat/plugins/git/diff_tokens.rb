@@ -55,6 +55,7 @@ module Carat
           tokens << 0
           tokens << text.length
           tokens << group
+          nil
         end
       end
     end
