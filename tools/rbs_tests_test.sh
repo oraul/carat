@@ -10,7 +10,7 @@
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
 # unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
-# unwidened-all
+# unwidened-all, widen-scope
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -267,7 +267,30 @@ group_unwidened_all() {
   starts unwidened-all "test/" "$RUNNER" test/domain_buffer.rb test/adapters_container_listing_deadline.rb test/plugins_tasks.rb test/editor_finder_groups.rb test/lint.rb
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all"
+# The programs, as the scopes of the guard list them.
+PROGRAMS="test/ bench/ bin/"
+
+# make_var NAME: the value of the Makefile variable NAME.
+make_var() {
+  make -pn 2> /dev/null | sed -n "s/^$1 *[:?]*= *//p" | head -n 1
+}
+
+# names_programs VARIABLE: the Makefile variable lists each of the programs
+# once.
+names_programs() {
+  val=$(make_var "$1")
+  for path in $PROGRAMS; do
+    same "$1 names $path" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F "$path")"
+  done
+}
+
+# group_widen_scope: the widening scope names test/, bench/, and bin/, so a
+# build fails on a slot widened there.
+group_widen_scope() {
+  names_programs RBS_WIDEN_SCOPE
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -277,6 +300,7 @@ for g in $groups; do
     unwidened-use) group_unwidened_use ;;
     unwidened-editor) group_unwidened_editor ;;
     unwidened-all) group_unwidened_all ;;
+    widen-scope) group_widen_scope ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
