@@ -2134,6 +2134,8 @@ expect "rbs adapters: the sprint-tags group passes" 0 "^ok   rbs adapters: sprin
 expect "rbs adapters: the wired-sprint-tags group passes" 0 "^ok   rbs adapters: wired-sprint-tags$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-sprint-tags' _ "$here/.."
 expect "rbs adapters: the shallow-ancestry group passes" 0 "^ok   rbs adapters: shallow-ancestry$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh shallow-ancestry' _ "$here/.."
 expect "rbs adapters: the wired-shallow-ancestry group passes" 0 "^ok   rbs adapters: wired-shallow-ancestry$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-shallow-ancestry' _ "$here/.."
+expect "rbs adapters: the pr-text group passes" 0 "^ok   rbs adapters: pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-text' _ "$here/.."
+expect "rbs adapters: the wired-pr-text group passes" 0 "^ok   rbs adapters: wired-pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-pr-text' _ "$here/.."
 
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
