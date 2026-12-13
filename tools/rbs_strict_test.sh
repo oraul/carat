@@ -8,7 +8,7 @@
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
-# deferred, tighten, figures, anchor
+# deferred, tighten, figures, anchor, ignore
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -714,7 +714,39 @@ group_anchor() {
   same "a slot in a toolchain outside the repository is bundled" 0 "$?"
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor"
+# group_ignore: the guard of a compile has no scope even when the environment
+# of a caller sets RBS_WIDEN_SCOPE, set empty or naming a place nothing starts
+# in: check without a counting flag and run fail every widened slot; only
+# check --count-scope, the mode the layer tests count in, reads the variable.
+group_ignore() {
+  slot() {
+    printf 'spinel: carat/in/a.rb:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)\n'
+    printf 'spinel: carat/in/a.rb:4:5: note: passed `v` is untyped\n'
+    printf 'spinel: carat/in/a.rb:5:5: note: from `w` is untyped -- born here: no untyped input\n'
+  }
+  slot > "$work/ig.log"
+  for sc in "nowhere/" "" "carat/other/"; do
+    got=$(RBS_WIDEN_SCOPE="$sc" sh "$script" check lbl "$work/ig.log" 2>&1)
+    same "check fails a slot under RBS_WIDEN_SCOPE='$sc'" 1 "$?"
+    matches "and counts it under RBS_WIDEN_SCOPE='$sc'" '^lbl: Spinel printed 1 warning' "$got"
+    lacks "and counts none outside a scope under '$sc'" 'outside the scope' "$got"
+    got=$(RBS_WIDEN_SCOPE="$sc" sh "$script" run lbl "$work/ig.run.log" what -- sh -c "cat '$work/ig.log' >&2" 2>&1)
+    same "run fails a slot under RBS_WIDEN_SCOPE='$sc'" 1 "$?"
+    matches "and counts it under RBS_WIDEN_SCOPE='$sc' for run" '^lbl: Spinel printed 1 warning' "$got"
+    got=$(RBS_WIDEN_SCOPE="$sc" sh "$script" check --count-scope lbl "$work/ig.log" 2>&1)
+    same "check --count-scope reads RBS_WIDEN_SCOPE='$sc': nothing fails" 0 "$?"
+    matches "and counts the slot outside it" '^lbl: 1 widened slot[(]s[)] outside the scope' "$got"
+  done
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/ig.log" 2>&1)
+  same "check --count-scope fails a slot inside the scope" 1 "$?"
+  matches "and counts it" '^lbl: Spinel printed 1 warning' "$got"
+  got=$(env -u RBS_WIDEN_SCOPE sh "$script" check --count-scope lbl "$work/ig.log" 2>&1)
+  same "check --count-scope with no scope set is the whole program" 1 "$?"
+  got=$(sh "$script" check --count-scope 2>&1)
+  same "check --count-scope with no label and file is a usage error" 2 "$?"
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -730,6 +762,7 @@ for g in $groups; do
     tighten) group_tighten ;;
     figures) group_figures ;;
     anchor) group_anchor ;;
+    ignore) group_ignore ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
