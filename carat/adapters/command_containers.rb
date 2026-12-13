@@ -154,7 +154,6 @@ module Carat
         listener.done(why)
         0
       end
-
     end
   end
 end

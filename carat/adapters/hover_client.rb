@@ -162,7 +162,6 @@ module Carat
         ask = @hover
         ask.sent_id = @session.cancel_request(ask.language, ask.sent_id)
       end
-
     end
   end
 end

@@ -277,7 +277,6 @@ module Carat
         docs = @completion.docs
         docs.sent_id = @session.cancel_request(@completion.language, docs.sent_id)
       end
-
     end
   end
 end
