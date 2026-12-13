@@ -316,8 +316,8 @@ group_figures() {
 
 # group_pitfall_cause: the pitfall the key benchmark compile taught names its
 # cause, a top-level method of a root (bench/keys.rb's encode) that the
-# tokenizer's method shared a name with, and no builtin class, which has no
-# encode.
+# tokenizer's method shared a name with, and no builtin class (group
+# pitfall-builtin holds the wording of the builtin side).
 group_pitfall_cause() {
   taught=$(grep -F -e '- What typing the plugin layer taught: ' docs/spinel-notes.md)
   same "the pitfall names bench/keys.rb" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e 'bench/keys.rb')" -gt 0 ] && echo 1 || echo 0)"
