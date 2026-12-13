@@ -11,6 +11,7 @@ module DomainVimPatternTest
   # error that refused the pattern. Typed: a table value is untyped, and
   # an untyped argument widens the library method it reaches for every
   # test (docs/spinel-notes.md).
+  #: (untyped, untyped, untyped, untyped) -> String # a table value is mixed
   def self.probe(pattern, text, ignorecase, smartcase)
     compiled = P.compile(pattern.to_s, ignorecase == true, smartcase == true)
     return compiled.error unless compiled.ok?
@@ -20,12 +21,14 @@ module DomainVimPatternTest
 
   # The byte of the first unescaped delimiter of text outside a
   # collection. Typed, as probe is.
+  #: (untyped, untyped) -> Integer # a table value is mixed
   def self.pattern_end(text, delimiter)
     P.pattern_end(text.to_s, delimiter.to_i)
   end
 
   # Where a search pattern holding ~ first matches text, previous being
   # the last replacement string when kept. Typed, as probe is.
+  #: (String, String, String, bool) -> String
   def self.tilde_probe(pattern, text, previous, kept)
     compiled = P.compile_search(pattern.to_s, false, false, previous.to_s, kept == true)
     return compiled.error unless compiled.ok?
@@ -33,6 +36,7 @@ module DomainVimPatternTest
     found.nil? ? "none" : "#{found.begin(0)}-#{found.end(0)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_vim_pattern")
 

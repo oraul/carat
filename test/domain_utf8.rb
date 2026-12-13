@@ -11,7 +11,7 @@ module DomainUtf8Test
   # The code points the decoder gives text, walking it with size_at and
   # code_at as the screen does. A table value is untyped, so it is
   # converted before it reaches the library (docs/spinel-notes.md).
-  #: (untyped) -> Array[Integer]
+  #: (untyped) -> Array[Integer] # a table value is mixed
   def self.decoded(value)
     text = value.to_s
     out = []
@@ -28,7 +28,7 @@ module DomainUtf8Test
   # Whether every view of text agrees on its characters: the decoder's
   # walk, Utf8.codes, DecodedLine, and String#length, which the cursor's
   # columns count in.
-  #: (untyped) -> bool
+  #: (untyped) -> bool # a table value is mixed
   def self.agrees?(value)
     text = value.to_s
     walked = decoded(text)
@@ -38,71 +38,72 @@ module DomainUtf8Test
 
   # The cells the decoded line takes and DisplayWidth's column at its end,
   # which must be equal.
-  #: (untyped) -> Array[Integer]
+  #: (untyped) -> Array[Integer] # a table value is mixed
   def self.widths(value)
     text = value.to_s
     [D::DecodedLine.decode(text, 8).width, D::DisplayWidth.column(text, text.length, 8)]
   end
 
-  #: (untyped) -> Integer
+  #: (untyped) -> Integer # a table value is mixed
   def self.cell(value)
     D::DisplayWidth.cell(value.to_s, 0, 8)
   end
 
-  #: (untyped) -> Array[String]
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.split(value)
     D::TextLines.split(value.to_s, false)
   end
 
-  #: (untyped) -> Array[String]
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.split_crlf(value)
     D::TextLines.split(value.to_s, true)
   end
 
-  #: (untyped) -> Array[String]
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.segments(value)
     Carat::PluginApi::Paths.segments(value.to_s)
   end
 
-  #: (untyped, untyped) -> Integer
+  #: (untyped, untyped) -> Integer # a table value is mixed
   def self.boundary(text, i)
     D::Utf8.boundary(text.to_s, i.to_i)
   end
 
-  #: (untyped) -> bool
+  #: (untyped) -> bool # a table value is mixed
   def self.scalar?(value)
     D::Utf8.scalar?(value.to_i)
   end
 
-  #: (untyped) -> Integer
+  #: (untyped) -> Integer # a table value is mixed
   def self.utf16(value)
     D::Utf8.utf16_length(value.to_s)
   end
 
   # The byte offset of the units given, from a row [text, units].
-  #: (untyped) -> Integer
+  #: (untyped) -> Integer # a table value is mixed
   def self.offset(value)
     D::Utf8.offset_of_units(value[0].to_s, value[1].to_i)
   end
 
   # The code point column of the units given, from a row [text, units].
-  #: (untyped) -> Integer
+  #: (untyped) -> Integer # a table value is mixed
   def self.column(value)
     D::Utf8.column_of_units(value[0].to_s, value[1].to_i)
   end
 
   # The text cut to the bytes given, from a row [text, limit].
-  #: (untyped) -> String
+  #: (untyped) -> String # a table value is mixed
   def self.cut(value)
     D::Utf8.cut(value[0].to_s, value[1].to_i)
   end
 
   # Whether the byte at an index is a continuation byte, from [text, i].
-  #: (untyped) -> bool
+  #: (untyped) -> bool # a table value is mixed
   def self.continued?(value)
     D::Utf8.continuation?(value[0].to_s, value[1].to_i)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_utf8")
 

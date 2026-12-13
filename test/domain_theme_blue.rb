@@ -18,6 +18,7 @@ module DomainThemeBlueTest
     D::Themes.find("carat-blue", background, reported)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_blue")
 

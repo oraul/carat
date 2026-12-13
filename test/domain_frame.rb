@@ -8,6 +8,7 @@ module DomainFrameTest
   D = Carat::Domain
   H = D::Highlight
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_frame")
 

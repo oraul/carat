@@ -20,6 +20,7 @@ module DomainReadingWrapTest
   # and the one below it left out (test/domain_reading_band_pads.rb pins
   # them). A typed helper: an untyped argument widens the library method it
   # reaches for every test (docs/spinel-notes.md).
+  #: (String, String, Integer) -> Array[String]
   def self.rows_of(text, set, cols)
     surface = D::DocsSurface.reading(cols, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -30,6 +31,7 @@ module DomainReadingWrapTest
 
   # The band's first cell in a window cols wide: max(2, m - 2), m the
   # margin (80, 120, and 160 columns).
+  #: (Integer) -> Integer
   def self.left_of(cols)
     return 2 if cols == 80
     cols == 120 ? 22 : 42
@@ -37,6 +39,7 @@ module DomainReadingWrapTest
 
   # The band's last cell in a window cols wide: min(W - 3, m + M + 1), M
   # the measure.
+  #: (Integer) -> Integer
   def self.right_of(cols)
     return 77 if cols == 80
     cols == 120 ? 97 : 117
@@ -45,12 +48,14 @@ module DomainReadingWrapTest
   # A row of the band in a window cols wide: spaces up to the band, the
   # lead (2 cells, the wrap mark and a space on a continuation), the code,
   # and spaces to the band's last cell.
+  #: (Integer, String, String) -> String
   def self.row(cols, lead, code)
     text = " " * left_of(cols) + lead + code
     text + " " * (right_of(cols) + 1 - text.length)
   end
 
   # The lead of a continuation row whose code hangs hang cells in.
+  #: (Integer) -> String
   def self.cont(hang)
     "↪ " + " " * hang
   end
@@ -59,6 +64,7 @@ module DomainReadingWrapTest
   REST = "fallback: Carat::Config::DEFAULTS, on_error: ->(e) { warn(e.message) })"
   BUDGET = "@budget = budget # milliseconds a frame may take before the pacer "
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_wrap")
 

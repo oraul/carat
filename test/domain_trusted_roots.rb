@@ -13,7 +13,7 @@ module DomainTrustedRootsTest
   # Whether the roots cover the directory; the input is "ROOTS|CWD", an
   # empty ROOTS meaning no line. A table value is untyped, so it is
   # converted before it reaches the library (docs/spinel-notes.md).
-  #: (untyped) -> bool
+  #: (untyped) -> bool # a table value is mixed
   def self.covered(value)
     text = value.to_s
     bar = text.index("|").to_i
@@ -25,7 +25,7 @@ module DomainTrustedRootsTest
 
   # Whether the directory is under one root word; the input is
   # "WORD|CWD".
-  #: (untyped) -> bool
+  #: (untyped) -> bool # a table value is mixed
   def self.under(value)
     text = value.to_s
     bar = text.index("|").to_i
@@ -33,11 +33,12 @@ module DomainTrustedRootsTest
   end
 
   # Whether a word is a root by RootWord's rule.
-  #: (untyped) -> bool
+  #: (untyped) -> bool # a table value is mixed
   def self.root(value)
     Carat::Domain::RootWord.root?(value.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_trusted_roots")
 

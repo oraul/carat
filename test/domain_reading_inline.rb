@@ -16,6 +16,7 @@ module DomainReadingInlineTest
   # with no margin) or a float. A typed helper: a table value is
   # untyped, and an untyped argument widens the library method it reaches
   # for every test (docs/spinel-notes.md).
+  #: (untyped, bool) -> Carat::Domain::DocsText # a table value is mixed
   def self.page(text, reading)
     surface = reading ? D::DocsSurface.new(page: true, band: true, measure: 40, margin: 0, figure: 40) : D::DocsSurface.float(40)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -25,6 +26,7 @@ module DomainReadingInlineTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -38,17 +40,20 @@ module DomainReadingInlineTest
 
   # The rows and the spans of a document, joined with " / ", on the
   # reading surface.
+  #: (untyped) -> String # a table value is mixed
   def self.drawn(text)
     doc = page(text, true)
     "#{doc.texts.join("|")} / #{span_names(doc)}"
   end
 
   # The same on a documentation float.
+  #: (untyped) -> String # a table value is mixed
   def self.floated(text)
     doc = page(text, false)
     "#{doc.texts.join("|")} / #{span_names(doc)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_inline")
 

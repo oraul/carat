@@ -13,6 +13,7 @@ require_relative "../carat/testing"
 module DomainLinkTargetCloseTest
   D = Carat::Domain
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_link_target_close")
 

@@ -10,10 +10,12 @@ module DomainFloatLayerTest
   # literal.
   INTEGER_MIN = -9_223_372_036_854_775_807 - 1
 
+  #: (String, Integer, Integer, Integer, Integer, bool, Integer) -> Carat::Domain::FloatSpec
   def self.spec(anchor, row, col, height, width, border, z)
     D::FloatSpec.new(anchor: anchor, row: row, col: col, height: height, width: width, border: border, title: "", z: z)
   end
 
+  #: (Integer, Integer) -> Carat::Domain::FloatWindow
   def self.float_with(id, z)
     window = D::Window.new(buffer: D::Buffer.new(lines: ["x"], path: nil, line_ending: "\n"))
     window.id = id
@@ -23,6 +25,7 @@ module DomainFloatLayerTest
   # The box of a float placed at (top, left) in rows by cols, as
   # [top, bottom, left, right] of the box and [row, col, height, width]
   # of its text area.
+  #: (Carat::Domain::FloatSpec, Integer, Integer, Integer, Integer) -> Array[Integer]
   def self.placed(s, top, left, rows, cols)
     window = D::Window.new(buffer: D::Buffer.new(lines: ["x"], path: nil, line_ending: "\n"))
     float = D::FloatWindow.new(window: window, spec: s)
@@ -30,6 +33,7 @@ module DomainFloatLayerTest
     [float.box_top, float.box_bottom, float.box_left, float.box_right, window.row, window.col, window.height, window.width]
   end
 
+  #: (Carat::Domain::FloatLayer) -> Array[Integer]
   def self.ids(layer)
     out = []
     i = 0
@@ -40,6 +44,7 @@ module DomainFloatLayerTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_float_layer")
 

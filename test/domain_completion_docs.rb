@@ -21,6 +21,7 @@ module DomainCompletionDocsTest
     docs
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_completion_docs")
 

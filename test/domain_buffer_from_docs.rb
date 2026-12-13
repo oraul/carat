@@ -14,12 +14,14 @@ module DomainBufferFromDocsTest
   D = Carat::Domain
 
   # A style for the text, one token over its first character in group.
+  #: (String, Integer) -> Carat::Domain::SyntaxLine
   def self.style(text, group)
     D::SyntaxLine.new(text: text, start: 0, tokens: [0, 1, group], end_state: 0)
   end
 
   # The documentation of two rows, "ab" with a strong first character and
   # "cd" with an italic one.
+  #: () -> Carat::Domain::DocsText
   def self.sample_docs
     doc = D::DocsText.new
     doc.add_row("ab", "", 0)
@@ -31,6 +33,7 @@ module DomainBufferFromDocsTest
 
   # The rows of the buffer's lines, copied into a new array as PinHover
   # copies them.
+  #: (Carat::Domain::Buffer) -> Array[String]
   def self.copied(buffer)
     out = [""]
     out.clear
@@ -42,6 +45,7 @@ module DomainBufferFromDocsTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_buffer_from_docs")
 

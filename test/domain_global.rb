@@ -9,12 +9,14 @@ module DomainGlobalTest
 
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.strings(values)
     out = Array.new(0, "")
     values.each { |v| out << v.to_s }
     out
   end
 
+  #: (untyped) -> Array[Integer] # a table value is mixed
   def self.ints(values)
     out = Array.new(0, 0)
     values.each { |v| out << v.to_i }
@@ -24,6 +26,7 @@ module DomainGlobalTest
   # Marks rows of lines, then takes one row and applies one edit (from,
   # to, new lines) before each further take, as a global's command does;
   # answers every row taken, -1 at the end.
+  #: (untyped, untyped, untyped) -> Array[Integer] # a table value is mixed
   def self.walk(lines, rows, edits)
     buffer = D::Buffer.new(lines: strings(lines), path: nil, line_ending: "\n")
     buffer.global_marks.mark(ints(rows), buffer.line_count)
@@ -42,26 +45,31 @@ module DomainGlobalTest
     taken
   end
 
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.global(text)
     a = D::GlobalArgs.parse(text.to_s)
     [a.pattern, a.command, a.error]
   end
 
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.delimited(text)
     a = D::DelimitedPattern.parse(text.to_s, ":s")
     [a.pattern, a.rest, a.error]
   end
 
+  #: (untyped) -> Array[untyped] # a table value is mixed
   def self.register_count(text)
     a = D::RegisterCount.parse(text.to_s)
     [a.register, a.count, a.error]
   end
 
+  #: (untyped) -> Array[untyped] # a table value is mixed
   def self.count_only(text)
     a = D::RegisterCount.parse_count(text.to_s)
     [a.register, a.count, a.error]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_global")
 

@@ -14,6 +14,7 @@ module DomainStartGemTest
   G = Carat::Domain::StartGem
 
   # The card of a stage printed with its stage, a line a cell row.
+  #: (Integer) -> Array[String]
   def self.print_card(stage)
     puts "stage #{stage}:"
     G.card(stage).each { |line| puts "  |#{line}|" }
@@ -22,6 +23,7 @@ module DomainStartGemTest
   # The letters whose mirror image about the gem's axis is another
   # letter: a and c are the crown's two facets, d and e the pavilion's;
   # the table b and the pavilion's centre f are their own.
+  #: (Integer) -> Integer
   def self.mirrored(letter)
     return 99 if letter == 97
     return 97 if letter == 99
@@ -32,6 +34,7 @@ module DomainStartGemTest
 
   # The pixels of the table that differ from their mirror image, each as
   # row * 100 + column.
+  #: () -> Array[Integer]
   def self.asymmetric
     out = []
     r = 0
@@ -47,6 +50,7 @@ module DomainStartGemTest
   end
 
   # How many rows of the table are not 17 letters wide.
+  #: () -> Integer
   def self.short_rows
     count = 0
     i = 0
@@ -59,6 +63,7 @@ module DomainStartGemTest
 
   # The cells of a stage that hold two tones, as a flat list of cell row,
   # column, upper tone, and lower tone in reading order.
+  #: (Integer) -> Array[Integer]
   def self.two_toned(stage)
     out = []
     r = 0
@@ -79,6 +84,7 @@ module DomainStartGemTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_start_gem")
 

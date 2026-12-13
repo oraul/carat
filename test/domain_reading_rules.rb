@@ -16,6 +16,7 @@ module DomainReadingRulesTest
   # The document of a text in an icon set on a surface. A typed helper: a
   # table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (String, String, Carat::Domain::DocsSurface) -> Carat::Domain::DocsText
   def self.page(text, set, surface)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
@@ -24,6 +25,7 @@ module DomainReadingRulesTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -37,17 +39,20 @@ module DomainReadingRulesTest
 
   # The rows and spans of a text on the reading page of an 80-column
   # window, joined with " / ".
+  #: (String, String) -> String
   def self.drawn(text, set)
     doc = page(text, set, D::DocsSurface.reading(80, true))
     "#{doc.texts.join("|")} / #{span_names(doc)}"
   end
 
   # The same on a page with no margin whose measure is 40 cells.
+  #: (String) -> String
   def self.flat(text)
     doc = page(text, "unicode", D::DocsSurface.new(page: true, band: true, measure: 40, margin: 0, figure: 40))
     "#{doc.texts.join("|")} / #{span_names(doc)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_rules")
 

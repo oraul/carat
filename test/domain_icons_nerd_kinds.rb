@@ -18,6 +18,7 @@ module DomainIconsNerdKindsTest
     codes.empty? ? 0 : codes[0]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_icons_nerd_kinds")
     own = ["kind_method", "kind_function", "kind_constructor"]

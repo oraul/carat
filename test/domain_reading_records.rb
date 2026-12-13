@@ -20,6 +20,7 @@ module DomainReadingRecordsTest
   # own) or as a documentation float. A typed helper: a table value is
   # untyped, and an untyped argument widens the library method it reaches
   # for every test (docs/spinel-notes.md).
+  #: (untyped, String, untyped, bool) -> Carat::Domain::DocsText # a table value is mixed
   def self.page(text, set, width, reading)
     cells = width.to_i
     surface = reading ? D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells) : D::DocsSurface.float(cells)
@@ -30,6 +31,7 @@ module DomainReadingRecordsTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -43,6 +45,7 @@ module DomainReadingRecordsTest
 
   # The rows and the spans of a document of an input [text, width] on the
   # reading surface, joined with " / ".
+  #: (untyped) -> String # a table value is mixed
   def self.reading(input)
     doc = page(input[0], "unicode", input[1], true)
     "#{doc.texts.join("|")} / #{span_names(doc)}"
@@ -50,10 +53,12 @@ module DomainReadingRecordsTest
 
   # The rows of a document of an input [text, width] as a documentation
   # float draws it, joined with "|".
+  #: (untyped) -> String # a table value is mixed
   def self.float(input)
     page(input[0], "unicode", input[1], false).texts.join("|")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_records")
 

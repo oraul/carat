@@ -9,6 +9,7 @@ module DomainPluginManifestTest
   M = Carat::Domain::ManifestCheck
 
   # A manifest like the hello plugin's, with one field replaced per row.
+  #: (String, String, untyped, Hash[untyped, untyped], untyped, untyped, untyped, untyped) -> Carat::PluginApi::Manifest # a table value is mixed
   def self.manifest(name, api, actions, commands, bindings, events, options, types)
     Carat::PluginApi::Manifest.new(name: name, version: "0.1.0", api_version: api, actions: actions, commands: commands, bindings: bindings, events: events, options: options, option_types: types, filetypes: [])
   end
@@ -17,14 +18,17 @@ module DomainPluginManifestTest
   GOOD_BINDINGS = ["keymap.normal <leader>hh plugin.hello.greet"]
 
   # A manifest that tokenizes the given filetypes.
+  #: (untyped) -> Carat::PluginApi::Manifest # a table value is mixed
   def self.tokenizer(filetypes)
     Carat::PluginApi::Manifest.new(name: "lang", version: "0.1.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: filetypes)
   end
 
+  #: () -> Carat::PluginApi::Manifest
   def self.good
     manifest("hello", "2.0", GOOD_ACTIONS, { "Hello" => "Hel" }, GOOD_BINDINGS, ["buffer_open"], ["plugin.hello.greeting Hello"], { "greeting" => "string" })
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_plugin_manifest")
 

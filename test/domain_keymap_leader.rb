@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module DomainKeymapLeaderTest
   D = Carat::Domain
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_keymap_leader")
 

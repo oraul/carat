@@ -19,6 +19,7 @@ module DomainReadingBlocksTest
   # cells with no margin, so the rows are the text's own. A typed helper:
   # a table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped, Integer) -> Carat::Domain::DocsText # a table value is mixed
   def self.page(text, width)
     cells = width.to_i
     surface = D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells)
@@ -29,6 +30,7 @@ module DomainReadingBlocksTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -41,22 +43,26 @@ module DomainReadingBlocksTest
   end
 
   # The rows and the spans of a document at 40 cells, joined with " / ".
+  #: (untyped) -> String # a table value is mixed
   def self.drawn(text)
     doc = page(text, 40)
     "#{doc.texts.join("|")} / #{span_names(doc)}"
   end
 
   # The rows of a document at 40 cells, joined with "|".
+  #: (untyped) -> String # a table value is mixed
   def self.rows(text)
     page(text, 40).texts.join("|")
   end
 
   # One letter a row of a document at 40 cells: "." for a blank row, "x"
   # for any other, so the rhythm shows whatever the rows hold.
+  #: (untyped) -> String # a table value is mixed
   def self.pattern(text)
     page(text, 40).texts.map { |row| row.strip.empty? ? "." : "x" }.join
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_blocks")
 

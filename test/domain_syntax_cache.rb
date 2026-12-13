@@ -34,6 +34,7 @@ module DomainSyntaxCacheTest
     done
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_syntax_cache")
 

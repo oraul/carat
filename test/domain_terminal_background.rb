@@ -12,14 +12,17 @@ module DomainTerminalBackgroundTest
 
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.parse(text)
     B.parse(text.to_s)
   end
 
+  #: (untyped) -> Integer # a table value is mixed
   def self.reply_size(text)
     B.reply_size(text.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_terminal_background")
 

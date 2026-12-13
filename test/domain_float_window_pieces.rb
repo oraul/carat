@@ -16,6 +16,7 @@ require_relative "../carat/testing"
 module DomainFloatWindowPiecesTest
   D = Carat::Domain
 
+  #: (String) -> Carat::Domain::FloatWindow
   def self.float(text)
     buffer = D::Buffer.new(lines: [text], path: nil, line_ending: "\n")
     window = D::Window.new(buffer: buffer)
@@ -26,6 +27,7 @@ module DomainFloatWindowPiecesTest
     D::FloatWindow.new(window: window, spec: spec)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_float_window_pieces")
     cache = D::LineCache.new

@@ -7,18 +7,22 @@ require_relative "../carat/testing"
 module DomainTabListTest
   D = Carat::Domain
 
+  #: (Integer, Integer) -> Carat::Domain::Position
   def self.pos(row, col)
     Carat::Domain::Position.new(row: row, col: col)
   end
 
+  #: (String) -> Carat::Domain::Buffer
   def self.buffer_named(name)
     Carat::Domain::Buffer.new(lines: ["a", "b", "c"], path: name, line_ending: "\n")
   end
 
+  #: (Carat::Domain::Buffer) -> Carat::Domain::TabList
   def self.tabs_over(buffer)
     Carat::Domain::TabList.new(window: Carat::Domain::Window.new(buffer: buffer))
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_tab_list")
 

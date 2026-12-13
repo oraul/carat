@@ -7,11 +7,13 @@ require_relative "../carat/testing"
 module DomainLayoutTest
   D = Carat::Domain
 
+  #: (String) -> Carat::Domain::Buffer
   def self.buffer_named(name)
     Carat::Domain::Buffer.new(lines: ["a", "b", "c"], path: name, line_ending: "\n")
   end
 
   # A layout of one window arranged in rows by cols.
+  #: (Integer, Integer) -> Carat::Domain::Layout
   def self.layout_in(rows, cols)
     layout = Carat::Domain::Layout.new(window: Carat::Domain::Window.new(buffer: buffer_named("a.txt")))
     layout.arrange(0, 0, rows, cols)
@@ -19,6 +21,7 @@ module DomainLayoutTest
   end
 
   # Every leaf's rectangle in layout order: [row, col, text rows, columns].
+  #: (Carat::Domain::Layout) -> Array[untyped] # the rows read are mixed
   def self.rects(layout)
     out = []
     ids = layout.leaves
@@ -35,6 +38,7 @@ module DomainLayoutTest
 
   # A side window at the edge of the layout: rows are
   # [label, [first, size, keys], [new id, leaves with rectangles after arrange]].
+  #: (untyped, Integer, untyped) -> Array[untyped] # a table value is mixed
   def self.side(first, size, split_first)
     page = D::TabPage.new(window: D::Window.new(buffer: buffer_named("a.txt")))
     layout = page.layout
@@ -60,6 +64,7 @@ module DomainLayoutTest
   # (a vertical split of the first file window), or E (equalize). The
   # result is every leaf's rectangle with its buffer's path, after the
   # last arrange, and the id the last placement answered.
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.slots(steps)
     layout = layout_in(23, 80)
     last = 0
@@ -88,6 +93,7 @@ module DomainLayoutTest
     [last < 0 ? -1 : 0, rects]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_layout")
 

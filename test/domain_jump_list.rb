@@ -11,6 +11,7 @@ module DomainJumpListTest
   D = Carat::Domain
 
   # The entries as "buffer:row:col" strings, oldest first, then the index.
+  #: (Carat::Domain::JumpList) -> Array[String]
   def self.entries(list)
     out = [""]
     out.clear
@@ -24,6 +25,7 @@ module DomainJumpListTest
   end
 
   # A list holding the rows given, all in buffer 1 at column 0.
+  #: (Array[Integer]) -> Carat::Domain::JumpList
   def self.filled(rows)
     list = D::JumpList.new
     i = 0
@@ -34,7 +36,7 @@ module DomainJumpListTest
     list
   end
 
-  #: (untyped) -> Array[Integer]
+  #: (untyped) -> Array[Integer] # a table value is mixed
   def self.ints(values)
     out = [0]
     out.clear
@@ -42,6 +44,7 @@ module DomainJumpListTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_jump_list")
 

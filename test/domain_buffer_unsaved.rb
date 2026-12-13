@@ -9,6 +9,7 @@ module DomainBufferUnsavedTest
 
   # A buffer of two lines: a file buffer, or a plugin's scratch buffer,
   # after the edit when edited.
+  #: (bool, bool) -> Carat::Domain::Buffer
   def self.buffer(scratch, edited)
     b = D::Buffer.new(lines: ["one", "two"], path: scratch ? nil : "a.txt", line_ending: "\n")
     b.owner = "hello" if scratch
@@ -16,6 +17,7 @@ module DomainBufferUnsavedTest
     b
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_buffer_unsaved")
 

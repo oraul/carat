@@ -20,6 +20,7 @@ module DomainKeymapKnownTest
     config
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_keymap_known")
 

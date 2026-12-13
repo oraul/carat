@@ -18,6 +18,7 @@ module DomainReadingFrontMatterTest
   # measure is 40 cells, or on a float. A typed helper: a table value is
   # untyped, and an untyped argument widens the library method it reaches
   # for every test (docs/spinel-notes.md).
+  #: (String, String, bool) -> Carat::Domain::DocsText
   def self.page(text, set, reading)
     surface = reading ? D::DocsSurface.new(page: true, band: true, measure: 40, margin: 0, figure: 40) : D::DocsSurface.float(40)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -27,6 +28,7 @@ module DomainReadingFrontMatterTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -39,11 +41,13 @@ module DomainReadingFrontMatterTest
   end
 
   # The rows and spans of a text on the reading page, joined with " / ".
+  #: (String, String) -> String
   def self.drawn(text, set)
     doc = page(text, set, true)
     "#{doc.texts.join("|")} / #{span_names(doc)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_front_matter")
 

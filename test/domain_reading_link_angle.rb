@@ -15,6 +15,7 @@ module DomainReadingLinkAngleTest
   D = Carat::Domain
 
   # The document of a text on the reading surface of a window cols wide.
+  #: (untyped, Integer) -> Carat::Domain::DocsText # a table value is mixed
   def self.page(text, cols)
     surface = D::DocsSurface.reading(cols.to_i, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -23,6 +24,7 @@ module DomainReadingLinkAngleTest
   end
 
   # The targets of a text's links, joined with "|", then the first row.
+  #: (untyped) -> String # a table value is mixed
   def self.read(text)
     doc = page(text, 80)
     out = []
@@ -34,6 +36,7 @@ module DomainReadingLinkAngleTest
     out.join("|") + " / " + doc.line(0).strip
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_link_angle")
 

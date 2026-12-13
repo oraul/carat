@@ -10,6 +10,7 @@ module DomainSearchTest
   # A search over the lines of text from (row, col) as "row,col" with
   # " wrapped" when it passed an end of the buffer, or the status when
   # it found nothing. Typed: a table value is untyped (docs/spinel-notes.md).
+  #: (untyped, untyped, untyped, untyped, untyped, untyped) -> String # a table value is mixed
   def self.search(text, pattern, row, col, forward, count)
     buffer = D::Buffer.from_text(text.to_s, nil)
     compiled = D::VimPattern.compile(pattern.to_s, false, false)
@@ -19,6 +20,7 @@ module DomainSearchTest
     "#{hit.row},#{hit.col}-#{hit.end_col}#{hit.wrapped ? " wrapped" : ""}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_search")
 

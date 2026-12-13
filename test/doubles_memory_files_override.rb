@@ -20,6 +20,7 @@ module DoublesMemoryFilesOverrideTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("doubles_memory_files_override")
 

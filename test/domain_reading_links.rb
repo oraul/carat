@@ -17,6 +17,7 @@ module DomainReadingLinksTest
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test
   # (docs/spinel-notes.md).
+  #: (String, Integer) -> Carat::Domain::DocsText
   def self.page(text, cols)
     surface = D::DocsSurface.reading(cols.to_i, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -25,6 +26,7 @@ module DomainReadingLinksTest
   end
 
   # The links of a text on a float's surface, which keeps none.
+  #: (String) -> Carat::Domain::DocsText
   def self.float_page(text)
     surface = D::DocsSurface.float(60)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -33,6 +35,7 @@ module DomainReadingLinksTest
   end
 
   # The links of a page as "row:column:length:kind:target", joined with " ".
+  #: (Carat::Domain::DocsText) -> String
   def self.described(doc)
     links = doc.links
     out = []
@@ -45,6 +48,7 @@ module DomainReadingLinksTest
   end
 
   # The first row of a page whose text holds the word, -1 for none.
+  #: (Carat::Domain::DocsText, String) -> Integer
   def self.row_with(doc, word)
     row = 0
     while row < doc.count
@@ -55,6 +59,7 @@ module DomainReadingLinksTest
   end
 
   # The targets of the links of a page, joined with "|".
+  #: (Carat::Domain::DocsText) -> String
   def self.targets(doc)
     out = []
     i = 0
@@ -65,6 +70,7 @@ module DomainReadingLinksTest
     out.join("|")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_links")
 

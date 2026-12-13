@@ -17,6 +17,7 @@ module DomainContainerConfigTest
     config.container_command.join(" ")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_container_config")
 

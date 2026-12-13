@@ -15,6 +15,7 @@ module DomainReadingHeadingsTest
   # cells with no margin, so the rows are the text's own. A typed helper:
   # a table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped, Integer) -> Carat::Domain::DocsText # a table value is mixed
   def self.page(text, width)
     cells = width.to_i
     surface = D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells)
@@ -24,18 +25,21 @@ module DomainReadingHeadingsTest
   end
 
   # The rows of a document at width cells, joined with "|".
+  #: (untyped, Integer) -> String # a table value is mixed
   def self.rows(text, width)
     page(text, width).texts.join("|")
   end
 
   # The spans of a document at width cells, each as row:start+length
   # name, joined with spaces.
+  #: (untyped, Integer) -> String # a table value is mixed
   def self.spans(text, width)
     span_names(page(text, width))
   end
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -48,10 +52,12 @@ module DomainReadingHeadingsTest
   end
 
   # The rows and the spans of a document at 40 cells, joined with " / ".
+  #: (untyped) -> String # a table value is mixed
   def self.drawn(text)
     "#{rows(text, 40)} / #{spans(text, 40)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_headings")
 

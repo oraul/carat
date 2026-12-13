@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module DomainSlotTest
   D = Carat::Domain
 
+  #: (String) -> Carat::Domain::Buffer
   def self.scratch(title)
     buffer = D::Buffer.new(lines: ["x"], path: nil, line_ending: "\n")
     buffer.owner = "test"
@@ -16,6 +17,7 @@ module DomainSlotTest
 
   # A tab page of "a.txt" arranged at 23 by 80 with a 20-column left
   # sidebar showing the scratch buffer "list".
+  #: () -> Carat::Domain::TabPage
   def self.page_with_sidebar
     page = D::TabPage.new(window: D::Window.new(buffer: D::Buffer.new(lines: ["a"], path: "a.txt", line_ending: "\n")))
     page.layout.arrange(0, 0, 23, 80)
@@ -30,6 +32,7 @@ module DomainSlotTest
   # Steps over a page with a left sidebar: H hides it (its leaf closed),
   # C closes its window, F shows a file in it, V adds the view "other".
   # Answers [shown, kept, views].
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.after(steps)
     page = page_with_sidebar
     slot = page.left_slot
@@ -50,6 +53,7 @@ module DomainSlotTest
     [slot.shown?(layout), slot.kept?, slot.views]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_slot")
 

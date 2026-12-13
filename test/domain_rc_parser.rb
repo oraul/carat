@@ -8,6 +8,7 @@ module DomainRcParserTest
   D = Carat::Domain
 
   # What a line parses to: the key and words, or the error.
+  #: (String) -> untyped # the rows read are mixed
   def self.read(text)
     parsed = D::RcParser.parse(text)
     parsed.ok? ? [parsed.key, parsed.words] : parsed.error
@@ -15,6 +16,7 @@ module DomainRcParserTest
 
   # The kept lines of text read as the project file, each as its key and
   # words, and the problems.
+  #: (String, bool) -> Array[untyped] # the rows read are mixed
   def self.config_of(text, trusted)
     config = D::Config.new
     config.read(".caratrc", text, trusted)
@@ -28,6 +30,7 @@ module DomainRcParserTest
     [kept, config.report]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_rc_parser")
 

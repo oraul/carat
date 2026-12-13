@@ -17,6 +17,7 @@ module DomainReadingItemFenceTest
   # it. A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test
   # (docs/spinel-notes.md).
+  #: (untyped) -> Integer # a table value is mixed
   def self.code_cell(text)
     surface = D::DocsSurface.reading(80, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -30,6 +31,7 @@ module DomainReadingItemFenceTest
     found
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_item_fence")
 

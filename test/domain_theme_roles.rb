@@ -54,6 +54,7 @@ module DomainThemeRolesTest
     "#{row[0].to_s(16)},#{row[1]},#{row[2]}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_roles")
 

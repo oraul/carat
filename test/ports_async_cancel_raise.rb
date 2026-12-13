@@ -50,6 +50,7 @@ module PortsAsyncCancelRaiseTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("ports_async_cancel_raise")
 
