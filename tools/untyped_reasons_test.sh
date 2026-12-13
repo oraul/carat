@@ -6,7 +6,7 @@
 # and the tree may not have more; the sweep that gave every untyped its
 # reason; and the documents that say the rule and where the count lives.
 # Usage: sh tools/untyped_reasons_test.sh [GROUP...]   with no group, every group runs;
-# groups: count sweep docs
+# groups: count sweep docs recorded
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -166,12 +166,42 @@ group_docs() {
   same "it records the rules that read a signature" 1 "$(printf '%s\n' "$sec" | grep -c '^- Readers: ')"
 }
 
-groups=${*:-count sweep docs}
+# group_recorded: the count a design records for its sweep is a ceiling of
+# the tree's: the script reads it from the section "The reasons on untyped"
+# and refuses one below the tree's count, which the tree's four would be at
+# three, and a design that records none.
+group_recorded() {
+  tree
+  mkdir -p "$work/design"
+  printf '## The reasons on untyped\n\n- Sweep: 9 reasoned untyped under `carat/`.\n\n## Next\n\n- 2 reasoned untyped elsewhere.\n' > "$work/design/high.md"
+  printf '## The reasons on untyped\n\n- Sweep: 4 reasoned untyped under `carat/`.\n' > "$work/design/equal.md"
+  printf '## The reasons on untyped\n\n- Sweep: 3 reasoned untyped under `carat/`.\n' > "$work/design/low.md"
+  printf '## The reasons on untyped\n\n- Sweep: all of them reasoned.\n' > "$work/design/none.md"
+  printf '## Other\n\n- Sweep: 9 reasoned untyped under `carat/`.\n' > "$work/design/outside.md"
+  out=$(sh "$script" recorded "$work/design/high.md" "$work/tree" 2>&1)
+  same "a recorded count above the tree's passes" 0 "$?"
+  same "it says nothing" "" "$out"
+  out=$(sh "$script" recorded "$work/design/equal.md" "$work/tree" 2>&1)
+  same "the recorded count itself passes" 0 "$?"
+  out=$(sh "$script" recorded "$work/design/low.md" "$work/tree" 2>&1)
+  same "a recorded count below the tree's fails" 1 "$?"
+  same "it names both numbers" "the design records 3 reasoned untyped, fewer than the 4 of the tree" "$out"
+  out=$(sh "$script" recorded "$work/design/none.md" "$work/tree" 2>&1)
+  same "a design recording no count fails" 1 "$?"
+  same "it says so" "the design records no count of reasoned untyped" "$out"
+  out=$(sh "$script" recorded "$work/design/outside.md" "$work/tree" 2>&1)
+  same "a count outside the section is not read" 1 "$?"
+  design=$(change_file design.md)
+  same "the design of rbs-foundations passes against carat/" 0 "$(sh "$script" recorded "$design" carat > /dev/null 2>&1; echo $?)"
+}
+
+groups=${*:-count sweep docs recorded}
 for g in $groups; do
   case $g in
     count) group_count ;;
     sweep) group_sweep ;;
     docs) group_docs ;;
+    recorded) group_recorded ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
