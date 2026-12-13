@@ -24,7 +24,7 @@
 ## 4. Run generators-check as a second CI job
 
 - [x] 4.1 .github/workflows/ci.yml runs make generators-check in a second job, and spin no longer runs it [sprint 4] (test: sh tools/build_repeats_test.sh ci-jobs)
-- [ ] 4.2 The second job has the scope decision of tools/ci_scope.sh, the toolchain and unit caches, and the refusing ruby of spin [sprint 4] (test: sh tools/build_repeats_test.sh ci-job-setup)
+- [x] 4.2 The second job has the scope decision of tools/ci_scope.sh, the toolchain and unit caches, and the refusing ruby of spin [sprint 4] (test: sh tools/build_repeats_test.sh ci-job-setup)
 - [ ] 4.3 The design says how the second job reports to the required checks, and docs/conventions.md says the two jobs [sprint 4] (test: sh tools/build_repeats_test.sh ci-docs)
 
 ## 5. Guard against an analysis regression on a bump
