@@ -20,6 +20,10 @@ The two directories (tasks 1.1 to 1.11), measured on 2026-12-12 at d6d4a5f0, the
 
 `origin/main` had not moved since this change began (50b97154, the pull request of rbs-foundations), so there was nothing to merge and the toolchain is the one this worktree has.
 
+- main merged again, before the push: d3a1a197a3f5a46dd20b847c4db0286effcd4d56
+
+Main moved before the push: the pull request of rbs-plugins (the plugin layer, `carat/plugins/`, `carat/plugin_api.rb`, `carat.rb`, `carat/version.rb`) merged first, so the merge of main resolved six conflicts and kept both sides: the two scope lists of the Makefile name both layers; the notes of `docs/spinel-notes.md` and the entries of `docs/sprints/deferred.md` hold both layers' figures; the two sides had each made the shallow-clone check of `tools/rbs_helpers_test.sh` pass and the sweep's recorded count a ceiling, so the test of main's name (`holds`, with its `shallow` group) and this change's `recorded` mode of `tools/untyped_reasons.sh` both stand; and `UNTYPED_REASONS` is 133, the tree's count with the adapters' nine fewer and the plugins' one fewer. The figures of this design were taken before the merge, at d6d4a5f0 while the plugin layer was still open, and are not taken again: the plugin layer's own figures are in the design of rbs-plugins, and what changed in the shared roots is the strict errors, which the plugin layer's typing removed from the plugins and left in the use cases.
+
 What was typed, found by compiling a test of each file group, then the runner, `bin/carat.rb`, and the programs below with `--warn-widen` after each change and reading the chains:
 
 - A method whose last statement is of a kind of its own (a `while`, an `if` with no else, a call on an override family, an assignment) or that returns early with a bare `return` ends in `nil` and returns `nil`, so the return of every method of its family is one kind: the pipe ends, the outbox and the queue pop of the drivers, the fiber runner's parking methods, the file create, the idle task's and the reading pacer's slices, the reading rebuild, the four painters, and the assembly's recent-file methods.
@@ -70,7 +74,7 @@ The slots located in the two directories, and the ones that start there wherever
 
 - reasoned untyped in carat/adapters/ and carat/drivers/: 64 before, 55 after
 
-`UNTYPED_REASONS` of `test/lint.rb` goes from 143 to 134, the count the tree has (the nine fewer are the adapters' own: a JSON value of a language server is converted at the boundary in place of passed on as a reasoned `untyped`).
+`UNTYPED_REASONS` of `test/lint.rb` goes from 143 to 134 here, the count the tree had, and to 133 after the merge of main (the plugin layer's one fewer), the count the tree has (the nine fewer are the adapters' own: a JSON value of a language server is converted at the boundary in place of passed on as a reasoned `untyped`).
 
 What is left in the two directories is one entry of `docs/sprints/deferred.md`: the slots Spinel makes (the splat parameters `__condr` and `__condk`, the returns it synthesizes for the methods it versions), the ones of a signature that says `untyped`, and the ones an untyped caller of the use-case and domain layers starts (`ProgramRead`, `ProgramJob`, `GitRequests`, `CompletionDocs`), with their counts per root.
 

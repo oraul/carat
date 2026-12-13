@@ -951,6 +951,7 @@ Rules: `docs/architecture.md`, Plugins.
 - `carat/plugins/explorer/git_state.rb`: `Explorer::GitState`
 - `carat/plugins/explorer/git_words.rb`: `Explorer::GitWords`
 - `carat/plugins/explorer/node.rb`: `Node`
+- `carat/plugins/explorer/node_list.rb`: `NodeList`
 - `carat/plugins/explorer/plugin.rb`: `Explorer::Plugin`
 - `carat/plugins/explorer/tree.rb`: `Tree`
 
@@ -1700,6 +1701,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/rbs_adapters_test.sh`
 - `tools/rbs_guard_test.sh`
 - `tools/rbs_helpers_test.sh`
+- `tools/rbs_plugins_test.sh`
 - `tools/rbs_review_test.sh`
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`

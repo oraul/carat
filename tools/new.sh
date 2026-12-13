@@ -439,6 +439,7 @@ module Carat
           host = @host
           return if host.nil?
           host.message("Not implemented: #{name}", false) if name == RUN
+          nil
         end
       end
     end

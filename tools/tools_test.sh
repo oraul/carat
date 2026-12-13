@@ -2111,6 +2111,29 @@ expect "rbs helpers: an unknown group is refused" 2 "^unknown group: nope$" sh "
 expect "rbs helpers: the scopes group passes" 0 "^ok   rbs helpers: scopes$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh scopes' _ "$here/.."
 expect "rbs helpers: the deferred group passes" 0 "^ok   rbs helpers: deferred$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh deferred' _ "$here/.."
 expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh figures' _ "$here/.."
+expect "rbs helpers: the shallow group passes" 0 "^ok   rbs helpers: shallow$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh shallow' _ "$here/.."
+
+# The typed plugin layer (tools/rbs_plugins_test.sh): the groups that need no
+# compile. The groups that compile (git, explorer, containers, finder, tokens,
+# layer) use the real toolchain, which this test does not have; the guard of
+# every compile holds the same rule, since the widening scope names the layer,
+# and they are run by hand.
+expect "rbs plugins: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_plugins_test.sh" nope
+expect "rbs plugins: the widen-scope group passes" 0 "^ok   rbs plugins: widen-scope$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh widen-scope' _ "$here/.."
+expect "rbs plugins: the strict-scope group passes" 0 "^ok   rbs plugins: strict-scope$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh strict-scope' _ "$here/.."
+expect "rbs plugins: the pitfall-cause group passes" 0 "^ok   rbs plugins: pitfall-cause$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pitfall-cause' _ "$here/.."
+expect "rbs plugins: the pitfall-builtin group passes" 0 "^ok   rbs plugins: pitfall-builtin$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pitfall-builtin' _ "$here/.."
+expect "rbs plugins: the untyped group passes" 0 "^ok   rbs plugins: untyped$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh untyped' _ "$here/.."
+expect "rbs plugins: the docs group passes" 0 "^ok   rbs plugins: docs$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh docs' _ "$here/.."
+expect "rbs plugins: the deferred group passes" 0 "^ok   rbs plugins: deferred$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred' _ "$here/.."
+expect "rbs plugins: the figures group passes" 0 "^ok   rbs plugins: figures$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh figures' _ "$here/.."
+expect "rbs plugins: the wired group passes" 0 "^ok   rbs plugins: wired$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh wired' _ "$here/.."
+expect "rbs plugins: the shallow group passes" 0 "^ok   rbs plugins: shallow$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh shallow' _ "$here/.."
+expect "rbs plugins: the pr-text group passes" 0 "^ok   rbs plugins: pr-text$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-text' _ "$here/.."
+expect "rbs plugins: the pr-findings group passes" 0 "^ok   rbs plugins: pr-findings$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-findings' _ "$here/.."
+expect "rbs plugins: the notes-strict group passes" 0 "^ok   rbs plugins: notes-strict$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh notes-strict' _ "$here/.."
+expect "rbs plugins: the deferred-comma group passes" 0 "^ok   rbs plugins: deferred-comma$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred-comma' _ "$here/.."
+expect "rbs plugins: the pr-groups group passes" 0 "^ok   rbs plugins: pr-groups$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-groups' _ "$here/.."
 
 # The typed adapters and drivers (tools/rbs_adapters_test.sh): the groups that
 # need no compile. The groups scopes and strict compile with the real
