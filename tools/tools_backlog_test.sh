@@ -2167,7 +2167,7 @@ check_help_line() {
 }
 
 group_check_help_stage() {
-  check "check-help-stage: the check help lists generators-check right after test-run" 0 'test-run, generators-check, diagnose' check_help_line
+  check "check-help-stage: the check help lists generators-check right after test-run" 0 'test-run, generators-check, no-cruby' check_help_line
 }
 
 # spec_package_run VALUE: spec_npx_run over a Makefile whose OPENSPEC_PACKAGE
