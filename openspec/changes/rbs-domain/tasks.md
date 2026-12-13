@@ -19,7 +19,7 @@
 - [x] 3.1 carat/domain/buffer.rb and window.rb start no widened slot: the fold lists are typed and the void methods end in nil [sprint 1] (test: make test-one T=test/domain_folds.rb)
 - [x] 3.2 carat/domain/slot.rb, buffer_list.rb, and history.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_slot.rb)
 - [x] 3.3 carat/domain/identity_table.rb, syntax_table.rb, syntax_cache.rb, and completion_list.rb start no widened slot [sprint 1] (test: make test-one T=test/domain_syntax_cache.rb)
-- [ ] 3.4 carat/domain/last_change.rb, motions.rb, and sentence_starts.rb start no widened slot [sprint 1] (test: make test-one T=test/editor_motions.rb)
+- [x] 3.4 carat/domain/last_change.rb, motions.rb, and sentence_starts.rb start no widened slot [sprint 1] (test: make test-one T=test/editor_motions.rb)
 
 ## 4. The reading text and the requests
 
