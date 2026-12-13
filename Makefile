@@ -289,7 +289,7 @@ spinel-header:
 	@command -v spinel >/dev/null 2>&1 || { echo "spinel-header: no spinel installed; run make toolchain at the current pin first" >&2; exit 1; }
 	$(spinel_checkout)
 	@mkdir -p "$(dir $(SPINEL_HEADER_BIN))"
-	spinel "$(SPINEL_HEADER_GEN)" -o "$(SPINEL_HEADER_BIN)"
+	@$(SPINEL_RUN) spinel-header "$(SPINEL_HEADER_BIN).log" "$(SPINEL_HEADER_GEN) did not compile" -- spinel "$(SPINEL_HEADER_GEN)" $(RBS_FLAGS) -o "$(SPINEL_HEADER_BIN)"
 	"$(SPINEL_HEADER_BIN)" "$(SPINEL_SRC)" > "$(SPINEL_HEADER_BIN).h"
 	mv "$(SPINEL_HEADER_BIN).h" "$(SPINEL_GENERATED_HEADER)"
 	@git diff --stat -- "$(SPINEL_GENERATED_HEADER)"
@@ -520,7 +520,7 @@ docs-lint:
 ## generators-check: run the five generators of tools/new.sh in a copy of the tree, then make gen-config, lint, test-build, and test-run there, so the code they write compiles, lints, and passes its tests, and compile the header generator of tools/spinel, whose output at SPINEL_REF must be the vendored header (tools/generators_check.sh)
 generators-check:
 	MAKE="$(MAKE)" PREFIX="$(PREFIX)" CARAT_BIN="$(CARAT_BIN)" sh tools/generators_check.sh generators
-	SPINEL_SRC="$(SPINEL_SRC)" SPINEL_REF="$(SPINEL_REF)" sh tools/generators_check.sh header
+	SPINEL_SRC="$(SPINEL_SRC)" SPINEL_REF="$(SPINEL_REF)" RBS_FLAGS="$(RBS_FLAGS)" sh tools/generators_check.sh header
 
 ## gates: run the rule gates that need only git on the branch against origin/main (trailer, content, snapshots, docs, scenarios, cases, attribution); tools/gates.sh has the rest
 gates:
