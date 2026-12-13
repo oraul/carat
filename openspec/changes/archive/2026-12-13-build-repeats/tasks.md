@@ -55,4 +55,4 @@
 
 ## 9. Verify failure
 
-- [ ] 9.1 make check-stage S=diagnose passes with a notice, since the verify of a delivery runs the stages of main's copy of tools/workflow.sh, which still names diagnose (test: sh tools/build_repeats_test.sh verify-retired)
+- [x] 9.1 make check-stage S=diagnose passes with a notice, since the verify of a delivery runs the stages of main's copy of tools/workflow.sh, which still names diagnose (test: sh tools/build_repeats_test.sh verify-retired)
