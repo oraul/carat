@@ -2589,6 +2589,12 @@ expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: 
 mkdir -p "$work/reading_mermaid"
 expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
 
+# The compile-root-cause sprint's wording test (tools/compile_root_cause_sprint_test.sh): an
+# unknown group is refused, and a directory without the sprint fails each group's cited text.
+expect "compile root cause sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/compile_root_cause_sprint_test.sh" nope
+mkdir -p "$work/compile_root_cause"
+expect "compile root cause sprint: a directory without the sprint fails the keyof group" 1 "^fail: task 3 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" keyof' _ "$work/compile_root_cause" "$here/compile_root_cause_sprint_test.sh"
+
 # The reading-look change's document test (tools/reading_look_test.sh): an
 # unknown group is refused, and a directory without the design or the
 # compatibility page fails each group's cited text.
