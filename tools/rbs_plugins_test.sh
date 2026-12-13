@@ -10,7 +10,7 @@
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
-#         shallow pr-text generated-plugin
+#         shallow pr-text generated-plugin pitfall-builtin pr-findings
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -411,7 +411,18 @@ ROOT
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 20
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin}
+# group_pitfall_builtin: Spinel's runtime lists an encode (String#encode), so the
+# pitfall does not claim that no builtin class has one; it says the receiverless
+# call has no builtin target in the class and that the clash with the top-level
+# encode of bench/keys.rb is the likely cause.
+group_pitfall_builtin() {
+  taught=$(grep -F -e '- What typing the plugin layer taught: ' docs/spinel-notes.md)
+  same "the pitfall makes no claim about every builtin class" 0 "$(printf '%s\n' "$taught" | grep -c -F -e 'no builtin class')"
+  same "the pitfall says the call has no builtin target in the class" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e 'no builtin target in the class')" -gt 0 ] && echo 1 || echo 0)"
+  same "the pitfall still names the top-level clash as the likely cause" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e 'so the likely cause is the clash')" -gt 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -425,6 +436,7 @@ for g in $groups; do
     strict) group_strict ;;
     strict-bench) group_strict_bench ;;
     pitfall-cause) group_pitfall_cause ;;
+    pitfall-builtin) group_pitfall_builtin ;;
     untyped) group_untyped ;;
     docs) group_docs ;;
     deferred) group_deferred ;;
