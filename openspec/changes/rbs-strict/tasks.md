@@ -1,0 +1,21 @@
+# Tasks
+
+## 1. The guard has no scope
+
+- [ ] 1.1 A widened slot or a strict-rbs error fails every kind of build wherever it starts or is located, a bundled file of the toolchain aside [sprint 1] (test: sh tools/rbs_strict_test.sh guard)
+- [ ] 1.2 A compile that --strict-rbs refuses fails at once and is never compiled again [sprint 1] (test: sh tools/rbs_strict_test.sh once)
+- [ ] 1.3 The runner's compile of make test-build prints no line of compiling again and analyzes once [sprint 1] (gone: ! sh tools/rbs_strict_test.sh runner-once)
+
+## 2. Every compile carries both flags
+
+- [ ] 2.1 The header generator is signed so --strict-rbs passes, and its compiles go through the guard with both flags [sprint 1] (test: sh tools/rbs_strict_test.sh header)
+- [ ] 2.2 The analysis budget, the baseline, and the widening origins compile with both flags through the guard [sprint 1] (test: sh tools/rbs_strict_test.sh measures)
+- [ ] 2.3 A check run by make compiles a probe that widens a slot and one that contradicts a signature and fails on each [sprint 1] (test: sh tools/rbs_strict_test.sh probes)
+- [ ] 2.4 Every group of the test that needs no compile has a case in tools/tools_test.sh [sprint 1] (test: sh tools/rbs_strict_test.sh wired)
+
+## 3. The rule and the figures
+
+- [ ] 3.1 docs/conventions.md and docs/spinel-notes.md say every compile fails on a widened slot or a strict-rbs error [sprint 2] (test: sh tools/rbs_strict_test.sh docs-rule)
+- [ ] 3.2 One entry of docs/sprints/deferred.md records the slots born in the toolchain's bundled files, with counts per root and pin [sprint 2] (test: sh tools/rbs_strict_test.sh deferred)
+- [ ] 3.3 The notes and the design record the baseline rows, the widened counts, and the phases the bump regressed, at the pin the Makefile names [sprint 2] (test: sh tools/rbs_strict_test.sh figures)
+- [ ] 3.4 ANALYSIS_ROUNDS is 1, the figure both roots measure, and never raised [sprint 2] (test: sh tools/rbs_strict_test.sh tighten)
