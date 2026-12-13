@@ -5,7 +5,7 @@
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
-#   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs
+#   tests-order tests-four tests-docs ci-jobs ci-job-setup
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -377,7 +377,48 @@ group_ci_jobs() {
   same "spin checks out and compiles nothing" 0 "$(printf '%s\n' "$spin" | grep -c 'actions/checkout\|run: make')"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs}
+# step_text FILE JOB NAME: the lines of the step NAME of the job JOB, its
+# comments left out, up to the step's last line.
+step_text() {
+  job_lines "$1" "$2" | awk -v h="      - name: $3" '
+    $0 == h { on = 1 }
+    on && /^      - name:/ && $0 != h { on = 0 }
+    on && /^$/ { on = 0 }
+    on && !/^ *#/'
+}
+
+# group_ci_job_setup: the job generators has the setup of checks, step for
+# step: the checkout, the base's scope decision (tools/ci_scope.sh), the
+# toolchain from the same cache and its cold build without Ruby, and the
+# doctor that fails unless the ruby every target reaches is the refusing
+# stub; its units of C come from the compile cache of checks, read and never
+# saved, so the entry checks saves, which holds the units of all three of
+# its builds, is never taken by the editor's alone. Every step but the
+# checkout and the scope runs only when the scope says so.
+group_ci_job_setup() {
+  ci="$repo/.github/workflows/ci.yml"
+  for name in 'Check out carat' 'Scope' 'Resolve the Spinel commit' 'Restore the toolchain from cache' \
+    'Build and install the toolchain without Ruby' 'Doctor'; do
+    a=$(step_text "$ci" checks "$name")
+    b=$(step_text "$ci" generators "$name")
+    if [ -z "$b" ]; then echo "fail: the job generators has no step $name"; fail=1; continue; fi
+    same "the step $name is the one of checks" "$a" "$b"
+  done
+  with_of() { step_text "$ci" "$1" 'Restore the compile cache' | sed -n '/^        with:$/,$p'; }
+  same "the compile cache restores the key of checks" "$(with_of checks)" "$(with_of generators)"
+  same "the compile cache is only read by generators" 1 "$(step_text "$ci" generators 'Restore the compile cache' | grep -c '^        uses: actions/cache/restore@v4$')"
+  same "the job checks still saves the compile cache" 1 "$(step_text "$ci" checks 'Restore the compile cache' | grep -c '^        uses: actions/cache@v4$')"
+  same "the job generators sets the optimization level" 1 "$(job_lines "$ci" generators | grep -c '^      TEST_OPT: "0"$')"
+  gen=$(job_lines "$ci" generators)
+  steps=$(printf '%s\n' "$gen" | grep -c '^      - name:')
+  gated=$(printf '%s\n' "$gen" | grep -c "^        if: steps[.]scope[.]outputs[.]run == 'true'")
+  same "every step of generators but the checkout and the scope is gated by the scope" "$((steps - 2))" "$gated"
+  order=$(printf '%s\n' "$gen" | sed -n 's/^      - name: //p' | tr '\n' ',')
+  same "the steps of generators, in order" \
+    "Check out carat,Scope,Resolve the Spinel commit,Restore the toolchain from cache,Build and install the toolchain without Ruby,Restore the compile cache,Doctor,Build the editor for the smoke test,Generators," "$order"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -389,6 +430,7 @@ for g in $groups; do
     tests-four) group_tests_four ;;
     tests-docs) group_tests_docs ;;
     ci-jobs) group_ci_jobs ;;
+    ci-job-setup) group_ci_job_setup ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
