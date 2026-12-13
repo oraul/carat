@@ -37,7 +37,7 @@ module Carat
 
       #: (String, String, String) -> Outcome
       def call(root, path, name)
-        here = @files.cwd
+        here = @files.cwd.to_s
         base = PluginApi::Paths.absolute(here, root)
         source = PluginApi::Paths.absolute(here, path)
         problem = Domain::PathPolicy.rename_problem(name)

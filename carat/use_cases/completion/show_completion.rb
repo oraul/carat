@@ -100,6 +100,7 @@ module Carat
         end
         menu.selected = 0
         @open_popup.call(state, Domain::DisplayWidth.text_width(prefix, 0))
+        nil
       end
 
       # The indices of the candidates matching the prefix, the best score
