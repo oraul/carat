@@ -5,7 +5,7 @@
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
-#   tests-order tests-four
+#   tests-order tests-four tests-docs
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -330,7 +330,24 @@ group_tests_four() {
   same "RUN_TESTS_JOBS=0 is refused" 1 "$?"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four}
+# group_tests_docs: the design records the seconds of make test-run before
+# and after at d6d4a5f0 with the load of the machine, and docs/conventions.md
+# and the Makefile say the 4 tests at once.
+group_tests_docs() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" 'The tests 4 at a time (task 3)')
+  same "the design records the seconds of make test-run before" 1 "$(printf '%s\n' "$sec" | grep -c '^- make test-run before: .*[0-9][0-9]* s.*d6d4a5f0')"
+  same "the design records the seconds of make test-run after" 1 "$(printf '%s\n' "$sec" | grep -c '^- make test-run after: .*[0-9][0-9]* s.*d6d4a5f0')"
+  same "the design names the load beside the figures" 1 "$(printf '%s\n' "$sec" | grep -c '^- load: .*load average')"
+  same "the design says the order and the status of one job" 1 "$(printf '%s\n' "$sec" | grep -c '^- order: .\{20,\}')"
+  conv="$repo/docs/conventions.md"
+  same "conventions says make test-run runs 4 tests at a time" 1 "$(grep -c 'runs 4 tests at a time' "$conv")"
+  same "conventions names RUN_TESTS_JOBS" 1 "$(grep -c 'RUN_TESTS_JOBS' "$conv")"
+  same "the Makefile's test-run help says 4 at a time" 1 "$(grep -c '^## test-run: .*4 at a time' "$repo/Makefile")"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -340,6 +357,7 @@ for g in $groups; do
     diagnose-docs) group_diagnose_docs ;;
     tests-order) group_tests_order ;;
     tests-four) group_tests_four ;;
+    tests-docs) group_tests_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
