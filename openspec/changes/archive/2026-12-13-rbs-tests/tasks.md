@@ -43,4 +43,4 @@
 
 ## 7. The verify fix
 
-- [ ] 7.1 The groups of the guard test hold under the scopes a caller exports, as make exports them for tools-test [sprint 2] (test: sh tools/rbs_guard_test.sh exported)
+- [x] 7.1 The groups of the guard test hold under the scopes a caller exports, as make exports them for tools-test [sprint 2] (test: sh tools/rbs_guard_test.sh exported)
