@@ -138,13 +138,24 @@ sha256() { printf '%s' "$1" | { sha256sum 2> /dev/null || shasum -a 256; } | cut
 
 # The memo of the proof: the verdict of a run that came out as the proof
 # wants, one file under build/workflow/memo/ named by the sha256 of its key,
-# the commit and the normalized command, holding "pass" or "fail". A run that
-# came out otherwise refuses its task, and a refusal is never stored.
+# the commit, the normalized command, the sha256 of the installed spinel
+# (none when absent), and the pin (SPINEL_REF of the environment, else the
+# Makefile's), holding "pass" or "fail". A run that came out otherwise
+# refuses its task, and a refusal is never stored.
 MEMO=build/workflow/memo
+
+# toolchain_key: the compiler and the pin a verdict was measured with, read
+# once by a run of tdd.
+toolchain_key() {
+  if [ -f tmp/.toolchain/bin/spinel ]; then tk=$({ sha256sum < tmp/.toolchain/bin/spinel 2> /dev/null || shasum -a 256 < tmp/.toolchain/bin/spinel; } | cut -d ' ' -f 1); else tk=none; fi
+  pin=${SPINEL_REF:-$(sed -n -E 's/^SPINEL_REF[[:space:]]*\?=[[:space:]]*([^[:space:]#]+).*/\1/p' Makefile 2> /dev/null | head -n 1)}
+  printf '%s %s\n' "$tk" "${pin:-none}"
+}
 
 # memo_path SHA COMMAND: the memo file of the pair.
 memo_path() { printf '%s/%s\n' "$MEMO" "$(sha256 "$1
-$(normal "$2")")"; }
+$(normal "$2")
+$MEMO_TOOLCHAIN")"; }
 
 # recorded SHA COMMAND VERDICT: whether the memo holds VERDICT for the pair.
 recorded() {
@@ -212,6 +223,7 @@ tdd() {
   base=${BASE:-origin/main}
   state=${WORKFLOW_STATE:-build/workflow/$change}
   mkdir -p "$state"
+  MEMO_TOOLCHAIN=$(toolchain_key)
   [ -n "$only" ] || : > "$state/confirmed"
   touch "$state/confirmed"
   log=$(git log --reverse --format='%H %s' "$base..HEAD")
