@@ -13,6 +13,11 @@
 # for byte, and it must exit 0. A test without a snapshot fails: nothing here
 # ever compares against an interpreter. The outputs are kept under
 # build/test/ next to the runner for inspection.
+#
+# RUN_TESTS_JOBS (default 4) tests run at the same time, each in a process of
+# its own; the lines, the diffs, the summary, and the exit status are printed
+# in the order of the arguments once all have run, whatever order they ended
+# in, so a run of many jobs prints what a run of one job prints.
 set -u
 
 if [ $# -eq 0 ]; then
@@ -30,18 +35,35 @@ if [ $# -eq 0 ]; then
 fi
 out_dir=$(dirname "$runner")
 
+jobs=${RUN_TESTS_JOBS:-4}
+case $jobs in
+  '' | *[!0-9]* | 0) echo "run_tests: RUN_TESTS_JOBS must be a positive number, got $jobs" >&2; exit 1 ;;
+esac
+
+# Run every test, $jobs at a time: each leaves its merged output in NAME.out
+# and its exit status in NAME.status.
+for path in "$@"; do
+  rm -f "$out_dir/$(basename "$path" .rb).status"
+done
+# Many tests make the shared directory build/test-files by checking that it
+# is absent and then making it, which two tests at once can both do and one
+# fails on: it is made here once, before the first test starts.
+mkdir -p build/test-files
+for path in "$@"; do
+  basename "$path" .rb
+done | xargs -n 1 -P "$jobs" sh -c '"$0" "$2" > "$1/$2.out" 2>&1; echo $? > "$1/$2.status"' "$runner" "$out_dir"
+
 passed=0
 failed=0
 for path in "$@"; do
   name=$(basename "$path" .rb)
   expected="test/$name.rb.expected"
   actual="$out_dir/$name.out"
-  "$runner" "$name" > "$actual" 2>&1
-  status=$?
+  status=$(cat "$out_dir/$name.status" 2>/dev/null || echo 1)
   if [ ! -f "$expected" ]; then
     echo "FAIL $name.rb: no snapshot $expected; write it with make snapshots and review it"
     failed=$((failed + 1))
-  elif [ $status -ne 0 ] || ! cmp -s "$expected" "$actual"; then
+  elif [ "$status" -ne 0 ] || ! cmp -s "$expected" "$actual"; then
     echo "FAIL $name.rb (exit $status)"
     diff -u "$expected" "$actual" | sed 's/^/  /'
     failed=$((failed + 1))
