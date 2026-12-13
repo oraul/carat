@@ -44,3 +44,7 @@
 ## 7. The verify fix
 
 - [x] 7.1 The groups of the guard test hold under the scopes a caller exports, as make exports them for tools-test [sprint 2] (test: sh tools/rbs_guard_test.sh exported)
+
+## 8. The CI fix
+
+- [ ] 8.1 The test program that make new-test writes signs its helper and its main, so make lint passes on the generators' output [sprint 2] (test: sh tools/rbs_tests_test.sh generated)

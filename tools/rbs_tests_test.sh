@@ -10,7 +10,8 @@
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
 # unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
-# unwidened-all, widen-scope, strict, strict-scope, deferred, wired, figures
+# unwidened-all, widen-scope, strict, strict-scope, deferred, wired, figures,
+# generated
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -468,7 +469,25 @@ group_figures() {
   fi
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred wired figures"
+# group_generated: the test program that tools/new.sh writes (make new-test)
+# signs every def and attr and gives every untyped its reason, as the lint
+# rule of test/lint.rb reads every program of test/, so the generator's
+# output passes make lint, which generators-check runs on it.
+group_generated() {
+  root=$(pwd)
+  kit="$work/generated"
+  rm -rf "$kit"
+  mkdir -p "$kit"
+  tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb config/plugins.caratrc config/default.caratrc | (cd "$kit" && tar -xf -)
+  (cd "$kit" && NEW_ROOT=. sh "$root/tools/new.sh" test probe_test "Window tests" > /dev/null)
+  same "the generator wrote the test" 1 "$([ -f "$kit/test/probe_test.rb" ] && echo 1 || echo 0)"
+  left=$(cd "$kit" && unsigned test/probe_test.rb)
+  same "the generated test has no def or attr without its signature" "" "$left"
+  bare=$(cd "$kit" && sh "$root/tools/untyped_reasons.sh" bare test/probe_test.rb)
+  same "the generated test has no untyped without its reason" "" "$bare"
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred wired figures generated"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -484,6 +503,7 @@ for g in $groups; do
     deferred) group_deferred ;;
     wired) group_wired ;;
     figures) group_figures ;;
+    generated) group_generated ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
