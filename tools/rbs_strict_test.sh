@@ -1,0 +1,261 @@
+#!/bin/sh
+# Tests the strict RBS of every compile (the change rbs-strict): the guard of
+# tools/spinel_warnings.sh has no scope, so a widened slot Spinel's
+# --warn-widen prints, or a --strict-rbs error, fails a build wherever it
+# starts or is located, a slot born in a file bundled with the toolchain
+# aside, and a compile --strict-rbs refuses is never compiled again. Every
+# build runs against a stub toolchain, with every output in a temporary
+# directory.
+# Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
+# groups: guard
+# Run from the repository root. The groups that compile use the toolchain of
+# PREFIX, as the Makefile does.
+set -u
+# no group reads a scope from the environment it was run in
+unset RBS_WIDEN_SCOPE RBS_STRICT_SCOPE
+here=$(cd "$(dirname "$0")" && pwd)
+script="$here/spinel_warnings.sh"
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-rbs-strict-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# matches NAME PATTERN TEXT: the text holds a line the extended pattern matches.
+matches() {
+  if ! printf '%s\n' "$3" | grep -q -E -e "$2"; then
+    echo "fail: $1"
+    printf 'wanted a line matching: %s\n' "$2"
+    printf 'got:\n%s\n' "$3"
+    fail=1
+  fi
+}
+
+# lacks NAME PATTERN TEXT: no line of the text matches the pattern.
+lacks() {
+  if printf '%s\n' "$3" | grep -q -E -e "$2"; then
+    echo "fail: $1"
+    printf 'wanted no line matching: %s\n' "$2"
+    printf 'got:\n%s\n' "$3"
+    fail=1
+  fi
+}
+
+# A stub toolchain under $work/tc, which the Makefile's PATH puts first. The
+# stub spinel logs its arguments, refuses a compile that carries --strict-rbs
+# with the lines of strict.txt when that file exists (Spinel's refusal: status
+# 1, no output file), and otherwise writes its -o file, prints the timing
+# lines of a report when SP_TIMING is set and the lines of stderr.txt, and
+# exits the status of status.txt (0 when absent). spin build runs spinel with
+# the words after its --, as spin does; the stub spinel-doctor runs the
+# compiler SPINEL twice on its root, as its legs do.
+tc="$work/tc"
+mkdir -p "$tc/bin" "$tc/out"
+cat > "$tc/bin/spinel" <<'STUB'
+#!/bin/sh
+echo "$*" >> "$STUB_OUT/args.log"
+out=
+strict=0
+prev=
+for a in "$@"; do
+  [ "$prev" = -o ] && out=$a
+  [ "$a" = --strict-rbs ] && strict=1
+  prev=$a
+done
+if [ "$strict" = 1 ] && [ -f "$STUB_OUT/strict.txt" ]; then
+  cat "$STUB_OUT/strict.txt" >&2
+  exit 1
+fi
+if [ -n "$out" ]; then
+  : > "$out"
+  chmod +x "$out"
+fi
+[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1.0\nspinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+[ -f "$STUB_OUT/stderr.txt" ] && cat "$STUB_OUT/stderr.txt" >&2
+[ -f "$STUB_OUT/status.txt" ] && exit "$(cat "$STUB_OUT/status.txt")"
+exit 0
+STUB
+cat > "$tc/bin/spin" <<'STUB'
+#!/bin/sh
+case "${1:-}" in
+  build|run)
+    shift
+    target=carat
+    case "${1:-}" in ''|--) ;; *) target=$1 ;; esac
+    while [ $# -gt 0 ] && [ "$1" != -- ]; do shift; done
+    [ $# -gt 0 ] && shift
+    dest=$target
+    [ "$target" = carat-gen-config ] && dest=gen-config
+    exec spinel "bin/$target.rb" "$@" -o "$STUB_OUT/$dest"
+    ;;
+esac
+exit 0
+STUB
+cat > "$tc/bin/spinel-doctor" <<'STUB'
+#!/bin/sh
+root=
+while [ $# -gt 0 ] && [ "$1" != -- ]; do
+  case $1 in *.rb) root=$1 ;; esac
+  shift
+done
+[ $# -gt 0 ] && shift
+"$SPINEL" "$root" "$@" -c -o "$STUB_OUT/doctor.c" > /dev/null 2>&1
+"$SPINEL" "$root" "$@" -c -o "$STUB_OUT/doctor.c" > /dev/null 2>&1
+echo "spinel-doctor: clean"
+STUB
+chmod +x "$tc/bin/spinel" "$tc/bin/spin" "$tc/bin/spinel-doctor"
+
+# reset: no output of a previous case is left.
+reset() {
+  rm -f "$tc/out/stderr.txt" "$tc/out/strict.txt" "$tc/out/status.txt" "$tc/out/args.log" "$tc/out/carat" "$tc/out/gen-config"
+}
+
+# stub_make TARGET [VAR=VALUE...]: the repository's make TARGET on the stubs.
+stub_make() {
+  target=$1
+  shift
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_OUT="$tc/out" make -s --no-print-directory -C "$here/.." \
+    PREFIX="$tc" DEV_BIN="$tc/out/dev" TEST_BIN="$tc/out/run_all" BUILD_LOG="$tc/out/release.log" \
+    DIAGNOSE_LOG="$tc/out/warnings.log" GEN_CONFIG_LOG="$tc/out/gen-config.log" ONE_DIR="$tc/out/one" \
+    BUILD_BINS="$tc/out/carat" GEN_CONFIG_BIN="$tc/out/gen-config" \
+    BENCH_KEYS="$tc/out/keys" BUDGET_BIN="$tc/out/keys-budget" TYPES_RBS="$tc/out/carat.rbs" "$@" "$target"
+}
+
+# build TARGET [VAR=VALUE...]: run it and keep its output (standard output
+# and error together) in $out and its status in $st.
+build() {
+  out=$(stub_make "$@" 2>&1)
+  st=$?
+}
+
+# guard ARGS...: the command on the stubs, with the timing report on; its
+# output (standard output and error together) in $out and its status in $st.
+guard() {
+  out=$(env PATH="$tc/bin:$PATH" STUB_OUT="$tc/out" SP_TIMING=1 "$@" 2>&1)
+  st=$?
+}
+
+# compiles: how many times the stub spinel ran.
+compiles() {
+  if [ -f "$tc/out/args.log" ]; then wc -l < "$tc/out/args.log" | tr -d ' '; else echo 0; fi
+}
+
+# The kinds of build, each with its label: the report-checked ones, the
+# run-mode ones, build and gen-config, which keep a log and remove their
+# binary, and diagnose, which runs the compiler through the wrapper.
+TARGETS='dev-build test-build bench-budget test-one bench build types gen-config diagnose diagnose-one'
+
+# target_args LABEL: the make arguments of a kind of build.
+target_args() {
+  case $1 in
+    test-one|diagnose-one) echo "$1 T=test/lint.rb" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# A widened slot in a path no layer named (tools/other/), with the note of its
+# chain where the value was born, and a --strict-rbs error located in another
+# such path, and one with no place.
+WIDE='spinel: tools/other/a.rb:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)
+spinel: tools/other/a.rb:4:5: note: returned `g(x)` is untyped
+spinel: tools/other/a.rb:10:5: note: from `h` is untyped -- born here: no untyped input'
+STRICT='spinel: tools/spinel/b.rb:9: --strict-rbs: inline RBS annotation contradicted: parameter names of render is declared Array[String] at tools/spinel/b.rb:4 but this call passes untyped'
+STRICT_NOPLACE='spinel: --strict-rbs: the program contradicts a signature'
+# A slot born in a file bundled with the toolchain, located there, and one
+# located in carat whose chain ends there.
+BUNDLED='spinel: /opt/tc/lib/spinel/builtins/process_detach.rb:21:3: warning: the return of `pid` widened to untyped (boxed poly slow path)
+spinel: /opt/tc/lib/spinel/builtins/process_detach.rb:22:5: note: returned `self[:pid]` is untyped
+spinel: /opt/tc/lib/spinel/builtins/process_detach.rb:22:5: note: from `self[:pid]` is untyped -- born here: no untyped input'
+BUNDLED_FAR='spinel: carat/in/a.rb:7:3: warning: parameter `e` of `each` widened to untyped (boxed poly slow path)
+spinel: carat/in/a.rb:8:3: note: passed `v` is untyped
+spinel: /opt/tc/lib/spinel/builtins/enumerable.rb:420:3: note: from `w` is untyped -- born here: no untyped input'
+# A slot located in the bundled file whose value was born in carat's own code.
+BUNDLED_HOME='spinel: /opt/tc/lib/spinel/builtins/enumerable.rb:420:12: warning: parameter `ifnone` of `find` widened to untyped (boxed poly slow path)
+spinel: /opt/tc/lib/spinel/builtins/enumerable.rb:421:3: note: passed `v` is untyped
+spinel: carat/domain/x.rb:2:1: note: from `w` is untyped -- born here: no untyped input'
+
+# group_guard: no scope. A widened slot that starts in a path no layer named
+# fails each kind of build, as does a --strict-rbs error located in one or with
+# no place; a slot born in a file bundled with the toolchain is counted apart
+# and passes, and one that starts in carat's code fails wherever it is
+# located; the Makefile defines no scope and refuses one.
+group_guard() {
+  for t in $TARGETS; do
+    # shellcheck disable=SC2046
+    set -- $(target_args "$t")
+    label=$t
+    reset
+    printf '%s\n' "$WIDE" > "$tc/out/stderr.txt"
+    build "$@"
+    same "$label: a widened slot in a path no layer named fails the build" 2 "$st"
+    matches "$label: it counts its one warning" "^$label: Spinel printed 1 warning" "$out"
+    matches "$label: it prints the slot" '^spinel: tools/other/a[.]rb:3:9: warning: parameter `x` of `f` widened to untyped' "$out"
+    lacks "$label: it counts no slot outside a scope" 'outside the scope' "$out"
+    reset
+    printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
+    build "$@"
+    same "$label: a strict-rbs error in a path no layer named fails the build" 2 "$st"
+    matches "$label: it prints the error" '^spinel: tools/spinel/b[.]rb:9: --strict-rbs:' "$out"
+    matches "$label: it counts the error" "^$label: Spinel printed 1 warning" "$out"
+    reset
+    printf '%s\n' "$STRICT_NOPLACE" > "$tc/out/strict.txt"
+    build "$@"
+    same "$label: a strict-rbs error with no place fails the build" 2 "$st"
+    reset
+    printf '%s\n%s\n' "$BUNDLED" "$BUNDLED_FAR" > "$tc/out/stderr.txt"
+    build "$@"
+    case $label in
+      test-one|bench|bench-budget) ;;
+      *) same "$label: slots born in the toolchain's bundled files do not fail the build" 0 "$st" ;;
+    esac
+    matches "$label: they are counted apart with the slots Spinel makes" "^$label: 2 widened slot[(]s[)] made by Spinel and 0 declared untyped: counted apart, not failed" "$out"
+    lacks "$label: it fails on none of them" 'Spinel printed' "$out"
+    reset
+    printf '%s\n' "$BUNDLED_HOME" > "$tc/out/stderr.txt"
+    build "$@"
+    same "$label: a slot in a bundled file that starts in carat's code fails the build" 2 "$st"
+    matches "$label: it prints the slot" '^spinel: /opt/tc/lib/spinel/builtins/enumerable[.]rb:420:12: warning: parameter `ifnone` of `find`' "$out"
+  done
+
+  # check mode reads the files it is given, with no scope in the environment
+  printf '%s\n' "$WIDE" > "$work/wide.log"
+  printf '%s\n%s\n' "$BUNDLED" "$BUNDLED_FAR" > "$work/bundled.log"
+  got=$(sh "$script" check label "$work/wide.log" 2>&1)
+  same "check fails a slot that starts anywhere" 1 "$?"
+  matches "and says how many" '^label: Spinel printed 1 warning' "$got"
+  got=$(sh "$script" check label "$work/bundled.log" 2>&1)
+  same "check passes the slots of the bundled files" 0 "$?"
+
+  # the Makefile names no scope and refuses one
+  vars=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory -pn 2> /dev/null)
+  same "the Makefile defines no RBS_WIDEN_SCOPE and no RBS_STRICT_SCOPE" 0 "$(printf '%s\n' "$vars" | grep -c -E '^RBS_(WIDEN|STRICT)_SCOPE ')"
+  for v in RBS_WIDEN_SCOPE RBS_STRICT_SCOPE; do
+    reset
+    build dev-build "$v=carat/in/"
+    same "make refuses $v on its command line" 2 "$st"
+    matches "and names it" "$v" "$out"
+    same "and compiles nothing" 0 "$(compiles)"
+    got=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL env "$v=carat/in/" make -s --no-print-directory -C "$here/.." PREFIX="$tc" stages 2>&1)
+    same "make refuses $v in its environment" 2 "$?"
+    matches "and names it" "$v" "$got"
+  done
+}
+
+all_groups="guard"
+groups=${*:-$all_groups}
+for g in $groups; do
+  case $g in
+    guard) group_guard ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   rbs strict: $groups"; fi
+exit "$fail"
