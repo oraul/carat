@@ -63,6 +63,38 @@ Measured at d6d4a5f0 on the tree of this change (after tasks 1.1 to 2.3 and the 
 
 `test/domain_buffer.rb` never reaches the writer, so it prints none of the four.
 
+## Figures after the typing
+
+Measured on 2026-12-13 at d6d4a5f0, the pin the Makefile names (the user's decision holds the bump to 5d4a2888 until every RBS sprint has merged, so every figure names its pin and none is taken at 5d4a2888), on the tree of this change after tasks 1.1 to 5.1, on four cores shared with the other deliveries of that day (a load average of 5 to 7 while it ran).
+
+- main merged in: d3a1a197a3f5a46dd20b847c4db0286effcd4d56
+- Figures taken while the other sprints were open: all of them. rbs-plugins merged as `d3a1a197` before these figures were taken and its typing is in them (its design gives, at the same pin, `bin/carat.rb` at 1,637 widened slots, the runner at 3,073, and `test/editor_motions.rb` at 1,800 after its typing), while rbs-use-cases and rbs-adapters were still open beside this change, so a count of a slot located in `carat/use_cases/`, `carat/adapters/`, `carat/drivers/`, or `carat/ports/` is theirs and moves when they merge; the "before" rows of the section above are main as it was at `50b97154`, so the difference of a row is the domain layer's typing and the plugin layer's together, and the slot counts below are split between the two by the plugins' figures.
+
+Rows after the typing, the same columns and the same two programs as the rows before (one test is `test/editor_motions.rb`, the edit a comment line inserted after the first line of `carat/domain/buffer.rb` in a copy of the tree):
+
+| pin | compile | cache | wall s | frontend | an_* | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | one test | cold | 66 | 295 | 18911 | 7503 | 15482 | 37937 | 25499 | 20188685 | 1682 |
+| d6d4a5f0 | one test | warm | 38 | 390 | 18384 | 7470 | 14004 | 35398 | 0 | 20188685 | 1682 |
+| d6d4a5f0 | one test | edit | 40 | 499 | 19141 | 8160 | 14538 | 36682 | 658 | 20188689 | 1682 |
+| d6d4a5f0 | runner | cold | 195 | 652 | 52186 | 18183 | 53492 | 118765 | 66253 | 65481504 | 2955 |
+| d6d4a5f0 | runner | warm | 133 | 789 | 54140 | 18197 | 54773 | 123827 | 0 | 65481504 | 2955 |
+| d6d4a5f0 | runner | edit | 127 | 677 | 52269 | 19370 | 52521 | 117709 | 442 | 65481508 | 2955 |
+
+The slots per root after the typing, from the logs of `make widen-origins` of each root (the roots are the programs the groups of `tools/rbs_domain_test.sh` compile and measure): `widened` is the number of slots printed, `located` those in a file of the layer, the next three the kinds the guard's `classify` names (made by Spinel with the splat parameters `__condr` and `__condk` first and the other kinds second, declared untyped with the reason lint holds, and started by a caller elsewhere), and `starting` the ones whose chain starts in the layer, which the guard fails. The "before" figures are in the section Figures before the typing (90, 90, 73, and 90 starting in the layer).
+
+| pin | typing | root | widened | located in the layer | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere | starting in the layer |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | after | bin/carat.rb | 1519 | 108 | 69 (54, 15) | 38 | 1 | 0 |
+| d6d4a5f0 | after | test/runner/run_all.rb | 2955 | 111 | 71 (56, 15) | 39 | 1 | 0 |
+| d6d4a5f0 | after | test/domain_buffer.rb | 960 | 100 | 65 (52, 13) | 34 | 1 | 0 |
+| d6d4a5f0 | after | test/editor_motions.rb | 1682 | 109 | 69 (54, 15) | 39 | 1 | 0 |
+
+The layer's `--warn-widen` count in `bin/carat.rb` went from 217 located slots to 108, the 90 that started in it gone; the slot that a caller elsewhere starts is the same in every root that reaches it: `LineDelta.change` (`carat/domain/line_delta.rb`, its `sent` parameter), handed an untyped `server.texts[uri]` by `JsonRpcLanguageGateway` at `carat/adapters/json_rpc_language_gateway.rb:750`, which is the adapters sprint's. The layer's `--warn-widen` count of the whole program, separated from the plugin layer's by the plugins' own figures at the same pin, went from 1,637 to 1,519 for `bin/carat.rb` (118 slots), from 3,073 to 2,955 for the runner (118), and from 1,800 to 1,682 for `test/editor_motions.rb` (118): the domain layer's share of the widened slots of the program is the 90 that started in it and their chains.
+
+- Reasoned untyped in the layer: 45 before, 35 after
+- Analysis won back: none that shows, and none claimed. Spinel's analysis (`SP_TIMING=1` in the logs of `make widen-origins`) took 117.9 s for the runner, its fixpoint 4 rounds and its re-narrowing 2 rounds, against the 104.4 s of the section above, the same rounds; 35.5 s for `bin/carat.rb` (fixpoint 3 rounds, re-narrowing 2 rounds), 29.7 s for `test/domain_buffer.rb`, and 36.3 s for `test/editor_motions.rb` (fixpoint 3 rounds, re-narrowing 2 rounds) against its 43.0 s before. The re-narrowing rounds did not move, and the seconds are inside the noise of shared cores (the base figures were taken under a different load, and the plugins' design gives 127.7 s for the runner after its typing): the layer's typing removes slots, and the slots it removed were the shape of a void method with a mixed return, which the analysis settles in the first rounds, so no figure here is offered as a win.
+
 ## Risks
 
 - A compile is a minute or two for one test and more for the runner, on shared cores, so the tasks are grouped by file and each red and fix is one compile of one test.
