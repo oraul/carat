@@ -13,6 +13,9 @@ require_relative "../adapters_container_listing_deadline"
 require_relative "../adapters_depth_step"
 require_relative "../adapters_gateway_sync"
 require_relative "../adapters_gateway_candidates"
+require_relative "../adapters_message_type"
+require_relative "../adapters_float_count"
+require_relative "../adapters_percent_bound"
 require_relative "../adapters_popup_anchor"
 require_relative "../adapters_popup_flip"
 require_relative "../adapters_diagnostic_selection"
@@ -69,6 +72,7 @@ require_relative "../domain_keymap_scopes"
 require_relative "../domain_keymap_values"
 require_relative "../domain_keymap_walk"
 require_relative "../domain_line_delta"
+require_relative "../domain_last_change_void"
 require_relative "../domain_completion_docs"
 require_relative "../domain_filetype_dockerfile"
 require_relative "../domain_folds"
@@ -427,6 +431,9 @@ when "adapters_container_listing_deadline" then AdaptersContainerListingDeadline
 when "adapters_depth_step" then AdaptersDepthStepTest.main
 when "adapters_gateway_sync" then AdaptersGatewaySyncTest.main
 when "adapters_gateway_candidates" then AdaptersGatewayCandidatesTest.main
+when "adapters_message_type" then AdaptersMessageTypeTest.main
+when "adapters_float_count" then AdaptersFloatCountTest.main
+when "adapters_percent_bound" then AdaptersPercentBoundTest.main
 when "adapters_popup_anchor" then AdaptersPopupAnchorTest.main
 when "adapters_popup_flip" then AdaptersPopupFlipTest.main
 when "adapters_diagnostic_selection" then AdaptersDiagnosticSelectionTest.main
@@ -481,6 +488,7 @@ when "domain_keymap_leader" then DomainKeymapLeaderTest.main
 when "domain_keymap_scopes" then DomainKeymapScopesTest.main
 when "domain_keymap_values" then DomainKeymapValuesTest.main
 when "domain_keymap_walk" then DomainKeymapWalkTest.main
+when "domain_last_change_void" then DomainLastChangeVoidTest.main
 when "domain_line_delta" then DomainLineDeltaTest.main
 when "domain_completion_docs" then DomainCompletionDocsTest.main
 when "domain_filetype_dockerfile" then DomainFiletypeDockerfileTest.main

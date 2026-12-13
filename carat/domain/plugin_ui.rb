@@ -83,7 +83,7 @@ module Carat
       def segment(owner, text, priority)
         if text.empty?
           remove_segment(owner)
-          return
+          return nil
         end
         segments[owner] = text
         at = owners.index(owner)
@@ -93,6 +93,7 @@ module Carat
         else
           priorities[at] = priority
         end
+        nil
       end
 
       # The segment text of the owner at position i of owners.

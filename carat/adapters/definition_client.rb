@@ -17,6 +17,51 @@ module Carat
     # answer to the latest ask is read, its file targets percent decoded
     # (Domain::FileUri), bounded, untrusted, and marked arrived.
     class DefinitionClient
+      # Adds one Location or LocationLink whose URI is a file's and whose
+      # start is two non-negative integers; anything else is skipped.
+      #: (Domain::DefinitionRequest, untyped) -> void # a JSON value of a language server's message is mixed
+      def self.add_target(ask, item)
+        return nil unless item.is_a?(Hash)
+        uri = Json.field(item, "targetUri")
+        range = Json.field(item, "targetSelectionRange")
+        unless uri.is_a?(String)
+          uri = Json.field(item, "uri")
+          range = Json.field(item, "range")
+        end
+        return nil unless uri.is_a?(String) && range.is_a?(Hash)
+        start = Json.field(range, "start")
+        return nil unless start.is_a?(Hash)
+        line = Json.field(start, "line")
+        character = Json.field(start, "character")
+        return nil unless line.is_a?(Integer) && character.is_a?(Integer) && line.to_i >= 0 && character.to_i >= 0
+        path = Domain::FileUri.path_of(uri.to_s)
+        ask.add_target(path, line.to_i, character.to_i) unless path.empty?
+        nil
+      end
+
+      # Keeps the file targets of a definition answer, a Location, a list
+      # of Locations, or a list of LocationLinks, at most
+      # DefinitionRequest::LIMIT, marked arrived; an error, a null, or an
+      # answer to an ask a newer one replaced keeps none, the stale one
+      # unmarked.
+      #: (Domain::DefinitionRequest, untyped) -> void # a JSON value of a language server's message is mixed
+      def self.keep_definition(ask, result)
+        ask.sent_id = 0
+        return nil unless ask.sent == ask.want
+        ask.clear_targets
+        if result.is_a?(Array)
+          i = 0
+          while i < result.length && i < Domain::DefinitionRequest::LIMIT * 4 && ask.target_count < Domain::DefinitionRequest::LIMIT
+            add_target(ask, Json.element(result, i))
+            i += 1
+          end
+        else
+          add_target(ask, result)
+        end
+        ask.arrived = true
+        nil
+      end
+
       # @rbs @session: LanguageSession
       # @rbs @clock: Ports::ClockPort
       # @rbs @definition: Domain::DefinitionRequest
@@ -45,6 +90,7 @@ module Carat
       def offer(server, caps)
         defines = Json.field(caps, "definitionProvider")
         @definition.languages << server.language if (defines == true || defines.is_a?(Hash)) && !@definition.offers?(server.language)
+        nil
       end
 
       # Reads the answer to the definition request in flight, true when id is
@@ -52,7 +98,7 @@ module Carat
       #: (Domain::LanguageServer, untyped, untyped) -> bool # a JSON value of a language server's message is mixed
       def settled?(server, id, result)
         return false unless @definition.sent_id != 0 && id == @definition.sent_id && server.language == @definition.language
-        defined(result)
+        DefinitionClient.keep_definition(@definition, result)
         true
       end
 
@@ -94,50 +140,6 @@ module Carat
       def cancel_definition
         ask = @definition
         ask.sent_id = @session.cancel_request(ask.language, ask.sent_id)
-      end
-
-      # Keeps the file targets of a definition answer, a Location, a list
-      # of Locations, or a list of LocationLinks, at most
-      # DefinitionRequest::LIMIT, marked arrived; an error, a null, or an
-      # answer to an ask a newer one replaced keeps none, the stale one
-      # unmarked.
-      #: (untyped) -> void # a JSON value of a language server's message is mixed
-      def defined(result)
-        ask = @definition
-        ask.sent_id = 0
-        return unless ask.sent == ask.want
-        ask.clear_targets
-        if result.is_a?(Array)
-          i = 0
-          while i < result.length && i < Domain::DefinitionRequest::LIMIT * 4 && ask.target_count < Domain::DefinitionRequest::LIMIT
-            add_target(Json.element(result, i))
-            i += 1
-          end
-        else
-          add_target(result)
-        end
-        ask.arrived = true
-      end
-
-      # Adds one Location or LocationLink whose URI is a file's and whose
-      # start is two non-negative integers; anything else is skipped.
-      #: (untyped) -> void # a JSON value of a language server's message is mixed
-      def add_target(item)
-        return unless item.is_a?(Hash)
-        uri = Json.field(item, "targetUri")
-        range = Json.field(item, "targetSelectionRange")
-        unless uri.is_a?(String)
-          uri = Json.field(item, "uri")
-          range = Json.field(item, "range")
-        end
-        return unless uri.is_a?(String) && range.is_a?(Hash)
-        start = Json.field(range, "start")
-        return unless start.is_a?(Hash)
-        line = Json.field(start, "line")
-        character = Json.field(start, "character")
-        return unless line.is_a?(Integer) && character.is_a?(Integer) && line.to_i >= 0 && character.to_i >= 0
-        path = Domain::FileUri.path_of(uri.to_s)
-        @definition.add_target(path, line.to_i, character.to_i) unless path.empty?
       end
     end
   end

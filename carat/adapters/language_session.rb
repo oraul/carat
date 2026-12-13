@@ -158,7 +158,7 @@ module Carat
         id = server.take_id
         value = { "jsonrpc" => "2.0", "id" => id, "method" => name }
         value["params"] = params unless params.nil?
-        deliver(server, value)
+        deliver(server, Json.generate(value))
         server.handle == 0 ? 0 : id
       end
 
@@ -166,14 +166,17 @@ module Carat
       def notify(server, name, params)
         value = { "jsonrpc" => "2.0", "method" => name }
         value["params"] = params unless params.nil?
-        deliver(server, value)
+        deliver(server, Json.generate(value))
+        nil
       end
 
-      # Writes one message; a server whose input is broken has crashed.
-      #: (Domain::LanguageServer, Hash[String, untyped]) -> void # a JSON object's values are of several types
-      def deliver(server, value)
+      # Writes one message, the JSON text of its object; a server whose
+      # input is broken has crashed.
+      #: (Domain::LanguageServer, String) -> void
+      def deliver(server, body)
         return if server.handle == 0
-        crash(server) unless @processes.write(server.handle, Domain::RpcFramer.frame(Json.generate(value)))
+        crash(server) unless @processes.write(server.handle, Domain::RpcFramer.frame(body))
+        nil
       end
 
       # The server ended without being stopped, or its output broke a
@@ -207,6 +210,7 @@ module Carat
         signature.sent_id = 0 if signature.language == language
         symbols.languages.delete(language)
         symbols.forget if symbols.language == language
+        nil
       end
 
       private

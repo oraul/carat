@@ -115,15 +115,16 @@ group_files() {
 # program compiled with the flags of the guard: the compile Spinel refuses for
 # an error, whose log holds them all, is read with the guard's own rule
 # against the two paths. A log with no error at all would prove nothing when
-# the compile did not run, so the log must show the analysis reached the
-# checks (it holds the warnings the compile prints before them).
+# the compile did not run, so the log must show the analysis ran to its
+# fixpoint, a timing line every compile prints whether or not an error is
+# left (an error line is not the proof: a clean tree prints none).
 group_strict() {
   root=test/editor_motions.rb
   dir="$work/strict"
   make -s widen-origins T="$root" WIDEN_DIR="$dir" WIDEN_FLAGS='-c -O 0 --strict-rbs' > /dev/null 2>&1
   slog=$(ls "$dir"/*.log 2> /dev/null)
   seen=0
-  [ -n "$slog" ] && seen=$(grep -c -e '^warning: --rbs: ' -e '--strict-rbs: ' "$slog")
+  [ -n "$slog" ] && seen=$(grep -c -e '^spinel-timing: phase=analysis_fixpoint' "$slog")
   same "strict: the compile of $root ran its checks" 1 "$([ "$seen" -gt 0 ] && echo 1 || echo 0)"
   paths="carat/use_cases/ carat/ports/"
   # shellcheck disable=SC2086
@@ -229,7 +230,10 @@ group_figures() {
   layer=$(sh "$here/untyped_reasons.sh" count carat/use_cases carat/ports)
   same "the design records the layer's reasoned untyped, the tree's" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- reasoned untyped in the layer: 12 before, $layer after")"
   tree=$(sh "$here/untyped_reasons.sh" count carat)
-  same "the design records the reasoned untyped under carat, the tree's" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- reasoned untyped under carat: 143 before, $tree after")"
+  # the typing of the layers merged after this one lowers the tree's count,
+  # so the tree holds the count the design recorded or fewer
+  same "the design records the reasoned untyped under carat" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- reasoned untyped under carat: 143 before, 140 after")"
+  same "the tree's reasoned untyped is at most the count the design recorded" 1 "$([ "$tree" -le 140 ] && echo 1 || echo 0)"
   same "the design records the analysis seconds won back" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- analysis seconds won back: ")" -gt 0 ] && echo 1 || echo 0)"
   same "the design records the re-narrowing rounds won back" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- re-narrowing rounds won back: ")" -gt 0 ] && echo 1 || echo 0)"
   same "the design names the figures taken while the other sprints were open" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- figures taken while the other sprints were open: ")" -gt 0 ] && echo 1 || echo 0)"

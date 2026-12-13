@@ -74,7 +74,7 @@ module Carat
       def submit(job)
         id = spawn do
           begin
-            finish(job.run)
+            finish(job.run.to_s)
           rescue StandardError, ScriptError, SystemStackError
             ended_by_raise(job)
           end
@@ -121,6 +121,7 @@ module Carat
       #: (IO) -> void
       def listen(io)
         @inputs << io
+        nil
       end
 
       # The tasks that run or wait to start, with the owner and label of
@@ -149,6 +150,7 @@ module Carat
       #: () -> void
       def pass
         Fiber.yield if @current > 0
+        nil
       end
 
       # @rbs io: IO
@@ -156,6 +158,7 @@ module Carat
         return if @current == 0
         @tasks[@at].park(io)
         Fiber.yield
+        nil
       end
 
       # Reads READ_CHUNK bytes at a time and passes after each, so a source
@@ -206,6 +209,7 @@ module Carat
         return if @current == 0
         @tasks[@at].sleep_until(@clock.now + seconds)
         Fiber.yield
+        nil
       end
 
       # @rbs timeout: Float
@@ -252,6 +256,7 @@ module Carat
         rescue StandardError, ScriptError, SystemStackError
           @failures += 1
         end
+        nil
       end
 
       # Keeps the result of the task that is running, for the tick to apply.

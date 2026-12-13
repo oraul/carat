@@ -144,6 +144,7 @@ module Carat
         @guides[i] = guide
         @pairs[i] = pair
         @diagnostics[i] = diagnostic
+        nil
       end
 
       # Records which window painted segment i and its first visible row.

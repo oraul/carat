@@ -32,10 +32,17 @@ module Carat
       # @rbs status: Integer
       # @rbs failure: String
       def ended(status, failure)
-        return @listener.done(failure) unless failure.empty?
-        return @listener.done("") if status == 0
+        unless failure.empty?
+          @listener.done(failure)
+          return nil
+        end
+        if status == 0
+          @listener.done("")
+          return nil
+        end
         note = Domain::ControlText.plain(@last, NOTE_BYTES)
         @listener.done(note.empty? ? "#{@tool} ended with status #{status}" : "#{@tool} ended with status #{status}: #{note}")
+        nil
       end
     end
   end

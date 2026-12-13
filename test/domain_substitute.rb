@@ -186,6 +186,18 @@ module DomainSubstituteTest
       D::Replacement.size(replacement, text, found) == D::Replacement.expand(replacement, text, found).bytesize
     end
 
+    # The match Search.match_at answers is a typed record: where the whole
+    # match and each group stand, how many groups it holds with the whole
+    # match, and whether a group took part; nil when nothing matches.
+    pair = D::VimPattern.compile_substitute("\\(a\\)\\|\\(z\\)", false, false, "", false)
+    xay = D::Search.searchable("xay")
+    taken = D::Search.match_at(pair, xay, xay.length, 0, D::SearchBudget.new(left: D::SearchBudget::SEARCH))
+    t.assert_equal(false, taken.nil?, "a match is found in the text")
+    unless taken.nil?
+      t.assert_equal([1, 2, 3, true, false], [taken.begin(0), taken.end(0), taken.size, taken.taken?(1), taken.taken?(2)], "a match answers its bounds, its size, and the groups that took part")
+    end
+    t.assert_equal(true, D::Search.match_at(pair, "xyw", 3, 0, D::SearchBudget.new(left: D::SearchBudget::SEARCH)).nil?, "no match is nil")
+
     # Scenario "A replacement past the budget is never built" (substitute):
     # 131072 copies of a 128 KiB match would be 16 GiB; the size is
     # charged first, so the command stops without building it, where the

@@ -57,6 +57,7 @@ module Carat
         self.count = count + 1 if keys[i] == 0
         keys[i] = id
         entries[i] = entry
+        nil
       end
 
       #: () -> void
