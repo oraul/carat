@@ -77,8 +77,29 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 # untyped still fails where its chain starts.
 # The same slot printed with another chain is another slot.
 classify() {
-  cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v narrow="${RBS_WIDEN_SCOPE+set}" '
+  root=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd)
+  rootp=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd -P)
+  cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v narrow="${RBS_WIDEN_SCOPE+set}" -v root="$root" -v rootp="$rootp" '
     BEGIN { nw = split(widen, W, " ") }
+    # a path in a file bundled with the toolchain: absolute, holding lib/spinel/
+    # outside the repository root or under its tmp/ (the toolchain prefix the
+    # Makefile names); a relative path, or one in the repository outside tmp/,
+    # is carat'"'"'s own code
+    function bundled(p,    r, i, rs) {
+      if (p !~ /^\//) return 0
+      rs[1] = root
+      rs[2] = rootp
+      for (i = 1; i <= 2; i++) {
+        r = rs[i]
+        if (r == "" || r == "/") continue
+        if (index(p, r "/") == 1) {
+          p = substr(p, length(r) + 2)
+          if (p !~ /^tmp\//) return 0
+          break
+        }
+      }
+      return p ~ /(^|\/)lib\/spinel\//
+    }
     function inscope(p, list, n,    i, s) {
       sub(/^\.\//, "", p)
       for (i = 1; i <= n; i++) {
@@ -201,7 +222,7 @@ classify() {
       made = 0
       declared = 0
       if (head ~ /parameter `__cond[rk]`/) made = 1
-      if (origin ~ /\/lib\/spinel\//) made = 1
+      if (bundled(origin)) made = 1
       for (i = 1; i <= nn; i++) if (nt[i] ~ /has no typed form/) made = 1
       if (!made && nn > 0 && nlocated == 0) {
         for (i = 1; i <= nn; i++) if (nt[i] ~ /by construction|never bound|synthesized node/) made = 1
