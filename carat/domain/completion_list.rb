@@ -37,6 +37,7 @@ module Carat
       #: () -> void
       def clear
         @items.clear
+        nil
       end
     end
   end
