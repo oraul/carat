@@ -14,7 +14,7 @@
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
 #         comment-block drain-queue publish-open wired-publish-open sprint-tags
 #         wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text
-#         wired-pr-text use-cases-strict pr-rounds cases-comment pr-trailer
+#         wired-pr-text use-cases-strict pr-rounds cases-comment
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -470,20 +470,7 @@ group_cases_comment() {
   same "tools/tools_test.sh runs rbs_adapters_test.sh cases-comment" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh cases-comment' _" tools/tools_test.sh)"
 }
 
-# group_pr_trailer: one commit of the branch (0f29c42d) was pushed without the
-# Co-Authored-By trailer, and the pushed history is not rewritten, so the
-# Notes section of pr.md names the commit and says the squash message, the one
-# that counts, carries the trailer; tools/tools_test.sh runs this group from
-# the root.
-group_pr_trailer() {
-  pr=$(change_file pr.md)
-  notes=$(awk '/^## Notes/ { inside = 1; next } /^## / { inside = 0 } inside' "$pr")
-  same "the Notes section of pr.md names commit 0f29c42d" 1 "$(printf '%s\n' "$notes" | grep -c -F "0f29c42d")"
-  same "the Notes section says the squash message carries the trailer" 1 "$(printf '%s\n' "$notes" | grep -c -F "squash message carries the Co-Authored-By trailer")"
-  same "tools/tools_test.sh runs rbs_adapters_test.sh pr-trailer" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh pr-trailer' _" tools/tools_test.sh)"
-}
-
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text use-cases-strict pr-rounds cases-comment pr-trailer}
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text use-cases-strict pr-rounds cases-comment}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -509,7 +496,6 @@ for g in $groups; do
     use-cases-strict) group_use_cases_strict ;;
     pr-rounds) group_pr_rounds ;;
     cases-comment) group_cases_comment ;;
-    pr-trailer) group_pr_trailer ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

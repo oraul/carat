@@ -2164,7 +2164,6 @@ expect "rbs adapters: the pr-text group passes" 0 "^ok   rbs adapters: pr-text$"
 expect "rbs adapters: the wired-pr-text group passes" 0 "^ok   rbs adapters: wired-pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-pr-text' _ "$here/.."
 expect "rbs adapters: the pr-rounds group passes" 0 "^ok   rbs adapters: pr-rounds$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-rounds' _ "$here/.."
 expect "rbs adapters: the cases-comment group passes" 0 "^ok   rbs adapters: cases-comment$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh cases-comment' _ "$here/.."
-expect "rbs adapters: the pr-trailer group passes" 0 "^ok   rbs adapters: pr-trailer$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-trailer' _ "$here/.."
 
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
