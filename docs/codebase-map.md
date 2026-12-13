@@ -1474,6 +1474,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_line_delta.rb`
 - `test/domain_completion_docs.rb`
 - `test/adapters_message_type.rb`
+- `test/adapters_float_count.rb`
 
 ### Driver and port tests
 
