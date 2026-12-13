@@ -38,5 +38,5 @@
 ## 6. What is left and the figures
 
 - [x] 6.1 One entry of docs/sprints/deferred.md records the slots Spinel makes and the callers elsewhere that start the rest, with counts per root and pin [sprint 2] (test: sh tools/rbs_tests_test.sh deferred)
-- [ ] 6.2 Every group of the test that needs no compile has a case in tools/tools_test.sh [sprint 2] (test: sh tools/rbs_tests_test.sh wired)
+- [x] 6.2 Every group of the test that needs no compile has a case in tools/tools_test.sh [sprint 2] (test: sh tools/rbs_tests_test.sh wired)
 - [ ] 6.3 main is merged in, and the design records the baseline rows, the counts of widened slots, the runner's re-narrowing rounds, and the reasoned untyped before and after, at the pin the Makefile names [sprint 2] (test: sh tools/rbs_tests_test.sh figures)
