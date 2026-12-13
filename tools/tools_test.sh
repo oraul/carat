@@ -2101,6 +2101,8 @@ expect "rbs guard: the targets group passes" 0 "^ok   rbs guard: targets$" sh -c
 expect "rbs guard: the design group passes" 0 "^ok   rbs guard: design$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh design' _ "$here/.."
 expect "rbs guard: the origin group passes" 0 "^ok   rbs guard: origin$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh origin' _ "$here/.."
 expect "rbs guard: the unplaced group passes" 0 "^ok   rbs guard: unplaced$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh unplaced' _ "$here/.."
+expect "rbs guard: the reasoned group passes" 0 "^ok   rbs guard: reasoned$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned' _ "$here/.."
+expect "rbs guard: the reasoned-defaults group passes" 0 "^ok   rbs guard: reasoned-defaults$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned-defaults' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,

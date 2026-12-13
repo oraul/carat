@@ -114,11 +114,33 @@ classify() {
       nlines[file] = n
       return n
     }
+    # the pieces of TEXT cut at its commas at depth 1 (a comma inside
+    # brackets, parens, braces, or quotes does not cut), in OUT; the count
+    function parts(text, out,    c, ch, depth, cnt, cur, qt) {
+      cnt = 0
+      cur = ""
+      depth = 0
+      qt = ""
+      split("", out)
+      for (c = 1; c <= length(text); c++) {
+        ch = substr(text, c, 1)
+        if (qt != "") {
+          if (ch == "\\") { cur = cur ch substr(text, ++c, 1); continue }
+          if (ch == qt) qt = ""
+        } else if (ch == "\"" || ch == "\047") qt = ch
+        else if (ch == "(" || ch == "[" || ch == "{") depth++
+        else if (ch == ")" || ch == "]" || ch == "}") { if (depth == 0) break; depth-- }
+        else if (ch == "," && depth == 0) { out[++cnt] = cur; cur = ""; continue }
+        cur = cur ch
+      }
+      out[++cnt] = cur
+      return cnt
+    }
     # a note that passes a local on untraced (or as the transient of that),
     # where the local is a parameter of the method the note is located in and
     # the signature of that method says untyped for it with a reason after
     # the signature, the reason lint holds
-    function reasoned(note,    rest, at, tail, q, name, desc, loc, P, file, line, n, i, d, p1, p2, c, text, Q, nq, k, pos, tok, j, s, typ, reason, o, depth, ch, cur, T, cnt, t) {
+    function reasoned(note,    rest, at, tail, q, name, desc, loc, P, file, line, n, i, d, p1, p2, c, text, Q, nq, k, pos, tok, j, s, typ, reason, o, T, cnt, t) {
       rest = substr(note, 9)
       at = index(rest, ": note: passed `")
       if (at == 0) return 0
@@ -142,7 +164,7 @@ classify() {
       p2 = 0
       for (c = length(d); c > p1; c--) if (substr(d, c, 1) == ")") { p2 = c; break }
       if (p2 == 0) return 0
-      nq = split(substr(d, p1 + 1, p2 - p1 - 1), Q, ",")
+      nq = parts(substr(d, p1 + 1, p2 - p1 - 1), Q)
       pos = 0
       for (k = 1; k <= nq; k++) {
         tok = trim(Q[k])
@@ -165,18 +187,7 @@ classify() {
       typ = substr(s, 1, at - 1)
       o = index(typ, "(")
       if (o == 0) return 0
-      depth = 1
-      cnt = 0
-      cur = ""
-      split("", T)
-      for (c = o + 1; c <= length(typ); c++) {
-        ch = substr(typ, c, 1)
-        if (ch == "(" || ch == "[") depth++
-        else if (ch == ")" || ch == "]") { depth--; if (depth == 0) break }
-        if (ch == "," && depth == 1) { T[++cnt] = cur; cur = "" }
-        else cur = cur ch
-      }
-      T[++cnt] = cur
+      cnt = parts(substr(typ, o + 1), T)
       if (pos > cnt) return 0
       t = trim(T[pos])
       sub(/^\?/, "", t)
