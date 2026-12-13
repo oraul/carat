@@ -4,7 +4,7 @@
 # run 4 at a time, the second CI job, and the analysis regression guard,
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
-# groups: unresolved-dev unresolved-others
+# groups: unresolved-dev unresolved-others stages
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -116,11 +116,50 @@ group_unresolved_others() {
   passes_clean "make gen-config" gen-config
 }
 
-groups=${*:-unresolved-dev unresolved-others}
+# words_of VAR: the words the Makefile's line "VAR := ..." holds.
+words_of() {
+  sed -n "s/^$1 := //p" "$repo/Makefile"
+}
+
+# has_word WORD WORDS...: whether the word is one of the words.
+has_word() {
+  w=$1
+  shift
+  for x in "$@"; do [ "$x" = "$w" ] && return 0; done
+  return 1
+}
+
+# group_stages: diagnose is in neither stage list, so the push, make check,
+# and the workflow's verify do not analyze every root again, and make
+# diagnose and make diagnose-one stay, as targets to run by hand.
+group_stages() {
+  # shellcheck disable=SC2046
+  has_word diagnose $(words_of FAST_STAGES)
+  same "FAST_STAGES holds no diagnose" 1 "$?"
+  # shellcheck disable=SC2046
+  has_word diagnose $(words_of CHECK_STAGES)
+  same "CHECK_STAGES holds no diagnose" 1 "$?"
+  # shellcheck disable=SC2046
+  has_word tools-test $(words_of FAST_STAGES)
+  same "FAST_STAGES keeps tools-test" 0 "$?"
+  same "make stages prints no diagnose" 0 "$(make -s --no-print-directory -C "$repo" stages | tr ' ' '\n' | grep -c -x diagnose)"
+  same "the diagnose target stays" 1 "$(grep -c '^diagnose:$' "$repo/Makefile")"
+  same "the diagnose-one target stays" 1 "$(grep -c '^diagnose-one:$' "$repo/Makefile")"
+  phony=$(sed -n 's/^\.PHONY: //p' "$repo/Makefile")
+  # shellcheck disable=SC2086
+  has_word diagnose $phony
+  same "diagnose stays phony" 0 "$?"
+  # shellcheck disable=SC2086
+  has_word diagnose-one $phony
+  same "diagnose-one stays phony" 0 "$?"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
     unresolved-others) group_unresolved_others ;;
+    stages) group_stages ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
