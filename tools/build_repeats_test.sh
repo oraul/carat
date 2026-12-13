@@ -678,14 +678,14 @@ spinel-timing: phase=cc_compile ms=20642.5 units=291 miss=146 jobs=4
 PHASES
   head=$(sh "$repo/tools/build_baseline.sh" header 2>&1 | sed -n 1p)
   same "the head names the analysis column after the sum of the an_ phases" \
-    "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |" "$head"
+    "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened | peak MB |" "$head"
   got=$(sh "$repo/tools/build_baseline.sh" row d6d4a5f0 runner cold 171 "$work/phases.report" 65128803 3311 2>&1)
   same "the row holds the analysis phase itself, 96410 ms, beside the an_ sum of 48014 ms" \
-    "| d6d4a5f0 | runner | cold | 171 | 733 | 48014 | 96410 | 16302 | 49261 | 108467 | 20642 | 65128803 | 3311 |" "$got"
+    "| d6d4a5f0 | runner | cold | 171 | 733 | 48014 | 96410 | 16302 | 49261 | 108467 | 20642 | 65128803 | 3311 | ? |" "$got"
   grep -v '^spinel-timing: phase=analysis ' "$work/phases.report" > "$work/phases.noanalysis"
   got=$(sh "$repo/tools/build_baseline.sh" row d6d4a5f0 runner cold 171 "$work/phases.noanalysis" 65128803 3311 2>&1)
   same "a report without the analysis phase reads ? in its column" \
-    "| d6d4a5f0 | runner | cold | 171 | 733 | 48014 | ? | 16302 | 49261 | 108467 | 20642 | 65128803 | 3311 |" "$got"
+    "| d6d4a5f0 | runner | cold | 171 | 733 | 48014 | ? | 16302 | 49261 | 108467 | 20642 | 65128803 | 3311 | ? |" "$got"
   same "the header comment of the script says the analysis phase itself" 1 "$(sed -n '1,25p' "$repo/tools/build_baseline.sh" | grep -c 'the analysis phase itself')"
 }
 
