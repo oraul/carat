@@ -129,10 +129,12 @@ tasks_file() {
 
 # runs_at SHA COMMAND [LOG]: COMMAND's exit status in a throwaway worktree
 # at SHA, kept inside its own temporary directory, stdin closed, its output
-# kept in LOG when given and dropped otherwise.
+# kept in LOG when given and dropped otherwise. A run that never started (no
+# temporary directory, no worktree) gives 125 and writes no LOG, a status a
+# command is not trusted to give, so a caller never reads it as a failure.
 runs_at() {
-  dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 2
-  git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 2; }
+  dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 125
+  git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 125; }
   top=$(pwd -P)
   (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
   status=$?
@@ -278,7 +280,11 @@ tdd() {
     fi
     if ! recorded "$red" "$arg" fail; then
       redlog="$state/red-output.$id"
-      if runs_at "$red" "$arg" "$redlog"; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; return 1; fi
+      rm -f "$redlog"
+      runs_at "$red" "$arg" "$redlog"
+      red_status=$?
+      if [ "$red_status" -eq 0 ]; then rm -f "$redlog"; echo "refused $id: its test passes at its red commit $(printf '%.12s' "$red")"; return 1; fi
+      if [ "$red_status" -eq 125 ] && [ ! -f "$redlog" ]; then echo "refused $id: its test could not start at its red commit $(printf '%.12s' "$red") (no temporary directory or worktree)"; return 1; fi
       if hollow "$redlog" "$arg"; then rm -f "$redlog"; echo "refused $id: its test fails at its red commit only on a missing file or a load error"; return 1; fi
       rm -f "$redlog"
       record "$red" "$arg" fail
