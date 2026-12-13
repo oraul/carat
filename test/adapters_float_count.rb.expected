@@ -5,7 +5,5 @@ ok   a negative infinite float reads as 0
 ok   a float past the bound reads as 0
 ok   a float at the bound reads as 0
 ok   a float percent reads as its integer part
-ok   an infinite percent reads as 0
-ok   a percent past the bound reads as 0
 ok   a report with no percent gives -1
-adapters_float_count: 10 passed, 0 failed
+adapters_float_count: 8 passed, 0 failed

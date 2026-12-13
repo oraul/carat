@@ -34,8 +34,6 @@ module AdaptersFloatCountTest
     t.assert_equal(0, count_of("{\"line\":1e30}"), "a float past the bound reads as 0")
     t.assert_equal(0, count_of("{\"line\":2147483647.0}"), "a float at the bound reads as 0")
     t.assert_equal(50, percent_of("{\"percentage\":50.5}"), "a float percent reads as its integer part")
-    t.assert_equal(0, percent_of("{\"percentage\":1e999}"), "an infinite percent reads as 0")
-    t.assert_equal(0, percent_of("{\"percentage\":1e30}"), "a percent past the bound reads as 0")
     t.assert_equal(-1, percent_of("{\"other\":1}"), "a report with no percent gives -1")
 
     t.finish

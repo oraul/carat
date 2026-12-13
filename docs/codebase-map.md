@@ -1475,6 +1475,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_completion_docs.rb`
 - `test/adapters_message_type.rb`
 - `test/adapters_float_count.rb`
+- `test/adapters_percent_bound.rb`
 
 ### Driver and port tests
 
