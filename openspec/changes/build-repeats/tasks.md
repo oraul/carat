@@ -34,4 +34,4 @@
 - [x] 5.3 tools/metrics.sh records and compares with main the total rounds, an_settle_seed_boxes changed=, and infer_write_types calls, failing when one grew [sprint 5] (test: sh tools/build_repeats_test.sh metrics-fields)
 - [x] 5.4 tools/build_baseline.sh has a true analysis column, the analysis phase itself [sprint 5] (test: sh tools/build_repeats_test.sh baseline-analysis)
 - [x] 5.5 The Makefile comment says the measured 28 s, and the peak memory is recorded through make [sprint 5] (test: sh tools/build_repeats_test.sh budget-memory)
-- [ ] 5.6 The design records the figures each bound was set from, at d6d4a5f0 and 5d4a2888 [sprint 5] (test: sh tools/build_repeats_test.sh budget-figures)
+- [x] 5.6 The design records the figures each bound was set from, at d6d4a5f0 and 5d4a2888 [sprint 5] (test: sh tools/build_repeats_test.sh budget-figures)
