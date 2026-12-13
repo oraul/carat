@@ -5,6 +5,7 @@
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
+#   tests-order
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -227,7 +228,87 @@ group_diagnose_docs() {
   same "conventions names no diagnose among CI's left-out stages" 0 "$(grep -c "stages but diagnose" "$conv")"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs}
+# stub_tests: a repository of its own under $work/rt with the snapshots of
+# five stub tests and a stub runner that behaves by the name it is given:
+# slow waits (when STUB_PEER is set) until fast has started, so it passes
+# only when two tests run at once, and says so when it waited in vain; fast
+# marks its start; mid sleeps a second; bad exits 1 with other output than
+# its snapshot; drift exits 0 with other output; nosnap has no snapshot.
+# The stub also counts the runs at the same time in $STUB_DIR/seen.PID and
+# notes its own process id in $STUB_DIR/pid.NAME.
+stub_tests() {
+  rt="$work/rt"
+  rm -rf "$rt"
+  mkdir -p "$rt/test" "$rt/bin" "$rt/state"
+  for n in slow fast mid bad drift; do printf '%s ok\n' "$n" > "$rt/test/$n.rb.expected"; done
+  cat > "$rt/bin/stub" <<'STUB'
+#!/bin/sh
+name=$1
+d=$STUB_DIR
+: > "$d/running.$$"
+echo "$$" > "$d/pid.$name"
+ls "$d" | grep -c '^running\.' > "$d/seen.$$"
+case $name in
+  slow)
+    if [ -n "${STUB_PEER:-}" ]; then
+      n=0
+      while [ ! -f "$d/fast.started" ] && [ "$n" -lt 5 ]; do sleep 1; n=$((n + 1)); done
+      if [ ! -f "$d/fast.started" ]; then echo "slow: no peer"; rm -f "$d/running.$$"; exit 1; fi
+    fi
+    echo "slow ok" ;;
+  fast) : > "$d/fast.started"; echo "fast ok" ;;
+  mid) sleep 1; echo "mid ok" ;;
+  bad) echo "boom"; rm -f "$d/running.$$"; exit 1 ;;
+  drift) echo "drifted" ;;
+  *) echo "$name ok" ;;
+esac
+rm -f "$d/running.$$"
+exit 0
+STUB
+  chmod +x "$rt/bin/stub"
+}
+
+# run_stub_tests [VAR=VALUE...] -- NAME...: tools/run_tests.sh on the stub
+# runner for the named stub tests, in the repository of stub_tests, with a
+# fresh state directory; the output is in $work/rt.out and the status is
+# returned.
+run_stub_tests() {
+  vars=
+  while [ "$1" != -- ]; do vars="$vars $1"; shift; done
+  shift
+  rm -rf "$rt/state"
+  mkdir -p "$rt/state"
+  paths=
+  for n in "$@"; do paths="$paths test/$n.rb"; done
+  # shellcheck disable=SC2086
+  (cd "$rt" && env STUB_DIR="$rt/state" $vars sh "$here/run_tests.sh" "$rt/bin/stub" $paths) > "$work/rt.out" 2>&1
+}
+
+# stable_out: $work/rt.out without the file times of the diff headers, the
+# one thing two runs never print alike.
+stable_out() {
+  sed 's/^\(  [-+][-+][-+] .*\)\t[0-9][-0-9]* [0-9:.]* [-+0-9]*$/\1/' "$work/rt.out"
+}
+
+# group_tests_order: with 4 jobs the lines, the diffs, the summary, and the
+# exit status are those of one job, though the first test ends last (slow
+# waits for fast, which only a run of two at once lets it see).
+group_tests_order() {
+  stub_tests
+  run_stub_tests RUN_TESTS_JOBS=1 -- slow bad nosnap fast mid drift
+  one_status=$?
+  one=$(stable_out)
+  same "one job: the exit status is 1" 1 "$one_status"
+  same "one job: the summary line" "3/6 passed" "$(printf '%s\n' "$one" | tail -1)"
+  same "one job: the lines come in the order of the arguments" "slow bad nosnap fast mid drift " \
+    "$(printf '%s\n' "$one" | sed -n 's/^\(ok  \|FAIL\) \([a-z]*\)\.rb.*/\2/p' | tr '\n' ' ')"
+  same "one job: a failing test shows its diff" 1 "$(printf '%s\n' "$one" | grep -c '^  +drifted$')"
+  run_stub_tests RUN_TESTS_JOBS=4 STUB_PEER=1 -- slow bad nosnap fast mid drift
+  same "four jobs: the exit status is that of one job" "$one_status" "$?"
+  same "four jobs: the output is that of one job, byte for byte" "$one" "$(stable_out)"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -235,6 +316,7 @@ for g in $groups; do
     stages) group_stages ;;
     workflow-stages) group_workflow_stages ;;
     diagnose-docs) group_diagnose_docs ;;
+    tests-order) group_tests_order ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2092,6 +2092,7 @@ expect "build repeats: the unresolved-others group passes" 0 "^ok   build repeat
 expect "build repeats: the stages group passes" 0 "^ok   build repeats: stages$" sh "$here/build_repeats_test.sh" stages
 expect "build repeats: the workflow-stages group passes" 0 "^ok   build repeats: workflow-stages$" sh "$here/build_repeats_test.sh" workflow-stages
 expect "build repeats: the diagnose-docs group passes" 0 "^ok   build repeats: diagnose-docs$" sh "$here/build_repeats_test.sh" diagnose-docs
+expect "build repeats: the tests-order group passes" 0 "^ok   build repeats: tests-order$" sh "$here/build_repeats_test.sh" tests-order
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count
