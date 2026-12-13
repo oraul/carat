@@ -2138,10 +2138,11 @@ expect "rbs plugins: the deferred-comma group passes" 0 "^ok   rbs plugins: defe
 expect "rbs plugins: the pr-groups group passes" 0 "^ok   rbs plugins: pr-groups$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-groups' _ "$here/.."
 
 # The typed adapters and drivers (tools/rbs_adapters_test.sh): the groups that
-# need no compile. The groups scopes and strict compile with the real
-# toolchain, which this test does not have, and no stage runs them; the guard
-# of every compile holds the same rules, since the widening scope and the
-# strict scope name the two directories, and the groups are run by hand.
+# need no compile. The groups scopes, strict, and use-cases-strict compile
+# with the real toolchain, which this test does not have, and no stage runs
+# them; the guard of every compile holds the same rules, since the widening
+# scope and the strict scope name the two directories, and the groups are run
+# by hand.
 expect "rbs adapters: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_adapters_test.sh" nope
 expect "rbs adapters: the deferred group passes" 0 "^ok   rbs adapters: deferred$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh deferred' _ "$here/.."
 expect "rbs adapters: the figures group passes" 0 "^ok   rbs adapters: figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh figures' _ "$here/.."
@@ -2162,6 +2163,7 @@ expect "rbs adapters: the wired-shallow-ancestry group passes" 0 "^ok   rbs adap
 expect "rbs adapters: the pr-text group passes" 0 "^ok   rbs adapters: pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-text' _ "$here/.."
 expect "rbs adapters: the wired-pr-text group passes" 0 "^ok   rbs adapters: wired-pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-pr-text' _ "$here/.."
 expect "rbs adapters: the pr-rounds group passes" 0 "^ok   rbs adapters: pr-rounds$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-rounds' _ "$here/.."
+expect "rbs adapters: the cases-comment group passes" 0 "^ok   rbs adapters: cases-comment$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh cases-comment' _ "$here/.."
 
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
