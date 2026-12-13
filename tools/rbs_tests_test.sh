@@ -10,7 +10,7 @@
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
 # unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
-# unwidened-all, widen-scope, strict, strict-scope
+# unwidened-all, widen-scope, strict, strict-scope, deferred
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -339,7 +339,45 @@ group_strict_scope() {
   names_programs RBS_STRICT_SCOPE
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope"
+# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+entry() {
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+}
+
+# The roots the deferred entry counts: the editor, the key benchmark, the
+# runner, and a named test of each group.
+DEFER_ROOTS="bin/carat.rb bench/keys.rb test/runner/run_all.rb test/domain_buffer.rb test/adapters_container_listing_deadline.rb test/plugins_tasks.rb test/editor_finder_groups.rb test/lint.rb"
+
+# group_deferred: what the typing of the programs leaves is one entry of
+# docs/sprints/deferred.md, for compile-root-cause and for the sprints that own
+# the callers that start the rest: the slots Spinel makes (the splat
+# parameters __condr and __condk and the other slots no signature can name),
+# the slots of a signature that says untyped, and the ones an untyped caller
+# in another layer starts, with their counts per root at the pin, every file
+# it names present.
+group_deferred() {
+  title="The slots Spinel makes and the callers that start the rest in the test programs"
+  body=$(entry "$title")
+  same "deferred.md holds the entry" 1 "$(printf '%s\n' "$body" | grep -c -x -F "## $title")"
+  for field in From Source Heading Where "Accepted when" Entry; do
+    same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"
+  done
+  for word in __condr __condk compile-root-cause rbs-use-cases 5d4a2888 test/ bench/ bin/; do
+    same "the entry names $word" 1 "$([ "$(printf '%s\n' "$body" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c -x -F '| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  num='[0-9][0-9]*'
+  for root in $DEFER_ROOTS; do
+    same "the row of $root at $pin" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| $pin \| $root \| $num \($num, $num\) \| $num \| $num \|\$")"
+  done
+  for f in $(printf '%s\n' "$body" | grep -o -E '`(carat|test|tools|bench|bin)/[A-Za-z0-9_./-]*[.]rb`' | tr -d '`' | sort -u); do
+    same "the file $f exists" 1 "$([ -f "$f" ] && echo 1 || echo 0)"
+  done
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict strict-scope deferred"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -352,6 +390,7 @@ for g in $groups; do
     widen-scope) group_widen_scope ;;
     strict) group_strict ;;
     strict-scope) group_strict_scope ;;
+    deferred) group_deferred ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
