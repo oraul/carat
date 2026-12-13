@@ -3,7 +3,7 @@
 ## 1. Memoize the tdd proof and run at most 2 proofs at once
 
 - [x] 1.1 tdd records each verdict a run came out with as wanted under build/workflow/memo/ and reads it instead of running the pair again: a pair already proven runs nothing, and a refusal is never stored [sprint 1] (test: sh tools/workflow_test.sh tdd-memo-hit)
-- [ ] 1.2 The memo is keyed by the commit, the normalized command, the sha256 of tmp/.toolchain/bin/spinel, and the pin: a new commit, another toolchain, or another pin runs again [sprint 1] (test: sh tools/workflow_test.sh tdd-memo-key)
+- [x] 1.2 The memo is keyed by the commit, the normalized command, the sha256 of tmp/.toolchain/bin/spinel, and the pin: a new commit, another toolchain, or another pin runs again [sprint 1] (test: sh tools/workflow_test.sh tdd-memo-key)
 - [ ] 1.3 tdd runs at most 2 proofs at once and prints the same confirmed and refused lines in the order of the tasks [sprint 1] (test: sh tools/workflow_test.sh tdd-memo-parallel)
 - [ ] 1.4 docs/workflow.md and the header of tools/workflow.sh say the memo, where it lives, and the 2 proofs at once [sprint 1] (test: sh tools/workflow_test.sh tdd-memo-docs)
 
