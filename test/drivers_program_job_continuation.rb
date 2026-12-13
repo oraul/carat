@@ -72,6 +72,7 @@ module DriversProgramJobContinuationTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -94,6 +95,7 @@ module DriversProgramJobContinuationTest
     listener
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_program_job_continuation")
     make_dirs(DIR)

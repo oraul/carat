@@ -21,6 +21,7 @@ module PluginsExplorerGitConflictTest
     state.letter("#{ROOT}/f.rb")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_explorer_git_conflict")
 

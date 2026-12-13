@@ -5,6 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module DriversFiberRunnerOverrunTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_overrun")
     limit = Carat::Drivers::FiberRunner::OVERRUN_SECONDS

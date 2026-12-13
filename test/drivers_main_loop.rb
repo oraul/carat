@@ -26,6 +26,7 @@ module DriversMainLoopTest
     end
   end
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -34,10 +35,12 @@ module DriversMainLoopTest
     h
   end
 
+  #: (Carat::Doubles::EditorHarness, Carat::Doubles::ManualSignals) -> Carat::Drivers::MainLoop
   def self.loop_over(h, signals)
     Carat::Drivers::MainLoop.new(assembly: h.assembly, terminal: h.terminal, signals: signals)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_main_loop")
 

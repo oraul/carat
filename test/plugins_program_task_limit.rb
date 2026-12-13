@@ -65,6 +65,7 @@ module PluginsProgramTaskLimitTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -88,6 +89,7 @@ module PluginsProgramTaskLimitTest
     processes.killed
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_program_task_limit")
     make_dirs(DIR)

@@ -15,6 +15,7 @@ module UseCasesReadingSearchTest
   # A page with one needle in each kind of block: strong text, a link's
   # text, a list item, a callout, a table cell, a record, and a code row
   # long enough to wrap in its band.
+  #: () -> String
   def self.page
     ["# Search page", "",
      "A paragraph with **strongneedle** and a [linkneedle](target.md) here.", "",
@@ -31,6 +32,7 @@ module UseCasesReadingSearchTest
 
   # A 40 by 80 editor on notes.md, its reading view shown with the cursor
   # on the first row.
+  #: () -> Carat::Doubles::EditorHarness
   def self.view
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", page)
@@ -41,6 +43,7 @@ module UseCasesReadingSearchTest
   end
 
   # The run of letters the cursor stands in or at the start of.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.word_at(h)
     at = h.cursor
     line = h.lines[at[0].to_i]
@@ -53,6 +56,7 @@ module UseCasesReadingSearchTest
 
   # The pattern typed from the first row, the cells under the cursor,
   # as many as the pattern has.
+  #: (String) -> String
   def self.found(pattern)
     h = view
     h.type("gg/#{pattern}<CR>")
@@ -61,6 +65,7 @@ module UseCasesReadingSearchTest
   end
 
   # The pattern typed from the first row, the start of the message.
+  #: (String) -> String
   def self.said(pattern)
     h = view
     h.type("gg/#{pattern}<CR>")
@@ -68,6 +73,7 @@ module UseCasesReadingSearchTest
   end
 
   # The screen row and column of the first cell of the word.
+  #: (Carat::Doubles::EditorHarness, String) -> Array[Integer]
   def self.place(h, word)
     rows = h.screen
     i = 0
@@ -80,6 +86,7 @@ module UseCasesReadingSearchTest
   end
 
   # The highlight ids of the cells from..to of the word's drawn cells.
+  #: (Carat::Doubles::EditorHarness, String, Integer, Integer) -> Array[Integer]
   def self.tones(h, word, from, to)
     spot = place(h, word)
     out = []
@@ -92,6 +99,7 @@ module UseCasesReadingSearchTest
   end
 
   # The highlight ids of the first four cells of the word's row.
+  #: (Carat::Doubles::EditorHarness, String) -> Array[Integer]
   def self.edge_tones(h, word)
     spot = place(h, word)
     out = []
@@ -103,6 +111,7 @@ module UseCasesReadingSearchTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_search")
     search = Carat::Domain::Highlight::SEARCH

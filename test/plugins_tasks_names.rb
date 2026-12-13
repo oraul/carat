@@ -79,6 +79,7 @@ module PluginsTasksNamesTest
     "#{last.owner}|#{last.task_label}"
   end
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -87,6 +88,7 @@ module PluginsTasksNamesTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks_names")
 

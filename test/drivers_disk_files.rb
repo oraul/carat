@@ -15,6 +15,7 @@ module DriversDiskFilesTest
   LIMIT = 1024
 
   # Removes path and everything below it, never following a link.
+  #: (String) -> Integer
   def self.remove(path)
     if File.directory?(path) && !File.symlink?(path)
       names = Dir.children(path)
@@ -30,6 +31,7 @@ module DriversDiskFilesTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -37,6 +39,7 @@ module DriversDiskFilesTest
   end
 
   # The fresh directory of hostile entries, returned as an absolute path.
+  #: () -> String
   def self.setup
     base = "#{Dir.pwd}/#{DIR}"
     remove(base)
@@ -65,6 +68,7 @@ module DriversDiskFilesTest
   end
 
   # The text read, or the message of what was raised.
+  #: (Carat::Drivers::DiskFiles, String) -> String
   def self.read_of(files, path)
     files.read(path, LIMIT)
   rescue StandardError => e
@@ -124,11 +128,13 @@ module DriversDiskFilesTest
   end
 
   # The flags of a stat: exists, directory, symlink, regular.
+  #: (Carat::Drivers::DiskFiles, String) -> Array[untyped] # the rows read are mixed
   def self.flags(files, path)
     info = files.stat(path)
     [info.exists, info.directory, info.symlink, info.regular]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_disk_files")
     base = setup

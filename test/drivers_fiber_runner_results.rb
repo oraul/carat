@@ -79,6 +79,7 @@ module DriversFiberRunnerResultsTest
     end
   end
 
+  #: (Carat::Drivers::FiberRunner, Integer) -> void
   def self.ticks(runner, count)
     i = 0
     while i < count
@@ -87,6 +88,7 @@ module DriversFiberRunnerResultsTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_results")
     pipe, writer = IO.pipe

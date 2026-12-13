@@ -153,11 +153,13 @@ module UseCasesPluginHardeningTest
     end
   end
 
+  #: (String, String, Array[String]) -> UseCasesPluginHardeningTest::Rig
   def self.rig(name, mode, events)
     Rig.new(name, mode, events, {}, "<leader>r" + name[0, 1])
   end
 
   # An editor over a.txt and b.txt with the plugins, on a.txt.
+  #: (Array[untyped]) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(plugins)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -170,6 +172,7 @@ module UseCasesPluginHardeningTest
     h
   end
 
+  #: () -> void
   def self.main
     # The plugin host's hardening: every call into a plugin is guarded, events
     # are queued and bounded, buffers and windows are addressed by id, edits

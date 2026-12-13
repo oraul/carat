@@ -132,6 +132,7 @@ module PluginsContainerRequestsTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_container_requests")
 

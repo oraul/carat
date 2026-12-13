@@ -109,6 +109,7 @@ module UseCasesPluginSyntaxTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugin_syntax")
 

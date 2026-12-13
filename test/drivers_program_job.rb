@@ -70,6 +70,7 @@ module DriversProgramJobTest
   end
 
   # Ticks until no task is left, timing the gap between turns.
+  #: (Carat::Drivers::FiberRunner, untyped) -> DriversProgramJobTest::Turns # a table value is mixed
   def self.turn(runner, clock)
     count = 0
     longest = 0.0
@@ -91,6 +92,7 @@ module DriversProgramJobTest
     tasks.submit(job)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_program_job")
     clock = Carat::Drivers::MonotonicClock.new

@@ -23,9 +23,9 @@ module UseCasesPluginsTest
     # @rbs @events: Array[String]
     # @rbs @actions: Hash[String, String]
     # @rbs @commands: Hash[String, String]
-    # @rbs @bindings: untyped
+    # @rbs @bindings: untyped # a table value is mixed
 
-    #: (String, String, Array[String], Hash[String, String], Hash[String, String], untyped) -> void
+    #: (String, String, Array[String], Hash[String, String], Hash[String, String], untyped) -> void # a table value is mixed
     def initialize(name, api, events, actions, commands, bindings)
       @name = name
       @api = api
@@ -88,6 +88,7 @@ module UseCasesPluginsTest
   COMMANDS = { "Probe" => "Pr" }
   BINDINGS = ["keymap.normal <leader>pp plugin.probe.go"]
 
+  #: (Array[String]) -> UseCasesPluginsTest::Probe
   def self.probe(events)
     Probe.new("probe", "2.0", events, ACTIONS, COMMANDS, BINDINGS)
   end
@@ -118,12 +119,14 @@ module UseCasesPluginsTest
 
   # A state over a.txt with b.txt and c.txt on disk, a keymap, and the host
   # over it with the given plugins registered and activated.
+  #: (untyped, String) -> UseCasesPluginsTest::Rig # a table value is mixed
   def self.setup(plugins, lines)
     build(plugins, lines, true)
   end
 
   # The same, the plugins activated before the start file opens when
   # activate is true, as a trigger would, or left to their first trigger.
+  #: (untyped, String, bool) -> UseCasesPluginsTest::Rig # a table value is mixed
   def self.build(plugins, lines, activate)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -174,10 +177,12 @@ module UseCasesPluginsTest
     Rig.new(state, host, keymap, files, ex, config, processes)
   end
 
+  #: (String) -> Array[Integer]
   def self.codes(text)
     Carat::Domain::KeyNotation.parse(text, " ").codes
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugins")
 

@@ -68,6 +68,7 @@ module PluginsExplorerGitNarrowTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_explorer_git_narrow")
 

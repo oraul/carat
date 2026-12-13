@@ -78,6 +78,7 @@ module PluginsContainerRequestsDisableTest
     follower.responses[at].to_s.sub("ok ", "").to_i
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_container_requests_disable")
 

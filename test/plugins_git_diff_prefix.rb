@@ -65,6 +65,7 @@ module PluginsGitDiffPrefixTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_diff_prefix")
     modes = [["24 bits", 16_777_216, false], ["16 colors", 16, false], ["NO_COLOR", 256, true]]

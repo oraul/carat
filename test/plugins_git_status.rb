@@ -63,6 +63,7 @@ module PluginsGitStatusTest
     "#{whole} #{list.truncated} #{used <= bytes} #{list.entries.length > 1000}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_status")
 

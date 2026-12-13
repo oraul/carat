@@ -30,6 +30,7 @@ module SmokeEditorTest
 
   # Reads until the editor produces nothing for quiet seconds, appending to
   # out, so the next write lands while the editor is waiting on input.
+  #: (IO, String, Float) -> void
   def self.settle(reader, out, quiet)
     loop do
       ready = IO.select([reader], nil, nil, quiet)
@@ -43,6 +44,7 @@ module SmokeEditorTest
   end
 
   # Makes dir and the directories above it.
+  #: (String) -> Integer
   def self.make_dirs(dir)
     return if File.directory?(dir)
     make_dirs(File.dirname(dir))
@@ -50,6 +52,7 @@ module SmokeEditorTest
   end
 
   # Writes path afresh, removing a link or file already there.
+  #: (String) -> Integer
   def self.fresh(path)
     File.delete(path) if File.symlink?(path) || File.exist?(path)
   end
@@ -57,6 +60,7 @@ module SmokeEditorTest
   # Starts the editor on a.txt in the project directory with HOME set to
   # home, and answers the output of its first frame after :q! and its
   # exit status.
+  #: (String, String) -> SmokeEditorTest::HostileRun
   def self.hostile_session(project, home)
     bin = File.expand_path(BIN)
     here = Dir.pwd
@@ -83,6 +87,7 @@ module SmokeEditorTest
 
   # The escape sequence written last before the first word at or after
   # from in out, "" when the word is missing.
+  #: (String, String, Integer) -> String
   def self.sequence_before(out, word, from)
     at = out.index(word, from)
     return "" if at.nil?
@@ -95,6 +100,7 @@ module SmokeEditorTest
 
   # Whether a sequence turns bold on, as every sequence of the editor
   # writes it: reset, then the attributes, then the colors.
+  #: (String) -> bool
   def self.bold?(sequence)
     sequence.start_with?("\e[0;1;") || sequence == "\e[0;1m"
   end
@@ -103,6 +109,7 @@ module SmokeEditorTest
   # truecolor variable empty so it cannot override term, and NO_COLOR set
   # to no_color ("" is unset), and answers the sequences of its bar and its
   # exit status after :q.
+  #: (String, String, String) -> SmokeEditorTest::BarRun
   def self.bar_session(path, term, no_color)
     home = File.expand_path("#{DIR}/bar-home")
     make_dirs(home)
@@ -127,6 +134,7 @@ module SmokeEditorTest
   # the null device (never a terminal) and its standard output dropped, and
   # answers what it wrote to its standard error and its exit status. Spinel's
   # open3 package makes spinel-doctor warn, so the pipe is made here.
+  #: (String, String) -> SmokeEditorTest::PlainRun
   def self.plain_run(first, second)
     reader, writer = IO.pipe
     pid = if second.empty?
@@ -142,6 +150,7 @@ module SmokeEditorTest
   end
 
   # Reads until the editor closes the terminal, then reaps it.
+  #: (IO, String, Integer) -> Integer
   def self.finish_session(reader, out, pid)
     loop do
       ready = IO.select([reader], nil, nil, 20.0)
@@ -156,6 +165,7 @@ module SmokeEditorTest
     pair[1].exitstatus
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("smoke_editor")
 

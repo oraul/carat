@@ -149,6 +149,7 @@ module PluginsProgramTaskTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -172,6 +173,7 @@ module PluginsProgramTaskTest
     job.answers.empty? ? "none" : job.answers[0]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_program_task")
     make_dirs(DIR)

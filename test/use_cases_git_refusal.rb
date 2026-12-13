@@ -82,6 +82,7 @@ module UseCasesGitRefusalTest
     line.split(" ")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_git_refusal")
     sender = Sender.new

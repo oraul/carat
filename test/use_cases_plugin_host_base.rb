@@ -9,6 +9,7 @@ require_relative "../carat/testing"
 # directory, as it does for an icon, instead of raising: the readers of
 # those answers stay resolved when several hosts override them.
 module UseCasesPluginHostBaseTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugin_host_base")
 

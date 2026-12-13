@@ -39,6 +39,7 @@ module PluginsSyntaxActivateTest
     tokens.length >= 3 ? tokens[2] : -1
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_syntax_activate")
 

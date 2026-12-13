@@ -54,6 +54,7 @@ module PluginsContainersTableTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_containers_table")
     actions = read("docs/actions.md")

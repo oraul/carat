@@ -30,6 +30,7 @@ module DriversFiberRunnerScriptErrorTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_script_error")
 

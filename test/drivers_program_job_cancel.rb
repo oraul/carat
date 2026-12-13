@@ -37,6 +37,7 @@ module DriversProgramJobCancelTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -96,6 +97,7 @@ module DriversProgramJobCancelTest
     [id, child_pid(runner, path)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_program_job_cancel")
     make_dirs(DIR)

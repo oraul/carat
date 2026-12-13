@@ -21,6 +21,7 @@ module UseCasesReadingRebuildTest
 
   # A source of 2000 short paragraphs, well over the bytes a rebuild
   # formats in one step.
+  #: () -> String
   def self.big_source
     out = []
     i = 0
@@ -33,6 +34,7 @@ module UseCasesReadingRebuildTest
   end
 
   # A 24 by 80 editor on notes.md holding text.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.session(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", text)
@@ -42,6 +44,7 @@ module UseCasesReadingRebuildTest
   end
 
   # The reading view's buffer, whichever window shows it.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::Buffer
   def self.view_of(h)
     list = h.assembly.buffers
     i = 0
@@ -52,10 +55,12 @@ module UseCasesReadingRebuildTest
     h.buffer
   end
 
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.view_text(h)
     view_of(h).lines.join("|")
   end
 
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.widest(h)
     rows = view_of(h).lines
     most = 0
@@ -68,6 +73,7 @@ module UseCasesReadingRebuildTest
   end
 
   # The first row of the current buffer that holds the word.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.row_with(h, word)
     rows = h.lines
     i = 0
@@ -78,6 +84,7 @@ module UseCasesReadingRebuildTest
     0
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_rebuild")
 

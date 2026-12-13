@@ -46,6 +46,7 @@ module PluginsExplorerTest
   end
 
   # /home/ada/proj with files, directories, hidden and ignored entries.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/home/ada/proj")
@@ -61,10 +62,12 @@ module PluginsExplorerTest
     files
   end
 
+  #: (Carat::Doubles::MemoryFiles) -> Carat::Plugins::Explorer::Tree
   def self.tree_over(files)
     E::Tree.new("/home/ada/proj", false, [".git", "build", "tmp"])
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_explorer")
 

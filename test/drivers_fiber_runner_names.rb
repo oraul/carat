@@ -52,6 +52,7 @@ module DriversFiberRunnerNamesTest
   end
 
   # Whether the block raises NotImplementedError, which is not a StandardError.
+  #: () -> bool
   def self.unimplemented
     begin
       yield
@@ -69,6 +70,7 @@ module DriversFiberRunnerNamesTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_names")
 

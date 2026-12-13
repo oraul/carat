@@ -44,6 +44,7 @@ module DriversProgramTaskCancelTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -87,6 +88,7 @@ module DriversProgramTaskCancelTest
     0
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_program_task_cancel")
     make_dirs(DIR)

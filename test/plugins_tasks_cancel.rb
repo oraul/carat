@@ -147,6 +147,7 @@ module PluginsTasksCancelTest
     end
   end
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -156,6 +157,7 @@ module PluginsTasksCancelTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks_cancel")
 

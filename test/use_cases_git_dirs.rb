@@ -83,6 +83,7 @@ module UseCasesGitDirsTest
     line.split(" ")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_git_dirs")
     sender = Sender.new

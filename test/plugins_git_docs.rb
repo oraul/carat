@@ -53,6 +53,7 @@ module PluginsGitDocsTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_docs")
     actions = read("docs/actions.md")

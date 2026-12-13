@@ -16,6 +16,7 @@ module UseCasesReadingKeptCapTest
   # A 24 by 80 editor on c0.md, a chain of files c0.md to c11.md each
   # linking the next, c0.md shown as a reading view, the cursor on its
   # link.
+  #: () -> Carat::Doubles::EditorHarness
   def self.chain
     files = Carat::Doubles::MemoryFiles.new
     n = 0
@@ -31,6 +32,7 @@ module UseCasesReadingKeptCapTest
 
   # The number of listed buffers after the link of each view has been
   # followed count times, then the keys typed.
+  #: (Integer, String) -> String
   def self.after(count, keys)
     h = chain
     done = 0
@@ -43,6 +45,7 @@ module UseCasesReadingKeptCapTest
     h.buffer_paths.length.to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_kept_cap")
 

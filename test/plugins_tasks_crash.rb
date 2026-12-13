@@ -85,6 +85,7 @@ module PluginsTasksCrashTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks_crash")
 
