@@ -1876,7 +1876,7 @@ cat > "$tc/bin/spinel" <<EOF
 out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
 [ -n "\$out" ] && { : > "\$out"; chmod +x "\$out"; }
-[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1.0\nspinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
 [ -n "\${STUB_CLEAN:-}" ] || echo "$WARNING" >&2
 exit \${STUB_STATUS:-0}
 EOF
@@ -2099,6 +2099,7 @@ expect "build repeats: the ci-jobs group passes" 0 "^ok   build repeats: ci-jobs
 expect "build repeats: the ci-job-setup group passes" 0 "^ok   build repeats: ci-job-setup$" sh "$here/build_repeats_test.sh" ci-job-setup
 expect "build repeats: the ci-docs group passes" 0 "^ok   build repeats: ci-docs$" sh "$here/build_repeats_test.sh" ci-docs
 expect "build repeats: the budget-ratio group passes" 0 "^ok   build repeats: budget-ratio$" sh "$here/build_repeats_test.sh" budget-ratio
+expect "build repeats: the budget-bounds group passes" 0 "^ok   build repeats: budget-bounds$" sh "$here/build_repeats_test.sh" budget-bounds
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count

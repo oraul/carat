@@ -5,7 +5,7 @@
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
-#   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio
+#   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -26,7 +26,8 @@ same() {
 
 # stub_toolchain: a stub spin, spinel, and spinel-doctor under $work/tc,
 # which make's PATH puts first. The stub spinel writes its -o file, prints
-# the timing lines of a report when SP_TIMING is set, and prints one
+# the timing lines of a report when SP_TIMING is set (an_cls_facts of
+# STUB_CLS_MS milliseconds, analysis of STUB_ANALYSIS_MS), and prints one
 # unresolved-call warning, the line Spinel prints for it, only when both
 # SPINEL_WARN_UNRESOLVED and STUB_UNRESOLVED are set, as the real compiler
 # prints it only when asked.
@@ -38,7 +39,7 @@ stub_toolchain() {
 out=
 while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
 [ -n "$out" ] && { : > "$out"; chmod +x "$out"; }
-[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=%s\nspinel-timing: phase=analysis ms=%s\nspinel-timing: phase=analysis_renarrow rounds=0\n' "${STUB_CLS_MS:-1000}" "${STUB_ANALYSIS_MS:-1000}" >&2
 if [ -n "${SPINEL_WARN_UNRESOLVED:-}" ] && [ -n "${STUB_UNRESOLVED:-}" ]; then
   echo 'spinel: x.rb:1: warning: unresolved call `frob` on a stub receiver' >&2
 fi
@@ -534,7 +535,50 @@ group_budget_ratio() {
   same "a bound that is not a number is refused" 2 "$?"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio}
+# ratio_status TARGET ANALYSIS_MS [VAR=VALUE...]: the exit status of the
+# stub make TARGET when the stub Spinel reports an an_cls_facts phase of 1000
+# ms and an analysis of ANALYSIS_MS ms, so the ratio is ANALYSIS_MS / 1000;
+# the output is in $work/out.
+ratio_status() {
+  target=$1
+  ms=$2
+  shift 2
+  status_of "$target" STUB_ANALYSIS_MS="$ms" "$@"
+}
+
+# group_budget_bounds: the Makefile holds the bounds, the runner's (6.2) and
+# the other roots' (4.4), set at the d6d4a5f0 figures (the runner 5.9, the
+# editor 4.1), and every compile that checks a report and make
+# analysis-budget fail a root over its own.
+group_budget_bounds() {
+  stub_toolchain
+  ratio_status test-build 5900
+  same "make test-build passes at the d6d4a5f0 runner ratio of 5.9" 0 "$?"
+  ratio_status test-build 6300
+  same "make test-build fails at a ratio of 6.3" 2 "$?"
+  same "and the failure names the bound of the runner" 1 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
+  ratio_status dev-build 4100
+  same "make dev-build passes at the d6d4a5f0 editor ratio of 4.1" 0 "$?"
+  ratio_status dev-build 4500
+  same "make dev-build fails at a ratio of 4.5, over the bound of the other roots" 2 "$?"
+  same "and the failure names that bound" 1 "$(grep -c 'ratio 4[.]50, more than 4[.]4' "$work/out")"
+  ratio_status dev-build 5900
+  same "the runner's bound is not the editor's: 5.9 fails make dev-build" 2 "$?"
+  ratio_status analysis-budget 5900 ANALYSIS_ROOTS=test/runner/run_all.rb
+  same "make analysis-budget passes the runner at 5.9" 0 "$?"
+  ratio_status analysis-budget 6300 ANALYSIS_ROOTS=test/runner/run_all.rb
+  same "make analysis-budget fails the runner at 6.3" 2 "$?"
+  ratio_status analysis-budget 5900 ANALYSIS_ROOTS=bin/carat.rb
+  same "make analysis-budget fails the editor at 5.9" 2 "$?"
+  ratio_status analysis-budget 4100 "ANALYSIS_ROOTS=bin/carat.rb test/runner/run_all.rb"
+  same "make analysis-budget passes both roots at 4.1" 0 "$?"
+  ratio_status analysis-budget 5000 "ANALYSIS_ROOTS=bin/carat.rb test/runner/run_all.rb"
+  same "make analysis-budget fails the editor of two roots at 5.0" 2 "$?"
+  same "and names the editor, not the runner" "1 0" "$(grep -c 'bin/carat.rb has an analysis' "$work/out") $(grep -c 'run_all.rb has an analysis' "$work/out")"
+  same "the Makefile names both bounds" "ANALYSIS_RATIO ?= 4.4 ANALYSIS_RATIO_RUNNER ?= 6.2" "$(sed -n 's/^\(ANALYSIS_RATIO[A-Z_]*\) *?= *\([0-9.]*\)$/\1 ?= \2/p' "$repo/Makefile" | tr '\n' ' ' | sed 's/ $//')"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -549,6 +593,7 @@ for g in $groups; do
     ci-job-setup) group_ci_job_setup ;;
     ci-docs) group_ci_docs ;;
     budget-ratio) group_budget_ratio ;;
+    budget-bounds) group_budget_bounds ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
