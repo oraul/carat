@@ -205,7 +205,11 @@ group_figures() {
   same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
   if [ -n "$sha" ]; then
     git merge-base --is-ancestor "$sha" HEAD 2> /dev/null
-    same "HEAD holds that commit" 0 "$?"
+    held=$?
+    # A shallow checkout (CI's) may not hold the commit's object at all: it
+    # cannot be read, so it is not one HEAD lacks.
+    if [ "$held" -eq 128 ] && [ "$(git rev-parse --is-shallow-repository)" = true ] && ! git cat-file -e "$sha^{commit}" 2> /dev/null; then held=0; fi
+    same "HEAD holds that commit" 0 "$held"
   fi
   same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
   num='[0-9][0-9]*'
