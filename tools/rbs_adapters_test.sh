@@ -13,7 +13,7 @@
 # groups: scopes deferred figures strict strict-figures blank-ends
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
 #         comment-block drain-queue publish-open wired-publish-open sprint-tags
-#         wired-sprint-tags
+#         wired-sprint-tags shallow-ancestry
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -359,7 +359,42 @@ group_wired_sprint_tags() {
   same "tools/tools_test.sh runs rbs_adapters_test.sh sprint-tags" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh sprint-tags' _" tools/tools_test.sh)"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags}
+# group_shallow_ancestry: the figures groups of this test and of the helpers
+# test check that HEAD holds the commit of main the design names through
+# holds_commit; CI checks out two commits, so a commit of an older main is
+# absent there and the check cannot say, which holds_commit passes, while a
+# whole clone still fails for a commit it does not hold.
+group_shallow_ancestry() {
+  mkdir "$work/whole"
+  git init -q "$work/whole"
+  g="git -C $work/whole -c user.name=probe -c user.email=probe"
+  $g commit -q --allow-empty -m first
+  first=$($g rev-parse HEAD)
+  $g commit -q --allow-empty -m second
+  $g commit -q --allow-empty -m third
+  $g checkout -q -b side "$first"
+  $g commit -q --allow-empty -m side
+  side=$($g rev-parse HEAD)
+  $g checkout -q -
+  mkdir "$work/cut"
+  git init -q "$work/cut"
+  git -C "$work/cut" fetch -q --depth=1 "$work/whole" HEAD
+  git -C "$work/cut" update-ref HEAD FETCH_HEAD
+  same "the probe clone is shallow" true "$(git -C "$work/cut" rev-parse --is-shallow-repository)"
+  made=0123456789abcdef0123456789abcdef01234567
+  for script in rbs_helpers_test.sh rbs_adapters_test.sh; do
+    fn=$(sed -n '/^holds_commit() {/,/^}/p' "$here/$script")
+    same "$script defines holds_commit" 1 "$([ -n "$fn" ] && echo 1 || echo 0)"
+    [ -n "$fn" ] || continue
+    same "$script: a whole clone holds an ancestor" 0 "$(cd "$work/whole" && eval "$fn" && holds_commit "$first"; echo $?)"
+    same "$script: a whole clone does not hold a commit of a side branch" 1 "$(cd "$work/whole" && eval "$fn" && holds_commit "$side"; echo $?)"
+    same "$script: a whole clone does not hold an unknown commit" 1 "$(cd "$work/whole" && eval "$fn" && holds_commit "$made"; echo $?)"
+    same "$script: a shallow clone passes a commit it lacks" 0 "$(cd "$work/cut" && eval "$fn" && holds_commit "$first"; echo $?)"
+    same "$script: a shallow clone passes an unknown commit" 0 "$(cd "$work/cut" && eval "$fn" && holds_commit "$made"; echo $?)"
+  done
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -378,6 +413,7 @@ for g in $groups; do
     wired-publish-open) group_wired_publish_open ;;
     sprint-tags) group_sprint_tags ;;
     wired-sprint-tags) group_wired_sprint_tags ;;
+    shallow-ancestry) group_shallow_ancestry ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

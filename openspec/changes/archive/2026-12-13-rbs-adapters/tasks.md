@@ -62,3 +62,10 @@ The outcome step reads a task's sprint number from the `[sprint N]` tag, and the
 
 - [x] 9.1 Task 2 is deferred as unfinished though the same delivery did it and ticked it (finding: Task 2 is deferred as unfinished though the same delivery did it and ticked it): the tasks 2.1 to 2.3 carry [sprint 2] and docs/sprints/deferred.md holds no entry of the sprint's task 2, and the group sprint-tags holds it [review] (test: sh tools/rbs_adapters_test.sh sprint-tags)
 - [x] 9.2 The sprint-tags group has no case in tools_test.sh (finding: The sprint-tags group has no case in tools_test.sh): tools/tools_test.sh runs the group sprint-tags of the adapters test, and the group wired-sprint-tags holds it [review] (test: sh tools/rbs_adapters_test.sh wired-sprint-tags)
+
+## 10. CI failure of the pull request
+
+The check run "spin" failed in make tools-test: the figures group of rbs_helpers_test.sh runs git merge-base on the commit of main the design names, and CI checks out two commits (fetch-depth 2), so once main moves past that commit it is absent and git answers 128. The adapters test makes the same check. A clone that cut the history short cannot say whether HEAD holds the commit, so it passes; a whole clone still checks.
+
+- [ ] 10.1 holds_commit in both tests answers a commit a shallow clone does not hold as unverifiable, not as missing (finding: the figures group fails in a shallow clone of CI): rbs_helpers_test.sh and rbs_adapters_test.sh check the merged-in commit through holds_commit, which passes for a commit a shallow clone lacks and fails for one a whole clone does not hold, and the group shallow-ancestry holds it [review] (test: sh tools/rbs_adapters_test.sh shallow-ancestry)
+- [ ] 10.2 The shallow-ancestry group has no case in tools_test.sh (finding: the shallow-ancestry group has no case in tools_test.sh): tools/tools_test.sh runs the group shallow-ancestry of the adapters test, and the group wired-shallow-ancestry holds it [review] (test: sh tools/rbs_adapters_test.sh wired-shallow-ancestry)
