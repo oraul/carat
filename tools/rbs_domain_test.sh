@@ -6,7 +6,7 @@
 # docs say it. The compile of each file group is the guard's own, through
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
-# groups: before
+# groups: before guard-rule
 # Run from the repository root.
 set -u
 fail=0
@@ -71,10 +71,36 @@ group_before() {
   same "the section gives the analysis rounds of the runner" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E 'fixpoint [0-9]+ rounds? and its re-narrowing [0-9]+ rounds?')" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-before}
+GUARD_HEAD='| pin | root | __cond0 slots of carat/domain/json.rb | counted as declared untyped |'
+
+# group_guard_rule: the design records, in the section "The guard's rule for a
+# reasoned untyped parameter", the rule (a located chain whose only note
+# passes an untyped parameter on untraced, the parameter's signature saying
+# untyped with a reason), the four __cond0 slots of carat/domain/json.rb it
+# counts as declared untyped (write, write_array, write_object, write_string,
+# the last one's note a transient of the same parameter), the two entry points
+# whose reason it relies on, and for each root measured at d6d4a5f0 how many
+# slots there were and how many the rule counted.
+group_guard_rule() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "The guard's rule for a reasoned untyped parameter")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F "## The guard's rule for a reasoned untyped parameter")"
+  for word in "\`write\`" "\`write_array\`" "\`write_object\`" "\`write_string\`" Json.generate Json.pretty_generate "JSON values are genuinely mixed" transient "declared untyped" "a chain from a parameter with no reasoned untyped still fails"; do
+    same "the section names $word" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "the table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F "$GUARD_HEAD")"
+  num='[0-9][0-9]*'
+  for root in $ROOTS; do
+    same "the row of $root" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| d6d4a5f0 \| $root \| $num \| $num \|\$")"
+  done
+}
+
+groups=${*:-before guard-rule}
 for g in $groups; do
   case $g in
     before) group_before ;;
+    guard-rule) group_guard_rule ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
