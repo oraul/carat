@@ -7,7 +7,7 @@
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
 #   metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat
-#   review-repeat-strict
+#   review-repeat-strict review-ratio-comment
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -863,9 +863,15 @@ group_review_repeat_strict() {
   same "and the repeat ran" yes "$(cat "$work/ran")"
 }
 
+# group_review_ratio_comment: the Makefile comment of the bounds gives the
+# runner's measured figures as the design records them, 4.8 to 6.1.
+group_review_ratio_comment() {
+  same "the Makefile says the runner measured 4.8 to 6.1" 1 "$(grep -c 'test runner (measured 4[.]8 to 6[.]1)' "$repo/Makefile")"
+  same "and no longer says 5.5 to 5.9" 0 "$(grep -c 'measured 5[.]5 to 5[.]9' "$repo/Makefile")"
+}
 
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict}
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict review-ratio-comment}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -888,6 +894,7 @@ for g in $groups; do
     review-test-files-dir) group_review_test_files_dir ;;
     review-ratio-repeat) group_review_ratio_repeat ;;
     review-repeat-strict) group_review_repeat_strict ;;
+    review-ratio-comment) group_review_ratio_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
