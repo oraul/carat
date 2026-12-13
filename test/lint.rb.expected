@@ -1,4 +1,5 @@
 ok   an unsigned def, an attr with no type, and an untyped with no reason fail in carat/, test/, bench/, bin/, and test/runner/
+ok   the count of reasoned untyped of the programs
 ok   the paths the inline RBS rule reads
 ok   the count of reasoned untyped
 ok   the plugin reference rule
@@ -42,4 +43,4 @@ ok   the untyped parameter rule
 ok   the shared list rule
 ok   no lint violations
 ok   every method and attribute has an inline RBS signature
-lint: 44 passed, 0 failed
+lint: 45 passed, 0 failed

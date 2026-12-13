@@ -1241,6 +1241,20 @@ module LintTest
     "the tree has #{found} reasoned untyped, more than the #{held} held in UNTYPED_REASONS: type the signature instead"
   end
 
+  # The number of untyped in a signature under test/, bench/, and bin/ that
+  # give a reason: the budget of the programs, beside the library's
+  # UNTYPED_REASONS, and it only goes down in the same way: a program with
+  # more fails, and a tree with fewer lowers the number. The count was fixed
+  # when the signing debt was empty (docs/conventions.md).
+  PROGRAM_UNTYPED_REASONS = 363
+
+  # Why the programs' count of reasoned untyped is over the held one, or "".
+  #: (Integer, Integer) -> String
+  def self.program_untyped_reasons_problem(found, held)
+    return "" if found <= held
+    "the programs have #{found} reasoned untyped, more than the #{held} held in PROGRAM_UNTYPED_REASONS: type the signature instead"
+  end
+
   # The directories whose Ruby files Spinel compiles, and so the ones the
   # inline RBS rule reads: the library, the test programs and their runner,
   # the key benchmark, and the programs of bin/.
@@ -2102,19 +2116,30 @@ module LintTest
 
     # Inline RBS: every method and attribute of every Ruby file Spinel
     # compiles (carat/, test/, bench/, bin/) carries a signature. The
-    # reasoned untyped counted against UNTYPED_REASONS are the library's.
+    # reasoned untyped under carat/ are counted against UNTYPED_REASONS, the
+    # ones of the programs against PROGRAM_UNTYPED_REASONS.
     missing = []
     reasoned_found = 0
+    program_found = 0
     INLINE_RBS_ROOTS.each do |root|
       Dir.glob("#{root}**/*.rb").sort.each do |path|
         next if path == "carat/domain/default_config.rb"
         lines = File.read(path).lines
-        lines.each { |line| reasoned_found += 1 if path.start_with?("carat/") && untyped_reasoned?(line) }
+        lines.each do |line|
+          next unless untyped_reasoned?(line)
+          if path.start_with?("carat/")
+            reasoned_found += 1
+          else
+            program_found += 1
+          end
+        end
         inline_rbs_problems(path, lines).each { |problem| missing << problem }
       end
     end
     problem = untyped_reasons_problem(reasoned_found, UNTYPED_REASONS)
     missing << "carat/: #{problem}" unless problem.empty?
+    program_problem = program_untyped_reasons_problem(program_found, PROGRAM_UNTYPED_REASONS)
+    missing << "test/, bench/, bin/: #{program_problem}" unless program_problem.empty?
     missing.each { |m| STDOUT.puts m }
 
     # The rules themselves, against a line each must refuse and one each must

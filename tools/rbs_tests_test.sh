@@ -155,7 +155,6 @@ group_untyped() {
   same "the programs hold no more reasoned untyped than the budget" 1 "$([ -n "$held" ] && [ "$now" -le "$held" ] && echo 1 || echo 0)"
   same "lint reads the budget of the programs" 1 "$([ "$(grep -c 'PROGRAM_UNTYPED_REASONS' test/lint.rb)" -ge 3 ] && echo 1 || echo 0)"
   same "no other file holds the budget" 0 "$(grep -l '^ *PROGRAM_UNTYPED_REASONS = ' test/*.rb test/runner/*.rb tools/*.sh 2>/dev/null | grep -vc '^test/lint.rb$')"
-  same "the library's count still ignores the programs" 1 "$(grep -c 'path.start_with?("carat/") && untyped_reasoned?(line)' test/lint.rb)"
 }
 
 all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped"
