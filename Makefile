@@ -61,9 +61,10 @@ export SPINEL_CACHE_DIR ?= $(CURDIR)/build/spinel-cache
 # The development build of the editor (make dev-build): bin/carat.rb with
 # DEV_FLAGS into DEV_BIN, which CI's smoke test runs on pull requests in
 # place of the release build. On four cores its C compiled in 2.5 s cold
-# against 15 s for the release build at -O 2; the analysis, about 14 s,
-# is the same for both. It is kept out of build/bin, so spin build never
-# takes it for an up to date release binary.
+# against 15 s for the release build at -O 2;
+# the analysis, about 28 s, is the same for both (27.9 s at d6d4a5f0).
+# It is kept out of build/bin, so spin build never takes it for an up to
+# date release binary.
 DEV_BIN     := build/dev/carat
 # The editor binary the smoke test runs (test/smoke_editor.rb reads it):
 # the release build by default, DEV_BIN when CI, whose stages leave out
@@ -481,7 +482,7 @@ profile:
 analysis-budget:
 	SPIN_FLAGS="$$(spin flags)" $(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
 
-## build-baseline: print the build-time baseline, one row per compile: the test T (default test/editor_motions.rb) and the runner, each cold (an empty cache directory of its own), warm (the same directory again), and after a one-line edit of BASELINE_EDIT (default carat/domain/buffer.rb), all in a copy of the tree under build/baseline, with the pin, the wall seconds, the phases of Spinel's report, the bytes of C, and the --warn-widen count; it leaves the shared compile cache alone and takes as long as six compiles
+## build-baseline: print the build-time baseline, one row per compile: the test T (default test/editor_motions.rb) and the runner, each cold (an empty cache directory of its own), warm (the same directory again), and after a one-line edit of BASELINE_EDIT (default carat/domain/buffer.rb), all in a copy of the tree under build/baseline, with the pin, the wall seconds, the phases of Spinel's report (the analysis phase itself among them), the bytes of C, the --warn-widen count, and the peak memory of the Spinel process in megabytes (read from /proc, ? where there is none); it leaves the shared compile cache alone and takes as long as six compiles
 build-baseline:
 	sh tools/build_baseline.sh run $(if $(T),$(T),test/editor_motions.rb) $(TEST_RUNNER) $(BASELINE_EDIT) $(BASELINE_DIR) $(BASELINE_FLAGS)
 

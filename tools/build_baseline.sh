@@ -9,14 +9,17 @@
 # the passes of analysis_fixpoint and analysis_renarrow, so it reads as
 # about half of it), an_cls_facts, analysis_fixpoint, codegen_program, and
 # cc_compile; then the bytes of the C the compile generated and the number
-# of slots --warn-widen printed.
+# of slots --warn-widen printed and the peak memory of the compile, in
+# megabytes: the high-water mark of the Spinel process (VmHWM of its
+# /proc status, sampled while it runs), "?" where there is no /proc.
 #
 # Usage:
 #   tools/build_baseline.sh header
 #       print the head of the table
-#   tools/build_baseline.sh row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED
+#   tools/build_baseline.sh row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED [PEAK]
 #       print one row from the phase report file REPORT, "?" for a phase the
-#       report lacks, each figure rounded to whole milliseconds
+#       report lacks, each figure rounded to whole milliseconds, PEAK (the
+#       megabytes of the peak memory) last, "?" when not given
 #   tools/build_baseline.sh run TEST ROOT EDIT DIR FLAGS...
 #       from the root of a tree: compile the test program TEST and the
 #       compile root ROOT (the test runner) each cold, warm, and after a
@@ -28,19 +31,19 @@ set -u
 
 usage() {
   echo "usage: tools/build_baseline.sh header" >&2
-  echo "       tools/build_baseline.sh row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED" >&2
+  echo "       tools/build_baseline.sh row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED [PEAK]" >&2
   echo "       tools/build_baseline.sh run TEST ROOT EDIT DIR FLAGS..." >&2
   exit 2
 }
 
 header() {
-  echo "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |"
-  echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
+  echo "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened | peak MB |"
+  echo "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"
 }
 
 # row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED
 row() {
-  awk -v pin="$1" -v compile="$2" -v cache="$3" -v wall="$4" -v cbytes="$6" -v widened="$7" '
+  awk -v pin="$1" -v compile="$2" -v cache="$3" -v wall="$4" -v cbytes="$6" -v widened="$7" -v peak="${8:-?}" '
     /^spinel-timing: phase=/ {
       name = $2
       sub(/^phase=/, "", name)
@@ -53,9 +56,9 @@ row() {
     }
     function fmt(name) { return seen[name] ? sprintf("%.0f", val[name]) : "?" }
     END {
-      printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n", pin, compile, cache, wall, \
+      printf "| %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s | %s |\n", pin, compile, cache, wall, \
         fmt("frontend"), has_an ? sprintf("%.0f", an) : "?", fmt("analysis"), fmt("an_cls_facts"), fmt("analysis_fixpoint"), \
-        fmt("codegen_program"), fmt("cc_compile"), cbytes, widened
+        fmt("codegen_program"), fmt("cc_compile"), cbytes, widened, peak
     }' "$5"
 }
 
@@ -195,8 +198,9 @@ run() {
   if [ -z "${BASELINE_KEEP:-}" ]; then
     trap 'rm -rf "$dir/tree" "$dir"/cache-*' EXIT
   fi
-  trap 'exit 130' INT
-  trap 'exit 143' TERM
+  compile_pid=
+  trap 'kill "$compile_pid" 2> /dev/null; exit 130' INT
+  trap 'kill "$compile_pid" 2> /dev/null; exit 143' TERM
   copy_tree "$src" "$dir" "$tree"
   hook=$dir/hook.sh
   quoted=$(printf '%s' "$dir/cbytes" | sed "s/'/'\\\\''/g")
@@ -224,9 +228,22 @@ run() {
       log=$dir/$name-$state.log
       echo "build-baseline: $root, $state" >&2
       start=$(date +%s)
+      # The compile runs in the background, exec'd so that its process is
+      # Spinel's own, whose high-water mark of memory is read while it runs.
       # shellcheck disable=SC2086
-      (cd "$tree" && SP_TIMING=1 SPINEL_CACHE_DIR="$cache" SPINEL_SKIP_BUILD_IF="$hook" spinel $flags "$root" "$@" -o "$dir/out/$name") 2> "$log"
+      (cd "$tree" && exec env SP_TIMING=1 SPINEL_CACHE_DIR="$cache" SPINEL_SKIP_BUILD_IF="$hook" spinel $flags "$root" "$@" -o "$dir/out/$name") 2> "$log" &
+      compile_pid=$!
+      peak_kb=
+      while kill -0 "$compile_pid" 2> /dev/null; do
+        kb=$(sed -n 's/^VmHWM:[[:space:]]*\([0-9][0-9]*\) kB.*/\1/p' "/proc/$compile_pid/status" 2> /dev/null)
+        [ -z "$kb" ] || peak_kb=$kb
+        sleep 0.2 2> /dev/null || sleep 1
+      done
+      wait "$compile_pid"
       status=$?
+      compile_pid=
+      peak=?
+      [ -z "$peak_kb" ] || peak=$(((peak_kb + 512) / 1024))
       end=$(date +%s)
       [ "$state" != edit ] || mv "$dir/edit.orig" "$tree/$edit" || {
         echo "build-baseline: the edit of $edit was not undone in the copy" >&2
@@ -239,14 +256,14 @@ run() {
       fi
       widened=$(grep -c 'widened to untyped' "$log")
       cbytes=$(cat "$dir/cbytes" 2> /dev/null || echo "?")
-      row "${pin:-unknown}" "$label" "$state" "$((end - start))" "$log" "$cbytes" "$widened"
+      row "${pin:-unknown}" "$label" "$state" "$((end - start))" "$log" "$cbytes" "$widened" "$peak"
     done
   done
 }
 
 case "${1:-}" in
   header) [ $# -eq 1 ] || usage; header ;;
-  row) [ $# -eq 8 ] || usage; shift; row "$@" ;;
+  row) [ $# -eq 8 ] || [ $# -eq 9 ] || usage; shift; row "$@" ;;
   run) shift; run "$@" ;;
   *) usage ;;
 esac
