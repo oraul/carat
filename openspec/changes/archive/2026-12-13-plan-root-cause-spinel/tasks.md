@@ -7,3 +7,7 @@
 ## 2. Amend Spinel bump three: C4, the alias the new pin miscompiles, as task 1's unblocker
 
 - [x] 2.1 amend sprint 20261210T134632Z (test: sh tools/workflow.sh sprint-check docs/sprints/sprint.20261210T134632Z.md)
+
+## 3. Review findings
+
+- [x] 3.1 Task 3 Accepted names test/plugins_containers_table.rb:62, the key_of input is at :61 (finding: Task 3 Accepted names test/plugins_containers_table.rb:62, the key_of input is at :61) [review] (test: sh tools/compile_root_cause_sprint_test.sh keyof)
