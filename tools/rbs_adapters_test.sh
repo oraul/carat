@@ -306,16 +306,16 @@ method_body() {
 }
 
 # group_drain_queue: the writer thread never reads the runner's shared list of
-# outboxes: the spawning thread reads its queue through outbox_at, which
-# answers a Queue, and hands it to the thread, so drain takes the queue and
-# names no @outboxes while post, on the caller's thread, may.
+# outboxes: spawn hands its own local queue to write_input, which hands it to
+# the thread through the block, so drain takes the queue and names no
+# @outboxes while post, on the caller's thread, may. Spinel pins no Queue
+# type, so both methods carry no signature and are inferred from that call.
 group_drain_queue() {
   file=carat/drivers/process_runner.rb
   same "drain does not read @outboxes" 0 "$(method_body drain "$file" | grep -c -F '@outboxes')"
-  same "drain takes the input and its queue" 1 "$(grep -c -F -e '#: (IO, Queue) -> void' "$file")"
-  same "outbox_at answers a Queue" 1 "$(grep -c -F -e '#: (Integer) -> Queue' "$file")"
-  same "outbox_at reads the list" 1 "$(method_body outbox_at "$file" | grep -c -F '@outboxes[handle - 1]')"
-  same "write_input reads the queue on the calling thread" 1 "$(method_body write_input "$file" | grep -c -F 'outbox_at(handle)')"
+  same "drain takes the input and its queue" 1 "$(grep -c -F -e 'def drain(input, outbox)' "$file")"
+  same "write_input takes the input and the queue" 1 "$(grep -c -F -e 'def write_input(input, outbox)' "$file")"
+  same "spawn hands its queue to write_input" 1 "$(method_body spawn "$file" | grep -c -F 'write_input(input_write, outbox)')"
   same "the thread block of write_input names no @outboxes" 0 "$(method_body write_input "$file" | grep -c -F '@outboxes')"
 }
 

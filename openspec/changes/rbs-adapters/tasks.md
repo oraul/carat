@@ -46,4 +46,4 @@ The red of task 1.14 removed nothing and added an assertion the tree already met
 
 ## 6. Findings of review round 1.4
 
-- [ ] 6.1 The writer thread reads the shared @outboxes array that spawn appends to (finding: The writer thread reads the shared @outboxes array that spawn appends to): write_input reads the queue on the spawning thread through outbox_at, which answers a Queue, and hands it to drain, so the thread never touches @outboxes, and the group drain-queue holds it [review] (test: sh tools/rbs_adapters_test.sh drain-queue)
+- [ ] 6.1 The writer thread reads the shared @outboxes array that spawn appends to (finding: The writer thread reads the shared @outboxes array that spawn appends to): spawn hands its own local queue to write_input, which hands it to drain through the thread block, so the thread never touches @outboxes, and the group drain-queue holds it [review] (test: sh tools/rbs_adapters_test.sh drain-queue)
