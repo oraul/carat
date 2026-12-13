@@ -39,4 +39,4 @@
 ## 6. Review round 1.1
 
 - [ ] 6.1 The runner's ratio bound 6.2 sits 2 percent over the highest figure the design records (finding: The runner's ratio bound 6.2 sits 2 percent over the highest figure the design records) [review] (test: sh tools/build_repeats_test.sh review-ratio-repeat)
-- [ ] 6.2 Running 4 tests at once exposes tests that create the shared build/test-files directory by check-then-mkdir (finding: Running 4 tests at once exposes tests that create the shared build/test-files directory by check-then-mkdir) [review] (test: sh tools/build_repeats_test.sh review-test-files-dir)
+- [x] 6.2 Running 4 tests at once exposes tests that create the shared build/test-files directory by check-then-mkdir (finding: Running 4 tests at once exposes tests that create the shared build/test-files directory by check-then-mkdir) [review] (test: sh tools/build_repeats_test.sh review-test-files-dir)
