@@ -16,12 +16,12 @@ module AdaptersFloatCountTest
 
   # The count the gateway reads at "line" of an object parsed from text.
   def self.count_of(text)
-    G.server_count(Carat::Domain::Json.parse(text), "line")
+    G.server_count(Carat::Json.parse(text), "line")
   end
 
   # The percent the gateway reads from a report parsed from text.
   def self.percent_of(text)
-    G.percent_given(Carat::Domain::Json.parse(text))
+    G.percent_given(Carat::Json.parse(text))
   end
 
   def self.main
