@@ -23,11 +23,11 @@ Types the plugin layer (carat/plugins/, carat/plugin_api.rb, carat.rb, carat/ver
 
 ## Testing
 
-- Run every task's test in a throwaway worktree through the tdd step, each red before its fix and green after, all 20 tasks confirmed, with task 5.2 closed by a search that finds nothing.
-- Run the groups of tools/rbs_plugins_test.sh that need no compile (widen-scope, strict-scope, deferred, figures, untyped, docs, wired, pitfall-cause, shallow, pr-text) on the final head, and its generated-plugin group, which compiles one small root, all pass.
+- Run every task's test in a throwaway worktree through the tdd step, each red before its fix and green after, all 22 tasks confirmed, with task 5.2 closed by a search that finds nothing.
+- Run the groups of tools/rbs_plugins_test.sh that need no compile (widen-scope, strict-scope, deferred, figures, untyped, docs, wired, pitfall-cause, pitfall-builtin, shallow, pr-text, pr-findings) on the final head, and its generated-plugin group, which compiles one small root, all pass.
 - Compile bin/carat.rb, the test runner, and six plugin tests with warn-widen and strict-rbs at Spinel d6d4a5f0: no slot that carat's code controls starts in the layer, and no strict-rbs error is located in it or names it, in any root.
 - Run the security review of the worktree diff against origin/main: no finding.
-- Run the code review of the worktree diff against origin/main: one finding, that the pitfall in docs/spinel-notes.md blamed a builtin class for what is a clash with the top-level encode of bench/keys.rb, closed by task 7.1 with its own red test, and the last round reported no finding.
+- Run the code review of the worktree diff against origin/main: four findings over its rounds, that the pitfall in docs/spinel-notes.md blamed a builtin class for what is a clash with the top-level encode of bench/keys.rb (closed by task 7.1), that the pull request text lagged the change (closed by task 9.1), that the reworded pitfall still claimed no builtin class has an encode though Spinel's runtime lists one for strings (closed by task 11.1), and that this line counted one finding where the tasks held two (closed by task 11.2), each with its own red test, and the last round reported no finding.
 
 ---
 
