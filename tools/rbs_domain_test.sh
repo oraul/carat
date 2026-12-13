@@ -6,7 +6,7 @@
 # docs say it. The compile of each file group is the guard's own, through
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
-# groups: before guard-rule scope
+# groups: before guard-rule scope after
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -141,12 +141,65 @@ group_scope() {
   starts domain-test carat/domain/ test/domain_buffer.rb
 }
 
-groups=${*:-before guard-rule scope}
+# holds SHA: HEAD holds the commit SHA. A checkout marked shallow that lacks
+# the commit (CI's, with two commits of history) cannot say, so it counts as
+# holding it; a checkout that has the commit, or the whole history, is asked.
+holds() {
+  git merge-base --is-ancestor "$1" HEAD 2> /dev/null && return 0
+  [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" = true ] || return 1
+  git cat-file -e "$1^{commit}" 2> /dev/null && return 1
+  return 0
+}
+
+AFTER_HEAD='| pin | typing | root | widened | located in the layer | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere | starting in the layer |'
+
+# group_after: the design records, in the section "Figures after the typing",
+# the commit of main it merged (which HEAD holds), the rows of make
+# build-baseline at the pin after the typing, the slots of the layer for each
+# root measured with 0 starting in it, the reasoned untyped of the layer
+# before and after (the count of the tree), what the typing won back with the
+# analysis seconds and the runner's re-narrowing rounds, and which figures
+# were taken while the other sprints were open.
+group_after() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "Figures after the typing")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## Figures after the typing')"
+  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
+  sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
+  same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
+  if [ -n "$sha" ]; then
+    holds "$sha"
+    same "HEAD holds that commit" 0 "$?"
+  fi
+  same "the design says which figures were taken while the other sprints were open" 1 "$(printf '%s\n' "$sec" | grep -c '^- Figures taken while the other sprints were open: ')"
+  same "the baseline table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F "$BASE_HEAD")"
+  baseline_rows "$sec" "$pin"
+  same "the slots table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F "$AFTER_HEAD")"
+  num='[0-9][0-9]*'
+  for root in $ROOTS; do
+    same "$root after the typing starts nothing in the layer" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| $pin \| after \| $root \| $num \| $num \| $num \($num, $num\) \| $num \| $num \| 0 \|\$")"
+  done
+  untyped=$(printf '%s\n' "$sec" | sed -n 's/^- Reasoned untyped in the layer: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p')
+  same "the design counts the reasoned untyped before and after" 1 "$([ -n "$untyped" ] && echo 1 || echo 0)"
+  if [ -n "$untyped" ]; then
+    same "the layer holds no more reasoned untyped than before" 1 "$([ "${untyped#* }" -le "${untyped%% *}" ] && echo 1 || echo 0)"
+    now=$(sh "$here/untyped_reasons.sh" count carat/domain)
+    same "the reasoned untyped after is the layer's count" "${untyped#* }" "$now"
+  fi
+  same "the design says what the typing won back, with the rounds" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- Analysis won back: .*re-narrowing rounds')"
+  same "the design gives the analysis seconds of the runner before and after" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- Analysis won back: .* s .*runner')"
+}
+
+groups=${*:-before guard-rule scope after}
 for g in $groups; do
   case $g in
     before) group_before ;;
     guard-rule) group_guard_rule ;;
     scope) group_scope ;;
+    after) group_after ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
