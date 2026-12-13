@@ -39,3 +39,7 @@ The red of task 1.14 removed nothing and added an assertion the tree already met
 - [x] 4.2 The recorded group of untyped_reasons_test.sh has no case in tools_test.sh (finding: The recorded group of untyped_reasons_test.sh has no case in tools_test.sh): tools/tools_test.sh runs the group recorded of the reasons test, and the group wired-recorded holds it [review] (test: sh tools/rbs_adapters_test.sh wired-recorded)
 - [x] 4.3 The blank-ends comment names a check the group does not make (finding: The blank-ends comment names a check the group does not make): the comment above group_blank_ends names no origin/main, and the group blank-ends-comment holds it [review] (test: sh tools/rbs_adapters_test.sh blank-ends-comment)
 - [x] 4.4 tools/rbs_adapters_test.sh is listed after rbs_guard_test.sh (finding: tools/rbs_adapters_test.sh is listed after rbs_guard_test.sh): the list of tool tests in docs/codebase-map.md names rbs_adapters_test.sh before rbs_guard_test.sh, and the group map-order holds it [review] (test: sh tools/rbs_adapters_test.sh map-order)
+
+## 5. Findings of review round 1.3
+
+- [ ] 5.1 group_blank_ends_comment reads a line of the previous comment block (finding: group_blank_ends_comment reads a line of the previous comment block): comment_above answers the contiguous comment above a function and the group reads it, with no line of an earlier block and no dead awk rule, and the group comment-block holds it [review] (test: sh tools/rbs_adapters_test.sh comment-block)

@@ -12,6 +12,7 @@
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes deferred figures strict strict-figures blank-ends
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
+#         comment-block
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -275,7 +276,20 @@ group_map_order() {
   same "the map names rbs_adapters_test.sh before rbs_guard_test.sh" 1 "$([ -n "$adapters" ] && [ -n "$guard" ] && [ "$adapters" -lt "$guard" ] && echo 1 || echo 0)"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order}
+# group_comment_block: comment_above names the contiguous comment above
+# group_blank_ends, three lines, and no line of the comment before it.
+group_comment_block() {
+  at=$(grep -n -e '^group_blank_ends() {' tools/rbs_adapters_test.sh | head -n 1 | cut -d: -f1)
+  top=$at
+  while [ "$top" -gt 1 ] && sed -n "$((top - 1))p" tools/rbs_adapters_test.sh | grep -q -e '^#'; do
+    top=$((top - 1))
+  done
+  want=$(sed -n "${top},$((at - 1))p" tools/rbs_adapters_test.sh)
+  got=$(comment_above group_blank_ends tools/rbs_adapters_test.sh 2> /dev/null)
+  same "comment_above answers the comment above group_blank_ends only" "$want" "$got"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -288,6 +302,7 @@ for g in $groups; do
     wired-recorded) group_wired_recorded ;;
     blank-ends-comment) group_blank_ends_comment ;;
     map-order) group_map_order ;;
+    comment-block) group_comment_block ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
