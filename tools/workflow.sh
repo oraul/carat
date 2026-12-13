@@ -30,12 +30,20 @@
 #       an ID with no task line it can read, and a red that fails only on a missing
 #       file or a load error its command names, unless its output holds
 #       a FAIL row (the red's output is written to
-#       $WORKFLOW_STATE/red-output while it is checked); the fix is the
+#       $WORKFLOW_STATE/red-output.ID while it is checked); the fix is the
 #       last commit of the scope. Test commands run with stdin closed. Prints
 #       "confirmed ID" or "refused ID: why" per task, writes the
 #       confirmed ids to $WORKFLOW_STATE/confirmed (default build/workflow/CHANGE),
 #       and exits 1 when any task is refused. BASE (default origin/main)
-#       starts the commit range.
+#       starts the commit range. Each run that came out as wanted (a
+#       shared command passing at the parent of its red commit, a red
+#       that fails, a fix that passes) is memoized under
+#       build/workflow/memo/, keyed by the commit, the normalized
+#       command, the sha256 of tmp/.toolchain/bin/spinel, and the pin
+#       (SPINEL_REF, else the Makefile's), and a later run reads the
+#       verdict instead of running the pair again; a refusal is never
+#       stored. It runs at most 2 proofs at once, their lines printed in
+#       the order of the tasks.
 #   sh tools/workflow.sh outcome CHANGE SPRINT   reports each task of the
 #       sprint file "done N: TITLE" when every tasks.md line marked
 #       "[sprint N]" is in $WORKFLOW_STATE/confirmed, else "deferred N: TITLE
