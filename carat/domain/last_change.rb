@@ -84,6 +84,7 @@ module Carat
       #: () -> void
       def unmeasure
         self.next_visual = :none
+        nil
       end
 
       # Records command as the last change, with the selection measured
