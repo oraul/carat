@@ -2088,6 +2088,7 @@ expect "build baseline: the space-tree group passes" 0 "^ok   build baseline: sp
 # refused, and each group runs on a stub toolchain or reads the files it names.
 expect "build repeats: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_repeats_test.sh" nope
 expect "build repeats: the unresolved-dev group passes" 0 "^ok   build repeats: unresolved-dev$" sh "$here/build_repeats_test.sh" unresolved-dev
+expect "build repeats: the unresolved-others group passes" 0 "^ok   build repeats: unresolved-others$" sh "$here/build_repeats_test.sh" unresolved-others
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count

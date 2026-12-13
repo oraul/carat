@@ -347,7 +347,7 @@ no-cruby:
 ## build: compile every bin/*.rb into build/bin and print how to run the editor from anywhere
 build:
 	@echo "spin build"
-	@$(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }
+	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }
 	@echo
 	@echo "Built $(CURDIR)/build/bin/carat"
 	@echo "To run it from anywhere, add an alias to your shell profile (~/.bashrc, ~/.zshrc, or ~/.config/fish/config.fish):"
@@ -399,7 +399,7 @@ test-one:
 	@mkdir -p $(ONE_DIR)
 	@rm -f $(ONE_BIN)
 	@echo "spinel $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)"
-	@$(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)
+	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)
 	sh tools/run_tests.sh $(ONE_BIN) $(T)
 
 ## lint: compile and run only the lint test program (make test-one T=test/lint.rb)
@@ -490,7 +490,7 @@ types:
 gen-config:
 	@mkdir -p $(dir $(GEN_CONFIG_LOG))
 	@echo "spin build carat-gen-config, then run it"
-	@$(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) || { rm -f $(GEN_CONFIG_BIN); exit 1; }
+	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) || { rm -f $(GEN_CONFIG_BIN); exit 1; }
 	@$(GEN_CONFIG_BIN)
 
 ## config-current: run gen-config and fail when it changed the config mirror or the plugin registry, which were then stale
