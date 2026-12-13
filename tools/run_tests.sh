@@ -45,6 +45,10 @@ esac
 for path in "$@"; do
   rm -f "$out_dir/$(basename "$path" .rb).status"
 done
+# Many tests make the shared directory build/test-files by checking that it
+# is absent and then making it, which two tests at once can both do and one
+# fails on: it is made here once, before the first test starts.
+mkdir -p build/test-files
 for path in "$@"; do
   basename "$path" .rb
 done | xargs -n 1 -P "$jobs" sh -c '"$0" "$2" > "$1/$2.out" 2>&1; echo $? > "$1/$2.status"' "$runner" "$out_dir"
