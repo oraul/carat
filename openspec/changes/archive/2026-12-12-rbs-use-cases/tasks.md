@@ -34,4 +34,4 @@
 - [x] 6.5 The docs group's new check hard-codes 143 and ties nothing to the design's recorded figure (finding: The docs group's new check hard-codes 143 and ties nothing to the design's recorded figure) [review] (test: sh tools/untyped_reasons_test.sh figure)
 - [x] 6.6 The new figure group of untyped_reasons_test.sh is not run by make tools-test or CI (finding: The new figure group of untyped_reasons_test.sh is not run by make tools-test or CI) [review] (test: sh tools/untyped_reasons_test.sh wired)
 - [x] 6.7 The figures groups fail in CI's shallow checkout, where the commit of main the design names is not in the object store, though HEAD holds it (finding: CI make tools-test failed rbs helpers figures with exit 128) [review] (test: sh tools/rbs_use_cases_test.sh shallow)
-- [ ] 6.8 pr.md Testing section is stale after task 6.7 (finding: pr.md Testing section is stale after task 6.7) [review] (test: sh tools/rbs_use_cases_test.sh pr-text)
+- [x] 6.8 pr.md Testing section is stale after task 6.7 (finding: pr.md Testing section is stale after task 6.7) [review] (test: sh tools/rbs_use_cases_test.sh pr-text)
