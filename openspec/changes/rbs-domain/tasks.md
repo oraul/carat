@@ -30,7 +30,7 @@
 
 - [x] 5.1 The widening scope of the guard names carat/domain/ whole, each file of the groups before it having been added by its own task, and a compile of bin/carat.rb, the runner, and a test program starts no widened slot there [sprint 1] (test: sh tools/rbs_domain_test.sh scope)
 - [x] 5.2 The design records the baseline rows and the layer's slot counts at d6d4a5f0 after the typing, with the analysis seconds and the runner's re-narrowing rounds won back [sprint 1] (test: sh tools/rbs_domain_test.sh after)
-- [ ] 5.3 docs/sprints/deferred.md records what the guard leaves out of the layer, with counts per root and pin, and the callers that start the rest [sprint 1] (test: sh tools/rbs_domain_test.sh deferred)
+- [x] 5.3 docs/sprints/deferred.md records what the guard leaves out of the layer, with counts per root and pin, and the callers that start the rest [sprint 1] (test: sh tools/rbs_domain_test.sh deferred)
 - [ ] 5.4 docs/spinel-notes.md, docs/conventions.md, docs/codebase-map.md, and docs/queue-feature.md say what the layer's typing taught and which scope names it [sprint 1] (test: sh tools/rbs_domain_test.sh docs)
 
 ## 6. The strict scope
