@@ -2103,6 +2103,7 @@ expect "build repeats: the budget-bounds group passes" 0 "^ok   build repeats: b
 expect "build repeats: the metrics-fields group passes" 0 "^ok   build repeats: metrics-fields$" sh "$here/build_repeats_test.sh" metrics-fields
 expect "build repeats: the baseline-analysis group passes" 0 "^ok   build repeats: baseline-analysis$" sh "$here/build_repeats_test.sh" baseline-analysis
 expect "build repeats: the budget-memory group passes" 0 "^ok   build repeats: budget-memory$" sh "$here/build_repeats_test.sh" budget-memory
+expect "build repeats: the budget-figures group passes" 0 "^ok   build repeats: budget-figures$" sh "$here/build_repeats_test.sh" budget-figures
 
 # The widening origins (tools/widen_origins.sh and its test,
 # tools/widen_origins_test.sh): an unknown group is refused, and the count

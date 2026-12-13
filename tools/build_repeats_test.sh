@@ -6,7 +6,7 @@
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
-#   metrics-fields baseline-analysis budget-memory
+#   metrics-fields baseline-analysis budget-memory budget-figures
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -739,7 +739,31 @@ STUB
   fi
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory}
+# group_budget_figures: the design records the figures each bound was set
+# from, at d6d4a5f0 and at 5d4a2888, the counts the metrics compare, the
+# peak memory, and the load of the machine, and says the bounds are only
+# ever tightened; docs/conventions.md says the ratio bound and the counts.
+group_budget_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" 'The analysis regression guard (task 5)')
+  same "the design names the bounds and the measures they were set above" 1 "$(printf '%s\n' "$sec" | grep -c '^- bounds: .*6[.]2.*5[.]91.*4[.]4.*4[.]19')"
+  same "the design says the sprint's 3.8 is below the editor's measured figures" 1 "$(printf '%s\n' "$sec" | grep -c '^- the sprint named 3[.]8: .*4[.]06.*3[.]94.*4[.]4')"
+  same "the design records the d6d4a5f0 runner" 1 "$(printf '%s\n' "$sec" | grep -c '^- d6d4a5f0, the runner: .*96,410.*16,303.*5[.]91')"
+  same "the design records the d6d4a5f0 editor" 1 "$(printf '%s\n' "$sec" | grep -c '^- d6d4a5f0, the editor: .*27,942.*6,889.*4[.]06')"
+  same "the design records the earlier d6d4a5f0 runs" 1 "$(printf '%s\n' "$sec" | grep -c '^- earlier d6d4a5f0 runs: .*5[.]50.*5[.]84.*4[.]80.*3[.]94.*4[.]19')"
+  same "the design records the 5d4a2888 runner" 1 "$(printf '%s\n' "$sec" | grep -c '^- 5d4a2888, the runner: .*541,594.*19,182.*28[.]24')"
+  same "the design records the 5d4a2888 editor" 1 "$(printf '%s\n' "$sec" | grep -c '^- 5d4a2888, the editor: .*78,483.*7,411.*10[.]59')"
+  same "the design records the counts of both pins" 1 "$(printf '%s\n' "$sec" | grep -c '^- counts: .*write_calls.*14.*20.*settle_changed.*0.*1.*total_rounds.*8.*5')"
+  same "the design records the peak memory" 1 "$(printf '%s\n' "$sec" | grep -c '^- peak memory: .*[0-9] MB.*d6d4a5f0')"
+  same "the design says the bounds are only tightened" 1 "$(printf '%s\n' "$sec" | grep -c '^- tightening: .*only ever tightened.*never raised')"
+  same "the design names the load of the machine" 1 "$(printf '%s\n' "$sec" | grep -c '^- load: .*load average')"
+  conv="$repo/docs/conventions.md"
+  same "conventions says the ratio bound of the analysis budget" 1 "$(grep -c 'ratio of its analysis milliseconds to its an_cls_facts milliseconds.*ANALYSIS_RATIO_RUNNER' "$conv")"
+  same "conventions says metrics-compare fails on the counts" 1 "$(grep -c 'metrics-compare. (fails on more allocations, rounds, or total rounds' "$conv")"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -758,6 +782,7 @@ for g in $groups; do
     metrics-fields) group_metrics_fields ;;
     baseline-analysis) group_baseline_analysis ;;
     budget-memory) group_budget_memory ;;
+    budget-figures) group_budget_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
