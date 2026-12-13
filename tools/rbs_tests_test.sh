@@ -9,7 +9,7 @@
 # Usage: sh tools/rbs_tests_test.sh [GROUP...]   with no group, every group runs;
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
-# unwidened-domain, unwidened-adapters, unwidened-use,
+# unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
 # unwidened-all
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
@@ -255,13 +255,19 @@ group_unwidened_use() {
   starts unwidened-use "$(paths_of "test/use_*.rb" "test/drivers_*.rb" "test/plugins_*.rb" "test/docs_*.rb" "test/smoke_*.rb")" "$RUNNER" test/plugins_tasks.rb
 }
 
+# group_unwidened_editor: no widened slot starts in the editor tests, for the
+# runner and an editor test.
+group_unwidened_editor() {
+  starts unwidened-editor "$(paths_of "test/editor_*.rb")" "$RUNNER" test/editor_plugins.rb
+}
+
 # group_unwidened_all: no widened slot starts anywhere in test/ (the runner
 # and the lint tests included), for the runner and a named test of each group.
 group_unwidened_all() {
   starts unwidened-all "test/" "$RUNNER" test/domain_buffer.rb test/adapters_container_listing_deadline.rb test/plugins_tasks.rb test/editor_finder_groups.rb test/lint.rb
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-all"
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -269,6 +275,7 @@ for g in $groups; do
     unwidened-domain) group_unwidened_domain ;;
     unwidened-adapters) group_unwidened_adapters ;;
     unwidened-use) group_unwidened_use ;;
+    unwidened-editor) group_unwidened_editor ;;
     unwidened-all) group_unwidened_all ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
