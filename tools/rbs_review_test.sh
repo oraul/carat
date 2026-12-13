@@ -30,9 +30,10 @@ dispatched() {
 
 # group_wired: each group of tools/rbs_guard_test.sh, tools/rbs_helpers_test.sh,
 # tools/rbs_adapters_test.sh, and this script has a case of tools/tools_test.sh
-# that runs it from the root. The groups testing and doubles of the helpers
-# test and the groups scopes and strict of the adapters test compile with the
-# real toolchain, so make tools-test leaves them out.
+# that runs it from the root and expects its ok line with status 0. The groups
+# testing and doubles of the helpers test and the groups scopes and strict of
+# the adapters test compile with the real toolchain, so make tools-test leaves
+# them out.
 group_wired() {
   for script in rbs_guard_test.sh rbs_helpers_test.sh rbs_adapters_test.sh rbs_review_test.sh; do
     for g in $(dispatched "$script"); do
@@ -40,6 +41,7 @@ group_wired() {
         "rbs_helpers_test.sh testing"|"rbs_helpers_test.sh doubles"|"rbs_adapters_test.sh scopes"|"rbs_adapters_test.sh strict") continue ;;
       esac
       same "tools/tools_test.sh runs $script $g" 1 "$(grep -c -F -e "sh tools/$script $g' _" tools/tools_test.sh)"
+      same "tools/tools_test.sh expects $script $g to pass with an ok line" 1 "$(grep -F -e "sh tools/$script $g' _" tools/tools_test.sh | grep -c '^expect .* 0 "^ok   ')"
     done
   done
 }
