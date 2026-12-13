@@ -55,7 +55,14 @@ Seconds, at Spinel d6d4a5f0, the pin the worktree has:
 
 ## The second CI job (task 4)
 
-To be filled by the theme: how the second job reports to the required checks.
+`ci.yml` had one job, `spin`, the check branch protection requires, which ran the stages in sequence and `generators-check` last. It now has three jobs:
+
+- jobs: `checks` (the steps `spin` had, but `generators-check`), `generators` (the same setup, the editor's build, and `make generators-check`), which run side by side, and `spin`, which joins them; the job names `checks` and `generators` are new, `spin` keeps the name the protection and `tools/ci_scope.sh` (its lookup of a head whose `spin` check passed) read.
+- reports: `spin` has `needs` of both jobs (`needs: [checks, generators]`) and the condition `always()`, so it runs after both whatever they say: a job whose needs failed is skipped, and a skipped required check passes, so a plain `needs` alone would let a failing `generators` through. Its one step fails unless `needs.checks.result` and `needs.generators.result` are both `success`, so a failing or cancelled `generators` fails `spin` and the required check still includes the generators; when the scope skips the checks both jobs succeed with their steps skipped, and so does `spin`.
+- the setup: `generators` has the checkout, the scope step (the base's `tools/ci_scope.sh`, the same decision as `checks`), the toolchain cache and its cold build without Ruby, and `make doctor`, which fails unless the `ruby` every target reaches is the refusing stub, as `checks` has them; the row `ci-job-setup` compares each step's text with `checks`'s.
+- the editor: the copy `generators-check` makes runs the smoke test on `build/dev/carat`, and a job has none of another job's files, so `generators` runs `make dev-build` before it, which costs one analysis of the editor beside `checks`'s but takes nothing from the critical path, since the two run at once.
+- the cache: `generators` restores the compile cache (`actions/cache/restore`, the same path, key, and fallback as `checks`) and never saves it, since the entry `checks` saves under that key holds the units of all three builds, and the editor's alone, saved first, would take the key from it.
+- seconds: not measured here, since the second job exists only on a pull request and CI does not run in this worktree; the sequence it leaves was `make generators-check` after `make test-run` in one job, so a pull request's wall time falls by the shorter of the two jobs, about the generators' own compiles, and the figure belongs to the first CI run after the merge.
 
 ## The analysis regression guard (task 5)
 

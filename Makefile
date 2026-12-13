@@ -189,7 +189,7 @@ endef
 # generators-check follows the tests: it copies the tree, runs the five
 # generators there, and compiles, lints, and tests the copy, so it takes a
 # second full analysis of the library; it is not one of FAST_STAGES, the push
-# runs the tests but not that copy, and CI runs it after the tests.
+# runs the tests but not that copy, and CI runs it in the job generators beside the tests.
 CHECK_STAGES := doctor docs-lint build dev-build config-current test-build test-run generators-check no-cruby bench-budget metrics tools-test gates
 # The stages a push needs, which make stages prints and the workflow runs
 # each through make check-stage S=NAME (tools/workflow.sh stages names those a
