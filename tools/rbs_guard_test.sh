@@ -4,10 +4,10 @@
 # or a --strict-rbs error, fails a build wherever it starts or is located
 # (there is no scope: the Makefile defines none and refuses one), and the
 # slots Spinel makes, the ones a signature declares untyped, and the ones
-# born in a bundled file of the toolchain are counted apart. A caller that
-# sets RBS_WIDEN_SCOPE for check, as the layer scripts do to count what
-# starts in a layer, is read. Every build runs against a stub toolchain, with
-# every output in a temporary directory.
+# born in a bundled file of the toolchain are counted apart. check
+# --count-scope reads RBS_WIDEN_SCOPE, as the layer scripts do to count what
+# starts in a layer; nothing else does. Every build runs against a stub
+# toolchain, with every output in a temporary directory.
 # Usage: sh tools/rbs_guard_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen strict targets design origin unplaced reasoned reasoned-defaults
 # exported
@@ -154,9 +154,9 @@ spinel: carat/out/c.rb:9:3: note: passed `z` is untyped -- born here: no untyped
 # ones, the run-mode ones, build and gen-config, which keep a log and remove
 # their binary, and diagnose, which runs the compiler through the wrapper)
 # wherever it is located or starts, there being no scope; and a warning of
-# another kind fails too. A caller that narrows check with RBS_WIDEN_SCOPE (the
-# tools tests and the layer scripts do, to count what starts in a layer) is
-# still read, and make refuses it.
+# another kind fails too. check --count-scope, which the tools tests and the
+# layer scripts use to count what starts in a layer, reads RBS_WIDEN_SCOPE;
+# check without it and run ignore the variable, and make refuses it.
 group_widen() {
   for t in dev-build test-build bench-budget "test-one T=test/lint.rb" bench build types gen-config diagnose "diagnose-one T=test/lint.rb"; do
     label=${t%% *}
@@ -176,16 +176,16 @@ group_widen() {
   # a caller that narrows check with a list of files and of directories is read
   printf '%s\n' "$IN" > "$work/in.log"
   printf '%s\n' "$OUT" > "$work/out.log"
-  got=$(RBS_WIDEN_SCOPE="carat/in/a.rb carat/out/" sh "$script" check lbl "$work/in.log" "$work/out.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE="carat/in/a.rb carat/out/" sh "$script" check --count-scope lbl "$work/in.log" "$work/out.log" 2>&1)
   same "a file and a directory of the scope" 1 "$?"
   matches "both are in the scope" '^lbl: Spinel printed 3 warning' "$got"
   lacks "none is outside it" 'outside the scope' "$got"
-  got=$(RBS_WIDEN_SCOPE=carat/in sh "$script" check lbl "$work/in.log" "$work/out.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in sh "$script" check --count-scope lbl "$work/in.log" "$work/out.log" 2>&1)
   same "a directory without its slash is no prefix" 0 "$?"
   matches "so the slots are outside the scope" '^lbl: 3 widened slot[(]s[)]' "$got"
-  got=$(RBS_WIDEN_SCOPE=carat/in/b.rb sh "$script" check lbl "$work/in.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/b.rb sh "$script" check --count-scope lbl "$work/in.log" 2>&1)
   same "another file of the directory is not in the scope" 0 "$?"
-  got=$(RBS_WIDEN_SCOPE= sh "$script" check lbl "$work/in.log" "$work/out.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE= sh "$script" check --count-scope lbl "$work/in.log" "$work/out.log" 2>&1)
   same "an empty scope a caller sets fails nothing" 0 "$?"
   matches "and counts every slot" '^lbl: 3 widened slot[(]s[)]' "$got"
   got=$(sh "$script" check lbl "$work/in.log" "$work/out.log" 2>&1)
@@ -220,10 +220,10 @@ group_widen() {
   # check mode reads the files it is given, with the scope of the environment
   printf '%s\n' "$IN" > "$work/in.log"
   printf '%s\n' "$OUT" > "$work/out.log"
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check label "$work/out.log" "$work/missing.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope label "$work/out.log" "$work/missing.log" 2>&1)
   same "check passes a slot outside the scope a caller narrowed it to" 0 "$?"
   same "and prints its count" "label: 2 widened slot(s) outside the scope a caller narrowed check to: counted, not failed" "$got"
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check label "$work/out.log" "$work/in.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope label "$work/out.log" "$work/in.log" 2>&1)
   same "check fails a slot inside the scope" 1 "$?"
   matches "and says how many" '^label: Spinel printed 1 warning' "$got"
   got=$(sh "$script" check label "$work/out.log" 2>&1 < /dev/null; echo "status $?")
@@ -402,24 +402,24 @@ spinel: carat/out/c.rb:2:1: note: from `w` is untyped -- born here: no untyped i
   printf '%s\n' "$START_OUT" > "$work/start_out.log"
   printf '%s\n' "$NO_NOTE" > "$work/no_note.log"
 
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_in.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/start_in.log" 2>&1)
   same "a slot located outside the scope that starts inside it fails" 1 "$?"
   matches "it counts the one warning" '^lbl: Spinel printed 1 warning' "$got"
   matches "it prints the slot where it is located" '^spinel: carat/out/c[.]rb:7:3: warning: parameter `x` of `f` widened to untyped' "$got"
   matches "it prints where the value was born" '^spinel: carat/in/a[.]rb:2:1: note: from `w` is untyped' "$got"
   lacks "it counts nothing outside the scope" 'outside the scope' "$got"
 
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_out.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/start_out.log" 2>&1)
   same "a slot located inside the scope that starts outside it passes" 0 "$?"
   same "it is counted outside the scope, where it starts" "lbl: 1 widened slot(s) outside the scope a caller narrowed check to: counted, not failed" "$got"
 
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_in.log" "$work/start_out.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/start_in.log" "$work/start_out.log" 2>&1)
   same "both together fail on the one that starts inside" 1 "$?"
   matches "and count the other outside" '^lbl: 1 widened slot[(]s[)] outside the scope a caller narrowed' "$got"
 
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/no_note.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/no_note.log" 2>&1)
   same "a slot with no note starts where it is located, inside the scope" 1 "$?"
-  got=$(RBS_WIDEN_SCOPE=carat/out/ sh "$script" check lbl "$work/no_note.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/out/ sh "$script" check --count-scope lbl "$work/no_note.log" 2>&1)
   same "and outside it when it is located outside" 0 "$?"
 
   # the last hop decides, not the first
@@ -429,13 +429,13 @@ spinel: carat/out/c.rb:3:1: note: from `w` is untyped -- born here: no untyped i
   printf '%s\n' 'spinel: carat/out/c.rb:1:1: warning: parameter `p` of `f` widened to untyped (boxed poly slow path)
 spinel: carat/out/c.rb:2:1: note: passed `v` is untyped
 spinel: carat/in/a.rb:3:1: note: from `w` is untyped -- born here: no untyped input' > "$work/last_in.log"
-  RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/last_out.log" > /dev/null 2>&1
+  RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/last_out.log" > /dev/null 2>&1
   same "hops inside and the value born outside: outside" 0 "$?"
-  RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/last_in.log" > /dev/null 2>&1
+  RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/last_in.log" > /dev/null 2>&1
   same "hops outside and the value born inside: inside" 1 "$?"
 
   # the same slot printed with another chain is another slot
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_out.log" "$work/start_in.log" "$work/start_out.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/start_out.log" "$work/start_in.log" "$work/start_out.log" 2>&1)
   same "a slot printed again with a chain that starts inside fails" 1 "$?"
   matches "and the repeated one counts once" '^lbl: 1 widened slot[(]s[)] outside the scope a caller narrowed' "$got"
 
@@ -486,7 +486,7 @@ group_unplaced() {
     echo "spinel: carat/in/a.rb:10:1: warning: the return of \`cell\` $W"
     echo 'spinel: note: untraced: no record of what widened it'
   } > "$work/declared.log"
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/made.log" "$work/declared.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/made.log" "$work/declared.log" 2>&1)
   same "the slots Spinel makes and the declared ones pass inside the scope" 0 "$?"
   same "they are counted apart, six made by Spinel and two declared" "lbl: 6 widened slot(s) made by Spinel and 2 declared untyped: counted apart, not failed" "$got"
   lacks "they are not counted as outside the scope" 'outside the scope' "$got"
@@ -502,7 +502,7 @@ group_unplaced() {
     echo "spinel: carat/in/a.rb:23:1: warning: the return of \`m\` $W"
     echo 'spinel: carat/in/a.rb:24:1: note: returned `n` is untyped -- born here: no untyped input'
   } > "$work/named.log"
-  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/made.log" "$work/named.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl "$work/made.log" "$work/named.log" 2>&1)
   same "a __cond0 slot with a chain, and a note of an unknown kind, fail inside the scope" 1 "$?"
   matches "three fail" '^lbl: Spinel printed 3 warning' "$got"
   matches "the parameter named __cond0 is printed" '^spinel: carat/in/a[.]rb:20:1: warning: parameter `__cond0` of `g`' "$got"
@@ -510,7 +510,7 @@ group_unplaced() {
   matches "the note of an unknown kind has no place, so its own file" '^spinel: carat/in/a[.]rb:22:1: warning: parameter `x` of `g`' "$got"
   lacks "a slot the rule names is not printed" 'a[.]rb:(1|2|3|4|7):1: warning' "$got"
   matches "the ones the rule names are counted apart" '^lbl: 6 widened slot[(]s[)] made by Spinel and 0 declared untyped: counted apart' "$got"
-  got=$(RBS_WIDEN_SCOPE=carat/other/ sh "$script" check lbl "$work/named.log" 2>&1)
+  got=$(RBS_WIDEN_SCOPE=carat/other/ sh "$script" check --count-scope lbl "$work/named.log" 2>&1)
   same "outside the scope the same slots pass" 0 "$?"
   same "and are counted outside it" "lbl: 3 widened slot(s) outside the scope a caller narrowed check to: counted, not failed" "$got"
 
@@ -590,7 +590,7 @@ RUBY
     echo "spinel: carat/in/a.rb:31:7: warning: parameter \`__cond0\` of \`other\` $W"
     echo "spinel: carat/in/a.rb:14:11: note: passed \`value\` is untyped -- untraced from here $U"
   } > "$tree/reasoned.log"
-  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl reasoned.log 2>&1)
+  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl reasoned.log 2>&1)
   same "the chains of a reasoned untyped parameter pass inside the scope" 0 "$?"
   same "they are counted apart as declared untyped" "lbl: 0 widened slot(s) made by Spinel and 3 declared untyped: counted apart, not failed" "$got"
   got=$(cd "$tree" && sh "$script" check lbl reasoned.log 2>&1)
@@ -614,7 +614,7 @@ RUBY
     echo "spinel: carat/in/a.rb:45:7: warning: parameter \`__cond0\` of \`gone\` $W"
     echo "spinel: carat/in/gone.rb:6:23: note: passed \`value\` is untyped -- untraced from here $U"
   } > "$tree/refused.log"
-  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl refused.log 2>&1)
+  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl refused.log 2>&1)
   same "every one of them fails inside the scope" 1 "$?"
   matches "the six fail" '^lbl: Spinel printed [0-9]+ warning' "$got"
   for f in bare late list local two; do
@@ -623,7 +623,7 @@ RUBY
   matches "the chain of the missing file is printed" 'warning: parameter .__cond0. of .gone. widened' "$got"
   lacks "no declared slot is counted" 'declared untyped' "$got"
   cat "$tree/reasoned.log" "$tree/refused.log" > "$tree/both.log"
-  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl both.log 2>&1)
+  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl both.log 2>&1)
   matches "the declared ones are counted apart beside the failing ones" 'made by Spinel and 3 declared untyped: counted apart' "$got"
   lacks "none of them is printed as failing" 'of .(write_array|write_string|other). widened' "$got"
 }
@@ -671,7 +671,7 @@ RUBY
       echo "spinel: carat/in/a.rb:$lc:11: note: passed \`c\` is untyped -- untraced from here $U"
     done
   } > "$tree/defaults.log"
-  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl defaults.log 2>&1)
+  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check --count-scope lbl defaults.log 2>&1)
   same "the typed parameters after a default fail inside the scope" 1 "$?"
   for f in list hash call; do
     matches "the chain of the typed parameter after the $f default is printed" "warning: parameter .__cond0. of .${f}_b. widened" "$got"

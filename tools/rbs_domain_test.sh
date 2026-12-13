@@ -120,7 +120,7 @@ starts() {
   [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
   same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name" $wlog 2>&1)
+  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "$name" $wlog 2>&1)
   st=$?
   same "$name: no slot starts in $paths ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
@@ -297,7 +297,7 @@ group_strict() {
     [ -n "$slog" ] && ran=$(grep -c 'phase=frontend' "$slog")
     same "strict: the compile of $root ran" 1 "$([ "$ran" -gt 0 ] && echo 1 || echo 0)"
     # shellcheck disable=SC2086
-    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="carat/domain/" sh "$here/spinel_warnings.sh" check "strict $root" $slog 2>&1)
+    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="carat/domain/" sh "$here/spinel_warnings.sh" check --count-scope "strict $root" $slog 2>&1)
     st=$?
     same "strict: no error is located in the layer ($root)" 0 "$st"
     [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40

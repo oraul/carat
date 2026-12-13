@@ -27,6 +27,8 @@
 #       print the head and the six rows; FLAGS are the compiler flags after
 #       the root, those of make test-one and make test-build; run through
 #       make build-baseline. BASELINE_KEEP=1 keeps the copy and the caches.
+#       BASELINE_COUNT_SCOPE=1 counts the slots outside RBS_WIDEN_SCOPE and
+#       fails none of them (the before rows); without it there is no scope.
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -253,7 +255,12 @@ run() {
       }
       # the guard names a refusal (--strict-rbs) and a widened slot, and fails
       # the baseline on either
-      if ! sh "$here/spinel_warnings.sh" check "build-baseline: $root, $state" "$log"; then
+      # the widening scope of the environment counts only on
+      # BASELINE_COUNT_SCOPE=1 (the before rows, which count what a tree
+      # that predates the guard widens and fail none of it)
+      count=
+      [ "${BASELINE_COUNT_SCOPE:-}" != 1 ] || count=--count-scope
+      if ! sh "$here/spinel_warnings.sh" check ${count:+"$count"} "build-baseline: $root, $state" "$log"; then
         echo "build-baseline: $root did not pass the guard" >&2
         exit 1
       fi

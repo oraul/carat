@@ -21,17 +21,21 @@
 # finds an error anywhere, so a refused compile is a failed build, named by
 # its errors, and is never compiled again.
 #
-# RBS_WIDEN_SCOPE, when a caller sets it, narrows check to the files and the
-# directories (with a trailing slash) it lists: a slot that starts elsewhere
-# is counted and not failed. The tools tests and the measuring groups of the
-# layer scripts use it to count what starts in a layer; no make target sets
-# it, and the Makefile refuses it.
+# RBS_WIDEN_SCOPE is read in one mode only, check --count-scope, which the
+# tools tests and the measuring groups of the layer scripts use to count
+# what starts in a layer: it narrows that check to the files and the
+# directories (with a trailing slash) the variable lists, and a slot that
+# starts elsewhere is counted and not failed. check without the flag, and
+# run, never read it, whatever the environment holds (set, empty or not),
+# so a script run by hand with the variable set is still the whole program.
+# No make target sets it, and the Makefile refuses it.
 #
-# check LABEL FILE...: print every failing line of the files once (a
-# missing file has none), then "LABEL: Spinel printed N warning(s)", and
-# exit 1 when there was one; print how many slots are outside the narrowed
-# scope when a caller set one; exit 0 otherwise. diagnose and
-# diagnose-one run it on the log of lines they collected.
+# check [--count-scope] LABEL FILE...: print every failing line of the
+# files once (a missing file has none), then
+# "LABEL: Spinel printed N warning(s)", and exit 1 when there was one;
+# print how many slots are outside the narrowed scope when --count-scope
+# narrowed it; exit 0 otherwise. diagnose and diagnose-one run it on the
+# log of lines they collected.
 #
 # run LABEL LOG WHAT -- COMMAND...: run the command, which is a compile
 # (dev-build, test-build, bench-budget, build, test-one, bench, types,
@@ -79,12 +83,19 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 classify() {
   root=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd)
   rootp=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd -P)
-  cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v narrow="${RBS_WIDEN_SCOPE+set}" -v root="$root" -v rootp="$rootp" '
+  # the scope of the environment counts only in the counting mode
+  scope=
+  narrowed=
+  if [ "${COUNT_SCOPE:-}" = yes ]; then
+    scope=${RBS_WIDEN_SCOPE:-}
+    narrowed=${RBS_WIDEN_SCOPE+set}
+  fi
+  cat_all "$@" | LC_ALL=C awk -v widen="$scope" -v narrow="$narrowed" -v root="$root" -v rootp="$rootp" '
     BEGIN { nw = split(widen, W, " ") }
-    # a path in a file bundled with the toolchain: absolute, holding lib/spinel/
-    # outside the repository root or under its tmp/ (the toolchain prefix the
-    # Makefile names); a relative path, or one in the repository outside tmp/,
-    # is carat'"'"'s own code
+    # a path in a file bundled with the toolchain: absolute, holding
+    # lib/spinel/ outside the repository root or under its tmp/ (the
+    # toolchain prefix the Makefile names); a relative path, or one in the
+    # repository outside tmp/, is carat'"'"'s own code
     function bundled(p,    r, i, rs) {
       if (p !~ /^\//) return 0
       rs[1] = root
@@ -340,13 +351,19 @@ attempt() {
   exec 3>&-
 }
 
+COUNT_SCOPE=no
 if [ "${1:-}" = check ]; then
-  if [ $# -lt 3 ]; then
-    echo "usage: sh tools/spinel_warnings.sh check LABEL FILE..." >&2
+  shift
+  if [ "${1:-}" = --count-scope ]; then
+    COUNT_SCOPE=yes
+    shift
+  fi
+  if [ $# -lt 2 ]; then
+    echo "usage: sh tools/spinel_warnings.sh check [--count-scope] LABEL FILE..." >&2
     exit 2
   fi
-  label=$2
-  shift 2
+  label=$1
+  shift
   # each once: spinel-doctor compiles a root more than once
   report=$(classify "$@")
   say "$label" "$report" no

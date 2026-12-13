@@ -149,7 +149,7 @@ fake_tree() {
 # $work/err; the status is the script's.
 baseline_run() {
   (cd "$work/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" "$@" \
-    env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+    env BASELINE_COUNT_SCOPE=1 RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
 }
 
 # group_compiles: run compiles one test and then the runner, each cold, warm,
@@ -288,7 +288,7 @@ refuse() {
   echo "outside" > "$box/outside.rb"
   [ -z "${plant:-}" ] || (cd "$box/tree" && "$plant")
   (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
-    env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$3" "$2" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+    env BASELINE_COUNT_SCOPE=1 RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$3" "$2" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
   status=$?
   same "$name: the status is 2" 2 "$status"
   same "$name: it says it refuses" 1 "$(grep -c '^build-baseline: refusing ' "$work/err")"
@@ -341,7 +341,7 @@ group_refusals() {
     mkdir -p "$box"
     mv "$work/tree" "$box/tree"
     (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
-      env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$ok" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+      env BASELINE_COUNT_SCOPE=1 RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$ok" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
     same "the DIR $ok runs" 0 "$?"
     same "the DIR $ok prints the head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
   done
@@ -394,7 +394,7 @@ group_outside_dirs() {
   mkdir -p "$box"
   mv "$work/tree" "$box/tree"
   (cd "$box/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
-    env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$edit" "$box/tree/build/absolute" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+    env BASELINE_COUNT_SCOPE=1 RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb "$edit" "$box/tree/build/absolute" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
   same "the absolute DIR below build/ runs" 0 "$?"
   same "the absolute DIR below build/ prints the head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
 }
@@ -488,7 +488,7 @@ space_run() {
   mkdir -p "$box"
   mv "$work/tree" "$box/my tree"
   (cd "$box/my tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" SPINEL_CACHE_DIR="$work/shared" \
-    env RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$1" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
+    env BASELINE_COUNT_SCOPE=1 RBS_WIDEN_SCOPE=nowhere/ sh "$script" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb "$1" -O 0 --incremental --warn-widen) > "$work/out" 2> "$work/err"
 }
 
 # group_space_tree: the checks of run read the path of the tree as one
