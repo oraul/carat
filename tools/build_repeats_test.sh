@@ -6,7 +6,7 @@
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
-#   metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir
+#   metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -40,7 +40,13 @@ stub_toolchain() {
 out=
 while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done
 [ -n "$out" ] && { : > "$out"; chmod +x "$out"; }
-[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=%s\nspinel-timing: phase=analysis ms=%s\nspinel-timing: phase=analysis_renarrow rounds=0\n' "${STUB_CLS_MS:-1000}" "${STUB_ANALYSIS_MS:-1000}" >&2
+analysis=${STUB_ANALYSIS_MS:-1000}
+case $out in
+  *.repeat*)
+    : > "${STUB_OUT:-.}/repeat-ran"
+    analysis=${STUB_REPEAT_ANALYSIS_MS:-$analysis} ;;
+esac
+[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=%s\nspinel-timing: phase=analysis ms=%s\nspinel-timing: phase=analysis_renarrow rounds=0\n' "${STUB_CLS_MS:-1000}" "$analysis" >&2
 if [ -n "${SPINEL_WARN_UNRESOLVED:-}" ] && [ -n "${STUB_UNRESOLVED:-}" ]; then
   echo 'spinel: x.rb:1: warning: unresolved call `frob` on a stub receiver' >&2
 fi
@@ -776,7 +782,62 @@ group_review_test_files_dir() {
   same "the directory build/test-files existed when each test started" 4 "$(ls "$rt"/state | grep -c '^dir[.]t')"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir}
+# repeated TARGET FIRST SECOND [VAR=VALUE...]: the exit status of the stub make
+# TARGET when the first compile has an analysis of FIRST ms and the repeat a
+# compile makes of a ratio over its bound has SECOND ms, over an an_cls_facts
+# of 1000 ms; the output is in $work/out, and $work/ran says whether a
+# repeat ran.
+repeated() {
+  target=$1
+  first=$2
+  second=$3
+  shift 3
+  rm -f "$tc/out/repeat-ran"
+  ratio_status "$target" "$first" STUB_REPEAT_ANALYSIS_MS="$second" "$@"
+  status=$?
+  if [ -f "$tc/out/repeat-ran" ]; then echo yes > "$work/ran"; else echo no > "$work/ran"; fi
+  return "$status"
+}
+
+# group_review_ratio_repeat: a ratio over its bound fails only when a second
+# compile of the same root is over it too, the best of the two compiles
+# counting, so a run that lands a few percent high on a busy machine does not
+# fail a tree that has not regressed; a ratio within its bound runs no second
+# compile, and a real regression, over the bound in both, still fails and
+# names the better ratio.
+group_review_ratio_repeat() {
+  stub_toolchain
+  repeated test-build 6300 5900
+  same "make test-build passes when the repeat is within the runner's 6.2" 0 "$?"
+  same "and the repeat ran" yes "$(cat "$work/ran")"
+  same "and says both ratios" 1 "$(grep -c 'ratio 6[.]30 over .*repeated.*ratio 5[.]90' "$work/out")"
+  repeated test-build 6300 6400
+  same "make test-build fails when both compiles are over 6.2" 2 "$?"
+  same "and names the better ratio and the bound" 1 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
+  repeated test-build 6400 6300
+  same "make test-build fails when the repeat is the better and over" 2 "$?"
+  same "and names the repeat's ratio" 1 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
+  repeated test-build 5900 9000
+  same "make test-build passes at 5.9 without a repeat" 0 "$?"
+  same "and no repeat ran" no "$(cat "$work/ran")"
+  repeated dev-build 4500 4100
+  same "make dev-build passes when the repeat is within the bound of 4.4" 0 "$?"
+  repeated dev-build 4500 4600
+  same "make dev-build fails when both compiles are over 4.4" 2 "$?"
+  same "and names the better ratio" 1 "$(grep -c 'ratio 4[.]50, more than 4[.]4' "$work/out")"
+  repeated analysis-budget 6300 5900 ANALYSIS_ROOTS=test/runner/run_all.rb
+  same "make analysis-budget passes the runner when the repeat is within 6.2" 0 "$?"
+  repeated analysis-budget 6300 6400 ANALYSIS_ROOTS=test/runner/run_all.rb
+  same "make analysis-budget fails the runner when both compiles are over 6.2" 2 "$?"
+  repeated analysis-budget 4100 9000 ANALYSIS_ROOTS=bin/carat.rb
+  same "make analysis-budget passes the editor at 4.1" 0 "$?"
+  same "and runs no repeat" no "$(cat "$work/ran")"
+  printf 'spinel-timing: phase=an_cls_facts ms=1000\nspinel-timing: phase=analysis ms=6300\nspinel-timing: phase=analysis_renarrow rounds=0\n' > "$work/over.timing"
+  MAX_RATIO=6.2 sh "$repo/tools/analysis_budget.sh" --check 2 45000 root "$work/over.timing" > "$work/out" 2>&1
+  same "a report checked with no repeat command fails over its bound, as before" 1 "$?"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -797,6 +858,7 @@ for g in $groups; do
     budget-memory) group_budget_memory ;;
     budget-figures) group_budget_figures ;;
     review-test-files-dir) group_review_test_files_dir ;;
+    review-ratio-repeat) group_review_ratio_repeat ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
