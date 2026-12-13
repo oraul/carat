@@ -115,15 +115,16 @@ group_files() {
 # program compiled with the flags of the guard: the compile Spinel refuses for
 # an error, whose log holds them all, is read with the guard's own rule
 # against the two paths. A log with no error at all would prove nothing when
-# the compile did not run, so the log must show the analysis reached the
-# checks (it holds the warnings the compile prints before them).
+# the compile did not run, so the log must show the analysis ran to its
+# fixpoint, a timing line every compile prints whether or not an error is
+# left (an error line is not the proof: a clean tree prints none).
 group_strict() {
   root=test/editor_motions.rb
   dir="$work/strict"
   make -s widen-origins T="$root" WIDEN_DIR="$dir" WIDEN_FLAGS='-c -O 0 --strict-rbs' > /dev/null 2>&1
   slog=$(ls "$dir"/*.log 2> /dev/null)
   seen=0
-  [ -n "$slog" ] && seen=$(grep -c -e '^warning: --rbs: ' -e '--strict-rbs: ' "$slog")
+  [ -n "$slog" ] && seen=$(grep -c -e '^spinel-timing: phase=analysis_fixpoint' "$slog")
   same "strict: the compile of $root ran its checks" 1 "$([ "$seen" -gt 0 ] && echo 1 || echo 0)"
   paths="carat/use_cases/ carat/ports/"
   # shellcheck disable=SC2086
