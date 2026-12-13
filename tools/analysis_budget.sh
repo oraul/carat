@@ -8,6 +8,15 @@
 # that needs more than MAX_ROUNDS fails. The analysis time depends on the
 # machine, so a root slower than MAX_MS milliseconds is only a warning.
 #
+# The ratio of the analysis milliseconds to the an_cls_facts milliseconds,
+# the phase that does not depend on what the analysis's passes do with the
+# types, is the second budget, the guard of a Spinel bump: a pass that costs
+# ten times more at the same call counts leaves an_cls_facts alone and
+# multiplies the ratio. It is checked when MAX_RATIO names a bound, and
+# MAX_RATIO_FOR ("ROOT=BOUND ROOT=BOUND ...") names a bound of its own for
+# the roots it lists; a root over its bound, or whose report lacks either
+# figure, fails. The Makefile holds the bounds, set at one pin's figures.
+#
 # Usage:
 #   tools/analysis_budget.sh MAX_ROUNDS MAX_MS ROOT...
 #       compiles each root to C only (-c, so no C compiler time is spent),
@@ -22,10 +31,11 @@
 #       report, "?" for one that is absent (tools/metrics.sh reads them)
 set -eu
 
-# The value of a key=value field on the line of a phase, "?" when absent.
+# The value of a key=value field on the line of a phase or of a pass, "?"
+# when absent.
 field() {
   awk -v phase="$2" -v key="$3" '
-    index($0, "phase=" phase " ") { for (i = 1; i <= NF; i++) if (index($i, key "=") == 1) { print substr($i, length(key) + 2); found = 1; exit } }
+    index($0, "phase=" phase " ") || index($0, "pass=" phase " ") { for (i = 1; i <= NF; i++) if (index($i, key "=") == 1) { print substr($i, length(key) + 2); found = 1; exit } }
     END { if (!found) print "?" }' "$1"
 }
 
@@ -49,6 +59,38 @@ max_rounds=$1
 max_ms=$2
 shift 2
 
+# number VALUE: whether VALUE is digits with at most one decimal point and
+# digits on both sides of it.
+number() {
+  case $1 in
+    '' | *[!0-9.]* | .* | *. | *.*.*) return 1 ;;
+  esac
+  return 0
+}
+
+# The ratio bounds: MAX_RATIO for every root, MAX_RATIO_FOR for some.
+if [ -n "${MAX_RATIO:-}" ] && ! number "$MAX_RATIO"; then
+  echo "analysis budget: MAX_RATIO $MAX_RATIO is not a number" >&2
+  exit 2
+fi
+for pair in ${MAX_RATIO_FOR:-}; do
+  if ! number "${pair#*=}" || [ "${pair#*=}" = "$pair" ]; then
+    echo "analysis budget: MAX_RATIO_FOR entry $pair is not ROOT=NUMBER" >&2
+    exit 2
+  fi
+done
+
+# bound_of ROOT: the ratio bound of ROOT, empty when it has none.
+bound_of() {
+  for pair in ${MAX_RATIO_FOR:-}; do
+    if [ "${pair%%=*}" = "$1" ]; then
+      echo "${pair#*=}"
+      return
+    fi
+  done
+  echo "${MAX_RATIO:-}"
+}
+
 # Checks the report of one root; returns 1 when it is over the budget.
 check() {
   root=$1
@@ -56,7 +98,10 @@ check() {
   ms=$(field "$report" analysis ms)
   fixpoint=$(field "$report" analysis_fixpoint rounds)
   rounds=$(field "$report" analysis_renarrow rounds)
-  echo "analysis budget: $root: analysis $ms ms, fixpoint $fixpoint rounds, re-narrowing $rounds rounds"
+  facts=$(field "$report" an_cls_facts ms)
+  bound=$(bound_of "$root")
+  ratio=$(awk -v a="$ms" -v c="$facts" 'BEGIN { if (a ~ /^[0-9.]+$/ && c ~ /^[0-9.]+$/ && c > 0) printf "%.2f", a / c; else print "?" }')
+  echo "analysis budget: $root: analysis $ms ms, fixpoint $fixpoint rounds, re-narrowing $rounds rounds, ratio $ratio over an_cls_facts $facts ms"
   if [ "$ms" != "?" ] && awk -v a="$ms" -v m="$max_ms" 'BEGIN { exit !(a > m) }'; then
     echo "analysis budget: warning: $root took $ms ms of analysis, more than $max_ms (machine dependent, not a failure)" >&2
   fi
@@ -75,6 +120,16 @@ check() {
   if [ "$rounds" -gt "$max_rounds" ]; then
     echo "analysis budget: $root needs $rounds re-narrowing rounds, more than $max_rounds: a value widened to untyped; compare spinel --emit-rbs of this root against main" >&2
     return 1
+  fi
+  if [ -n "$bound" ]; then
+    if [ "$ratio" = "?" ]; then
+      echo "analysis budget: $root: the report has no analysis or an_cls_facts figure to take a ratio of; see $report" >&2
+      return 1
+    fi
+    if awk -v r="$ratio" -v b="$bound" 'BEGIN { exit !(r > b) }'; then
+      echo "analysis budget: $root has an analysis to an_cls_facts ratio $ratio, more than $bound: a pass of the analysis got slower at the same sources; compare the passes of SP_TIMING=1 against main's" >&2
+      return 1
+    fi
   fi
   return 0
 }
