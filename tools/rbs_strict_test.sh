@@ -294,12 +294,29 @@ group_once() {
   lacks "it says nothing of compiling again" 'compiling again' "$out"
 }
 
-all_groups="guard once"
+# group_runner_once: the runner's real compile, make test-build, passes both
+# flags with the whole program in the guard and analyzes it once: its output
+# holds no line of compiling again, its timing report holds one analysis
+# phase, and no strict-rbs error or slot that fails a build was printed.
+group_runner_once() {
+  out="$work/test-build.out"
+  make -s --no-print-directory test-build > "$out" 2>&1
+  same "make test-build compiles the runner" 0 "$?"
+  same "its output holds no line of compiling again" 0 "$(grep -c 'compiling again' "$out")"
+  same "its output holds no strict-rbs error" 0 "$(grep -c -e '--strict-rbs:' "$out")"
+  same "its output holds no slot that fails the build" 0 "$(grep -c 'that fail a build' "$out")"
+  timing=build/test/run_all.timing
+  same "the runner's timing report is there" 1 "$([ -f "$timing" ] && echo 1 || echo 0)"
+  same "the runner is analyzed once" 1 "$(grep -c '^spinel-timing: phase=analysis ms' "$timing")"
+}
+
+all_groups="guard once runner-once"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     guard) group_guard ;;
     once) group_once ;;
+    runner-once) group_runner_once ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
