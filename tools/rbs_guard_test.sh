@@ -222,7 +222,7 @@ group_widen() {
   printf '%s\n' "$OUT" > "$work/out.log"
   got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check label "$work/out.log" "$work/missing.log" 2>&1)
   same "check passes a slot outside the scope a caller narrowed it to" 0 "$?"
-  same "and prints its count" "label: 2 widened slot(s) and 0 --strict-rbs error(s) outside the scope: counted, not failed" "$got"
+  same "and prints its count" "label: 2 widened slot(s) outside the scope a caller narrowed check to: counted, not failed" "$got"
   got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check label "$work/out.log" "$work/in.log" 2>&1)
   same "check fails a slot inside the scope" 1 "$?"
   matches "and says how many" '^label: Spinel printed 1 warning' "$got"
@@ -411,11 +411,11 @@ spinel: carat/out/c.rb:2:1: note: from `w` is untyped -- born here: no untyped i
 
   got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_out.log" 2>&1)
   same "a slot located inside the scope that starts outside it passes" 0 "$?"
-  same "it is counted outside the scope, where it starts" "lbl: 1 widened slot(s) and 0 --strict-rbs error(s) outside the scope: counted, not failed" "$got"
+  same "it is counted outside the scope, where it starts" "lbl: 1 widened slot(s) outside the scope a caller narrowed check to: counted, not failed" "$got"
 
   got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_in.log" "$work/start_out.log" 2>&1)
   same "both together fail on the one that starts inside" 1 "$?"
-  matches "and count the other outside" '^lbl: 1 widened slot[(]s[)] and 0 --strict-rbs error[(]s[)] outside the scope' "$got"
+  matches "and count the other outside" '^lbl: 1 widened slot[(]s[)] outside the scope a caller narrowed' "$got"
 
   got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/no_note.log" 2>&1)
   same "a slot with no note starts where it is located, inside the scope" 1 "$?"
@@ -437,7 +437,7 @@ spinel: carat/in/a.rb:3:1: note: from `w` is untyped -- born here: no untyped in
   # the same slot printed with another chain is another slot
   got=$(RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl "$work/start_out.log" "$work/start_in.log" "$work/start_out.log" 2>&1)
   same "a slot printed again with a chain that starts inside fails" 1 "$?"
-  matches "and the repeated one counts once" '^lbl: 1 widened slot[(]s[)] and 0 --strict-rbs error[(]s[)] outside the scope' "$got"
+  matches "and the repeated one counts once" '^lbl: 1 widened slot[(]s[)] outside the scope a caller narrowed' "$got"
 
   # a build of each kind fails on a slot wherever its chain starts, there being no scope
   for t in test-build diagnose "test-one T=test/lint.rb"; do
@@ -512,7 +512,7 @@ group_unplaced() {
   matches "the ones the rule names are counted apart" '^lbl: 6 widened slot[(]s[)] made by Spinel and 0 declared untyped: counted apart' "$got"
   got=$(RBS_WIDEN_SCOPE=carat/other/ sh "$script" check lbl "$work/named.log" 2>&1)
   same "outside the scope the same slots pass" 0 "$?"
-  same "and are counted outside it" "lbl: 3 widened slot(s) and 0 --strict-rbs error(s) outside the scope: counted, not failed" "$got"
+  same "and are counted outside it" "lbl: 3 widened slot(s) outside the scope a caller narrowed check to: counted, not failed" "$got"
 
   # a build of each kind
   for t in test-build diagnose "test-one T=test/lint.rb"; do

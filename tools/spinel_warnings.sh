@@ -45,9 +45,7 @@
 # this file. Runs spinel with the arguments, copies its standard error
 # back, appends its warning and error lines and the notes after them to
 # SPINEL_WARNINGS_LOG, and exits with spinel's status, so make diagnose sees
-# what spinel-doctor's --quiet output leaves out. A root whose compile
-# --strict-rbs refused is not asked for it again by the later legs of the
-# same log.
+# what spinel-doctor's --quiet output leaves out.
 set -u
 
 PATTERN='^spinel: (.*: )?warning: '
@@ -57,8 +55,8 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 
 # classify FILE...: read the lines of the files and print the lines that
 # fail a build, each once (a missing file has none), with the notes of a
-# slot that fails, then a last line "@counts W S F M D": the slots that
-# start outside the scope a caller narrowed check to (0 with none), 0, the
+# slot that fails, then a last line "@counts W F M D": the slots that start
+# outside the scope a caller narrowed check to (0 with none), the
 # --strict-rbs errors, the slots Spinel makes itself or that were born in a
 # bundled file, and the slots of a signature that says untyped.
 #
@@ -251,7 +249,7 @@ classify() {
       next
     }
     { flush() }
-    END { flush(); printf "@counts %d %d %d %d %d\n", wout, sout, sfail, mout, dout }'
+    END { flush(); printf "@counts %d %d %d %d\n", wout, sfail, mout, dout }'
 }
 
 # The files named, one after the other; one that cannot be read adds none.
@@ -270,7 +268,7 @@ summary() {
 }
 
 # say LABEL REPORT STREAMED: print what the report holds, the failing lines
-# and their summary, and the count of what is outside the scopes; returns 1
+# and their summary, and the count of what is outside a narrowed scope; returns 1
 # when something failed. With STREAMED yes, the lines of the compile were
 # streamed as it ran, but the slots of --warn-widen, which are printed only
 # here, with their notes.
@@ -289,12 +287,11 @@ say() {
     summary "$1" "$count"
   fi
   w=$(field "$2" 1)
-  s=$(field "$2" 2)
-  if [ "$((${w:-0} + ${s:-0}))" -gt 0 ]; then
-    echo "$1: ${w:-0} widened slot(s) and ${s:-0} --strict-rbs error(s) outside the scope: counted, not failed" >&2
+  if [ "${w:-0}" -gt 0 ]; then
+    echo "$1: $w widened slot(s) outside the scope a caller narrowed check to: counted, not failed" >&2
   fi
-  m=$(field "$2" 4)
-  d=$(field "$2" 5)
+  m=$(field "$2" 3)
+  d=$(field "$2" 4)
   if [ "$((${m:-0} + ${d:-0}))" -gt 0 ]; then
     echo "$1: ${m:-0} widened slot(s) made by Spinel and ${d:-0} declared untyped: counted apart, not failed" >&2
   fi
@@ -309,20 +306,6 @@ stream() {
     { skip = 0; print }'
 }
 
-# has_strict ARG...: whether --strict-rbs is one of the arguments.
-has_strict() {
-  for a in "$@"; do
-    [ "$a" = --strict-rbs ] && return 0
-  done
-  return 1
-}
-
-# refused REPORT: whether the compile was refused for --strict-rbs errors,
-# all of them outside the scope.
-refused() {
-  [ "$(field "$1" 3)" = 0 ] && [ "$(field "$1" 2)" -gt 0 ]
-}
-
 # attempt LOG COMMAND...: run the command as run does, set status.
 attempt() {
   alog=$1
@@ -334,20 +317,6 @@ attempt() {
   exec 3>&1
   status=$({ { "$@" 2>&1 1>&3 3>&- 4>&-; echo "$?" >&4; } | tee "$alog" | stream >&2; } 4>&1)
   exec 3>&-
-}
-
-# attempt_plain LOG COMMAND...: attempt, without the command's --strict-rbs.
-attempt_plain() {
-  alog=$1
-  shift
-  n=$#
-  while [ "$n" -gt 0 ]; do
-    a=$1
-    shift
-    n=$((n - 1))
-    [ "$a" = --strict-rbs ] || set -- "$@" "$a"
-  done
-  attempt "$alog" "$@"
 }
 
 if [ "${1:-}" = check ]; then
@@ -374,22 +343,11 @@ if [ "${1:-}" = run ]; then
   shift 5
   mkdir -p "$(dirname "$log")"
   attempt "$log" "$@"
-  report=
-  if [ "$status" != 0 ] && has_strict "$@"; then
-    report=$(classify "$log")
-    if refused "$report"; then
-      echo "$label: --strict-rbs refused the compile: $(field "$report" 2) error(s) outside the scope, compiling again without it" >&2
-      # the errors of the first compile go on at the end of the log, which
-      # then holds the report of the second
-      grep -v '^spinel-timing' "$log" > "$log.refused"
-      attempt_plain "$log" "$@"
-      cat "$log.refused" >> "$log"
-      rm -f "$log.refused"
-    fi
-  fi
   if [ "$status" != 0 ]; then
-    # an error inside the scope is the failure, which the summary names
-    if [ -n "$report" ] && [ "$(field "$report" 3)" != 0 ]; then
+    # Spinel refuses the whole compile for a --strict-rbs error, anywhere:
+    # the errors are the failure, which the summary names
+    report=$(classify "$log")
+    if [ "$(field "$report" 2)" != 0 ]; then
       say "$label" "$report" yes
       exit 1
     fi
@@ -412,38 +370,8 @@ trap 'rm -f "$err"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# the root of the compile: its first argument that names a Ruby file
-root=
-for a in "$@"; do
-  case $a in *.rb) root=$a; break ;; esac
-done
-marker="spinel-guard: strict-rbs refused for $root"
-
-# plain_spinel ARG...: spinel without the --strict-rbs among the arguments.
-plain_spinel() {
-  n=$#
-  while [ "$n" -gt 0 ]; do
-    a=$1
-    shift
-    n=$((n - 1))
-    [ "$a" = --strict-rbs ] || set -- "$@" "$a"
-  done
-  spinel "$@" 2> "$err"
-  status=$?
-}
-
-if has_strict "$@" && grep -q -x -F "$marker" "$SPINEL_WARNINGS_LOG" 2> /dev/null; then
-  plain_spinel "$@"
-else
-  spinel "$@" 2> "$err"
-  status=$?
-  if [ "$status" -ne 0 ] && has_strict "$@" && refused "$(classify "$err")"; then
-    cat "$err" >&2
-    grep -E "$LOGGED" "$err" >> "$SPINEL_WARNINGS_LOG"
-    echo "$marker" >> "$SPINEL_WARNINGS_LOG"
-    plain_spinel "$@"
-  fi
-fi
+spinel "$@" 2> "$err"
+status=$?
 cat "$err" >&2
 grep -E "$LOGGED" "$err" >> "$SPINEL_WARNINGS_LOG"
 exit $status
