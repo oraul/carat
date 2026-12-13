@@ -289,7 +289,33 @@ group_strict() {
   done
 }
 
-groups=${*:-before guard-rule scope after deferred docs strict}
+STRICT_HEAD='| pin | typing | root | strict-rbs errors printed | located in the layer | naming a signature of the layer |'
+
+# group_strict_design: the design records, in the section "The strict scope",
+# the strict-rbs errors of the compiles with --strict-rbs for each root
+# measured, before the typing and after it: how many distinct errors were
+# printed, how many are located in the layer (none), and how many name a
+# signature of the layer though a call elsewhere raises them (the call of
+# LineDelta.change in the gateway, left to rbs-adapters), the scope that
+# names the layer, and that no signature of the layer was wrong.
+group_strict_design() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "The strict scope")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## The strict scope')"
+  for word in RBS_STRICT_SCOPE "carat/domain/" LineDelta.change carat/domain/line_delta.rb carat/adapters/json_rpc_language_gateway.rb rbs-adapters "located at the call" "no signature of the layer was wrong"; do
+    same "the section names $word" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
+  done
+  same "the table's head" 1 "$(printf '%s\n' "$sec" | grep -c -x -F "$STRICT_HEAD")"
+  num='[0-9][0-9]*'
+  for typing in before after; do
+    for root in $ROOTS; do
+      same "the $typing row of $root has no error located in the layer" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^\| d6d4a5f0 \| $typing \| $root \| $num \| 0 \| $num \|\$")"
+    done
+  done
+}
+
+groups=${*:-before guard-rule scope after deferred docs strict strict-design}
 for g in $groups; do
   case $g in
     before) group_before ;;
@@ -299,6 +325,7 @@ for g in $groups; do
     deferred) group_deferred ;;
     docs) group_docs ;;
     strict) group_strict ;;
+    strict-design) group_strict_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
