@@ -6,7 +6,7 @@
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
-#   metrics-fields baseline-analysis budget-memory budget-figures
+#   metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -250,6 +250,7 @@ name=$1
 d=$STUB_DIR
 : > "$d/running.$$"
 echo "$$" > "$d/pid.$name"
+[ -d build/test-files ] && : > "$d/dir.$name"
 ls "$d" | grep -c '^running\.' > "$d/seen.$$"
 case $name in
   slow)
@@ -763,7 +764,19 @@ group_budget_figures() {
   same "conventions says metrics-compare fails on the counts" 1 "$(grep -c 'metrics-compare. (fails on more allocations, rounds, or total rounds' "$conv")"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures}
+# group_review_test_files_dir: tools/run_tests.sh makes the shared directory
+# build/test-files, which many tests create by checking and then making it,
+# once before it starts the first test, so no two of 4 tests at once race to
+# make it.
+group_review_test_files_dir() {
+  stub_tests
+  for n in t1 t2 t3 t4; do echo "$n ok" > "$rt/test/$n.rb.expected"; done
+  run_stub_tests -- t1 t2 t3 t4
+  same "four tests pass" 0 "$?"
+  same "the directory build/test-files existed when each test started" 4 "$(ls "$rt"/state | grep -c '^dir[.]t')"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -783,6 +796,7 @@ for g in $groups; do
     baseline-analysis) group_baseline_analysis ;;
     budget-memory) group_budget_memory ;;
     budget-figures) group_budget_figures ;;
+    review-test-files-dir) group_review_test_files_dir ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
