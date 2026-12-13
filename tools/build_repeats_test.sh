@@ -7,7 +7,7 @@
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
 #   metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat
-#   review-repeat-strict review-ratio-comment
+#   review-repeat-strict review-ratio-comment review-generators-ratio
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -870,8 +870,17 @@ group_review_ratio_comment() {
   same "and no longer says 5.5 to 5.9" 0 "$(grep -c 'measured 5[.]5 to 5[.]9' "$repo/Makefile")"
 }
 
+# group_review_generators_ratio: the design says the generators job runs make
+# dev-build, so the ratio check and its repeat run in both jobs, and why that
+# is accepted.
+group_review_generators_ratio() {
+  design="$repo/openspec/changes/build-repeats/design.md"
+  [ -f "$design" ] || design=$(ls "$repo"/openspec/changes/archive/*build-repeats/design.md 2>/dev/null | head -1)
+  same "the design says the generators job runs the ratio check and its repeat too" 1 "$(grep -c 'the generators job runs the ratio check and its repeat too' "$design")"
+  same "and says the repeat is why it is accepted" 1 "$(grep -c 'the generators job runs the ratio check and its repeat too.*accepted' "$design")"
+}
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict review-ratio-comment}
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory budget-figures review-test-files-dir review-ratio-repeat review-repeat-strict review-ratio-comment review-generators-ratio}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -895,6 +904,7 @@ for g in $groups; do
     review-ratio-repeat) group_review_ratio_repeat ;;
     review-repeat-strict) group_review_repeat_strict ;;
     review-ratio-comment) group_review_ratio_comment ;;
+    review-generators-ratio) group_review_generators_ratio ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
