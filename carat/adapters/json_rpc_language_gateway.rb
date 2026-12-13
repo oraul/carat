@@ -286,6 +286,23 @@ module Carat
         percent.is_a?(Integer) || percent.is_a?(Float) ? bounded_to(percent.to_i, 0, 100) : -1
       end
 
+      # Whether the lines a document's server was last sent equal the
+      # buffer's, compared in place: nothing is copied. A class method,
+      # public, as the ones above: the domain keeps the sent lines in a hash
+      # Spinel reads untyped, so each is converted where it is compared.
+      #: (Domain::LanguageServer, String, Array[String]) -> bool
+      def self.sent_unchanged?(server, uri, lines)
+        sent = server.texts[uri]
+        return false unless sent.is_a?(Array)
+        return false if sent.length != lines.length
+        i = 0
+        while i < sent.length
+          return false if sent[i].to_s != lines[i]
+          i += 1
+        end
+        true
+      end
+
       #: (Integer, Integer, Integer) -> Integer
       def self.bounded_to(value, low, high)
         return low if value < low
@@ -785,9 +802,8 @@ module Carat
           change["text"] = buffer.to_text
           return change
         end
-        sent = sent_lines(server, uri)
-        return change if sent == buffer.lines
-        Domain::LineDelta.change(sent, buffer.lines, buffer.line_ending)
+        return change if self.class.sent_unchanged?(server, uri, buffer.lines)
+        Domain::LineDelta.change(sent_lines(server, uri), buffer.lines, buffer.line_ending)
       end
 
       # The lines a document's server was last sent, as strings: the
