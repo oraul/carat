@@ -11,6 +11,7 @@
 # group holds the design to the errors and the reasoned untyped it records.
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes deferred figures strict strict-figures blank-ends
+#         wired-blank-ends
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -247,7 +248,13 @@ group_blank_ends() {
   same "no blank line is left before an end line in the two directories" "" "$found"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends}
+# group_wired_blank_ends: tools/tools_test.sh runs the group blank-ends of
+# this test from the root.
+group_wired_blank_ends() {
+  same "tools/tools_test.sh runs rbs_adapters_test.sh blank-ends" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh blank-ends' _" tools/tools_test.sh)"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -256,6 +263,7 @@ for g in $groups; do
     strict) group_strict ;;
     strict-figures) group_strict_figures ;;
     blank-ends) group_blank_ends ;;
+    wired-blank-ends) group_wired_blank_ends ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
