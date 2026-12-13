@@ -17,6 +17,15 @@
 # the roots it lists; a root over its bound, or whose report lacks either
 # figure, fails. The Makefile holds the bounds, set at one pin's figures.
 #
+# The ratio moves by about a fifth between runs of one tree with the load of
+# the machine, so a root over its bound is compiled once more and the best
+# of the two ratios counts: it fails only when both compiles are over, which
+# a tree that has regressed is and a busy machine's one slow run is not.
+# --check runs the command RATIO_REPEAT, with the path of the second report
+# as its argument ($1) and the compiler's phase report to be written there;
+# without it a report checked alone has no repeat. The compiles of the
+# second usage repeat by themselves, to build/analysis/<name>.repeat.timing.
+#
 # Usage:
 #   tools/analysis_budget.sh MAX_ROUNDS MAX_MS ROOT...
 #       compiles each root to C only (-c, so no C compiler time is spent),
@@ -112,6 +121,25 @@ bound_of() {
   echo "${MAX_RATIO:-}"
 }
 
+# ratio_of REPORT: the analysis milliseconds over the an_cls_facts
+# milliseconds of a report, "?" when either is absent.
+ratio_of() {
+  awk -v a="$(field "$1" analysis ms)" -v c="$(field "$1" an_cls_facts ms)" 'BEGIN { if (a ~ /^[0-9.]+$/ && c ~ /^[0-9.]+$/ && c > 0) printf "%.2f", a / c; else print "?" }'
+}
+
+# repeat_report ROOT REPORT: compiles ROOT once more and leaves its report in
+# REPORT.repeat; returns 1 when there is no way to or it did not compile.
+repeat_report() {
+  rm -f "$2.repeat"
+  if [ "$check_only" -eq 1 ]; then
+    [ -n "${RATIO_REPEAT:-}" ] || return 1
+    sh -c "$RATIO_REPEAT" repeat "$2.repeat" > /dev/null 2>&1 || return 1
+  else
+    SP_TIMING=1 spinel ${SPIN_FLAGS:-} "$1" -c -o "${2%.timing}.repeat.c" > /dev/null 2> "$2.repeat" || return 1
+  fi
+  [ "$(ratio_of "$2.repeat")" != "?" ]
+}
+
 # Checks the report of one root; returns 1 when it is over the budget.
 check() {
   root=$1
@@ -121,7 +149,7 @@ check() {
   rounds=$(field "$report" analysis_renarrow rounds)
   facts=$(field "$report" an_cls_facts ms)
   bound=$(bound_of "$root")
-  ratio=$(awk -v a="$ms" -v c="$facts" 'BEGIN { if (a ~ /^[0-9.]+$/ && c ~ /^[0-9.]+$/ && c > 0) printf "%.2f", a / c; else print "?" }')
+  ratio=$(ratio_of "$report")
   echo "analysis budget: $root: analysis $ms ms, fixpoint $fixpoint rounds, re-narrowing $rounds rounds, ratio $ratio over an_cls_facts $facts ms"
   if [ "$ms" != "?" ] && awk -v a="$ms" -v m="$max_ms" 'BEGIN { exit !(a > m) }'; then
     echo "analysis budget: warning: $root took $ms ms of analysis, more than $max_ms (machine dependent, not a failure)" >&2
@@ -146,6 +174,11 @@ check() {
     if [ "$ratio" = "?" ]; then
       echo "analysis budget: $root: the report has no analysis or an_cls_facts figure to take a ratio of; see $report" >&2
       return 1
+    fi
+    if awk -v r="$ratio" -v b="$bound" 'BEGIN { exit !(r > b) }' && repeat_report "$root" "$report"; then
+      again=$(ratio_of "$report.repeat")
+      echo "analysis budget: $root: ratio $ratio over its bound $bound, repeated once: ratio $again"
+      ratio=$(awk -v r="$ratio" -v s="$again" 'BEGIN { printf "%.2f", (s < r) ? s : r }')
     fi
     if awk -v r="$ratio" -v b="$bound" 'BEGIN { exit !(r > b) }'; then
       echo "analysis budget: $root has an analysis to an_cls_facts ratio $ratio, more than $bound: a pass of the analysis got slower at the same sources; compare the passes of SP_TIMING=1 against main's" >&2

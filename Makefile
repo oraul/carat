@@ -158,6 +158,12 @@ ANALYSIS_MS     ?= 45000
 ANALYSIS_RATIO        ?= 4.4
 ANALYSIS_RATIO_RUNNER ?= 6.2
 ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(ANALYSIS_RATIO_RUNNER)"
+# The ratio moves by about a fifth between runs of one tree with the load of
+# the machine, so a root over its bound is compiled to C once more (no C
+# compiler time) and fails only when that compile is over it too:
+# $(call ratio_repeat,ROOT,OUTPUT) is the command tools/analysis_budget.sh --check
+# runs, which writes Spinel's phase report to its argument.
+ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(RBS_FLAGS) -o $(2).repeat.c 2> "$$1" > /dev/null'
 # The build-time baseline (tools/build_baseline.sh): make build-baseline
 # compiles the test of T (default test/editor_motions.rb) and the runner as
 # make test-one and make test-build do, with --warn-widen besides, cold,
@@ -368,7 +374,7 @@ build:
 ## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build
 dev-build:
 	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile)
-	$(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
+	$(ANALYSIS_BOUNDS) $(call ratio_repeat,bin/carat.rb,$(DEV_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
 
 ## run: build and run the editor on FILE (default README.md), e.g. make run FILE=path/to/file
 run:
@@ -396,7 +402,7 @@ test: build test-build test-run
 ## test-build: compile the test runner, every test program in one, into build/test/run_all with the development flags (-O 0, --incremental) and check its analysis against the analysis budget
 test-build:
 	$(call dev_compile,test-build,$(TEST_RUNNER),$(TEST_BIN),$(TEST_RUNNER) did not compile; no test ran)
-	$(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
+	$(ANALYSIS_BOUNDS) $(call ratio_repeat,$(TEST_RUNNER),$(TEST_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
 
 ## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, 4 at a time (RUN_TESTS_JOBS), and compare its output with its committed snapshot, printed in the order of the tests; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
 test-run:
