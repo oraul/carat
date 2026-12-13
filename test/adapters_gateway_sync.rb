@@ -54,8 +54,29 @@ module AdaptersGatewaySyncTest
     J.field(last, "method") == "textDocument/didChange" ? J.reach(last, "params.textDocument.version").to_i : 0
   end
 
+  # Whether the gateway finds the lines a server was sent equal to the
+  # buffer's, the server holding sent under a.rb.
+  def self.unchanged(sent, lines)
+    server = Carat::Domain::LanguageServer.new(language: "ruby", words: ["ruby-lsp"], name: "ruby-lsp", handle: 1)
+    server.texts["a.rb"] = sent
+    Carat::Adapters::JsonRpcLanguageGateway.sent_unchanged?(server, "a.rb", lines)
+  end
+
   def self.main
     t = Carat::Testing.new("adapters_gateway_sync")
+
+    # The comparison of the lines sent with the buffer's, made in place.
+    t.cases([
+      ["the same lines are unchanged", [["x = 1", "y = 2"], ["x = 1", "y = 2"]], true],
+      ["no lines on both sides are unchanged", [[], []], true],
+      ["a changed line is a change", [["x = 1", "y = 2"], ["x = 1", "y = 3"]], false],
+      ["a longer buffer is a change", [["x = 1"], ["x = 1", "y = 2"]], false],
+      ["a shorter buffer is a change", [["x = 1", "y = 2"], ["x = 1"]], false]
+    ]) do |input|
+      unchanged(input[0], input[1])
+    end
+    server = Carat::Domain::LanguageServer.new(language: "ruby", words: ["ruby-lsp"], name: "ruby-lsp", handle: 1)
+    t.assert_equal(false, Carat::Adapters::JsonRpcLanguageGateway.sent_unchanged?(server, "a.rb", ["x = 1"]), "a document never sent is a change")
 
     # A reload under incremental sync. Rows are [label, [the text the
     # server was sent, the text of the file reloaded], what is sent].
