@@ -34,8 +34,8 @@ module Carat
         while true
           found = Search.match_at(pattern, searched, length, from, budget)
           break if found.nil?
-          start = found.begin(0).to_i
-          stop = found.end(0).to_i
+          start = found.begin(0)
+          stop = found.end(0)
           if stop == from && from == previous
             break if from >= length
             from += 1

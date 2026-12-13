@@ -280,6 +280,7 @@ module Carat
       #: (Integer) -> void
       def mark_lit(block)
         lit << block unless lit?(block)
+        nil
       end
 
       # Whether the highlighter tokenized the fenced block of that number.
@@ -360,11 +361,12 @@ module Carat
       # any.
       #: (Integer, Integer, Integer, Integer) -> void
       def add_span(row, from, to, group)
-        return unless to > from
+        return nil unless to > from
         spans << row
         spans << from
         spans << to - from
         spans << group
+        nil
       end
 
       # Drops the spans of the rows from row on, which are the last ones
@@ -411,6 +413,7 @@ module Carat
       #: (Integer, Integer, Integer, Integer, String) -> void
       def add_link(row, from, to, kind, target)
         links.add(row, from, to, kind, target, false)
+        nil
       end
 
       # Drops the empty rows at the end and their spans.

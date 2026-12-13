@@ -85,10 +85,11 @@ module Carat
       # is left.
       #: (Integer, String) -> void
       def resolve_text(slot, text)
-        return if slot < 0 || slot >= texts.length
+        return nil if slot < 0 || slot >= texts.length
         texts[slot] = text
         known[slot] = HELD
         self.arrived = true unless text.empty?
+        nil
       end
 
       # Adds the next candidate's documentation and its state.

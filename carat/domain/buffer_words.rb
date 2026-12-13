@@ -120,17 +120,18 @@ module Carat
       def take(line, s, len)
         wanted = prefix
         n = wanted.bytesize
-        return if s + n >= len
+        return nil if s + n >= len
         i = 0
         while i < n
-          return unless line.getbyte(s + i).to_i == wanted.getbyte(i).to_i
+          return nil unless line.getbyte(s + i).to_i == wanted.getbyte(i).to_i
           i += 1
         end
         e = s + n
         e += 1 while e < len && FuzzyMatch.word_byte?(line.getbyte(e).to_i)
-        return if e == s + n
+        return nil if e == s + n
         word = line.byteslice(s, e - s).to_s
         words << word unless words.include?(word)
+        nil
       end
     end
   end

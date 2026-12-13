@@ -230,9 +230,10 @@ group_figures() {
   layer=$(sh "$here/untyped_reasons.sh" count carat/use_cases carat/ports)
   same "the design records the layer's reasoned untyped, the tree's" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- reasoned untyped in the layer: 12 before, $layer after")"
   tree=$(sh "$here/untyped_reasons.sh" count carat)
-  seen=$(printf '%s\n' "$sec" | sed -n 's/^- reasoned untyped under carat: 143 before, \([0-9][0-9]*\) after$/\1/p' | head -n 1)
-  same "the design records the reasoned untyped under carat, 143 before" 1 "$([ -n "$seen" ] && echo 1 || echo 0)"
-  same "the reasoned untyped under carat the design records is a ceiling of the tree's, which only goes down" 1 "$([ -n "$seen" ] && [ "$tree" -le "$seen" ] && echo 1 || echo 0)"
+  # the typing of the layers merged after this one lowers the tree's count,
+  # so the tree holds the count the design recorded or fewer
+  same "the design records the reasoned untyped under carat" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- reasoned untyped under carat: 143 before, 140 after")"
+  same "the tree's reasoned untyped is at most the count the design recorded" 1 "$([ "$tree" -le 140 ] && echo 1 || echo 0)"
   same "the design records the analysis seconds won back" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- analysis seconds won back: ")" -gt 0 ] && echo 1 || echo 0)"
   same "the design records the re-narrowing rounds won back" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- re-narrowing rounds won back: ")" -gt 0 ] && echo 1 || echo 0)"
   same "the design names the figures taken while the other sprints were open" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -E "^- figures taken while the other sprints were open: ")" -gt 0 ] && echo 1 || echo 0)"
