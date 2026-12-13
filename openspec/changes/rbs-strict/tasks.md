@@ -15,7 +15,7 @@
 
 ## 3. The rule and the figures
 
-- [ ] 3.1 docs/conventions.md and docs/spinel-notes.md say every compile fails on a widened slot or a strict-rbs error [sprint 2] (test: sh tools/rbs_strict_test.sh docs-rule)
+- [x] 3.1 docs/conventions.md and docs/spinel-notes.md say every compile fails on a widened slot or a strict-rbs error [sprint 2] (test: sh tools/rbs_strict_test.sh docs-rule)
 - [ ] 3.2 One entry of docs/sprints/deferred.md records the slots born in the toolchain's bundled files, with counts per root and pin [sprint 2] (test: sh tools/rbs_strict_test.sh deferred)
 - [ ] 3.3 The notes and the design record the baseline rows, the widened counts, and the phases the bump regressed, at the pin the Makefile names [sprint 2] (test: sh tools/rbs_strict_test.sh figures)
 - [ ] 3.4 ANALYSIS_ROUNDS is 1, the figure both roots measure, and never raised [sprint 2] (test: sh tools/rbs_strict_test.sh tighten)
