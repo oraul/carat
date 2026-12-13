@@ -11,7 +11,7 @@
 # group holds the design to the errors and the reasoned untyped it records.
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes deferred figures strict strict-figures blank-ends
-#         wired-blank-ends wired-recorded blank-ends-comment
+#         wired-blank-ends wired-recorded blank-ends-comment map-order
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -267,7 +267,15 @@ group_blank_ends_comment() {
   same "the comment of group_blank_ends names no origin/main" 0 "$(printf '%s\n' "$block" | grep -c -F 'origin/main')"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment}
+# group_map_order: the list of tool tests in docs/codebase-map.md names
+# tools/rbs_adapters_test.sh before tools/rbs_guard_test.sh.
+group_map_order() {
+  adapters=$(grep -n -F -x -e '- `tools/rbs_adapters_test.sh`' docs/codebase-map.md | head -n 1 | cut -d: -f1)
+  guard=$(grep -n -F -x -e '- `tools/rbs_guard_test.sh`' docs/codebase-map.md | head -n 1 | cut -d: -f1)
+  same "the map names rbs_adapters_test.sh before rbs_guard_test.sh" 1 "$([ -n "$adapters" ] && [ -n "$guard" ] && [ "$adapters" -lt "$guard" ] && echo 1 || echo 0)"
+}
+
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -279,6 +287,7 @@ for g in $groups; do
     wired-blank-ends) group_wired_blank_ends ;;
     wired-recorded) group_wired_recorded ;;
     blank-ends-comment) group_blank_ends_comment ;;
+    map-order) group_map_order ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
