@@ -18,7 +18,7 @@ Stays out: reading a file or a path from disk (a port and an adapter) and any ke
 
 Uses: Frame and display, Grammar and keymap, Plugin records, Syntax and themes, Windows and layout
 
-Rules: `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions.
+Rules: `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/config.rb`: `Config`
 - `carat/domain/default_config.rb`
@@ -40,7 +40,7 @@ Stays out: any behavior that changes the state (use cases) and any drawing.
 
 Uses: Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
 
-Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions.
+Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/cursor.rb`: `Cursor`
 - `carat/domain/editor_state.rb`: `EditorState`
@@ -58,7 +58,7 @@ Stays out: the handlers an action runs (use cases) and decoding bytes from the t
 
 Uses: Configuration records, Motions and search, Operators and registers
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Configuration.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Configuration; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/command.rb`: `Domain::Command`
 - `carat/domain/command_grammar.rb`: `CommandGrammar`
@@ -80,7 +80,7 @@ Stays out: moving the editor's cursor (use cases) and reading a file.
 
 Uses: Buffer and edits, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Operators and registers, Windows and layout
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/find.rb`: `Find`
 - `carat/domain/history.rb`: `History`
@@ -108,7 +108,7 @@ Stays out: applying an operator to a buffer (use cases).
 
 Uses: Buffer and edits, Editor state and messages, Frame and display, Selections
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/comments.rb`: `Comments`
 - `carat/domain/operator_kind.rb`: `OperatorKind`
@@ -124,7 +124,7 @@ Stays out: any input or output and any other writer of a buffer's line array.
 
 Uses: Async and JSON, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Language service records, Plugin contract, Plugin records, Syntax and themes, Undo history, Windows and layout
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/buffer.rb`: `Buffer`
 - `carat/domain/buffer_feed.rb`: `BufferFeed`
@@ -150,7 +150,7 @@ Stays out: applying an undo or a repeat (use cases).
 
 Uses: Buffer and edits, Editor state and messages, Frame and display, Grammar and keymap, Selections
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/last_change.rb`: `LastChange`
 - `carat/domain/undo_tree.rb`: `UndoTree`
@@ -163,7 +163,7 @@ Stays out: the visual-mode commands that extend or act on a selection (use cases
 
 Uses: Buffer and edits, Editor state and messages, Frame and display, Operators and registers
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/block.rb`: `Block`
 - `carat/domain/block_insert.rb`: `BlockInsert`
@@ -179,7 +179,7 @@ Stays out: scrolling, focusing, or closing as an action (use cases) and painting
 
 Uses: Frame and display, Language service records
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/border_style.rb`: `BorderStyle`
 - `carat/domain/float_layer.rb`: `FloatLayer`
@@ -202,7 +202,7 @@ Stays out: running an ex command (use cases).
 
 Uses: Buffer and edits, Editor state and messages, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Selections
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/cmdline_menu.rb`: `CmdlineMenu`
 - `carat/domain/command_line_text.rb`: `CommandLineText`
@@ -231,7 +231,7 @@ Stays out: terminal escape output (an adapter and a driver) and any knowledge of
 
 Uses: Async and JSON, Language service records, Syntax and themes
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/cell.rb`: `Cell`
 - `carat/domain/decoded_line.rb`: `DecodedLine`
@@ -253,7 +253,7 @@ Stays out: tokenizing a language (a plugin) and writing colors to the terminal.
 
 Uses: Buffer and edits, Plugin contract
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/color_depth.rb`: `ColorDepth`
 - `carat/domain/filetype.rb`: `Filetype`
@@ -274,7 +274,7 @@ Stays out: the plugin host (use cases) and the code of any plugin.
 
 Uses: Configuration records, Grammar and keymap, Plugin contract
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Plugins.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Plugins; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/icons.rb`: `Icons`
 - `carat/domain/manifest_check.rb`: `ManifestCheck`
@@ -292,7 +292,7 @@ Stays out: talking to a server (an adapter and a driver).
 
 Uses: Async and JSON, Buffer and edits, Frame and display, Syntax and themes
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/completion_docs.rb`: `CompletionDocs`
 - `carat/domain/completion_request.rb`: `CompletionRequest`
@@ -322,7 +322,7 @@ Stays out: starting any work (the async port and the drivers).
 
 Uses: Frame and display
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/async_task.rb`: `AsyncTask`
 - `carat/domain/container.rb`: `Container`
