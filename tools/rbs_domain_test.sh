@@ -7,7 +7,7 @@
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
 # groups: before guard-rule scope after deferred docs strict strict-design
-# queue-budget
+# queue-budget sweep-slots
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -326,7 +326,18 @@ group_queue_budget() {
   same "the build time line still says the domain layer is typed" 1 "$([ "$(printf '%s\n' "$queue" | grep -c -F -e 'rbs-domain typed carat/domain/')" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-before guard-rule scope after deferred docs strict strict-design queue-budget}
+# group_sweep_slots: the backlog sweep's group buffer-list-slots reads the
+# helper the typing of the layer renamed, keep_views(page, out), which fills
+# the list it is handed, as close_tab and close_window call it.
+group_sweep_slots() {
+  same "BufferList defines keep_views(page, out)" 1 "$(grep -c -F -e 'def keep_views(page, out)' carat/domain/buffer_list.rb)"
+  got=$(sh "$here/backlog_sweep_test.sh" buffer-list-slots 2>&1)
+  st=$?
+  same "the backlog sweep's buffer-list-slots group passes" 0 "$st"
+  [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 10
+}
+
+groups=${*:-before guard-rule scope after deferred docs strict strict-design queue-budget sweep-slots}
 for g in $groups; do
   case $g in
     before) group_before ;;
@@ -338,6 +349,7 @@ for g in $groups; do
     strict) group_strict ;;
     strict-design) group_strict_design ;;
     queue-budget) group_queue_budget ;;
+    sweep-slots) group_sweep_slots ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
