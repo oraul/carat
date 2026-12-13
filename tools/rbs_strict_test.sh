@@ -7,7 +7,7 @@
 # build runs against a stub toolchain, with every output in a temporary
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard, once, runner-once, header
+# groups: guard, once, runner-once, header, measures
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -352,7 +352,37 @@ group_header() {
   matches "make spinel-header compiles the generator through the guard with both flags" 'spinel_warnings[.]sh run .*spinel .*gen_respond_to_tables[.]rb.* --warn-widen --strict-rbs' "$dry"
 }
 
-all_groups="guard once runner-once header"
+# group_measures: the analysis budget, the build-time baseline, and the widen
+# origins compile with both flags, through the guard: each compile of each
+# carries --warn-widen and --strict-rbs, a compile --strict-rbs refuses fails
+# the target with the errors, and a widened slot fails it with the count.
+group_measures() {
+  # the baseline's directory lies below build/ of the tree, which it requires
+  bdir=build/rbs-strict-test-baseline
+  trap 'rm -rf "$work" "$here/../$bdir"' EXIT
+  for t in analysis-budget build-baseline widen-origins; do
+    label=$t
+    reset
+    build "$t" ANALYSIS_ROOTS=bin/carat.rb BASELINE_DIR="$bdir" WIDEN_DIR="$tc/out/widen"
+    same "$label: a clean compile passes" 0 "$st"
+    same "$label: it compiled" 1 "$([ "$(grep -c -e ' -o ' "$tc/out/args.log")" -gt 0 ] && echo 1 || echo 0)"
+    same "$label: every compile carries both flags" 0 "$(grep -e ' -o ' "$tc/out/args.log" | grep -v -c -e '--warn-widen --strict-rbs')"
+    reset
+    printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
+    build "$t" ANALYSIS_ROOTS=bin/carat.rb BASELINE_DIR="$bdir" WIDEN_DIR="$tc/out/widen"
+    same "$label: a strict-rbs error fails it" 2 "$st"
+    matches "$label: it prints the error" '^spinel: tools/spinel/b[.]rb:9: --strict-rbs:' "$out"
+    reset
+    printf '%s\n' "$WIDE" > "$tc/out/stderr.txt"
+    build "$t" ANALYSIS_ROOTS=bin/carat.rb BASELINE_DIR="$bdir" WIDEN_DIR="$tc/out/widen"
+    same "$label: a widened slot fails it" 2 "$st"
+    matches "$label: it counts the slot" 'Spinel printed 1 warning' "$out"
+    matches "$label: it prints the slot" '^spinel: tools/other/a[.]rb:3:9: warning: parameter `x` of `f` widened to untyped' "$out"
+  done
+  rm -rf "$here/../$bdir"
+}
+
+all_groups="guard once runner-once header measures"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -360,6 +390,7 @@ for g in $groups; do
     once) group_once ;;
     runner-once) group_runner_once ;;
     header) group_header ;;
+    measures) group_measures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
