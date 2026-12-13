@@ -10,7 +10,7 @@
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
 # sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule, unwidened-bin,
 # unwidened-domain, unwidened-adapters, unwidened-use, unwidened-editor,
-# unwidened-all, widen-scope
+# unwidened-all, widen-scope, strict
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -290,7 +290,50 @@ group_widen_scope() {
   names_programs RBS_WIDEN_SCOPE
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope"
+# strict_roots NAME PATHS ROOT...: compile each ROOT with --strict-rbs as the
+# guard's compile is (Spinel refuses the compile for an error and its log
+# holds them all), side by side, and read each log with the guard's own rule
+# against the scope PATHS as the strict scope, which fails an error located
+# there or with no place; Spinel locates a contradicted call at the root of
+# the compile (line 0), so a line that names a path of the scope as the place
+# a signature was declared fails the group too. A compile that never ran
+# proves nothing, so it fails the group.
+strict_roots() {
+  name=$1
+  paths=$2
+  shift 2
+  for root in "$@"; do
+    tag=$(printf '%s' "$root" | tr '/.' '__')
+    make -s widen-origins T="$root" WIDEN_DIR="$work/$name-$tag" WIDEN_FLAGS='-c -O 0 --strict-rbs' > /dev/null 2>&1 &
+  done
+  wait
+  for root in "$@"; do
+    tag=$(printf '%s' "$root" | tr '/.' '__')
+    slog=$(ls "$work/$name-$tag"/*.log 2> /dev/null)
+    ran=0
+    [ -n "$slog" ] && ran=$(grep -c 'phase=frontend' "$slog")
+    same "$name: the compile of $root ran" 1 "$([ "$ran" -gt 0 ] && echo 1 || echo 0)"
+    # shellcheck disable=SC2086
+    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="$paths" sh "$here/spinel_warnings.sh" check "$name $root" $slog 2>&1)
+    st=$?
+    same "$name: no error is located in the paths of the group ($root)" 0 "$st"
+    [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+    for path in $paths; do
+      pat=$(printf '%s' "$path" | sed 's/[.]/[.]/g')
+      named=$([ -n "$slog" ] && grep -E -e '^spinel: .*--strict-rbs: ' $slog | grep -c -E -e "(^|[ :(])$pat")
+      same "$name: no error names $path ($root)" 0 "${named:-0}"
+    done
+  done
+}
+
+# group_strict: no --strict-rbs error is located in test/, bench/, or bin/ or
+# names them, for the editor, the key benchmark, the runner, and a named test
+# of each group.
+group_strict() {
+  strict_roots strict "$PROGRAMS" bin/carat.rb bench/keys.rb "$RUNNER" test/domain_buffer.rb test/adapters_container_listing_deadline.rb test/plugins_tasks.rb test/editor_finder_groups.rb test/lint.rb
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule unwidened-bin unwidened-domain unwidened-adapters unwidened-use unwidened-editor unwidened-all widen-scope strict"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -301,6 +344,7 @@ for g in $groups; do
     unwidened-editor) group_unwidened_editor ;;
     unwidened-all) group_unwidened_all ;;
     widen-scope) group_widen_scope ;;
+    strict) group_strict ;;
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
