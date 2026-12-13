@@ -173,10 +173,12 @@ recorded() {
   [ -f "$rfile" ] && [ "$(cat "$rfile")" = "$3" ]
 }
 
-# record SHA COMMAND VERDICT: keeps VERDICT for the pair.
+# record SHA COMMAND VERDICT: keeps VERDICT for the pair. The verdict is
+# written to a temp file of its own (mktemp, not the pid, which the 2 proofs
+# at once share) and moved into place.
 record() {
   rfile=$(memo_path "$1" "$2")
-  mkdir -p "$MEMO" && echo "$3" > "$rfile.$$" && mv "$rfile.$$" "$rfile"
+  mkdir -p "$MEMO" && rtmp=$(mktemp "$rfile.XXXXXX") && echo "$3" > "$rtmp" && mv "$rtmp" "$rfile"
 }
 
 # missing_paths LOG: the missing path each missing-file line of the output LOG
