@@ -8,7 +8,7 @@
 # in them or names them.
 # Usage: sh tools/rbs_tests_test.sh [GROUP...]   with no group, every group runs;
 # groups: bench, sign-domain, sign-adapters, sign-use, sign-editor-ae,
-# sign-editor-f, sign-editor-gz, sign-lint, untyped
+# sign-editor-f, sign-editor-gz, sign-lint, untyped, docs-rule
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -157,7 +157,33 @@ group_untyped() {
   same "no other file holds the budget" 0 "$(grep -l '^ *PROGRAM_UNTYPED_REASONS = ' test/*.rb test/runner/*.rb tools/*.sh 2>/dev/null | grep -vc '^test/lint.rb$')"
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped"
+# group_docs_rule: docs/conventions.md and docs/spinel-notes.md say the inline
+# RBS rule reads every Ruby file Spinel compiles (carat/, test/, bench/, bin/)
+# with no signing debt left, name the budget of the programs' reasoned untyped,
+# and docs/spinel-notes.md says what signing the programs taught.
+group_docs_rule() {
+  lead='- Every method, attribute, and instance variable under '
+  conv=$(grep -F -e "$lead" docs/conventions.md)
+  notes=$(grep -F -e "$lead" docs/spinel-notes.md)
+  same "docs/conventions.md has the rule once" 1 "$(printf '%s\n' "$conv" | grep -c .)"
+  same "docs/spinel-notes.md has the rule once" 1 "$(printf '%s\n' "$notes" | grep -c .)"
+  for path in carat/ test/ bench/ bin/; do
+    same "docs/conventions.md names $path in the rule" 1 "$(printf '%s\n' "$conv" | grep -c -F -e "\`$path\`")"
+    same "docs/spinel-notes.md names $path in the rule" 1 "$(printf '%s\n' "$notes" | grep -c -F -e "\`$path\`")"
+  done
+  same "docs/conventions.md says every Ruby file Spinel compiles" 1 "$(printf '%s\n' "$conv" | grep -c -F -e 'every Ruby file Spinel compiles')"
+  same "docs/spinel-notes.md says every Ruby file Spinel compiles" 1 "$(printf '%s\n' "$notes" | grep -c -F -e 'every Ruby file Spinel compiles')"
+  same "docs/conventions.md names the budget of the programs" 1 "$(grep 'reason' docs/conventions.md | grep 'untyped' | grep -c -F -e 'PROGRAM_UNTYPED_REASONS')"
+  same "docs/spinel-notes.md names the budget of the programs" 1 "$(grep 'reason' docs/spinel-notes.md | grep 'untyped' | grep -c -F -e 'PROGRAM_UNTYPED_REASONS')"
+  same "no document names the signing debt" 0 "$(grep -c -F -e 'INLINE_RBS_DEBT' docs/conventions.md docs/spinel-notes.md docs/architecture.md docs/codebase-map.md | awk -F: '{s += $2} END {print s + 0}')"
+  taught=$(grep -F -e '- What signing the test programs taught: ' docs/spinel-notes.md)
+  same "docs/spinel-notes.md says what signing the programs taught" 1 "$(printf '%s\n' "$taught" | grep -c .)"
+  same "the lesson names the void main" 1 "$(printf '%s\n' "$taught" | grep -c -F -e 'def self.main')"
+  same "the lesson names the table value helper" 1 "$(printf '%s\n' "$taught" | grep -c -F -e 'table value')"
+  same "the lesson names the signing debt that is gone" 1 "$(printf '%s\n' "$taught" | grep -c -F -e 'signing debt')"
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f sign-editor-gz sign-lint untyped docs-rule"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -170,6 +196,7 @@ for g in $groups; do
     sign-editor-gz) group_sign_editor_gz ;;
     sign-lint) group_sign_lint ;;
     untyped) group_untyped ;;
+    docs-rule) group_docs_rule ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
