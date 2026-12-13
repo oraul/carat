@@ -56,13 +56,13 @@ group_rows() {
   [ -f "$script" ] || { echo "fail: tools/build_baseline.sh does not exist"; fail=1; return; }
   report_file
   head=$(sh "$script" header 2>&1)
-  same "header" "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |" "$head"
+  same "header" "| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened | peak MB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |" "$head"
   got=$(sh "$script" row d6d4a5f0 "one test" cold 59 "$work/report" 18718017 1171 2>&1)
-  same "a row holds each column of the report" "| d6d4a5f0 | one test | cold | 59 | 333 | 13032 | 19427 | 8382 | 15393 | 39120 | 16406 | 18718017 | 1171 |" "$got"
+  same "a row holds each column of the report" "| d6d4a5f0 | one test | cold | 59 | 333 | 13032 | 19427 | 8382 | 15393 | 39120 | 16406 | 18718017 | 1171 | ? |" "$got"
   grep -v 'cc_compile' "$work/report" > "$work/report.nocc"
   got=$(sh "$script" row 5d4a2888 runner warm 611 "$work/report.nocc" 61296303 0 2>&1)
-  same "a phase the report lacks reads ?" "| 5d4a2888 | runner | warm | 611 | 333 | 13032 | 19427 | 8382 | 15393 | 39120 | ? | 61296303 | 0 |" "$got"
+  same "a phase the report lacks reads ?" "| 5d4a2888 | runner | warm | 611 | 333 | 13032 | 19427 | 8382 | 15393 | 39120 | ? | 61296303 | 0 | ? |" "$got"
   sh "$script" nonsense > /dev/null 2>&1
   same "an unknown command is refused with status 2" 2 "$?"
 }

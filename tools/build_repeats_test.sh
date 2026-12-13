@@ -6,7 +6,7 @@
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 #   tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds
-#   metrics-fields baseline-analysis
+#   metrics-fields baseline-analysis budget-memory
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -689,7 +689,57 @@ PHASES
   same "the header comment of the script says the analysis phase itself" 1 "$(sed -n '1,25p' "$repo/tools/build_baseline.sh" | grep -c 'the analysis phase itself')"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis}
+# group_budget_memory: the Makefile's comment on the development build says
+# the measured analysis, about 28 s (27.9 s of analysis at d6d4a5f0), not
+# 14 s, and the peak memory of each compile of make build-baseline is a
+# column of its rows: tools/build_baseline.sh reads the high-water mark of
+# the Spinel process (VmHWM of /proc, so "?" where there is no /proc) and
+# prints it in whole megabytes. A stub Spinel that holds about 70 MB (an awk
+# that doubles a string) shows a figure in the rows of a run.
+group_budget_memory() {
+  same "the Makefile says the analysis takes about 28 s" 1 "$(grep -c 'the analysis, about 28 s, is the same for both' "$repo/Makefile")"
+  same "the Makefile no longer says about 14 s" 0 "$(grep -c 'about 14 s' "$repo/Makefile")"
+  same "the build-baseline help names the peak memory" 1 "$(grep '^## build-baseline:' "$repo/Makefile" | grep -c 'peak memory')"
+  head=$(sh "$repo/tools/build_baseline.sh" header 2>&1 | sed -n 1p)
+  same "the head ends in the peak memory column" "| C bytes | widened | peak MB |" "$(printf '%s\n' "$head" | sed 's/.*\(| C bytes | widened | peak MB |\)$/\1/')"
+  printf 'spinel-timing: phase=analysis ms=1.0\n' > "$work/p.report"
+  got=$(sh "$repo/tools/build_baseline.sh" row d6d4a5f0 runner cold 171 "$work/p.report" 100 3 612 2>&1)
+  same "a row prints the peak it is given" "| d6d4a5f0 | runner | cold | 171 | ? | ? | 1 | ? | ? | ? | ? | 100 | 3 | 612 |" "$got"
+  got=$(sh "$repo/tools/build_baseline.sh" row d6d4a5f0 runner cold 171 "$work/p.report" 100 3 2>&1)
+  same "a row without a peak prints ?" "| d6d4a5f0 | runner | cold | 171 | ? | ? | 1 | ? | ? | ? | ? | 100 | 3 | ? |" "$got"
+  tree="$work/ptree"
+  mkdir -p "$tree/carat/domain" "$tree/test/runner" "$tree/build" "$work/ptc"
+  echo '# buffer' > "$tree/carat/domain/buffer.rb"
+  : > "$tree/test/editor_motions.rb"
+  : > "$tree/test/runner/run_all.rb"
+  cat > "$work/ptc/spinel" <<'STUB'
+#!/bin/sh
+if [ "${1:-}" = -v ]; then echo "spinel unreleased (abcdef0123) [gcc 13.3.0 (cc)]"; exit 0; fi
+out=
+prev=
+for a in "$@"; do
+  [ "$prev" = -o ] && out=$a
+  prev=$a
+done
+[ -z "$out" ] || : > "$out"
+echo 'spinel-timing: phase=analysis ms=1.0' >&2
+exec awk 'BEGIN { s = "x"; for (i = 0; i < 26; i++) s = s s; system("sleep 1") }'
+STUB
+  printf '#!/bin/sh\n[ "${1:-}" = flags ] && echo "--stub-flag"\nexit 0\n' > "$work/ptc/spin"
+  chmod +x "$work/ptc/spinel" "$work/ptc/spin"
+  (cd "$tree" && PATH="$work/ptc:$PATH" sh "$repo/tools/build_baseline.sh" run test/editor_motions.rb test/runner/run_all.rb carat/domain/buffer.rb build/baseline -O 0) > "$work/out" 2> "$work/err"
+  same "a run with a stub Spinel passes" 0 "$?"
+  same "the table is its head and six rows" 8 "$(wc -l < "$work/out" | tr -d ' ')"
+  peaks=$(sed -n '3,$p' "$work/out" | awk -F'|' '{ gsub(/ /, "", $(NF - 1)); print $(NF - 1) }' | paste -s -d' ' -)
+  if [ -r /proc/self/status ]; then
+    ok=$(printf '%s\n' "$peaks" | tr ' ' '\n' | awk '$1 ~ /^[0-9]+$/ && $1 >= 60 && $1 <= 2000 { n++ } END { print n + 0 }')
+    same "each of the six compiles read a peak between 60 and 2000 MB (read $peaks)" 6 "$ok"
+  else
+    same "without /proc each peak reads ?" "? ? ? ? ? ?" "$peaks"
+  fi
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four tests-docs ci-jobs ci-job-setup ci-docs budget-ratio budget-bounds metrics-fields baseline-analysis budget-memory}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -707,6 +757,7 @@ for g in $groups; do
     budget-bounds) group_budget_bounds ;;
     metrics-fields) group_metrics_fields ;;
     baseline-analysis) group_baseline_analysis ;;
+    budget-memory) group_budget_memory ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
