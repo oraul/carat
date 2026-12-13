@@ -46,3 +46,9 @@
 - [x] 7.1 The ratio repeat compiles with --strict-rbs, so for a runner the wrapper retries without it the repeat is refused and never counts (finding: The ratio repeat compiles with --strict-rbs, so for a runner the wrapper retries without it the repeat is refused and never counts) [review] (test: sh tools/build_repeats_test.sh review-repeat-strict)
 - [x] 7.2 The ANALYSIS_RATIO comment gives the runner's measured figures as 5.5 to 5.9, but the design records 4.80 to 6.07 (finding: The ANALYSIS_RATIO comment gives the runner's measured figures as 5.5 to 5.9, but the design records 4.80 to 6.07) [review] (test: sh tools/build_repeats_test.sh review-ratio-comment)
 - [x] 7.3 The generators job runs make dev-build, so it also runs the analysis ratio check and the repeat that checks runs (finding: The generators job runs make dev-build, so it also runs the analysis ratio check and the repeat that checks runs) [review] (test: sh tools/build_repeats_test.sh review-generators-ratio)
+
+## 8. Review round 1.3
+
+- [ ] 8.1 The five review groups of build_repeats_test.sh are not run by make tools-test (finding: The five review groups of build_repeats_test.sh are not run by make tools-test) [review] (test: sh tools/build_repeats_test.sh review-tools-rows)
+- [ ] 8.2 A red run that never started is memoized as a failing red (finding: A red run that never started is memoized as a failing red) [review] (test: sh tools/workflow_test.sh review-red-unstarted)
+- [ ] 8.3 record names its temp file by $$, which both background proofs share (finding: record names its temp file by $$, which both background proofs share) [review] (test: sh tools/workflow_test.sh review-record-temp)
