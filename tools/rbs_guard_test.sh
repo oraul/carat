@@ -7,7 +7,7 @@
 # outside it. Every build runs against a stub toolchain, with every output in
 # a temporary directory.
 # Usage: sh tools/rbs_guard_test.sh [GROUP...]   with no group, every group runs;
-# groups: widen strict targets design origin unplaced
+# groups: widen strict targets design origin unplaced reasoned
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -596,6 +596,104 @@ group_unplaced() {
   done
 }
 
+# group_reasoned: a located chain whose only note says that an untyped local
+# is passed on untraced (or the transient of that) is counted as declared
+# untyped when the local is a parameter of the method the note is located
+# in and that method's signature says untyped for it with a reason after the
+# signature, the reason lint holds; a chain from a parameter with no
+# reasoned untyped, one at another position, one with more notes, or one
+# whose file is not there still counts where its chain starts. The rule
+# reads the source, so the cases run in a tree of their own.
+group_reasoned() {
+  W='widened to untyped (boxed poly slow path)'
+  tree="$work/tree"
+  mkdir -p "$tree/carat/in"
+  cat > "$tree/carat/in/a.rb" <<'RUBY'
+module A
+  # Writes a value.
+  #: (untyped, Integer) -> void # JSON values are genuinely mixed
+  def write(value, depth)
+    if value.is_a?(Array)
+      write_array(value, depth)
+    elsif value.is_a?(String)
+      write_string(value)
+    end
+  end
+
+  #: (Integer, untyped) -> void # a value of any kind
+  def second(n, value)
+    other(value)
+  end
+
+  #: (untyped) -> void
+  def bare(v)
+    other(v)
+  end
+
+  #: (untyped, Integer) -> void # a value of any kind
+  def late(a, value)
+    other(value)
+  end
+
+  #: (Array[untyped]) -> void # a list of program objects
+  def list(v)
+    other(v)
+  end
+
+  #: (untyped) -> void # a value of any kind
+  def local(v)
+    x = v.to_s
+    other(x)
+  end
+end
+RUBY
+  U='(how the local was typed is not recorded)'
+  {
+    echo "spinel: carat/in/a.rb:20:7: warning: parameter \`__cond0\` of \`write_array\` $W"
+    echo "spinel: carat/in/a.rb:6:23: note: passed \`value\` is untyped -- untraced from here $U"
+    echo "spinel: carat/in/a.rb:30:7: warning: parameter \`__cond0\` of \`write_string\` $W"
+    echo 'spinel: carat/in/a.rb:8:20: note: passed `value` is String; on round 3 of inference it was still untyped and the slot kept that (a transient)'
+    echo "spinel: carat/in/a.rb:31:7: warning: parameter \`__cond0\` of \`other\` $W"
+    echo "spinel: carat/in/a.rb:14:11: note: passed \`value\` is untyped -- untraced from here $U"
+  } > "$tree/reasoned.log"
+  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl reasoned.log 2>&1)
+  same "the chains of a reasoned untyped parameter pass inside the scope" 0 "$?"
+  same "they are counted apart as declared untyped" "lbl: 0 widened slot(s) made by Spinel and 3 declared untyped: counted apart, not failed" "$got"
+  got=$(cd "$tree" && sh "$script" check lbl reasoned.log 2>&1)
+  same "they are counted apart with no scope too" "lbl: 0 widened slot(s) made by Spinel and 3 declared untyped: counted apart, not failed" "$got"
+
+  # a parameter with no reason, one at another position, one that is not
+  # untyped itself, a local that is no parameter, a second note, and a file
+  # that is not there fail where the chain starts
+  {
+    echo "spinel: carat/in/a.rb:40:7: warning: parameter \`__cond0\` of \`bare\` $W"
+    echo "spinel: carat/in/a.rb:19:11: note: passed \`v\` is untyped -- untraced from here $U"
+    echo "spinel: carat/in/a.rb:41:7: warning: parameter \`__cond0\` of \`late\` $W"
+    echo "spinel: carat/in/a.rb:24:11: note: passed \`value\` is untyped -- untraced from here $U"
+    echo "spinel: carat/in/a.rb:42:7: warning: parameter \`__cond0\` of \`list\` $W"
+    echo "spinel: carat/in/a.rb:29:11: note: passed \`v\` is untyped -- untraced from here $U"
+    echo "spinel: carat/in/a.rb:43:7: warning: parameter \`__cond0\` of \`local\` $W"
+    echo "spinel: carat/in/a.rb:35:11: note: passed \`x\` is untyped -- untraced from here $U"
+    echo "spinel: carat/in/a.rb:44:7: warning: parameter \`__cond0\` of \`two\` $W"
+    echo "spinel: carat/in/a.rb:6:23: note: passed \`value\` is untyped -- untraced from here $U"
+    echo "spinel: carat/in/a.rb:5:10: note: passed \`value\` is untyped -- born here: no untyped input"
+    echo "spinel: carat/in/a.rb:45:7: warning: parameter \`__cond0\` of \`gone\` $W"
+    echo "spinel: carat/in/gone.rb:6:23: note: passed \`value\` is untyped -- untraced from here $U"
+  } > "$tree/refused.log"
+  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl refused.log 2>&1)
+  same "every one of them fails inside the scope" 1 "$?"
+  matches "the six fail" '^lbl: Spinel printed [0-9]+ warning' "$got"
+  for f in bare late list local two; do
+    matches "the chain of $f is printed" "warning: parameter .__cond0. of .$f. widened" "$got"
+  done
+  matches "the chain of the missing file is printed" 'warning: parameter .__cond0. of .gone. widened' "$got"
+  lacks "no declared slot is counted" 'declared untyped' "$got"
+  cat "$tree/reasoned.log" "$tree/refused.log" > "$tree/both.log"
+  got=$(cd "$tree" && RBS_WIDEN_SCOPE=carat/in/ sh "$script" check lbl both.log 2>&1)
+  matches "the declared ones are counted apart beside the failing ones" 'made by Spinel and 3 declared untyped: counted apart' "$got"
+  lacks "none of them is printed as failing" 'of .(write_array|write_string|other). widened' "$got"
+}
+
 # change_file NAME: the path of NAME in the change rbs-foundations, open or
 # archived.
 change_file() {
@@ -637,7 +735,7 @@ group_design() {
   same "deferred.md holds the request to Spinel" 1 "$([ "$(grep -c -E '^## .*strict-rbs' "$deferred")" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-widen strict targets design origin unplaced}
+groups=${*:-widen strict targets design origin unplaced reasoned}
 for g in $groups; do
   case $g in
     widen) group_widen ;;
@@ -646,6 +744,7 @@ for g in $groups; do
     design) group_design ;;
     origin) group_origin ;;
     unplaced) group_unplaced ;;
+    reasoned) group_reasoned ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
