@@ -91,7 +91,7 @@ module Carat
         @open << true
         handle = @pids.length
         read_output(handle, output_read)
-        write_input(input_write, handle)
+        write_input(input_write, outbox)
         handle
       end
 
@@ -400,9 +400,13 @@ module Carat
         Thread.new { pump(handle, output) }
       end
 
-      #: (IO, Integer) -> void
-      def write_input(input, handle)
-        Thread.new { drain(input, handle) }
+      # The queue is the spawning thread's own local, handed to the writer
+      # thread through the block: the thread never reads @outboxes, which
+      # spawn appends to. Spinel pins no Queue type, so the parameter is
+      # inferred from that one call.
+      # @rbs skip
+      def write_input(input, outbox)
+        Thread.new { drain(input, outbox) }
       end
 
       # The reader thread: frames the output until it ends or is refused.
@@ -452,9 +456,8 @@ module Carat
       # The writer thread: writes the outbox until a nil or a broken pipe,
       # then closes the child's input; a broken pipe closes the outbox
       # too, so write answers false from then on.
-      #: (IO, Integer) -> void
-      def drain(input, handle)
-        outbox = @outboxes[handle - 1]
+      # @rbs skip
+      def drain(input, outbox)
         while true
           item = outbox.pop
           break if item.nil?
