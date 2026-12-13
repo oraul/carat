@@ -2586,5 +2586,11 @@ expect "preview thirds review: a directory without the delta spec fails the spec
 # Every group the Glass warm docs test lists has its refusal row above.
 expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
 
+# The typed test programs (tools/rbs_tests_test.sh): the groups that need no
+# compile. The groups that compile (unwidened-*, strict) use the real toolchain,
+# which this test does not have, and are run by hand.
+expect "rbs tests: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_tests_test.sh" nope
+expect "rbs tests: the bench group passes" 0 "^ok   rbs tests: bench$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh bench' _ "$here/.."
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
