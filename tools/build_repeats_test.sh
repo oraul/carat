@@ -4,7 +4,7 @@
 # run 4 at a time, the second CI job, and the analysis regression guard,
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
-# groups: unresolved-dev unresolved-others stages workflow-stages
+# groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -191,13 +191,50 @@ group_workflow_stages() {
   same "the header of tools/workflow.sh names no diagnose stage" 0 "$(sed -n '1,/^set -u/p' "$here/workflow.sh" | grep -c 'diagnose')"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages}
+# change_file NAME: the path of NAME in the change build-repeats, open or
+# archived.
+change_file() {
+  for dir in "$repo/openspec/changes/build-repeats" "$repo"/openspec/changes/archive/*-build-repeats; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "$repo/openspec/changes/build-repeats/$1"
+}
+
+# section FILE HEADING: the lines of the section the heading starts, up to
+# the next heading of its level.
+section() {
+  awk -v h="## $2" '$0 == h { on = 1; next } /^## / { on = 0 } on' "$1"
+}
+
+# group_diagnose_docs: the design records why each leg of make diagnose is
+# covered, with the seconds of verify before and after at d6d4a5f0 and the
+# load of the machine, and docs/conventions.md says the new rule.
+group_diagnose_docs() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" 'Fold diagnose into the compiles (task 2)')
+  for leg in 'unsupported constructs' 'unresolved calls' 'the build leg' 'the inference leg' 'the advice leg' 'the behavior leg'; do
+    same "the design covers $leg" 1 "$(printf '%s\n' "$sec" | grep -c "^- $leg: .\{20,\}")"
+  done
+  same "the design records the seconds of verify before" 1 "$(printf '%s\n' "$sec" | grep -c '^- verify before: .*[0-9][0-9]* s.*d6d4a5f0')"
+  same "the design records the seconds of verify after" 1 "$(printf '%s\n' "$sec" | grep -c '^- verify after: .*[0-9][0-9]* s.*d6d4a5f0')"
+  same "the design names the load beside the figures" 1 "$(printf '%s\n' "$sec" | grep -c '^- load: .*load average')"
+  conv="$repo/docs/conventions.md"
+  same "conventions says the compiles set SPINEL_WARN_UNRESOLVED" 1 "$(grep -c 'SPINEL_WARN_UNRESOLVED' "$conv")"
+  same "conventions says make diagnose is in no stage" 1 "$(grep -c 'make diagnose.* runs in no stage' "$conv")"
+  same "conventions no longer says make check runs diagnose" 0 "$(grep -c 'make check. also skips the build leg' "$conv")"
+  same "conventions says CI leaves out one stage" 0 "$(grep -c 'why CI leaves out two' "$conv")"
+  same "conventions names no diagnose among CI's left-out stages" 0 "$(grep -c "stages but diagnose" "$conv")"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
     unresolved-others) group_unresolved_others ;;
     stages) group_stages ;;
     workflow-stages) group_workflow_stages ;;
+    diagnose-docs) group_diagnose_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
