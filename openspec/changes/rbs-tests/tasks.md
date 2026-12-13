@@ -18,7 +18,7 @@
 ## 3. The reasons and the docs
 
 - [x] 3.1 The reasoned untyped of test/, bench/, and bin/ is held by a budget that only goes down, and no untyped there lacks its reason [sprint 1] (test: sh tools/rbs_tests_test.sh untyped)
-- [ ] 3.2 docs/conventions.md and docs/spinel-notes.md say the rule reads the programs, the debt is gone, and what signing them taught [sprint 1] (test: sh tools/rbs_tests_test.sh docs-rule)
+- [x] 3.2 docs/conventions.md and docs/spinel-notes.md say the rule reads the programs, the debt is gone, and what signing them taught [sprint 1] (test: sh tools/rbs_tests_test.sh docs-rule)
 
 ## 4. No widened slot starts in a program
 
