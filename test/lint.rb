@@ -1177,6 +1177,64 @@ module LintTest
     "the tree has #{found} reasoned untyped, more than the #{held} held in UNTYPED_REASONS: type the signature instead"
   end
 
+  # The directories whose Ruby files Spinel compiles, and so the ones the
+  # inline RBS rule reads: the library, the test programs and their runner,
+  # the key benchmark, and the programs of bin/.
+  INLINE_RBS_ROOTS = ["carat/", "test/", "bench/", "bin/"]
+
+  # The signing debt: the prefixes of the programs of test/ and bench/ that
+  # are not signed yet. It is the one place the rule is held back, it only
+  # shrinks (a prefix with nothing left to sign fails until it is removed),
+  # and it is empty when the programs are signed.
+  INLINE_RBS_DEBT = ["test/adapters_", "test/config_", "test/docs_", "test/domain_", "test/doubles_", "test/drivers_", "test/editor_", "test/json.rb", "test/lint", "test/plugins_", "test/ports_", "test/smoke_", "test/testing_", "test/use_", "bench/keys.rb"]
+
+  # Whether the inline RBS rule reads a path: a Ruby file under a root.
+  #: (String) -> bool
+  def self.inline_rbs_path?(path)
+    return false unless path.end_with?(".rb")
+    found = false
+    INLINE_RBS_ROOTS.each { |root| found = true if path.start_with?(root) }
+    found
+  end
+
+  # Whether a path is held back by a prefix of the signing debt.
+  #: (String, Array[String]) -> bool
+  def self.inline_rbs_debt?(path, debt)
+    held = false
+    debt.each { |prefix| held = true if path.start_with?(prefix) }
+    held
+  end
+
+  # What the inline RBS rule finds in the lines of a file: a def with no
+  # signature above it (the comment block directly above, at its indent, holds
+  # a line starting with "#:" or "# @rbs"), an attr_* with no trailing "#:"
+  # type, and an untyped in a signature with no reason.
+  #: (String, Array[String]) -> Array[String]
+  def self.inline_rbs_problems(path, lines)
+    found = []
+    lines.each_with_index do |line, i|
+      stripped = line.strip
+      problem = untyped_reason_problem(stripped)
+      found << "#{path}:#{i + 1}: #{problem}" unless problem.empty?
+      if stripped.start_with?("def ") || stripped.start_with?("private def ") || stripped.start_with?("protected def ")
+        indent = line[/\A */].length
+        covered = false
+        j = i - 1
+        while j >= 0
+          above = lines[j]
+          break unless above[/\A */].length == indent && above.strip.start_with?("#")
+          text = above.strip
+          covered = true if text.start_with?("#:") || text.start_with?("# @rbs")
+          j -= 1
+        end
+        found << "#{path}:#{i + 1}: #{stripped[0, 40]} has no inline RBS signature" unless covered
+      elsif stripped.start_with?("attr_reader ") || stripped.start_with?("attr_writer ") || stripped.start_with?("attr_accessor ")
+        found << "#{path}:#{i + 1}: #{stripped[0, 40]} has no trailing #: type" unless stripped.include?("#:")
+      end
+    end
+    found
+  end
+
   # Whether a signature line takes an Array[untyped] that is not the
   # element reader's.
   def self.untyped_parameter?(stripped)
@@ -1965,36 +2023,30 @@ module LintTest
       end
     end
 
-    # Inline RBS: every method and attribute under carat/ carries a signature.
-    # A def is covered when the comment block directly above it (same indent,
-    # no blank line) contains a line starting with "#:" or "# @rbs".
-    # An attr_reader, attr_writer or attr_accessor needs a trailing "#:" type.
+    # Inline RBS: every method and attribute of every Ruby file Spinel
+    # compiles (carat/, test/, bench/, bin/) carries a signature, except the
+    # programs the signing debt still names; each debt prefix must still owe
+    # one, so the debt only shrinks. The reasoned untyped counted against
+    # UNTYPED_REASONS are the library's.
     missing = []
     reasoned_found = 0
-    Dir.glob("carat/**/*.rb").sort.each do |path|
-      next if path == "carat/domain/default_config.rb"
-      lines = File.read(path).lines
-      lines.each_with_index do |line, i|
-        stripped = line.strip
-        reasoned_found += 1 if untyped_reasoned?(stripped)
-        problem = untyped_reason_problem(stripped)
-        missing << "#{path}:#{i + 1}: #{problem}" unless problem.empty?
-        if stripped.start_with?("def ") || stripped.start_with?("private def ") || stripped.start_with?("protected def ")
-          indent = line[/\A */].length
-          covered = false
-          j = i - 1
-          while j >= 0
-            above = lines[j]
-            break unless above[/\A */].length == indent && above.strip.start_with?("#")
-            text = above.strip
-            covered = true if text.start_with?("#:") || text.start_with?("# @rbs")
-            j -= 1
-          end
-          missing << "#{path}:#{i + 1}: #{stripped[0, 40]} has no inline RBS signature" unless covered
-        elsif stripped.start_with?("attr_reader ") || stripped.start_with?("attr_writer ") || stripped.start_with?("attr_accessor ")
-          missing << "#{path}:#{i + 1}: #{stripped[0, 40]} has no trailing #: type" unless stripped.include?("#:")
+    owed = {}
+    INLINE_RBS_DEBT.each { |prefix| owed[prefix] = 0 }
+    INLINE_RBS_ROOTS.each do |root|
+      Dir.glob("#{root}**/*.rb").sort.each do |path|
+        next if path == "carat/domain/default_config.rb"
+        lines = File.read(path).lines
+        lines.each { |line| reasoned_found += 1 if path.start_with?("carat/") && untyped_reasoned?(line) }
+        found = inline_rbs_problems(path, lines)
+        if inline_rbs_debt?(path, INLINE_RBS_DEBT)
+          INLINE_RBS_DEBT.each { |prefix| owed[prefix] = owed[prefix].to_i + found.length if path.start_with?(prefix) }
+        else
+          found.each { |problem| missing << problem }
         end
       end
+    end
+    INLINE_RBS_DEBT.each do |prefix|
+      missing << "#{prefix}: nothing left to sign, remove it from INLINE_RBS_DEBT" if owed[prefix].to_i == 0
     end
     problem = untyped_reasons_problem(reasoned_found, UNTYPED_REASONS)
     missing << "carat/: #{problem}" unless problem.empty?
