@@ -137,9 +137,9 @@ classify() {
       return cnt
     }
     # a note that passes a local on untraced (or as the transient of that),
-    # where the local is a parameter of the method the note is located in and
-    # the signature of that method says untyped for it with a reason after
-    # the signature, the reason lint holds
+    # where the local is a parameter of the method the note is located in
+    # and the signature of that method says untyped for it with a reason
+    # after the signature, the reason lint holds
     function reasoned(note,    rest, at, tail, q, name, desc, loc, P, file, line, n, i, d, p1, p2, c, text, Q, nq, k, pos, tok, j, s, typ, reason, o, T, cnt, t) {
       rest = substr(note, 9)
       at = index(rest, ": note: passed `")
