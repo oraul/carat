@@ -272,7 +272,8 @@ module Carat
         value.is_a?(String) ? value.to_s : ""
       end
 
-      # The non-negative integer at a key of an object, the integer part of a float, 0 for anything else.
+      # The non-negative integer at a key of an object, the integer part of
+      # a float, 0 for anything else.
       #: (untyped, String) -> Integer # a JSON value of a language server's message is mixed
       def self.server_count(object, key)
         value = Json.field(object, key)
