@@ -775,11 +775,18 @@ module Carat
       #: (Domain::LanguageServer, String, Domain::Buffer) -> Hash[String, untyped] # a JSON object's values are of several types
       def content_changes(server, uri, buffer)
         kind = server.sync_kind
-        return { "text" => buffer.to_text } if kind == SYNC_FULL
-        return {} if kind != SYNC_INCREMENTAL || !server.texts.key?(uri)
-        return { "text" => buffer.to_text } if server.endings[uri] != buffer.line_ending
+        change = {}
+        if kind == SYNC_FULL
+          change["text"] = buffer.to_text
+          return change
+        end
+        return change if kind != SYNC_INCREMENTAL || !server.texts.key?(uri)
+        if server.endings[uri] != buffer.line_ending
+          change["text"] = buffer.to_text
+          return change
+        end
         sent = sent_lines(server, uri)
-        return {} if sent == buffer.lines
+        return change if sent == buffer.lines
         Domain::LineDelta.change(sent, buffer.lines, buffer.line_ending)
       end
 
