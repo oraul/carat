@@ -73,7 +73,12 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 # that ends at a value Spinel gives no typed form (an array of objects), all
 # of them Spinel's own, and a chain that only says "untraced", which is what
 # Spinel says of an untyped a signature declares (lint holds those, each
-# with its reason).
+# with its reason). A chain with one note, located, that passes a local on
+# untraced counts as declared when the local is a parameter of the method
+# the note is located in and the signature of that method in the source
+# says untyped for it with a reason (a value of any JSON type, a parsed
+# manifest): the guard reads the signature, so a parameter with no reasoned
+# untyped still fails where its chain starts.
 # The same slot printed with another chain is another slot.
 classify() {
   cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v strict="${RBS_STRICT_SCOPE:-}" '
@@ -94,6 +99,90 @@ classify() {
       sub(/:[0-9]+:[0-9]+: .*$/, "", p)
       return p
     }
+    # the text of TEXT with its blanks at the ends cut
+    function trim(t) {
+      sub(/^[ \t]+/, "", t)
+      sub(/[ \t]+$/, "", t)
+      return t
+    }
+    # the lines of FILE, read once; the count
+    function load(file,    ln, n) {
+      if (file in nlines) return nlines[file]
+      n = 0
+      while ((getline ln < file) > 0) src[file, ++n] = ln
+      close(file)
+      nlines[file] = n
+      return n
+    }
+    # a note that passes a local on untraced (or as the transient of that),
+    # where the local is a parameter of the method the note is located in and
+    # the signature of that method says untyped for it with a reason after
+    # the signature, the reason lint holds
+    function reasoned(note,    rest, at, tail, q, name, desc, loc, P, file, line, n, i, d, p1, p2, c, text, Q, nq, k, pos, tok, j, s, typ, reason, o, depth, ch, cur, T, cnt, t) {
+      rest = substr(note, 9)
+      at = index(rest, ": note: passed `")
+      if (at == 0) return 0
+      loc = substr(rest, 1, at - 1)
+      tail = substr(rest, at + 16)
+      q = index(tail, "`")
+      if (q == 0) return 0
+      name = substr(tail, 1, q - 1)
+      desc = substr(tail, q + 1)
+      if (desc !~ /^ is untyped -- untraced from here/ && desc !~ /^ is [^;]+; on round [0-9]+ of inference it was still untyped and the slot kept that \(a transient\)$/) return 0
+      if (split(loc, P, ":") != 3) return 0
+      file = P[1]
+      line = P[2] + 0
+      n = load(file)
+      if (line < 1 || line > n) return 0
+      for (i = line; i >= 1; i--) if (src[file, i] ~ /^[ \t]*def[ \t]/) break
+      if (i < 1) return 0
+      d = src[file, i]
+      p1 = index(d, "(")
+      if (p1 == 0) return 0
+      p2 = 0
+      for (c = length(d); c > p1; c--) if (substr(d, c, 1) == ")") { p2 = c; break }
+      if (p2 == 0) return 0
+      nq = split(substr(d, p1 + 1, p2 - p1 - 1), Q, ",")
+      pos = 0
+      for (k = 1; k <= nq; k++) {
+        tok = trim(Q[k])
+        sub(/^[*&]+/, "", tok)
+        sub(/[ \t]*=.*$/, "", tok)
+        sub(/:$/, "", tok)
+        if (tok == name) { pos = k; break }
+      }
+      if (pos == 0) return 0
+      j = i - 1
+      while (j >= 1 && src[file, j] ~ /^[ \t]*#/ && src[file, j] !~ /^[ \t]*#:/) j--
+      if (j < 1 || src[file, j] !~ /^[ \t]*#:/) return 0
+      s = src[file, j]
+      sub(/^[ \t]*#:[ \t]*/, "", s)
+      at = index(s, "#")
+      if (at == 0) return 0
+      reason = substr(s, at + 1)
+      gsub(/[ \t]/, "", reason)
+      if (reason == "") return 0
+      typ = substr(s, 1, at - 1)
+      o = index(typ, "(")
+      if (o == 0) return 0
+      depth = 1
+      cnt = 0
+      cur = ""
+      split("", T)
+      for (c = o + 1; c <= length(typ); c++) {
+        ch = substr(typ, c, 1)
+        if (ch == "(" || ch == "[") depth++
+        else if (ch == ")" || ch == "]") { depth--; if (depth == 0) break }
+        if (ch == "," && depth == 1) { T[++cnt] = cur; cur = "" }
+        else cur = cur ch
+      }
+      T[++cnt] = cur
+      if (pos > cnt) return 0
+      t = trim(T[pos])
+      sub(/^\?/, "", t)
+      sub(/^[a-z_][A-Za-z0-9_]*:[ \t]*/, "", t)
+      return t == "untyped"
+    }
     # the slot read so far is complete: settle it
     function flush(    made, declared, key, i) {
       if (!open) return
@@ -112,6 +201,8 @@ classify() {
           declared = 1
           for (i = 1; i <= nn; i++) if (nt[i] !~ /untraced: no record of what widened it/) declared = 0
         }
+      } else if (!made && nn == 1 && nlocated == 1 && reasoned(nt[1])) {
+        declared = 1
       }
       if (made) { mout++; return }
       if (declared) { dout++; return }
