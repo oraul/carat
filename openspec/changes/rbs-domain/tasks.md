@@ -37,3 +37,8 @@
 
 - [ ] 6.1 The strict scope of the guard names carat/domain/, so a compile fails on a strict-rbs error located there, and none is located there at d6d4a5f0 or after the typing [sprint 2] (test: sh tools/rbs_domain_test.sh strict)
 - [ ] 6.2 The design records the strict-rbs errors located in the layer at every root measured, before and after, and the errors the layer's signatures draw from callers in other layers [sprint 2] (test: sh tools/rbs_domain_test.sh strict-design)
+
+## 7. The guard's rule for a parameter that a signature declares untyped
+
+- [ ] 7.1 The guard counts a located widened-slot chain whose only note passes an untyped parameter on untraced as declared untyped, when that parameter's signature says untyped with a reason; one with no reasoned untyped still fails [sprint 1] (test: sh tools/rbs_guard_test.sh reasoned)
+- [ ] 7.2 The design records the rule and the four __cond0 slots of carat/domain/json.rb with their counts per root at d6d4a5f0 [sprint 1] (test: sh tools/rbs_domain_test.sh guard-rule)

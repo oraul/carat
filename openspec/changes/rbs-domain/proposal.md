@@ -8,6 +8,7 @@ The user asked on 2026-12-11 for full RBS coverage ("Let's focus on full RBS"), 
 
 - Every slot Spinel widens to `untyped` that carat's code controls and that starts in `carat/domain/` is typed away: a void method ends in `nil`, a result that could be `nil` or a value is a typed record or a typed pair of readers, a value read from the parsed JSON or a manifest is converted once at the boundary, and the one reader of a parsed value stays untyped with its reason (task 1). The guard's widening scope names `carat/domain/`, so every compile fails on a slot widened there.
 - The guard's strict scope names `carat/domain/`, so every compile fails on a `--strict-rbs` error located there; none is located there at d6d4a5f0, and the errors a call in another layer raises against a signature of the layer are left to that layer's sprint (task 2).
+- The guard counts a widened slot whose one located note passes a parameter that a signature declares untyped with a reason (the four `__cond0` slots of the JSON writer) as declared untyped, apart, by a rule that names that kind of chain (task 7).
 - The design records the baseline rows and the layer's counts before and after, the analysis seconds, and the runner's re-narrowing rounds; `docs/sprints/deferred.md` records what the guard leaves out, with counts.
 
 ## Capabilities
