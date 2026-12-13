@@ -29,6 +29,8 @@
 #       make build-baseline. BASELINE_KEEP=1 keeps the copy and the caches.
 set -u
 
+here=$(cd "$(dirname "$0")" && pwd)
+
 usage() {
   echo "usage: tools/build_baseline.sh header" >&2
   echo "       tools/build_baseline.sh row PIN COMPILE CACHE WALL REPORT CBYTES WIDENED [PEAK]" >&2
@@ -249,6 +251,12 @@ run() {
         echo "build-baseline: the edit of $edit was not undone in the copy" >&2
         exit 1
       }
+      # the guard names a refusal (--strict-rbs) and a widened slot, and fails
+      # the baseline on either
+      if ! sh "$here/spinel_warnings.sh" check "build-baseline: $root, $state" "$log"; then
+        echo "build-baseline: $root did not pass the guard" >&2
+        exit 1
+      fi
       if [ "$status" != 0 ]; then
         tail -n 20 "$log" >&2
         echo "build-baseline: $root did not compile" >&2

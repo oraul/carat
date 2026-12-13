@@ -31,7 +31,9 @@
 #       compiles each root to C only (-c, so no C compiler time is spent),
 #       one after another, into build/analysis/<name>.c with its report in
 #       build/analysis/<name>.timing, and checks every report; run through
-#       make analysis-budget, which passes the compiler flags in SPIN_FLAGS
+#       make analysis-budget, which passes the compiler flags in SPIN_FLAGS,
+#       --warn-widen and --strict-rbs among them, and compiles through the
+#       guard of tools/spinel_warnings.sh
 #   tools/analysis_budget.sh --check MAX_ROUNDS MAX_MS ROOT REPORT
 #       checks the report a build of ROOT already wrote, as make test-build
 #       does for the test runner, so the budget costs no second analysis
@@ -46,6 +48,8 @@
 #       infer_write_types, "?" for one that is absent (tools/metrics.sh
 #       compares them with main)
 set -eu
+
+here=$(cd "$(dirname "$0")" && pwd)
 
 # The value of a key=value field on the line of a phase or of a pass, "?"
 # when absent.
@@ -135,7 +139,8 @@ repeat_report() {
     [ -n "${RATIO_REPEAT:-}" ] || return 1
     sh -c "$RATIO_REPEAT" repeat "$2.repeat" > /dev/null 2>&1 || return 1
   else
-    SP_TIMING=1 spinel ${SPIN_FLAGS:-} "$1" -c -o "${2%.timing}.repeat.c" > /dev/null 2> "$2.repeat" || return 1
+    SP_TIMING=1 sh "$here/spinel_warnings.sh" run "analysis budget: $1" "$2.repeat" "$1 did not compile" -- \
+      spinel ${SPIN_FLAGS:-} "$1" -c -o "${2%.timing}.repeat.c" > /dev/null 2>&1 || return 1
   fi
   [ "$(ratio_of "$2.repeat")" != "?" ]
 }
@@ -200,9 +205,9 @@ failed=0
 for root in "$@"; do
   name=$(echo "$root" | tr / _ | sed 's/\.rb$//')
   report="$out/$name.timing"
-  if ! SP_TIMING=1 spinel ${SPIN_FLAGS:-} "$root" -c -o "$out/$name.c" >/dev/null 2>"$report"; then
-    grep -v '^spinel-timing' "$report" >&2 || true
-    echo "analysis budget: $root did not compile" >&2
+  # through the guard: a --strict-rbs error or a widened slot fails the root
+  if ! SP_TIMING=1 sh "$here/spinel_warnings.sh" run "analysis budget: $root" "$report" "$root did not compile" -- \
+    spinel ${SPIN_FLAGS:-} "$root" -c -o "$out/$name.c" > /dev/null; then
     failed=1
     continue
   fi

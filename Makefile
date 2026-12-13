@@ -154,7 +154,7 @@ ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(AN
 # every compile (RBS_FLAGS): Spinel refuses a compile for a --strict-rbs error
 # anywhere and nothing compiles again without the flag, so the first compile
 # has already passed them.
-ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(RBS_FLAGS) -o $(2).repeat.c 2> "$$1" > /dev/null'
+ratio_repeat = RATIO_REPEAT='SP_TIMING=1 $(SPINEL_RUN) ratio-repeat "$$1" "$(1) did not compile" -- spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(RBS_FLAGS) -o $(2).repeat.c > /dev/null'
 # The build-time baseline (tools/build_baseline.sh): make build-baseline
 # compiles the test of T (default test/editor_motions.rb) and the runner as
 # make test-one and make test-build do, with --warn-widen besides, cold,
@@ -162,14 +162,14 @@ ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST
 # under BASELINE_DIR, and prints one row per compile.
 BASELINE_EDIT  ?= carat/domain/buffer.rb
 BASELINE_DIR   ?= build/baseline
-BASELINE_FLAGS  = $(DEV_FLAGS) --warn-widen
+BASELINE_FLAGS  = $(DEV_FLAGS) $(RBS_FLAGS)
 # Where the widened slots start (tools/widen_origins.sh): make widen-origins
 # compiles the root of T (default bin/carat.rb) to C with --warn-widen into
 # WIDEN_DIR and prints the WIDEN_TOP files and origins with most slots.
 WIDEN_ROOT  ?= bin/carat.rb
 WIDEN_TOP   ?= 15
 WIDEN_DIR   ?= build/widen
-WIDEN_FLAGS  = -c -O $(TEST_OPT) --warn-widen
+WIDEN_FLAGS  = -c -O $(TEST_OPT) $(RBS_FLAGS)
 # Prints one line from the phase report of a development build: the
 # analysis time, the units of C, how many missed the cache and were
 # compiled, and the C compile's wall time, so a log shows how much of the
@@ -477,7 +477,7 @@ profile:
 
 ## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 2); warn when it takes more than ANALYSIS_MS milliseconds (default 45000). make test-build checks the runner's own report
 analysis-budget:
-	SPIN_FLAGS="$$(spin flags)" $(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
+	SPIN_FLAGS="$$(spin flags) $(RBS_FLAGS)" $(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
 
 ## build-baseline: print the build-time baseline, one row per compile: the test T (default test/editor_motions.rb) and the runner, each cold (an empty cache directory of its own), warm (the same directory again), and after a one-line edit of BASELINE_EDIT (default carat/domain/buffer.rb), all in a copy of the tree under build/baseline, with the pin, the wall seconds, the phases of Spinel's report (the analysis phase itself among them), the bytes of C, the --warn-widen count, and the peak memory of the Spinel process in megabytes (read from /proc, ? where there is none); it leaves the shared compile cache alone and takes as long as six compiles
 build-baseline:
