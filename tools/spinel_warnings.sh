@@ -268,10 +268,10 @@ summary() {
 }
 
 # say LABEL REPORT STREAMED: print what the report holds, the failing lines
-# and their summary, and the count of what is outside a narrowed scope; returns 1
-# when something failed. With STREAMED yes, the lines of the compile were
-# streamed as it ran, but the slots of --warn-widen, which are printed only
-# here, with their notes.
+# and their summary, and the count of what a narrowed scope leaves out;
+# returns 1 when something failed. With STREAMED yes, the lines of the
+# compile were streamed as it ran, but the slots of --warn-widen, which are
+# printed only here, with their notes.
 say() {
   lines=$(printf '%s\n' "$2" | grep -v '^@counts ' | grep -v '^$')
   if [ -n "$lines" ]; then
