@@ -5,7 +5,7 @@
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
 # groups: unresolved-dev unresolved-others stages workflow-stages diagnose-docs
-#   tests-order
+#   tests-order tests-four
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -235,7 +235,8 @@ group_diagnose_docs() {
 # marks its start; mid sleeps a second; bad exits 1 with other output than
 # its snapshot; drift exits 0 with other output; nosnap has no snapshot.
 # The stub also counts the runs at the same time in $STUB_DIR/seen.PID and
-# notes its own process id in $STUB_DIR/pid.NAME.
+# notes its own process id in $STUB_DIR/pid.NAME; any other name sleeps two
+# seconds and passes.
 stub_tests() {
   rt="$work/rt"
   rm -rf "$rt"
@@ -260,7 +261,7 @@ case $name in
   mid) sleep 1; echo "mid ok" ;;
   bad) echo "boom"; rm -f "$d/running.$$"; exit 1 ;;
   drift) echo "drifted" ;;
-  *) echo "$name ok" ;;
+  *) sleep 2; echo "$name ok" ;;
 esac
 rm -f "$d/running.$$"
 exit 0
@@ -308,7 +309,28 @@ group_tests_order() {
   same "four jobs: the output is that of one job, byte for byte" "$one" "$(stable_out)"
 }
 
-groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order}
+# max_seen: the most stub tests that were running at the same time.
+max_seen() {
+  cat "$rt"/state/seen.* | sort -n | tail -1
+}
+
+# group_tests_four: without a job count 4 tests run at once, not more, each
+# in a process of its own, and RUN_TESTS_JOBS sets another count.
+group_tests_four() {
+  stub_tests
+  for n in t1 t2 t3 t4 t5 t6 t7 t8; do echo "$n ok" > "$rt/test/$n.rb.expected"; done
+  run_stub_tests -- t1 t2 t3 t4 t5 t6 t7 t8
+  same "eight tests pass" 0 "$?"
+  same "eight tests say their summary" "8/8 passed" "$(tail -1 "$work/rt.out")"
+  same "4 tests ran at the same time, not more" 4 "$(max_seen)"
+  same "every test ran in a process of its own" 8 "$(cat "$rt"/state/pid.t* | sort -u | wc -l | tr -d ' ')"
+  run_stub_tests RUN_TESTS_JOBS=2 -- t1 t2 t3 t4
+  same "RUN_TESTS_JOBS=2 ran 2 at the same time" 2 "$(max_seen)"
+  run_stub_tests RUN_TESTS_JOBS=0 -- t1
+  same "RUN_TESTS_JOBS=0 is refused" 1 "$?"
+}
+
+groups=${*:-unresolved-dev unresolved-others stages workflow-stages diagnose-docs tests-order tests-four}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
@@ -317,6 +339,7 @@ for g in $groups; do
     workflow-stages) group_workflow_stages ;;
     diagnose-docs) group_diagnose_docs ;;
     tests-order) group_tests_order ;;
+    tests-four) group_tests_four ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
