@@ -11,7 +11,7 @@
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
 #         shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict
-#         deferred-comma
+#         deferred-comma pr-groups
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -326,14 +326,22 @@ group_pitfall_cause() {
   same "the pitfall does not blame a builtin class" 0 "$(printf '%s\n' "$taught" | grep -c -F -e 'named after a method of a builtin class')"
 }
 
+# no_compile_groups: the groups of this script that need no compile, one per
+# word, which is every group but the ones that run the real toolchain.
+no_compile_groups() {
+  compiling=" git explorer containers finder tokens layer strict strict-bench generated-plugin "
+  for g in $(sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_plugins_test.sh"); do
+    case "$compiling" in *" $g "*) continue ;; esac
+    printf '%s\n' "$g"
+  done
+}
+
 # group_wired: each group of this script that needs no compile has a case of
 # tools/tools_test.sh that runs it from the root, and so has an unknown group;
 # the groups that compile with the real toolchain, which make tools-test does
 # not have, are left out and run by hand.
 group_wired() {
-  compiling=" git explorer containers finder tokens layer strict strict-bench generated-plugin "
-  for g in $(sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/rbs_plugins_test.sh"); do
-    case "$compiling" in *" $g "*) continue ;; esac
+  for g in $(no_compile_groups); do
     same "tools/tools_test.sh runs rbs_plugins_test.sh $g" 1 "$(grep -c -F -e "sh tools/rbs_plugins_test.sh $g' _" tools/tools_test.sh)"
   done
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
@@ -464,7 +472,21 @@ group_deferred_comma() {
   same "the registry's plugin list follows the comma" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e 'node_list.rb`), the generated registry')" -gt 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict deferred-comma}
+# group_pr_groups: the Testing section of the pull request text lists, among
+# the groups run on the final head, every group of this script that needs no
+# compile, so the list cannot lag a group the change adds.
+group_pr_groups() {
+  pr=$(change_file pr.md)
+  if [ ! -f "$pr" ]; then echo "fail: $pr does not exist"; fail=1; return; fi
+  line=$(grep -F -e 'Run the groups of tools/rbs_plugins_test.sh' "$pr")
+  list=$(printf '%s\n' "$line" | sed -n 's/^[^(]*(\([^)]*\)).*$/\1/p')
+  same "the text lists the groups in parentheses" 1 "$([ -n "$list" ] && echo 1 || echo 0)"
+  for g in $(no_compile_groups); do
+    same "the text lists the group $g among those run" 1 "$([ "$(printf ', %s,' "$list" | grep -c -F -e ", $g,")" -gt 0 ] && echo 1 || echo 0)"
+  done
+}
+
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict deferred-comma pr-groups}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -489,6 +511,7 @@ for g in $groups; do
     pr-findings) group_pr_findings ;;
     notes-strict) group_notes_strict ;;
     deferred-comma) group_deferred_comma ;;
+    pr-groups) group_pr_groups ;;
     generated-plugin) group_generated_plugin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac

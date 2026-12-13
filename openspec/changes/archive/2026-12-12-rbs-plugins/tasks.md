@@ -59,3 +59,7 @@
 
 - [x] 12.1 The notes say the layer needed no strict-rbs fix, the design and pull request text say the change removed two errors (finding: The notes say the layer needed no strict-rbs fix, the design and pull request text say the change removed two errors) [review] (test: sh tools/rbs_plugins_test.sh notes-strict)
 - [x] 12.2 A comma is missing in the entry's list of declared untyped (finding: A comma is missing in the entry's list of declared untyped) [review] (test: sh tools/rbs_plugins_test.sh deferred-comma)
+
+## 13. Review round 1.3
+
+- [ ] 13.1 Testing section lists the no-compile groups run but omits notes-strict and deferred-comma (finding: Testing section lists the no-compile groups run but omits notes-strict and deferred-comma) [review] (test: sh tools/rbs_plugins_test.sh pr-groups)

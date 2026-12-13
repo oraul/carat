@@ -2133,6 +2133,7 @@ expect "rbs plugins: the pr-text group passes" 0 "^ok   rbs plugins: pr-text$" s
 expect "rbs plugins: the pr-findings group passes" 0 "^ok   rbs plugins: pr-findings$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-findings' _ "$here/.."
 expect "rbs plugins: the notes-strict group passes" 0 "^ok   rbs plugins: notes-strict$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh notes-strict' _ "$here/.."
 expect "rbs plugins: the deferred-comma group passes" 0 "^ok   rbs plugins: deferred-comma$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred-comma' _ "$here/.."
+expect "rbs plugins: the pr-groups group passes" 0 "^ok   rbs plugins: pr-groups$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-groups' _ "$here/.."
 
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
