@@ -50,4 +50,4 @@ The red of task 1.14 removed nothing and added an assertion the tree already met
 
 ## 7. Findings of review round 1.5
 
-- [ ] 7.1 diagnostics are built before the open-document check (finding: diagnostics are built before the open-document check): receive checks that the server holds the uri in its versions before it calls diagnostics_of, so a publication for a document never opened builds no Diagnostic, and the group publish-open holds it, wired by the group wired-publish-open [review] (test: sh tools/rbs_adapters_test.sh publish-open)
+- [x] 7.1 diagnostics are built before the open-document check (finding: diagnostics are built before the open-document check): receive checks that the server holds the uri in its versions before it calls diagnostics_of, so a publication for a document never opened builds no Diagnostic, and the group publish-open holds it, wired by the group wired-publish-open [review] (test: sh tools/rbs_adapters_test.sh publish-open)
