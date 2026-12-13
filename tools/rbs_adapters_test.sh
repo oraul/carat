@@ -372,9 +372,10 @@ group_wired_sprint_tags() {
 
 # group_shallow_ancestry: the figures groups of this test and of the helpers
 # test check that HEAD holds the commit of main the design names through
-# holds_commit; CI checks out two commits, so a commit of an older main is
-# absent there and the check cannot say, which holds_commit passes, while a
-# whole clone still fails for a commit it does not hold.
+# holds_commit (holds in the helpers test, the name main gave it); CI checks
+# out two commits, so a commit of an older main is absent there and the check
+# cannot say, which it passes, while a whole clone still fails for a commit it
+# does not hold.
 group_shallow_ancestry() {
   mkdir "$work/whole"
   git init -q "$work/whole"
@@ -393,15 +394,17 @@ group_shallow_ancestry() {
   git -C "$work/cut" update-ref HEAD FETCH_HEAD
   same "the probe clone is shallow" true "$(git -C "$work/cut" rev-parse --is-shallow-repository)"
   made=0123456789abcdef0123456789abcdef01234567
-  for script in rbs_helpers_test.sh rbs_adapters_test.sh; do
-    fn=$(sed -n '/^holds_commit() {/,/^}/p' "$here/$script")
-    same "$script defines holds_commit" 1 "$([ -n "$fn" ] && echo 1 || echo 0)"
+  for pair in rbs_helpers_test.sh:holds rbs_adapters_test.sh:holds_commit; do
+    script=${pair%%:*}
+    name=${pair#*:}
+    fn=$(sed -n "/^$name() {/,/^}/p" "$here/$script")
+    same "$script defines $name" 1 "$([ -n "$fn" ] && echo 1 || echo 0)"
     [ -n "$fn" ] || continue
-    same "$script: a whole clone holds an ancestor" 0 "$(cd "$work/whole" && eval "$fn" && holds_commit "$first"; echo $?)"
-    same "$script: a whole clone does not hold a commit of a side branch" 1 "$(cd "$work/whole" && eval "$fn" && holds_commit "$side"; echo $?)"
-    same "$script: a whole clone does not hold an unknown commit" 1 "$(cd "$work/whole" && eval "$fn" && holds_commit "$made"; echo $?)"
-    same "$script: a shallow clone passes a commit it lacks" 0 "$(cd "$work/cut" && eval "$fn" && holds_commit "$first"; echo $?)"
-    same "$script: a shallow clone passes an unknown commit" 0 "$(cd "$work/cut" && eval "$fn" && holds_commit "$made"; echo $?)"
+    same "$script: a whole clone holds an ancestor" 0 "$(cd "$work/whole" && eval "$fn" && "$name" "$first"; echo $?)"
+    same "$script: a whole clone does not hold a commit of a side branch" 1 "$(cd "$work/whole" && eval "$fn" && "$name" "$side"; echo $?)"
+    same "$script: a whole clone does not hold an unknown commit" 1 "$(cd "$work/whole" && eval "$fn" && "$name" "$made"; echo $?)"
+    same "$script: a shallow clone passes a commit it lacks" 0 "$(cd "$work/cut" && eval "$fn" && "$name" "$first"; echo $?)"
+    same "$script: a shallow clone passes an unknown commit" 0 "$(cd "$work/cut" && eval "$fn" && "$name" "$made"; echo $?)"
   done
 }
 
