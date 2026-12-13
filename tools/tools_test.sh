@@ -2130,6 +2130,8 @@ expect "rbs adapters: the comment-block group passes" 0 "^ok   rbs adapters: com
 expect "rbs adapters: the drain-queue group passes" 0 "^ok   rbs adapters: drain-queue$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh drain-queue' _ "$here/.."
 expect "rbs adapters: the publish-open group passes" 0 "^ok   rbs adapters: publish-open$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh publish-open' _ "$here/.."
 expect "rbs adapters: the wired-publish-open group passes" 0 "^ok   rbs adapters: wired-publish-open$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-publish-open' _ "$here/.."
+expect "rbs adapters: the sprint-tags group passes" 0 "^ok   rbs adapters: sprint-tags$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh sprint-tags' _ "$here/.."
+expect "rbs adapters: the wired-sprint-tags group passes" 0 "^ok   rbs adapters: wired-sprint-tags$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-sprint-tags' _ "$here/.."
 
 # What the review of rbs-foundations found (tools/rbs_review_test.sh).
 expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
