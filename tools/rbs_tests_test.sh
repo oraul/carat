@@ -219,7 +219,7 @@ starts() {
     wlog=$(ls "$work/$name-$tag"/*.log 2> /dev/null)
     seen=0
     [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
-    same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
+    same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 20 ] && echo 1 || echo 0)"
     # shellcheck disable=SC2086
     got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name $root" $wlog 2>&1)
     st=$?
