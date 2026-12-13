@@ -126,7 +126,12 @@ group_sign_editor_ae() {
   signed sign-editor-ae "test/editor_[a-e]*.rb"
 }
 
-all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae"
+# group_sign_editor_f: the editor tests whose name starts with f are signed and out of the signing debt.
+group_sign_editor_f() {
+  signed sign-editor-f "test/editor_f*.rb"
+}
+
+all_groups="bench sign-domain sign-adapters sign-use sign-editor-ae sign-editor-f"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -135,6 +140,7 @@ for g in $groups; do
     sign-adapters) group_sign_adapters ;;
     sign-use) group_sign_use ;;
     sign-editor-ae) group_sign_editor_ae ;;
+    sign-editor-f) group_sign_editor_f ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
