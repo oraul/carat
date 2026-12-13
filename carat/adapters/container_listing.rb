@@ -80,12 +80,12 @@ module Carat
       # answers the output.
       # @rbs skip
       def run
-        output = @processes.begin_job(@argv, {})
+        @output = @processes.begin_job(@argv, {})
+        output = @output
         if output.nil?
           @failure = "cannot run #{@argv[0]}"
           return ""
         end
-        @output = output
         text = +""
         silent = 0
         while true

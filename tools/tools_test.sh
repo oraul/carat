@@ -2176,6 +2176,23 @@ expect "rbs review: the helpers-comment group passes" 0 "^ok   rbs review: helpe
 expect "rbs review: the testing-wrap group passes" 0 "^ok   rbs review: testing-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh testing-wrap' _ "$here/.."
 expect "rbs review: the round-heads group passes" 0 "^ok   rbs review: round-heads$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh round-heads' _ "$here/.."
 
+# The typed use cases and ports (tools/rbs_use_cases_test.sh): the groups that
+# need no compile. The groups that compile (events, jobs, handlers, edits,
+# files, strict) use the real toolchain, which this test does not have; the
+# guard of every compile holds the same rule, since both scopes name the
+# layer, and `sh tools/rbs_use_cases_test.sh wired` fails when a group that
+# needs no compile has no case here.
+expect "rbs use cases: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_use_cases_test.sh" nope
+expect "rbs use cases: the scope-widen group passes" 0 "^ok   rbs use cases: scope-widen$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh scope-widen' _ "$here/.."
+expect "rbs use cases: the scope-strict group passes" 0 "^ok   rbs use cases: scope-strict$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh scope-strict' _ "$here/.."
+expect "rbs use cases: the reasons group passes" 0 "^ok   rbs use cases: reasons$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh reasons' _ "$here/.."
+expect "rbs use cases: the wired group passes" 0 "^ok   rbs use cases: wired$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh wired' _ "$here/.."
+expect "rbs use cases: the deferred group passes" 0 "^ok   rbs use cases: deferred$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh deferred' _ "$here/.."
+expect "rbs use cases: the figures group passes" 0 "^ok   rbs use cases: figures$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh figures' _ "$here/.."
+expect "rbs use cases: the shallow group passes" 0 "^ok   rbs use cases: shallow$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh shallow' _ "$here/.."
+expect "rbs use cases: the pr-text group passes" 0 "^ok   rbs use cases: pr-text$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh pr-text' _ "$here/.."
+expect "rbs use cases: the docs group passes" 0 "^ok   rbs use cases: docs$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh docs' _ "$here/.."
+
 # The reasons on untyped (tools/untyped_reasons.sh and its test,
 # tools/untyped_reasons_test.sh): an unknown group is refused, and each group
 # passes.
@@ -2184,6 +2201,8 @@ expect "untyped reasons: the count group passes" 0 "^ok   untyped reasons: count
 expect "untyped reasons: the sweep group passes" 0 "^ok   untyped reasons: sweep$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh sweep' _ "$here/.."
 expect "untyped reasons: the docs group passes" 0 "^ok   untyped reasons: docs$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh docs' _ "$here/.."
 expect "untyped reasons: the recorded group passes" 0 "^ok   untyped reasons: recorded$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh recorded' _ "$here/.."
+expect "untyped reasons: the figure group passes" 0 "^ok   untyped reasons: figure$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh figure' _ "$here/.."
+expect "untyped reasons: the wired group passes" 0 "^ok   untyped reasons: wired$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh wired' _ "$here/.."
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.

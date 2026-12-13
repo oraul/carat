@@ -6,7 +6,7 @@
 # and the tree may not have more; the sweep that gave every untyped its
 # reason; and the documents that say the rule and where the count lives.
 # Usage: sh tools/untyped_reasons_test.sh [GROUP...]   with no group, every group runs;
-# groups: count sweep docs recorded
+# groups: count sweep docs recorded figure wired
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -155,7 +155,7 @@ group_docs() {
   same "the notes say the rule and the count" 1 "$(grep 'reason' docs/spinel-notes.md | grep 'untyped' | grep -c 'UNTYPED_REASONS')"
   same "the notes say Spinel reads the same signature" 1 "$(grep 'UNTYPED_REASONS' docs/spinel-notes.md | grep -c 'same signature')"
   same "the notes point to the quick check" 1 "$(grep -c 'tools/untyped_reasons.sh' docs/spinel-notes.md | awk '{print ($1 > 0)}')"
-  design=$(change_file design.md)
+  design=${UNTYPED_DESIGN:-$(change_file design.md)}
   if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
   same "the design has the section" 1 "$(grep -c '^## The reasons on untyped$' "$design")"
   sec=$(sed -n '/^## The reasons on untyped$/,/^## /p' "$design")
@@ -194,13 +194,47 @@ group_recorded() {
   same "the design of rbs-foundations passes against carat/" 0 "$(sh "$script" recorded "$design" carat > /dev/null 2>&1; echo $?)"
 }
 
-groups=${*:-count sweep docs recorded}
+# group_figure: the docs group reads the figure the design recorded, it does
+# not hold one of its own: on a copy of the design that records one less than
+# the held count the docs group fails, and on copies that record the held
+# count and one more it passes.
+group_figure() {
+  held=$(sh "$script" held)
+  src=$(change_file design.md)
+  if [ ! -f "$src" ]; then echo "fail: $src does not exist"; fail=1; return; fi
+  for delta in -1 0 1; do
+    n=$((held + delta))
+    sed "s/Sweep: [0-9][0-9]* reasoned untyped/Sweep: $n reasoned untyped/" "$src" > "$work/design.$n.md"
+    UNTYPED_DESIGN="$work/design.$n.md" sh "$0" docs > /dev/null 2>&1
+    got=$?
+    want=0
+    [ "$delta" -lt 0 ] && want=1
+    same "the docs group on a design that records $n, the held count being $held" "$want" "$got"
+  done
+}
+
+# dispatched: the groups of this script's final case statement.
+dispatched() {
+  sed -n 's/^    \([a-z][a-z-]*\)) group_[a-z_]* ;;$/\1/p' "$here/untyped_reasons_test.sh"
+}
+
+# group_wired: each group of this script has a case of tools/tools_test.sh
+# that runs it from the root, which make tools-test and CI run.
+group_wired() {
+  for g in $(dispatched); do
+    same "tools/tools_test.sh runs untyped_reasons_test.sh $g" 1 "$(grep -c -F -e "sh tools/untyped_reasons_test.sh $g' _" tools/tools_test.sh)"
+  done
+}
+
+groups=${*:-count sweep docs recorded figure wired}
 for g in $groups; do
   case $g in
     count) group_count ;;
     sweep) group_sweep ;;
     docs) group_docs ;;
     recorded) group_recorded ;;
+    figure) group_figure ;;
+    wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
