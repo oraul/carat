@@ -116,13 +116,19 @@ group_sign_adapters() {
   signed sign-adapters "test/adapters_*.rb"
 }
 
-all_groups="bench sign-domain sign-adapters"
+# group_sign_use: the use case, drivers, plugins, docs, and smoke tests are signed and out of the signing debt.
+group_sign_use() {
+  signed sign-use "test/use_*.rb" "test/drivers_*.rb" "test/plugins_*.rb" "test/docs_*.rb" "test/smoke_*.rb"
+}
+
+all_groups="bench sign-domain sign-adapters sign-use"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     bench) group_bench ;;
     sign-domain) group_sign_domain ;;
     sign-adapters) group_sign_adapters ;;
+    sign-use) group_sign_use ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
