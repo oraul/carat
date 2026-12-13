@@ -44,4 +44,4 @@
 
 ## 9. Review round 3.1
 
-- [ ] 9.1 The pull request text predates tasks 8.1 and 8.2 and no longer matches the change (finding: The pull request text predates tasks 8.1 and 8.2 and no longer matches the change) [review] (test: sh tools/rbs_plugins_test.sh pr-text)
+- [x] 9.1 The pull request text predates tasks 8.1 and 8.2 and no longer matches the change (finding: The pull request text predates tasks 8.1 and 8.2 and no longer matches the change) [review] (test: sh tools/rbs_plugins_test.sh pr-text)
