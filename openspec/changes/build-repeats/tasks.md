@@ -17,7 +17,7 @@
 
 ## 3. Run the tests 4 at a time, the results in the original order
 
-- [ ] 3.1 tools/run_tests.sh prints each test's line and diff in the order of its arguments, with the summary line and the exit status of one job, byte for byte against a run of one job [sprint 3] (test: sh tools/build_repeats_test.sh tests-order)
+- [x] 3.1 tools/run_tests.sh prints each test's line and diff in the order of its arguments, with the summary line and the exit status of one job, byte for byte against a run of one job [sprint 3] (test: sh tools/build_repeats_test.sh tests-order)
 - [ ] 3.2 tools/run_tests.sh runs 4 tests at once, each in a process of its own [sprint 3] (test: sh tools/build_repeats_test.sh tests-four)
 - [ ] 3.3 The design records the seconds of make test-run before and after, and docs/conventions.md says the 4 at once [sprint 3] (test: sh tools/build_repeats_test.sh tests-docs)
 
