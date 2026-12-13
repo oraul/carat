@@ -1246,7 +1246,7 @@ module LintTest
   # UNTYPED_REASONS, and it only goes down in the same way: a program with
   # more fails, and a tree with fewer lowers the number. The count was fixed
   # when the signing debt was empty (docs/conventions.md).
-  PROGRAM_UNTYPED_REASONS = 363
+  PROGRAM_UNTYPED_REASONS = 361
 
   # Why the programs' count of reasoned untyped is over the held one, or "".
   #: (Integer, Integer) -> String
@@ -1439,7 +1439,7 @@ module LintTest
 
   # The typed readers of a text, each its name and its bare type, from
   # attr_reader lines of one name and a trailing #: type.
-  #: (String) -> untyped # the rows read are mixed
+  #: (String) -> Array[NamedType]
   def self.typed_readers(text)
     readers = []
     text.each_line do |line|
@@ -1546,7 +1546,7 @@ module LintTest
   # The keywords of the initialize signature of a text, each its name and
   # its bare type, from the #: line above def initialize; a part with no
   # name: type shape is left out.
-  #: (String) -> untyped # the rows read are mixed
+  #: (String) -> Array[NamedType]
   def self.signature_keywords(text)
     pairs = []
     previous = ""

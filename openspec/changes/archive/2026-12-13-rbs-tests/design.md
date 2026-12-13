@@ -76,6 +76,6 @@ The slots per root, from the logs of `make widen-origins` of each root (the prog
 | d6d4a5f0 | after | test/editor_finder_groups.rb | 1409 | 35 | 0 |
 | d6d4a5f0 | after | test/lint.rb | 46 | 22 | 0 |
 
-- Reasoned untyped in test/, bench/, and bin/: 0 before, 363 after
+- Reasoned untyped in test/, bench/, and bin/: 0 before, 361 after
 - Analysis of the runner: before 98.4 s, fixpoint 4 rounds and re-narrowing 2 rounds; after 80.0 s, fixpoint 9 rounds and re-narrowing 1 round, each compile of the runner alone with `make widen-origins` and `SP_TIMING=1` (the fixpoint 50.1 s before and 32.8 s after, the re-narrowing 4.6 s and 2.2 s); the compile of the same runner beside seven others on the four cores took 119.6 s, so a figure of seconds depends on the load and the rounds do not. The re-narrowing rounds went from 2 to 1 and stay inside the budget of `make analysis-budget` (2), while the fixpoint went from 4 rounds to 9; the seconds cannot be told apart from the typing the other sprints did to the library, so nothing here claims the programs' share of them.
-- The reasoned untyped of the programs: none counted before (at `d3a1a197` no program carried a reason and 60 `untyped` there had none), 363 after, the budget `PROGRAM_UNTYPED_REASONS` of `test/lint.rb`, which only goes down; the rise is the reasons the signing wrote, not an untyped added.
+- The reasoned untyped of the programs: none counted before (at `d3a1a197` no program carried a reason and 60 `untyped` there had none), 361 after, the budget `PROGRAM_UNTYPED_REASONS` of `test/lint.rb`, which only goes down; the rise is the reasons the signing wrote, not an untyped added.

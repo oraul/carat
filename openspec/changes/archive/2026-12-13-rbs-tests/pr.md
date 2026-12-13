@@ -8,7 +8,7 @@ Signs every method of the test programs, the key benchmark, and bin with inline 
 
 ## Changes
 
-- Widen the lint rule of inline RBS to test, bench, and bin, with a list of the unsigned programs that only shrinks, a budget of 363 reasoned untyped for the programs that only goes down, and a reason required on every untyped.
+- Widen the lint rule of inline RBS to test, bench, and bin, with a list of the unsigned programs that only shrinks, a budget of 361 reasoned untyped for the programs that only goes down, and a reason required on every untyped.
 - Sign every def and attr of the test programs and of the key benchmark, 1,616 methods, an untyped only where a value is genuinely mixed, each with its reason.
 - Remove the 82 widened slots that started in 26 test programs: void plugin methods of the test doubles end in nil, one helper per test types a handed subclass as its base class, and table values and untyped reads go through typed helpers before a signed method.
 - Add test, bench, and bin to the widening scope and to the strict scope of the Makefile, so the guard fails a build on a slot or a strict-rbs error started or located there.
