@@ -40,3 +40,9 @@
 
 - [x] 6.1 The runner's ratio bound 6.2 sits 2 percent over the highest figure the design records (finding: The runner's ratio bound 6.2 sits 2 percent over the highest figure the design records) [review] (test: sh tools/build_repeats_test.sh review-ratio-repeat)
 - [x] 6.2 Running 4 tests at once exposes tests that create the shared build/test-files directory by check-then-mkdir (finding: Running 4 tests at once exposes tests that create the shared build/test-files directory by check-then-mkdir) [review] (test: sh tools/build_repeats_test.sh review-test-files-dir)
+
+## 7. Review round 1.2
+
+- [ ] 7.1 The ratio repeat compiles with --strict-rbs, so for a runner the wrapper retries without it the repeat is refused and never counts (finding: The ratio repeat compiles with --strict-rbs, so for a runner the wrapper retries without it the repeat is refused and never counts) [review] (test: sh tools/build_repeats_test.sh review-repeat-strict)
+- [ ] 7.2 The ANALYSIS_RATIO comment gives the runner's measured figures as 5.5 to 5.9, but the design records 4.80 to 6.07 (finding: The ANALYSIS_RATIO comment gives the runner's measured figures as 5.5 to 5.9, but the design records 4.80 to 6.07) [review] (test: sh tools/build_repeats_test.sh review-ratio-comment)
+- [ ] 7.3 The generators job runs make dev-build, so it also runs the analysis ratio check and the repeat that checks runs (finding: The generators job runs make dev-build, so it also runs the analysis ratio check and the repeat that checks runs) [review] (test: sh tools/build_repeats_test.sh review-generators-ratio)
