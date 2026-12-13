@@ -69,3 +69,10 @@ The check run "spin" failed in make tools-test: the figures group of rbs_helpers
 
 - [x] 10.1 holds_commit in both tests answers a commit a shallow clone does not hold as unverifiable, not as missing (finding: the figures group fails in a shallow clone of CI): rbs_helpers_test.sh and rbs_adapters_test.sh check the merged-in commit through holds_commit, which passes for a commit a shallow clone lacks and fails for one a whole clone does not hold, and the group shallow-ancestry holds it [review] (test: sh tools/rbs_adapters_test.sh shallow-ancestry)
 - [x] 10.2 The shallow-ancestry group has no case in tools_test.sh (finding: the shallow-ancestry group has no case in tools_test.sh): tools/tools_test.sh runs the group shallow-ancestry of the adapters test, and the group wired-shallow-ancestry holds it [review] (test: sh tools/rbs_adapters_test.sh wired-shallow-ancestry)
+
+## 11. Findings of review round 1.1 after the CI failure
+
+The pull request text was written before the CI-failure tasks 10.1 and 10.2, so its counts and its Changes list miss them. Its counts follow tasks.md, so the test reads them from there.
+
+- [ ] 11.1 The pull request text predates tasks 10.1 and 10.2 and counts 30 tasks (finding: The pull request text predates tasks 10.1 and 10.2 and counts 30 tasks): pr.md counts every task of tasks.md and the review tasks from 3.1 to the last, and a Changes bullet names the shallow-clone fix of holds_commit, and the group pr-text holds it [review] (test: sh tools/rbs_adapters_test.sh pr-text)
+- [ ] 11.2 The pr-text group has no case in tools_test.sh (finding: The pr-text group has no case in tools_test.sh): tools/tools_test.sh runs the group pr-text of the adapters test, and the group wired-pr-text holds it [review] (test: sh tools/rbs_adapters_test.sh wired-pr-text)
