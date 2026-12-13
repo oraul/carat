@@ -61,11 +61,12 @@ module EditorContainersLogsTest
       if name == "plugin.prober.cancel"
         cancelled = host.cancel_task(@task)
         @responses << (cancelled.ok ? "cancelled #{@task}" : "failed #{cancelled.message}")
-        return
+      else
+        response = host.follow_container_logs(name == "plugin.prober.follow" ? ID : "--all")
+        @task = response.task if response.ok
+        @responses << (response.ok ? "ok #{response.task} #{response.buffer}" : "failed #{response.message}")
       end
-      response = host.follow_container_logs(name == "plugin.prober.follow" ? ID : "--all")
-      @task = response.task if response.ok
-      @responses << (response.ok ? "ok #{response.task} #{response.buffer}" : "failed #{response.message}")
+      nil
     end
   end
 

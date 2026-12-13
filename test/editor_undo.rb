@@ -36,6 +36,7 @@ module EditorUndoTest
     def on_action(name, context)
       host = @host
       host.open_scratch("list", "left", 20, ["l0", "l1"], nil) unless host.nil?
+      nil
     end
 
     #: (Carat::PluginApi::Event) -> void
