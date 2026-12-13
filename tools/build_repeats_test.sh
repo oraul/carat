@@ -4,7 +4,7 @@
 # run 4 at a time, the second CI job, and the analysis regression guard,
 # with the figures and the words its design and docs record.
 # Usage: sh tools/build_repeats_test.sh [GROUP...]   with no group, every group runs;
-# groups: unresolved-dev
+# groups: unresolved-dev unresolved-others
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -104,10 +104,23 @@ group_unresolved_dev() {
   passes_clean "make test-build" test-build
 }
 
-groups=${*:-unresolved-dev}
+# group_unresolved_others: test-one, build, and gen-config compile with
+# SPINEL_WARN_UNRESOLVED=1 too, so an unresolved warning fails each of them,
+# and a build and a gen-config without one pass.
+group_unresolved_others() {
+  stub_toolchain
+  fails_unresolved "make test-one" test-one test-one T=test/lint.rb
+  fails_unresolved "make build" build build
+  fails_unresolved "make gen-config" gen-config gen-config
+  passes_clean "make build" build
+  passes_clean "make gen-config" gen-config
+}
+
+groups=${*:-unresolved-dev unresolved-others}
 for g in $groups; do
   case $g in
     unresolved-dev) group_unresolved_dev ;;
+    unresolved-others) group_unresolved_others ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
