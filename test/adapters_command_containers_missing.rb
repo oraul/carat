@@ -43,6 +43,7 @@ module AdaptersCommandContainersMissingTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_command_containers_missing")
     processes = Carat::Doubles::FakeProcesses.new

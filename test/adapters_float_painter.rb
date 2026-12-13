@@ -38,6 +38,7 @@ module AdaptersFloatPainterTest
     attr_reader :floats #: Carat::Domain::FloatLayer
     attr_reader :frame #: Carat::Domain::Frame
 
+    #: (painter: Carat::Adapters::FloatPainter, floats: Carat::Domain::FloatLayer, frame: Carat::Domain::Frame) -> void
     def initialize(painter:, floats:, frame:)
       @painter = painter
       @floats = floats
@@ -48,6 +49,7 @@ module AdaptersFloatPainterTest
   # A painter with a bordered float titled T over two lines when float,
   # and a notification when notice, plain when asked, under the default
   # options with the icons of the icon set given.
+  #: (bool, bool, bool, String) -> AdaptersFloatPainterTest::Setup
   def self.setup(float, notice, plain, icons)
     notices = D::Notices.new(message_history: D::MessageHistory.new)
     notices.add("saved", D::MessageHistory::WARNING, 0.0) if notice
@@ -68,6 +70,7 @@ module AdaptersFloatPainterTest
   end
 
   # The rows a setup paints in full, joined by "/".
+  #: (AdaptersFloatPainterTest::Setup) -> String
   def self.painted(s)
     s.painter.build_key(s.floats, ROWS, COLS, 0)
     s.painter.paint(s.frame, s.floats, Array.new(ROWS, 1), 8, ROWS, COLS, true)
@@ -75,6 +78,7 @@ module AdaptersFloatPainterTest
   end
 
   # The rows a case paints.
+  #: (untyped) -> String # a table value is mixed
   def self.case_rows(name)
     case name.to_s
     when "float" then painted(setup(true, false, false, "unicode"))
@@ -88,6 +92,7 @@ module AdaptersFloatPainterTest
   end
 
   # A setup whose float is 14 columns wide and titled "Files 2069".
+  #: () -> AdaptersFloatPainterTest::Setup
   def self.counted
     s = setup(true, false, false, "unicode")
     float = s.floats.at(0)
@@ -99,6 +104,7 @@ module AdaptersFloatPainterTest
   # The groups of the counted float's title cells: the corner's blank, the
   # name's first cell, the blank before the count, the count's first and
   # last cells, and the blank after it.
+  #: () -> Array[Integer]
   def self.count_groups
     s = counted
     painted(s)
@@ -106,6 +112,7 @@ module AdaptersFloatPainterTest
   end
 
   # The key of a float and a notification: STRIDE integers a box.
+  #: () -> Array[Integer]
   def self.key_of
     s = setup(true, true, false, "unicode")
     s.painter.build_key(s.floats, ROWS, COLS, 0)
@@ -115,6 +122,7 @@ module AdaptersFloatPainterTest
   end
 
   # With full off only the rows marked in repainted are painted.
+  #: () -> String
   def self.partial_rows
     s = setup(true, false, false, "unicode")
     s.painter.build_key(s.floats, ROWS, COLS, 0)
@@ -126,6 +134,7 @@ module AdaptersFloatPainterTest
 
   # The groups of a case's border corner, title, and text cells, at the
   # cells given as row and column pairs.
+  #: (String, Array[Integer]) -> Array[Integer]
   def self.groups(name, cells)
     kind = name.to_s
     float = kind == "float"
@@ -153,11 +162,13 @@ module AdaptersFloatPainterTest
   # A painter over a float of width text cells and height rows that wraps,
   # holding the lines, under the icons given, plain when asked, painted in
   # full on a frame of WROWS rows.
+  #: (Array[String], Integer, Integer, String, bool) -> AdaptersFloatPainterTest::Setup
   def self.wrapped(lines, width, height, icons, plain)
     shown(lines, width, height, icons, plain, true)
   end
 
   # The same float with wrap as given.
+  #: (Array[String], Integer, Integer, String, bool, bool) -> AdaptersFloatPainterTest::Setup
   def self.shown(lines, width, height, icons, plain, wrap)
     notices = D::Notices.new(message_history: D::MessageHistory.new)
     painter = Carat::Adapters::FloatPainter.new(cache: D::LineCache.new, notices: notices)
@@ -180,12 +191,14 @@ module AdaptersFloatPainterTest
 
   # The text rows of a wrapped float, from the first row of its window,
   # joined by "/".
+  #: (Array[String], Integer, Integer, String, bool) -> String
   def self.wrapped_rows(lines, width, height, icons, plain)
     shown_rows(lines, width, height, icons, plain, true)
   end
 
   # The rows of the text areas given, each between the padding and the
   # border, in the unicode border or the ASCII one, joined by "/".
+  #: (Array[String], bool) -> String
   def self.boxes(inner, ascii)
     out = []
     i = 0
@@ -197,6 +210,7 @@ module AdaptersFloatPainterTest
   end
 
   # The text rows of a float with wrap as given, as wrapped_rows gives them.
+  #: (Array[String], Integer, Integer, String, bool, bool) -> String
   def self.shown_rows(lines, width, height, icons, plain, wrap)
     rows = shown(lines, width, height, icons, plain, wrap).frame.text_rows
     out = []
@@ -209,10 +223,12 @@ module AdaptersFloatPainterTest
   end
 
   # The group of the cell at the row and column of a wrap float's paint.
+  #: (bool, Integer, Integer) -> Integer
   def self.wrap_group(plain, row, col)
     wrapped(WRAP_LINES, 12, 6, "unicode", plain).frame.hl_at(row, col)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_float_painter")
 

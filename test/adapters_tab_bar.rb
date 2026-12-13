@@ -13,6 +13,7 @@ module AdaptersTabBarTest
     attr_reader :state #: Carat::Domain::EditorState
     attr_reader :list #: Carat::Domain::BufferList
 
+    #: (state: Carat::Domain::EditorState, list: Carat::Domain::BufferList) -> void
     def initialize(state:, list:)
       @state = state
       @list = list
@@ -23,6 +24,7 @@ module AdaptersTabBarTest
   # a modified one, "~" before a path for one a jump left unlisted, "!"
   # for a scratch buffer), the one at current shown in the current
   # window, with pages tab pages and the unicode icons.
+  #: (untyped, untyped, untyped) -> AdaptersTabBarTest::Setup # a table value is mixed
   def self.setup(paths, current, pages)
     names = []
     paths.each { |p| names << p.to_s }
@@ -49,6 +51,7 @@ module AdaptersTabBarTest
   end
 
   # The row the tab bar paints for a setup, cols wide.
+  #: (AdaptersTabBarTest::Setup, Integer) -> Carat::Domain::Frame
   def self.paint(setup, cols)
     frame = D::Frame.new(rows: 1, cols: cols.to_i)
     Carat::Adapters::TabBar.new(buffers: setup.list).paint(frame, setup.state, 0, cols.to_i)
@@ -56,6 +59,7 @@ module AdaptersTabBarTest
   end
 
   # The paths f0.txt to f9.txt.
+  #: () -> Array[String]
   def self.ten
     out = []
     10.times { |i| out << "f#{i}.txt" }
@@ -64,12 +68,14 @@ module AdaptersTabBarTest
 
   # The paths f0.txt to f9.txt, f0.txt, f3.txt, and f9.txt a jump left
   # unlisted: seven tabs.
+  #: () -> Array[String]
   def self.unlisted
     out = []
     ten.each { |path| out << (path == "f0.txt" || path == "f3.txt" || path == "f9.txt" ? "~" + path : path) }
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_tab_bar")
 

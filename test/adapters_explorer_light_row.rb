@@ -18,6 +18,7 @@ module AdaptersExplorerLightRowTest
 
   # An editor of 120 by 36 on b.rb with the tree opened and its cursor on
   # a.md, row 2; row 4 is a blank row of the panel.
+  #: () -> Carat::Doubles::EditorHarness
   def self.session
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/home/ada/proj")
@@ -32,6 +33,7 @@ module AdaptersExplorerLightRowTest
   end
 
   # The 24-bit color of a 256-color index above the basic 16.
+  #: (Integer) -> Integer
   def self.rgb_256(index)
     if index >= 232
       gray = 8 + 10 * (index - 232)
@@ -43,6 +45,7 @@ module AdaptersExplorerLightRowTest
   end
 
   # The background the terminal shows at 256 colors for the cell group id.
+  #: (Carat::Domain::Theme, Integer) -> Integer
   def self.shown(theme, id)
     index = theme.bg256(id)
     rgb = theme.bg(id)
@@ -50,6 +53,7 @@ module AdaptersExplorerLightRowTest
   end
 
   # The largest difference of one channel between two 24-bit colors.
+  #: (Integer, Integer) -> Integer
   def self.apart(a, b)
     best = 0
     shift = 0
@@ -62,6 +66,7 @@ module AdaptersExplorerLightRowTest
     best
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_explorer_light_row")
     h = session

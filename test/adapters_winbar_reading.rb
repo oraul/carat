@@ -17,6 +17,7 @@ module AdaptersWinbarReadingTest
   # The window of a reading view of path whose rows are named by outline
   # (a heading's text on its row, "" on another), the cursor on row,
   # width cells wide.
+  #: (String, Array[String], Integer, Integer) -> Carat::Domain::Window
   def self.reading(path, outline, row, width)
     rows = []
     outline.each { |_| rows << "text" }
@@ -32,6 +33,7 @@ module AdaptersWinbarReadingTest
 
   # reading with the heading level of each row set (0 for a row that is no
   # heading's), the cursor on row.
+  #: (String, Array[String], Array[Integer], Integer, Integer) -> Carat::Domain::Window
   def self.titled(path, outline, levels, row, width)
     window = reading(path, outline, row, width)
     window.buffer.levels = levels
@@ -39,6 +41,7 @@ module AdaptersWinbarReadingTest
   end
 
   # The winbar of the window painted on a frame of one row, 30 cells wide.
+  #: (Carat::Domain::Window, bool) -> Carat::Domain::Frame
   def self.painted(window, ascii)
     frame = D::Frame.new(rows: 1, cols: 30)
     BAR.paint(frame, window, 0, true, ascii)
@@ -46,6 +49,7 @@ module AdaptersWinbarReadingTest
   end
 
   # The highlight of count cells of the frame's row from column from.
+  #: (Carat::Domain::Frame, Integer, Integer) -> Array[Integer]
   def self.groups(frame, from, count)
     out = [0]
     out.clear
@@ -57,6 +61,7 @@ module AdaptersWinbarReadingTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_winbar_reading")
     outline = ["Buffer guide", "", "", "Quick facts", "", "Commands", ""]

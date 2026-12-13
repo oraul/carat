@@ -16,6 +16,7 @@ module AdaptersLanguageLinksTest
   # An editor over a.rb in /project, a trusted root, whose server
   # announcing sync kind 1 is ready, with d.rb in the project and c.rb
   # outside it.
+  #: () -> Carat::Doubles::EditorHarness
   def self.ready
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -33,11 +34,13 @@ module AdaptersLanguageLinksTest
   end
 
   # The methods sent since a count of bodies.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Array[String]
   def self.sent_since(h, from)
     h.processes.methods_sent.drop(from.to_i)
   end
 
   # What a file is sent when it is opened: the methods joined, or "none".
+  #: (Carat::Doubles::EditorHarness, String) -> String
   def self.opened_sent(h, path)
     n = h.processes.bodies.length
     h.type(":e #{path}<CR>")
@@ -46,6 +49,7 @@ module AdaptersLanguageLinksTest
     sent.empty? ? "none" : sent.join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_language_links")
 

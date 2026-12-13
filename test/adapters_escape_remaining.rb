@@ -8,6 +8,7 @@ require_relative "../carat/testing"
 # A pending escape byte is waited for the time it has left, so a tick that a
 # timer shortens does not push its flush past ESCAPE_TIMEOUT by a whole wait.
 module AdaptersEscapeRemainingTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_escape_remaining")
 

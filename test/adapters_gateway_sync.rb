@@ -13,6 +13,7 @@ module AdaptersGatewaySyncTest
 
   # An editor over a.rb holding text in /project, which the user file
   # trusts, its server ready and announcing sync kind 2.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.synced(text)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -30,6 +31,7 @@ module AdaptersGatewaySyncTest
 
   # The change the server is sent when the file on disk becomes text and
   # the buffer is reloaded: "none", "whole <text>", or "ranged".
+  #: (String, String) -> String
   def self.reloaded(first, second)
     h = synced(first.to_s)
     h.files.put("a.rb", second.to_s)
@@ -44,6 +46,7 @@ module AdaptersGatewaySyncTest
   end
 
   # The version of the last change sent after a reload, 0 for none.
+  #: (String, String) -> Integer
   def self.version_after(first, second)
     h = synced(first.to_s)
     h.files.put("a.rb", second.to_s)
@@ -54,6 +57,7 @@ module AdaptersGatewaySyncTest
     J.field(last, "method") == "textDocument/didChange" ? J.reach(last, "params.textDocument.version").to_i : 0
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_gateway_sync")
 

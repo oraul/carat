@@ -5,6 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module AdaptersIdleTasksTest
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -13,6 +14,7 @@ module AdaptersIdleTasksTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_idle_tasks")
 

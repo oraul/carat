@@ -131,18 +131,19 @@ module AdaptersGatewayCandidatesTest
   end
 
   # Answers the last completion request with the items.
-  #: (Bench, bool, Array[untyped]) -> void
+  #: (Bench, bool, Array[untyped]) -> void # a table value is mixed
   def self.reply(b, incomplete, items)
     b.messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => b.last_id, "result" => { "isIncomplete" => incomplete, "items" => items } }))
     b.wait
   end
 
   # A text edit of the line and character given.
-  #: (Integer, Integer, String) -> Hash[String, untyped]
+  #: (Integer, Integer, String) -> Hash[String, untyped] # the rows read are mixed
   def self.edit(line, character, text)
     { "newText" => text, "range" => { "start" => { "line" => line, "character" => character }, "end" => { "line" => line, "character" => character + 2 } } }
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_gateway_candidates")
 

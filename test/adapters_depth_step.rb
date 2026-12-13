@@ -25,6 +25,7 @@ module AdaptersDepthStepTest
   # The frame of the float painter alone over a 12 by 40 screen, the
   # float's box rows 3 to 7 and columns 8 to 21, modal or not, plain or
   # not, on 16 colors or not, with a notification when asked.
+  #: (bool, bool, bool, bool) -> Carat::Domain::Frame
   def self.painted(modal, plain, basic, notified)
     notices = D::Notices.new(message_history: D::MessageHistory.new)
     notices.add("one", D::MessageHistory::INFO, 0.0) if notified
@@ -50,6 +51,7 @@ module AdaptersDepthStepTest
   # cell beside the box's top right and the one under its bottom left,
   # and a cell of the free column and row beyond the step, as a count of
   # the cells in SHADOW and the glyph in the first.
+  #: (Carat::Domain::Frame) -> String
   def self.step_of(frame)
     right = 0
     r = 4
@@ -72,6 +74,7 @@ module AdaptersDepthStepTest
   end
 
   # An editor on a file with the keys typed, the finder loaded.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/p")
@@ -84,6 +87,7 @@ module AdaptersDepthStepTest
   end
 
   # The same on a terminal of that many colors, plain (NO_COLOR) or not.
+  #: (Integer, Integer, Integer, bool, String) -> Carat::Doubles::EditorHarness
   def self.session_at(rows, cols, colors, plain, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/p")
@@ -98,6 +102,7 @@ module AdaptersDepthStepTest
 
   # The palette's box: its left column, the column after its last, its
   # top row, and the row after its last.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.palette_box(h)
     box = h.state.tab.floats.at(0)
     [box.box_left, box.box_right, box.box_top, box.box_bottom]
@@ -106,6 +111,7 @@ module AdaptersDepthStepTest
   # The cells of the SHADOW group of the screen: the first row, the last
   # row, the first column, and the last column they take, "none" for no
   # cell.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> String
   def self.shaded(h, rows, cols)
     n = 0
     top = rows
@@ -130,6 +136,7 @@ module AdaptersDepthStepTest
     n == 0 ? "none" : "rows #{top}-#{bottom} cols #{left}-#{right}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_depth_step")
 
