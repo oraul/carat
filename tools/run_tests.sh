@@ -14,7 +14,7 @@
 # ever compares against an interpreter. The outputs are kept under
 # build/test/ next to the runner for inspection.
 #
-# RUN_TESTS_JOBS (default 1) tests run at the same time, each in a process of
+# RUN_TESTS_JOBS (default 4) tests run at the same time, each in a process of
 # its own; the lines, the diffs, the summary, and the exit status are printed
 # in the order of the arguments once all have run, whatever order they ended
 # in, so a run of many jobs prints what a run of one job prints.
@@ -35,7 +35,7 @@ if [ $# -eq 0 ]; then
 fi
 out_dir=$(dirname "$runner")
 
-jobs=${RUN_TESTS_JOBS:-1}
+jobs=${RUN_TESTS_JOBS:-4}
 case $jobs in
   '' | *[!0-9]* | 0) echo "run_tests: RUN_TESTS_JOBS must be a positive number, got $jobs" >&2; exit 1 ;;
 esac
