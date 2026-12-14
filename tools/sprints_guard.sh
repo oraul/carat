@@ -26,8 +26,12 @@ fi
 for f in $(find docs -name '*.md' 2> /dev/null | sort) README.md CLAUDE.md; do
   [ -f "$f" ] || continue
   hit=$(awk -F'`' -v p="$p" '
-    /^[ \t]*(```|~~~)/ { fence = !fence; next }
-    fence { if (match($0, p "(/|$)")) n++; next }
+    /^[ \t]*(```|~~~)/ {
+      m = substr($0, match($0, /[`~]/), 1)
+      if (fence == "") fence = m; else if (fence == m) fence = ""
+      next
+    }
+    fence != "" { if (match($0, p "(/|$)")) n++; next }
     { for (i = 2; i <= NF; i += 2) if (match($i, p "(/|$)")) n++ }
     END { print n + 0 }' "$f")
   [ "$hit" -eq 0 ] || fault "a backticked path in $f"
