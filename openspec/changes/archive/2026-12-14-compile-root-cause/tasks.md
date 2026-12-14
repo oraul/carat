@@ -83,3 +83,12 @@
 ## 12. Review round 5
 
 - [x] 12.1 Two commit subjects start with an uppercase word (finding: Two commit subjects start with an uppercase word) [review] (test: sh tools/compile_review_test.sh pr-title)
+
+## 13. Verify: the toolchain on the PATH of each test script
+
+- [ ] 13.1 compile_root_cause_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh compile-root-cause)
+- [ ] 13.2 narrow_loads_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh narrow-loads)
+- [ ] 13.3 balloon_fixes_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh balloon-fixes)
+- [ ] 13.4 runner_shards_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh runner-shards)
+- [ ] 13.5 seed_reruns_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh seed-reruns)
+- [ ] 13.6 Each task of this change that runs one of those scripts begins its command with the PATH of the toolchain, since the proof runs it as it stands (test: sh tools/toolchain_path_test.sh commands)
