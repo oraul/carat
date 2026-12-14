@@ -2203,6 +2203,7 @@ fi
 # refused, and each group passes; the groups run on a stub toolchain or read
 # the files they name.
 expect "build wiring: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_wiring_test.sh" nope
+expect "build wiring: the measured group passes" 0 "^ok   build wiring: measured$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh measured' _ "$here/.."
 expect "build wiring: the fresh group passes" 0 "^ok   build wiring: fresh$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh fresh' _ "$here/.."
 expect "build wiring: the subsets group passes" 0 "^ok   build wiring: subsets$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh subsets' _ "$here/.."
 expect "build wiring: the diagnose group passes" 0 "^ok   build wiring: diagnose$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh diagnose' _ "$here/.."
