@@ -6,10 +6,10 @@ The user asked on 2026-12-14 for a video of carat in README.md: carat opening, t
 
 ## What Changes
 
-- A recording script, `tools/record_demo.sh`, run by hand with sh: it copies HEAD to a directory named carat on a branch named main in a home of its own, runs carat in a tmux pane of 110 by 32 with scripted keys and fixed pauses, writes an asciicast, and renders the GIF with agg. It refuses, with `refused:` and a reason, recording nothing, when ruby-lsp or agg is not on the PATH or `build/bin/carat` is not built (tasks 1.1, 1.2).
-- README.md shows the GIF under the intro by a relative path and says the language server in the demo is the user's own ruby-lsp, keeping its sentence that carat needs no Ruby interpreter to build or to run (task 1.3).
-- `docs/codebase-map.md` lists the script and its test; `docs/conventions.md` lists the command (task 1.4).
-- The recorded GIF, `docs/media/demo.gif`, is made from the committed script at the user's direction, and passes the content gate (tasks 1.5, 1.6).
+- A recording script, `tools/record_demo.sh`, run by hand with sh: it copies HEAD to a directory named carat on a branch named main in a home of its own, runs carat in a tmux pane of 110 by 32 with scripted keys and fixed pauses, writes an asciicast, and renders the GIF with agg. It refuses, with `refused:` and a reason, recording nothing, when ruby-lsp or agg is not on the PATH or `build/bin/carat` is not built (task 1.1).
+- README.md shows the GIF under the intro by a relative path and says the language server in the demo is the user's own ruby-lsp, keeping its sentence that carat needs no Ruby interpreter to build or to run (task 1.2).
+- `docs/codebase-map.md` lists the script and its test; `docs/conventions.md` lists the command (task 1.3).
+- The recorded GIF, `docs/media/demo.gif`, is made from the committed script at the user's direction, and passes the content gate (tasks 2.1, 2.2).
 
 ## Capabilities
 
