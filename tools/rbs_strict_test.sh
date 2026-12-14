@@ -8,7 +8,7 @@
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
-# deferred, tighten, figures, anchor, ignore
+# deferred, tighten, figures, anchor, ignore, strict-var
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -746,7 +746,20 @@ group_ignore() {
   same "check --count-scope with no label and file is a usage error" 2 "$?"
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore"
+# group_strict_var: the measuring groups of the layer scripts count a strict
+# error the way the guard fails it, wherever it is located: none of their
+# check calls sets RBS_STRICT_SCOPE, which the guard does not read, and the
+# label of each strict check says the error is looked for anywhere in the root.
+group_strict_var() {
+  for l in adapters domain plugins tests use_cases helpers; do
+    f="$here/rbs_${l}_test.sh"
+    same "rbs_${l}_test.sh sets no RBS_STRICT_SCOPE in a call of the guard" 0 "$(grep -c -E -e 'RBS_STRICT_SCOPE=.*spinel_warnings[.]sh' "$f")"
+    same "rbs_${l}_test.sh has no label that scopes a strict-rbs error" 0 "$(grep -c -E -e 'same ".*strict.*error is located (in|there)' "$f")"
+    same "rbs_${l}_test.sh has the label of the strict check, anywhere in the root" 1 "$([ "$(grep -c -F -e 'strict-rbs error anywhere in the root' "$f")" -ge 1 ] && echo 1 || echo 0)"
+  done
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -763,6 +776,7 @@ for g in $groups; do
     figures) group_figures ;;
     anchor) group_anchor ;;
     ignore) group_ignore ;;
+    strict-var) group_strict_var ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

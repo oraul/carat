@@ -24,3 +24,4 @@
 
 - [x] 4.1 The bundled-file rule matches /lib/spinel/ anywhere in an origin path (finding: The bundled-file rule matches /lib/spinel/ anywhere in an origin path) [review] (test: sh tools/rbs_strict_test.sh anchor)
 - [x] 4.2 The guard still narrows itself when RBS_WIDEN_SCOPE is set in the environment (finding: The guard still narrows itself when RBS_WIDEN_SCOPE is set in the environment) [review] (test: sh tools/rbs_strict_test.sh ignore)
+- [ ] 4.3 Strict-error measuring groups still set a RBS_STRICT_SCOPE that check ignores (finding: Strict-error measuring groups still set a RBS_STRICT_SCOPE that check ignores) [review] (test: sh tools/rbs_strict_test.sh strict-var)
