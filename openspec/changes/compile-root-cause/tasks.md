@@ -55,7 +55,7 @@
 - [ ] 7.2 When split, a row fails when a test is in no shard or in two [sprint 8] (test: sh tools/runner_shards_test.sh coverage)
 - [ ] 7.3 The plugins leave carat.rb only if the measured gain beats the noise band, and the design records the figures either way [sprint 9] (test: sh tools/plugins_out_test.sh decision)
 - [ ] 7.4 When moved, a row fails when a program names a plugin it does not require [sprint 9] (gone: grep -n 'plugins/registry' bin/carat.rb)
-- [ ] 7.5 The four tests that hand ProgramRead#read an empty literal give it a typed environment, so a shard that holds them compiles under --strict-rbs [sprint 8] (test: sh tools/runner_shards_test.sh typed)
+- [x] 7.5 The four tests that hand ProgramRead#read an empty literal give it a typed environment, so a shard that holds them compiles under --strict-rbs [sprint 8] (test: sh tools/runner_shards_test.sh typed)
 - [ ] 7.6 make test-build compiles the shards side by side, checks each one's analysis, and writes the runner that runs a test from its shard and the report the metrics read [sprint 8] (test: sh tools/runner_shards_test.sh build)
 - [ ] 7.7 make new-test adds a test to the shard with the fewest tests [sprint 8] (test: sh tools/runner_shards_test.sh generator)
 - [ ] 7.8 docs/conventions.md, docs/examples.md, and the code map say the shape of the runner [sprint 8] (test: sh tools/runner_shards_test.sh docs)
