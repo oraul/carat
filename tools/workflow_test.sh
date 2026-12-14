@@ -3950,17 +3950,17 @@ group_plans_into_rewrite() {
 
 # The five groups that grepped the sprint files for an entry read the plan.md that
 # holds it now (plans-into-changes): sweep eight's for v1-records, the deferred
-# change's for tidy3, round13, round3b, and round5b; each passes.
+# change's for tidy3, v1-design (its round13 row), round3b, and round5b.
 # round3b runs every one-time group, this one among them, so its own run stays out of
 # groups_run; its row passes when the deferred change's plan.md holds its entry.
-groups_run() { sh "$here/workflow_test.sh" v1-records tidy3 round13 round5b 2>&1 | grep -E -c '^(  [|] )?FAIL'; }
-groups_lines() { sed -n -e '/^group_v1_records() {/,/^}/p' -e '/^group_tidy3() {/,/^}/p' -e '/^group_round13() {/,/^}/p' -e '/^group_round3b() {/,/^}/p' -e '/^group_round5b() {/,/^}/p' "$here/workflow_test.sh"; }
+groups_run() { sh "$here/workflow_test.sh" v1-records tidy3 v1-design round5b 2>&1 | grep -E -c '^(  [|] )?FAIL' || true; }
+groups_lines() { sed -n -e '/^group_v1_records() {/,/^}/p' -e '/^group_tidy3() {/,/^}/p' -e '/^group_v1_design() {/,/^}/p' -e '/^group_round3b() {/,/^}/p' -e '/^group_round5b() {/,/^}/p' "$here/workflow_test.sh"; }
 groups_old() { groups_lines | grep -E -e 'docs/sp''rints([^[:alnum:]_.]|$)'; }
 group_plans_into_groups() {
   expect "plans-into-groups: the five groups name no path of the old sprint directory" 1 '^$' groups_old
   expect "plans-into-groups: v1-records reads the plan.md of sweep eight" 0 '^openspec/changes/backlog-sweep-eight/plan[.]md$' sh -c 'sed -n "/^group_v1_records() {/,/^}/p" "$1" | grep -o -m 1 "openspec/changes/backlog-sweep-eight/plan[.]md"' _ "$here/workflow_test.sh"
-  for g in tidy3 round13 round3b round5b; do
-    expect "plans-into-groups: $g reads the plan.md of the deferred change" 0 '^openspec/changes/deferred/plan[.]md$' sh -c 'sed -n "/^group_$2() {/,/^}/p" "$1" | grep -o -m 1 "openspec/changes/deferred/plan[.]md"' _ "$here/workflow_test.sh" "$g"
+  for g in tidy3 v1-design round3b round5b; do
+    expect "plans-into-groups: $g reads the plan.md of the deferred change" 0 '^openspec/changes/deferred/plan[.]md$' sh -c 'sed -n "/^group_$2() {/,/^}/p" "$1" | grep -o -m 1 "openspec/changes/deferred/plan[.]md"' _ "$here/workflow_test.sh" "$(printf %s "$g" | tr - _)"
   done
   expect "plans-into-groups: the deferred plan.md holds the entry of round3b" 0 '^1$' grep -c -F 'the four agent files the rename reused' "$root/openspec/changes/deferred/plan.md"
   expect "plans-into-groups: the four other groups pass" 0 '^0$' groups_run
