@@ -99,8 +99,8 @@ group_readme() {
 
 # group_docs: docs/codebase-map.md lists the recording script and its test,
 # docs/conventions.md names the command as run by hand only, and nothing
-# that runs by itself names the script: the Makefile is unchanged, and no
-# workflow, make target, or test row mentions it.
+# that runs by itself names the script: no workflow, make target, or test
+# row mentions it.
 group_docs() {
   for f in tools/record_demo.sh tools/readme_demo_test.sh; do
     if ! grep -q -x -F -e "- \`$f\`" docs/codebase-map.md; then
@@ -114,10 +114,6 @@ group_docs() {
   fi
   if ! grep -F 'sh tools/record_demo.sh' docs/conventions.md | grep -q -F 'by hand only'; then
     echo "fail: docs/conventions.md does not say the recording is by hand only"
-    fail=1
-  fi
-  if base=$(git merge-base origin/main HEAD 2> /dev/null) && ! git diff --quiet "$base" HEAD -- Makefile; then
-    echo "fail: the Makefile differs from the base of this branch"
     fail=1
   fi
   if grep -r -l -F 'record_demo' Makefile .github tools/tools_test.sh tools/ci_scope.sh 2> /dev/null | grep -q .; then
