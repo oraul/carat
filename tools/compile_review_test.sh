@@ -4,9 +4,11 @@
 # test, as the template of tools/new.sh does, and the test covers the three
 # requests the base Host answers with a failure (read_buffer, move_cursor,
 # and set_segment), so a raise put back in one of them fails a row; the
-# test-writing rule of docs/conventions.md sends a new test to a shard.
+# test-writing rule of docs/conventions.md sends a new test to a shard, and the
+# header of tools/run_tests.sh describes the runner as the dispatcher of the
+# shards.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs conventions
+# groups: header stubs conventions run-tests
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -59,12 +61,20 @@ group_conventions() {
   same "the rule names the row of tools/load_budget.txt" 1 "$(printf '%s\n' "$rule" | grep -c -F -e 'tools/load_budget.txt')"
 }
 
-groups=${*:-header stubs conventions}
+# group_run_tests: the header of tools/run_tests.sh says the runner is the
+# dispatcher tools/shards.sh writes, not the program compiled from run_all.rb.
+group_run_tests() {
+  same "the header no longer says the runner is compiled from run_all.rb, which holds every test" 0 "$(grep -c -F -e 'which holds every test' "$repo/tools/run_tests.sh")"
+  same "the header says the dispatcher written by tools/shards.sh" 1 "$(sed -n '1,20p' "$repo/tools/run_tests.sh" | sed 's/^# *//' | tr '\n' ' ' | grep -c -F -e 'the dispatcher written by tools/shards.sh')"
+}
+
+groups=${*:-header stubs conventions run-tests}
 for g in $groups; do
   case $g in
     header) group_header ;;
     stubs) group_stubs ;;
     conventions) group_conventions ;;
+    run-tests) group_run_tests ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
