@@ -63,4 +63,4 @@
 ## 8. Review round 1
 
 - [x] 8.1 Header comment still says run_all.rb runs the test with every other test in one program (finding: Header comment still says run_all.rb runs the test with every other test in one program) [review] (test: sh tools/compile_review_test.sh header)
-- [ ] 8.2 Host#move_cursor and Host#set_segment now answer a failure and no test covers either (finding: Host#move_cursor and Host#set_segment now answer a failure and no test covers either) [review] (test: sh tools/compile_review_test.sh stubs)
+- [x] 8.2 Host#move_cursor and Host#set_segment now answer a failure and no test covers either (finding: Host#move_cursor and Host#set_segment now answer a failure and no test covers either) [review] (test: sh tools/compile_review_test.sh stubs)
