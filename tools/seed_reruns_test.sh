@@ -1,0 +1,112 @@
+#!/bin/sh
+# Tests the dropped seeds of the fixpoint (the change compile-root-cause):
+# Spinel drops the seed of a signed parameter or return when an untyped value
+# or a raising method with no return signature reaches it, settles the slot
+# in the pass an_settle_seed_boxes, and runs the passes of its fixpoint again
+# from the start, once for each dropped seed. The check of
+# tools/analysis_budget.sh fails a root whose report shows that pass changing
+# a slot, the typing and the answers that remove the re-runs are read through
+# Spinel, and the design records the figures.
+# Usage: sh tools/seed_reruns_test.sh [GROUP...]   with no group, every group runs;
+# groups: guard
+# Run from the repository root or anywhere: it finds the repository from its own path.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/.." && pwd)
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-seed-reruns-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# report CHANGED: the lines of Spinel's phase report that the budget reads,
+# the pass an_settle_seed_boxes having changed CHANGED slots; "none" leaves
+# the pass's line out, as a toolchain that does not print it does.
+report() {
+  printf 'spinel-timing: phase=an_cls_facts ms=1000.0\n'
+  printf 'spinel-timing: phase=analysis_fixpoint ms=3000.0 rounds=9\n'
+  printf 'spinel-timing: phase=analysis_renarrow ms=100.0 rounds=1\n'
+  printf 'spinel-timing: pass=infer_write_types ms=500.0 calls=14 changed=9\n'
+  if [ "$1" != none ]; then
+    printf 'spinel-timing: pass=an_settle_seed_boxes ms=10.0 calls=3 changed=%s\n' "$1"
+  fi
+  printf 'spinel-timing: phase=analysis ms=4000.0\n'
+}
+
+# stub_spinel CHANGED: a spinel on the path of $work/tc that writes its -o
+# file and prints the report of CHANGED on its standard error when SP_TIMING
+# is set.
+stub_spinel() {
+  mkdir -p "$work/tc"
+  {
+    printf '#!/bin/sh\n'
+    printf 'out=\n'
+    printf 'while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done\n'
+    printf '[ -n "$out" ] && : > "$out"\n'
+    printf '[ -n "${SP_TIMING:-}" ] && cat "%s" >&2\n' "$work/stub.report"
+    printf 'exit 0\n'
+  } > "$work/tc/spinel"
+  chmod +x "$work/tc/spinel"
+  report "$1" > "$work/stub.report"
+}
+
+# group_guard: a check run by make fails a root whose report shows
+# an_settle_seed_boxes changing a slot: the check of one report (make
+# dev-build and make test-build check their own reports so), and the compiles
+# of make analysis-budget, each with a failing and a passing report, and a
+# report that lacks the pass, which counts no slot and fails nothing.
+group_guard() {
+  root=test/runner/run_all.rb
+  report 2 > "$work/two.timing"
+  report 0 > "$work/zero.timing"
+  report none > "$work/none.timing"
+
+  out=$(sh "$here/analysis_budget.sh" --check 1 45000 "$root" "$work/two.timing" 2>&1)
+  same "a report that settled 2 slots fails the check" 1 "$?"
+  same "the failure names the pass and the count" 1 "$(printf '%s\n' "$out" | grep -c 'an_settle_seed_boxes changed 2 slot')"
+  same "the failure names the root" 1 "$(printf '%s\n' "$out" | grep -c "$root.*an_settle_seed_boxes")"
+  same "the failure says a dropped seed made the fixpoint run again" 1 "$(printf '%s\n' "$out" | grep -c 'dropped seed')"
+
+  out=$(sh "$here/analysis_budget.sh" --check 1 45000 "$root" "$work/zero.timing" 2>&1)
+  same "a report that settled no slot passes the check" 0 "$?"
+  same "the pass prints the root's rounds" 1 "$(printf '%s\n' "$out" | grep -c 'within 1 re-narrowing rounds')"
+
+  out=$(sh "$here/analysis_budget.sh" --check 1 45000 "$root" "$work/none.timing" 2>&1)
+  same "a report without the pass passes the check" 0 "$?"
+
+  stub_spinel 2
+  out=$(cd "$work" && PATH="$work/tc:$PATH" sh "$here/analysis_budget.sh" 1 45000 "$root" 2>&1)
+  same "make analysis-budget fails a root that settled 2 slots" 1 "$?"
+  same "its failure names the pass and the count" 1 "$(printf '%s\n' "$out" | grep -c 'an_settle_seed_boxes changed 2 slot')"
+
+  stub_spinel 0
+  out=$(cd "$work" && PATH="$work/tc:$PATH" sh "$here/analysis_budget.sh" 1 45000 "$root" 2>&1)
+  same "make analysis-budget passes a root that settled none" 0 "$?"
+
+  # the Makefile's three checks run the script, so each has the guard
+  same "make analysis-budget runs tools/analysis_budget.sh" 1 "$(grep -c '^	SPIN_FLAGS=.* sh tools/analysis_budget.sh ' "$repo/Makefile")"
+  same "make dev-build and make test-build check their reports with it" 2 "$(grep -c 'sh tools/analysis_budget.sh --check ' "$repo/Makefile")"
+}
+
+groups=${*:-guard}
+for g in $groups; do
+  case $g in
+    guard) group_guard ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+
+if [ "$fail" -ne 0 ]; then
+  exit 1
+fi
+for g in $groups; do
+  echo "ok   seed reruns: $g"
+done
