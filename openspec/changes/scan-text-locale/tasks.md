@@ -3,7 +3,7 @@
 ## 1. The scanner
 
 - [x] 1.1 A range adding invalid UTF-8 bytes scans with no multibyte warning and the answer of the C locale [sprint 1] (test: sh tools/scan_locale_test.sh bytes)
-- [ ] 1.2 A step of the scanner that fails ends it with its own scan_text message and exit 2, never 0 or 1 [sprint 1] (test: sh tools/scan_locale_test.sh steps)
+- [x] 1.2 A step of the scanner that fails ends it with its own scan_text message and exit 2, never 0 or 1 [sprint 1] (test: sh tools/scan_locale_test.sh steps)
 
 ## 2. The pull request scan
 
