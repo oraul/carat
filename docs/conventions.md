@@ -32,7 +32,7 @@ Every command is a Makefile target; `make help` prints each one's description an
 From the hard rules, kept here when CLAUDE.md was made short:
 
 - Run tests, snapshots, and benchmarks only through `make` (`make test`, `make test-one`, `make lint`, `make snapshots`, `make bench`, `make check`), never `spin test` or `spin test --regen` directly: they compare or write a test with no `.expected` snapshot against the `ruby` on the `PATH`, and every `make` target puts the refusing stub `tools/noruby/ruby` first on it, so a missing snapshot fails instead of reaching a CRuby.
-- `tools/gates.sh` checks these rules before the push (`make gates` runs those that need only git, as the workflow does with `tools/gates.sh origin` and `static`), `tools/scan_text.sh` being the one scanner of forbidden text it and the `scan` check of each pull request's title, body, commits, and added lines (with the base commit's scanner) run; no local commit hook is installed and the gates refuse any `core.hooksPath`; rely on it, not on memory.
+- `tools/gates.sh` checks these rules before the push (`make gates` runs those that need only git, as the workflow does with `tools/gates.sh origin` and `static`), `tools/scan_text.sh` being the one scanner of forbidden text (it reads bytes in the C locale, so a binary file's bytes never crash it, and a failed step of it is a failed scan, exit 2, never a hit) it and the `scan` check of each pull request's title, body, commits, and added lines (with the base commit's scanner) run; no local commit hook is installed and the gates refuse any `core.hooksPath`; rely on it, not on memory.
 
 ### Building from source
 

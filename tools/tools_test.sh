@@ -2736,5 +2736,15 @@ expect "rbs tests: the deferred group passes" 0 "^ok   rbs tests: deferred$" sh 
 expect "rbs tests: the figures group passes" 0 "^ok   rbs tests: figures$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh figures' _ "$here/.."
 expect "rbs tests: the generated group passes" 0 "^ok   rbs tests: generated$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh generated' _ "$here/.."
 
+# The scanner reads bytes in the C locale (tools/scan_locale_test.sh): a
+# range of invalid UTF-8 bytes, a failing step, and the pull request scan.
+expect "scan locale: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/scan_locale_test.sh" nope
+expect "scan locale: the bytes group passes" 0 "^ok   scan locale: bytes$" sh "$here/scan_locale_test.sh" bytes
+expect "scan locale: the steps group passes" 0 "^ok   scan locale: steps$" sh "$here/scan_locale_test.sh" steps
+expect "scan locale: the pr-failure group passes" 0 "^ok   scan locale: pr-failure$" sh "$here/scan_locale_test.sh" pr-failure
+expect "scan locale: the pr-locale group passes" 0 "^ok   scan locale: pr-locale$" sh "$here/scan_locale_test.sh" pr-locale
+expect "scan locale: the docs group passes" 0 "^ok   scan locale: docs$" sh "$here/scan_locale_test.sh" docs
+expect "scan locale: the backlog group passes" 0 "^ok   scan locale: backlog$" sh "$here/scan_locale_test.sh" backlog
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
