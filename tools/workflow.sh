@@ -129,12 +129,21 @@ tasks_file() {
 
 # runs_at SHA COMMAND [LOG]: COMMAND's exit status in a throwaway worktree
 # at SHA, kept inside its own temporary directory, stdin closed, its output
-# kept in LOG when given and dropped otherwise. A run that never started (no
-# temporary directory, no worktree) gives 125 and writes no LOG, a status a
-# command is not trusted to give, so a caller never reads it as a failure.
+# kept in LOG when given and dropped otherwise. The worktree add is tried
+# again when it fails. A run that never started (no temporary directory, no
+# worktree) gives 125 and writes no LOG, a status a command is not trusted to
+# give, so a caller never reads it as a failure.
 runs_at() {
   dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 125
-  git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1 || { rmdir "$dir"; echo "refused: no worktree at $1" >&2; return 125; }
+  # The add is tried up to 5 times, a second apart: 2 proofs run at once, and
+  # an add that meets a lock of the repository another one holds fails once.
+  tries=0
+  until git worktree add -q --detach "$dir/wt" "$1" > /dev/null 2>&1; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 5 ] || { rm -rf "$dir"; echo "refused: no worktree at $1" >&2; return 125; }
+    rm -rf "$dir/wt"
+    sleep 1
+  done
   top=$(pwd -P)
   (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
   status=$?

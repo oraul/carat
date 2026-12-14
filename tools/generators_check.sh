@@ -26,7 +26,8 @@
 # Environment: MAKE (default make), PREFIX (the toolchain, default
 # ROOT/tmp/.toolchain), CARAT_BIN (the editor binary the smoke test runs,
 # default build/dev/carat, a relative path read from ROOT), SPINEL_SRC and
-# SPINEL_REF (the header step; make passes them).
+# SPINEL_REF (the header step; make passes them), RBS_FLAGS (the flags of
+# every compile, default --warn-widen --strict-rbs; make passes it).
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -89,7 +90,11 @@ header() {
   trap 'rm -rf "$work"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  spinel "$root/tools/spinel/gen_respond_to_tables.rb" -o "$work/gen" ||
+  # through the guard, with both flags: a strict-rbs error or a widened slot
+  # fails it
+  # shellcheck disable=SC2086
+  sh "$here/spinel_warnings.sh" run header "$work/gen.log" "tools/spinel/gen_respond_to_tables.rb did not compile" -- \
+    spinel "$root/tools/spinel/gen_respond_to_tables.rb" ${RBS_FLAGS:---warn-widen --strict-rbs} -o "$work/gen" ||
     fail "tools/spinel/gen_respond_to_tables.rb did not compile"
   head=$(git -C "$src" rev-parse HEAD 2> /dev/null)
   if [ "$head" != "$SPINEL_REF" ]; then

@@ -120,10 +120,30 @@ starts() {
   [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
   same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name" $wlog 2>&1)
+  got=$(RBS_WIDEN_SCOPE="$paths" sh "$here/spinel_warnings.sh" check --count-scope "$name" $wlog 2>&1)
   st=$?
   same "$name: no slot starts in $paths ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
+}
+
+# scope_gone VARIABLE PATH...: the Makefile no longer defines the scope
+# variable, which make refuses, and the guard (with no scope in its
+# environment) fails on a slot that starts, or a --strict-rbs error located, in
+# each path, so the layer is held by the whole program, not by a list.
+scope_gone() {
+  sg_var=$1
+  shift
+  same "$sg_var is gone from the Makefile" "" "$(make_var "$sg_var")"
+  for sg_path in "$@"; do
+    case $sg_path in */) sg_file="${sg_path}probe.rb" ;; *) sg_file=$sg_path ;; esac
+    if [ "$sg_var" = RBS_WIDEN_SCOPE ]; then
+      printf 'spinel: %s:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)\n' "$sg_file" > "$work/scope_gone.log"
+    else
+      printf 'spinel: %s:7: --strict-rbs: inline RBS annotation contradicted: parameter h of send\n' "$sg_file" > "$work/scope_gone.log"
+    fi
+    env -u RBS_WIDEN_SCOPE -u RBS_STRICT_SCOPE sh "$here/spinel_warnings.sh" check scope "$work/scope_gone.log" > /dev/null 2>&1
+    same "a $sg_var failure in $sg_path fails the guard" 1 "$?"
+  done
 }
 
 # group_scope: the widening scope of the guard names the layer whole, the
@@ -132,10 +152,7 @@ starts() {
 # no slot starts in the layer for bin/carat.rb, the test runner, and a test
 # program. The compiles run only when the Makefile line is right.
 group_scope() {
-  val=$(make_var RBS_WIDEN_SCOPE)
-  same "RBS_WIDEN_SCOPE names carat/domain/" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F 'carat/domain/')"
-  files=$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -E '^carat/domain/.+[.]rb$')
-  same "RBS_WIDEN_SCOPE names no single file of carat/domain/" 0 "$files"
+  scope_gone RBS_WIDEN_SCOPE carat/domain/
   [ "$fail" -eq 0 ] || return
   starts domain-bin carat/domain/ bin/carat.rb
   starts domain-runner carat/domain/ test/runner/run_all.rb
@@ -226,17 +243,17 @@ group_deferred() {
   done
 }
 
-# group_docs: docs/conventions.md and docs/spinel-notes.md say the widening
-# scope names the layer, docs/spinel-notes.md says what typing it taught (a
+# group_docs: docs/conventions.md and docs/spinel-notes.md say the compile
+# rule holds the layer (no scope: the whole program), docs/spinel-notes.md says what typing it taught (a
 # void method ends in nil, the typed SearchMatch, the reasoned untyped
 # parameter of the JSON writer) and gives the figures at the pin,
 # docs/codebase-map.md names the notes in the Rules line of each group of the
 # layer, and docs/queue-feature.md says the sprint typed the layer.
 group_docs() {
-  row=$(grep -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)
-  scope=$(grep -F -e 'both scopes name the test helpers' docs/spinel-notes.md)
-  same "docs/conventions.md names carat/domain/ in the scopes row" 1 "$(printf '%s\n' "$row" | grep -c -F -e '`carat/domain/`')"
-  same "docs/spinel-notes.md names carat/domain/ in the scopes line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e '`carat/domain/`')"
+  row=$(grep -F -e '| `RBS_FLAGS` |' docs/conventions.md)
+  scope=$(grep -F -e '- Every Spinel compile carat runs (' docs/spinel-notes.md)
+  same "docs/conventions.md names carat/domain/ in the compile rule row" 1 "$(printf '%s\n' "$row" | grep -c -F -e '`carat/domain/`')"
+  same "docs/spinel-notes.md names carat/domain/ in the compile rule line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e '`carat/domain/`')"
   taught=$(grep -F -e '- What typing the domain layer taught: ' docs/spinel-notes.md)
   same "docs/spinel-notes.md says what typing the domain layer taught" 1 "$(printf '%s\n' "$taught" | grep -c .)"
   for word in nil SearchMatch __cond0 "-> void"; do
@@ -260,16 +277,13 @@ group_docs() {
 # runner, and two test programs. Each root is compiled with --strict-rbs as
 # the guard's compile is (Spinel refuses the compile for an error and its log
 # holds them all), and the log is read with the guard's own rule against the
-# layer as the strict scope. An error a call elsewhere raises against a
+# guard's rule, which fails an error wherever it is located. An error a call elsewhere raises against a
 # signature of the layer is located at the call, so it belongs to that
 # layer's sprint and is recorded by the group strict-design. A compile that
 # never ran proves nothing, so it fails the group. The compiles run only when
 # the Makefile line is right.
 group_strict() {
-  val=$(make_var RBS_STRICT_SCOPE)
-  same "RBS_STRICT_SCOPE names carat/domain/" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F 'carat/domain/')"
-  files=$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -E '^carat/domain/.+[.]rb$')
-  same "RBS_STRICT_SCOPE names no single file of carat/domain/" 0 "$files"
+  scope_gone RBS_STRICT_SCOPE carat/domain/
   [ "$fail" -eq 0 ] || return
   for root in $ROOTS; do
     name=$(printf '%s' "$root" | tr '/.' '__')
@@ -283,9 +297,9 @@ group_strict() {
     [ -n "$slog" ] && ran=$(grep -c 'phase=frontend' "$slog")
     same "strict: the compile of $root ran" 1 "$([ "$ran" -gt 0 ] && echo 1 || echo 0)"
     # shellcheck disable=SC2086
-    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="carat/domain/" sh "$here/spinel_warnings.sh" check "strict $root" $slog 2>&1)
+    got=$(RBS_WIDEN_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "strict $root" $slog 2>&1)
     st=$?
-    same "strict: no error is located in the layer ($root)" 0 "$st"
+    same "strict: no --strict-rbs error anywhere in the root ($root)" 0 "$st"
     [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
   done
 }

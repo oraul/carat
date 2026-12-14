@@ -54,20 +54,36 @@ starts() {
   [ -n "$log" ] && seen=$(grep -c 'widened to untyped' "$log")
   same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] || [ "$root" = bin/carat.rb ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="carat/adapters/ carat/drivers/" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name" $log 2>&1)
+  got=$(RBS_WIDEN_SCOPE="carat/adapters/ carat/drivers/" sh "$here/spinel_warnings.sh" check --count-scope "$name" $log 2>&1)
   st=$?
   same "$name: no slot starts in carat/adapters/ or carat/drivers/ ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
 }
 
+# scope_gone VARIABLE PATH...: the Makefile no longer defines the scope
+# variable, which make refuses, and the guard (with no scope in its
+# environment) fails on a slot that starts, or a --strict-rbs error located, in
+# each path, so the layer is held by the whole program, not by a list.
+scope_gone() {
+  sg_var=$1
+  shift
+  same "$sg_var is gone from the Makefile" "" "$(make_var "$sg_var")"
+  for sg_path in "$@"; do
+    case $sg_path in */) sg_file="${sg_path}probe.rb" ;; *) sg_file=$sg_path ;; esac
+    if [ "$sg_var" = RBS_WIDEN_SCOPE ]; then
+      printf 'spinel: %s:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)\n' "$sg_file" > "$work/scope_gone.log"
+    else
+      printf 'spinel: %s:7: --strict-rbs: inline RBS annotation contradicted: parameter h of send\n' "$sg_file" > "$work/scope_gone.log"
+    fi
+    env -u RBS_WIDEN_SCOPE -u RBS_STRICT_SCOPE sh "$here/spinel_warnings.sh" check scope "$work/scope_gone.log" > /dev/null 2>&1
+    same "a $sg_var failure in $sg_path fails the guard" 1 "$?"
+  done
+}
+
 # group_scopes: the widening scope names the two directories, each once, and
 # no file inside them, then every root measured starts nothing there.
 group_scopes() {
-  val=$(make_var RBS_WIDEN_SCOPE)
-  for path in carat/adapters/ carat/drivers/; do
-    same "RBS_WIDEN_SCOPE names $path" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F "$path")"
-  done
-  same "RBS_WIDEN_SCOPE names no file of the two directories" 0 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -E '^carat/(adapters|drivers)/.')"
+  scope_gone RBS_WIDEN_SCOPE carat/adapters/ carat/drivers/
   [ "$fail" -eq 0 ] || return 0
   for root in $roots; do
     starts "$(printf '%s' "$root" | tr '/.' '__')" "$root"
@@ -76,8 +92,7 @@ group_scopes() {
 
 # strict_errors NAME ROOT: compile ROOT as the guard does, with --strict-rbs
 # (and -c, so no C is compiled), and read the log with the guard's own rule
-# against the strict scope of the two directories: an error located there
-# fails. Spinel refuses a compile that holds an error anywhere and prints
+# against the guard's rule: an error fails wherever it is located. Spinel refuses a compile that holds an error anywhere and prints
 # only the errors, so the log is what is read; an empty log proves nothing and
 # fails the group.
 strict_errors() {
@@ -90,9 +105,9 @@ strict_errors() {
   [ -n "$log" ] && seen=$(wc -c < "$log" | tr -d ' ')
   same "$name: the compile of $root printed a log" 1 "$([ "$seen" -gt 0 ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="carat/adapters/ carat/drivers/" sh "$here/spinel_warnings.sh" check "$name" $log 2>&1)
+  got=$(RBS_WIDEN_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "$name" $log 2>&1)
   st=$?
-  same "$name: no --strict-rbs error is located in carat/adapters/ or carat/drivers/ ($root)" 0 "$st"
+  same "$name: no --strict-rbs error anywhere in the root ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
 }
 
@@ -100,11 +115,7 @@ strict_errors() {
 # file inside them, then every root measured has no --strict-rbs error
 # located there.
 group_strict() {
-  val=$(make_var RBS_STRICT_SCOPE)
-  for path in carat/adapters/ carat/drivers/; do
-    same "RBS_STRICT_SCOPE names $path" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F "$path")"
-  done
-  same "RBS_STRICT_SCOPE names no file of the two directories" 0 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -E '^carat/(adapters|drivers)/.')"
+  scope_gone RBS_STRICT_SCOPE carat/adapters/ carat/drivers/
   [ "$fail" -eq 0 ] || return 0
   for root in $roots; do
     strict_errors "strict_$(printf '%s' "$root" | tr '/.' '__')" "$root"

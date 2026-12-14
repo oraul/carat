@@ -2000,7 +2000,7 @@ expect "workflow: the v1-records group passes with the tools and every sweep bac
 expect "workflow: the groups of the runner's answers, the agent starts, and the ship steps pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-reviewed-head push-gate-fix-loop gates-copy-refresh pr-body-stale
 expect "workflow: the groups of the contributor's tier and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" contributor-tier contributor-tier-docs
 expect "workflow: the groups of the shared tdd command rule, its docs, and its review fixes pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer
-expect "workflow: the groups of the tdd memo, its key, its 2 proofs at once, and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs
+expect "workflow: the groups of the tdd memo, its key, its 2 proofs at once, and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs tdd-worktree-retry
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
@@ -2120,6 +2120,30 @@ expect "widen origins: the count group passes" 0 "^ok   widen origins: count$" s
 expect "widen origins: the target group passes" 0 "^ok   widen origins: target$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh target' _ "$here/.."
 expect "widen origins: the design group passes" 0 "^ok   widen origins: design$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh design' _ "$here/.."
 expect "widen origins: the queue group passes" 0 "^ok   widen origins: queue$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh queue' _ "$here/.."
+
+# The strict RBS of every compile (tools/rbs_strict_test.sh): the groups that
+# need no compile of the real toolchain; the ones that do (runner-once,
+# header, probes) are run by name, the probes by make tools-test itself.
+expect "rbs strict: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_strict_test.sh" nope
+expect "rbs strict: the guard group passes" 0 "^ok   rbs strict: guard$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh guard' _ "$here/.."
+expect "rbs strict: the once group passes" 0 "^ok   rbs strict: once$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh once' _ "$here/.."
+expect "rbs strict: the measures group passes" 0 "^ok   rbs strict: measures$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh measures' _ "$here/.."
+expect "rbs strict: the wired group passes" 0 "^ok   rbs strict: wired$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh wired' _ "$here/.."
+expect "rbs strict: the docs-rule group passes" 0 "^ok   rbs strict: docs-rule$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh docs-rule' _ "$here/.."
+expect "rbs strict: the deferred group passes" 0 "^ok   rbs strict: deferred$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh deferred' _ "$here/.."
+expect "rbs strict: the tighten group passes" 0 "^ok   rbs strict: tighten$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh tighten' _ "$here/.."
+expect "rbs strict: the figures group passes" 0 "^ok   rbs strict: figures$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh figures' _ "$here/.."
+expect "rbs strict: the anchor group passes" 0 "^ok   rbs strict: anchor$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh anchor' _ "$here/.."
+expect "rbs strict: the ignore group passes" 0 "^ok   rbs strict: ignore$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh ignore' _ "$here/.."
+expect "rbs strict: the strict-var group passes" 0 "^ok   rbs strict: strict-var$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh strict-var' _ "$here/.."
+expect "rbs strict: the profile group passes" 0 "^ok   rbs strict: profile$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh profile' _ "$here/.."
+expect "rbs strict: the no-spinel group passes" 0 "^ok   rbs strict: no-spinel$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh no-spinel' _ "$here/.."
+expect "rbs strict: the once-report group passes" 0 "^ok   rbs strict: once-report$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh once-report' _ "$here/.."
+expect "rbs strict: the deferred-where group passes" 0 "^ok   rbs strict: deferred-where$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh deferred-where' _ "$here/.."
+expect "rbs strict: the design-groups group passes" 0 "^ok   rbs strict: design-groups$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh design-groups' _ "$here/.."
+expect "rbs strict: the classify-note group passes" 0 "^ok   rbs strict: classify-note$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh classify-note' _ "$here/.."
+expect "rbs strict: the notes-scope group passes" 0 "^ok   rbs strict: notes-scope$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh notes-scope' _ "$here/.."
+expect "rbs strict: the notes-wherever group passes" 0 "^ok   rbs strict: notes-wherever$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh notes-wherever' _ "$here/.."
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.

@@ -38,13 +38,31 @@ make_var() {
   make -pn 2> /dev/null | sed -n "s/^$1 *[:?]*= *//p" | head -n 1
 }
 
-# names_layer VARIABLE: the Makefile variable lists each path of the layer
-# once.
-names_layer() {
-  val=$(make_var "$1")
-  for path in $LAYER; do
-    same "$1 names $path" 1 "$(printf '%s\n' "$val" | tr ' ' '\n' | grep -c -x -F "$path")"
+# scope_gone VARIABLE PATH...: the Makefile no longer defines the scope
+# variable, which make refuses, and the guard (with no scope in its
+# environment) fails on a slot that starts, or a --strict-rbs error located, in
+# each path, so the layer is held by the whole program, not by a list.
+scope_gone() {
+  sg_var=$1
+  shift
+  same "$sg_var is gone from the Makefile" "" "$(make_var "$sg_var")"
+  for sg_path in "$@"; do
+    case $sg_path in */) sg_file="${sg_path}probe.rb" ;; *) sg_file=$sg_path ;; esac
+    if [ "$sg_var" = RBS_WIDEN_SCOPE ]; then
+      printf 'spinel: %s:3:9: warning: parameter `x` of `f` widened to untyped (boxed poly slow path)\n' "$sg_file" > "$work/scope_gone.log"
+    else
+      printf 'spinel: %s:7: --strict-rbs: inline RBS annotation contradicted: parameter h of send\n' "$sg_file" > "$work/scope_gone.log"
+    fi
+    env -u RBS_WIDEN_SCOPE -u RBS_STRICT_SCOPE sh "$here/spinel_warnings.sh" check scope "$work/scope_gone.log" > /dev/null 2>&1
+    same "a $sg_var failure in $sg_path fails the guard" 1 "$?"
   done
+}
+
+# names_layer VARIABLE: the Makefile no longer defines the variable, and the
+# guard fails on what starts or is located in each path of the layer.
+names_layer() {
+  # shellcheck disable=SC2086
+  scope_gone "$1" $LAYER
 }
 
 # group_widen_scope: the widening scope names the layer, so a build fails on
@@ -74,7 +92,7 @@ starts() {
   [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
   same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check "$name" $wlog 2>&1)
+  got=$(RBS_WIDEN_SCOPE="$paths" sh "$here/spinel_warnings.sh" check --count-scope "$name" $wlog 2>&1)
   st=$?
   same "$name: no slot starts in $paths ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
@@ -121,8 +139,8 @@ group_layer() {
 # for every program measured. Each root is compiled with --strict-rbs as the
 # guard's compile is (Spinel refuses the compile for an error and its log
 # holds them all), and the log is read with the guard's own rule against the
-# layer as the strict scope, which fails an error located there or with no
-# place; Spinel locates a contradicted call at the root of the compile
+# guard's rule, which fails an error wherever it is located, with a place or
+# without; Spinel locates a contradicted call at the root of the compile
 # (line 0), so a line that names a path of the layer as the place a signature
 # was declared fails the group too. A compile that never ran proves nothing,
 # so it fails the group.
@@ -149,9 +167,9 @@ strict_roots() {
     [ -n "$slog" ] && ran=$(grep -c 'phase=frontend' "$slog")
     same "strict: the compile of $root ran" 1 "$([ "$ran" -gt 0 ] && echo 1 || echo 0)"
     # shellcheck disable=SC2086
-    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="$LAYER" sh "$here/spinel_warnings.sh" check "strict $root" $slog 2>&1)
+    got=$(RBS_WIDEN_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "strict $root" $slog 2>&1)
     st=$?
-    same "strict: no error is located in the layer ($root)" 0 "$st"
+    same "strict: no --strict-rbs error anywhere in the root ($root)" 0 "$st"
     [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
     for path in $LAYER; do
       pat=$(printf '%s' "$path" | sed 's/[.]/[.]/g')
@@ -186,15 +204,15 @@ group_untyped() {
   same "UNTYPED_REASONS of test/lint.rb is at most $limit" 1 "$([ "$held" -le "$limit" ] && echo 1 || echo 0)"
 }
 
-# group_docs: docs/conventions.md and docs/spinel-notes.md say both scopes
-# name the layer, and docs/spinel-notes.md says what typing it taught and
+# group_docs: docs/conventions.md and docs/spinel-notes.md say the compile
+# rule holds the layer (no scope: the whole program), and docs/spinel-notes.md says what typing it taught and
 # what the strict scope sees.
 group_docs() {
-  row=$(grep -F -e '| `RBS_WIDEN_SCOPE`, `RBS_STRICT_SCOPE` |' docs/conventions.md)
-  scope=$(grep -F -e 'both scopes name the test helpers' docs/spinel-notes.md)
+  row=$(grep -F -e '| `RBS_FLAGS` |' docs/conventions.md)
+  scope=$(grep -F -e '- Every Spinel compile carat runs (' docs/spinel-notes.md)
   for path in $LAYER; do
-    same "docs/conventions.md names $path in the scopes row" 1 "$(printf '%s\n' "$row" | grep -c -F -e "\`$path\`")"
-    same "docs/spinel-notes.md names $path in the scopes line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e "\`$path\`")"
+    same "docs/conventions.md names $path in the compile rule row" 1 "$(printf '%s\n' "$row" | grep -c -F -e "\`$path\`")"
+    same "docs/spinel-notes.md names $path in the compile rule line" 1 "$(printf '%s\n' "$scope" | grep -c -F -e "\`$path\`")"
   done
   taught=$(grep -F -e '- What typing the plugin layer taught: ' docs/spinel-notes.md)
   same "docs/spinel-notes.md says what typing the plugin layer taught" 1 "$(printf '%s\n' "$taught" | grep -c .)"
@@ -414,7 +432,7 @@ ROOT
   [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
   same "generated plugin: the compile of its root printed its slots" 1 "$([ "$seen" -gt 0 ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="carat/plugins/probe_plugin/" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check generated-plugin $wlog 2>&1)
+  got=$(RBS_WIDEN_SCOPE="carat/plugins/probe_plugin/" sh "$here/spinel_warnings.sh" check --count-scope generated-plugin $wlog 2>&1)
   st=$?
   same "generated plugin: no slot starts in its directory" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 20

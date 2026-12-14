@@ -32,6 +32,8 @@
 #       count; run through make widen-origins
 set -u
 
+here=$(cd "$(dirname "$0")" && pwd)
+
 usage() {
   echo "usage: tools/widen_origins.sh count TOP [FILE...]" >&2
   echo "       tools/widen_origins.sh run ROOT TOP DIR FLAGS..." >&2
@@ -131,7 +133,10 @@ run() {
   echo "widen-origins: $root" >&2
   # shellcheck disable=SC2086
   if ! SP_TIMING=1 spinel $flags "$root" "$@" -o "$dir/$name.c" 2> "$log"; then
-    grep -v '^spinel-timing' "$log" | tail -n 20 >&2
+    # the guard names a refusal (--strict-rbs); the tail is what else it said,
+    # without the lines the guard printed
+    sh "$here/spinel_warnings.sh" check "widen-origins: $root" "$log" || true
+    grep -v -E '^spinel-timing|^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: ' "$log" | tail -n 20 >&2
     echo "widen-origins: $root did not compile" >&2
     exit 1
   fi
@@ -139,6 +144,9 @@ run() {
   echo "root: $root"
   echo "elaboration builds: ${builds:-?}"
   count "$top" "$log"
+  # the report is printed; the guard fails the target on a slot that starts
+  # in carat's code or a --strict-rbs error
+  sh "$here/spinel_warnings.sh" check "widen-origins: $root" "$log"
 }
 
 case "${1:-}" in

@@ -39,7 +39,7 @@ group_header() {
 }
 
 # group_rounds: Spinel's analysis of the test runner needs no more than the
-# two re-narrowing rounds of the budget (make analysis-budget on the runner
+# one re-narrowing round of the budget (make analysis-budget on the runner
 # alone, which compiles it to C and reads the rounds of its report).
 group_rounds() {
   out=$(make -s analysis-budget ANALYSIS_ROOTS=test/runner/run_all.rb 2>&1)

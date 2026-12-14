@@ -39,12 +39,13 @@ stub_toolchain() {
   cat > "$tc/bin/spinel" <<'STUB'
 #!/bin/sh
 out=
+all="$*"
 # STUB_REFUSE_STRICT: refuse the whole compile for --strict-rbs, as Spinel does
-# for an error outside the scope: one error line, nothing written, status 1.
+# for an error anywhere: one error line, nothing written, status 1.
 if [ -n "${STUB_REFUSE_STRICT:-}" ]; then
   for a in "$@"; do
     if [ "$a" = --strict-rbs ]; then
-      echo 'spinel: x.rb:1: --strict-rbs: a stub error outside the scope' >&2
+      echo 'spinel: x.rb:1: --strict-rbs: a stub error' >&2
       exit 1
     fi
   done
@@ -55,6 +56,7 @@ analysis=${STUB_ANALYSIS_MS:-1000}
 case $out in
   *.repeat*)
     : > "${STUB_OUT:-.}/repeat-ran"
+    echo "$all" > "${STUB_OUT:-.}/repeat-args"
     analysis=${STUB_REPEAT_ANALYSIS_MS:-$analysis} ;;
 esac
 [ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=%s\nspinel-timing: phase=analysis ms=%s\nspinel-timing: phase=analysis_renarrow rounds=0\n' "${STUB_CLS_MS:-1000}" "$analysis" >&2
@@ -848,19 +850,24 @@ group_review_ratio_repeat() {
   same "a report checked with no repeat command fails over its bound, as before" 1 "$?"
 }
 
-# group_review_repeat_strict: Spinel refuses a whole compile for a --strict-rbs
-# error outside the scope, as it does the runner's, and the wrapper compiles
-# the first time again without the flag; the repeat is made without the flag
-# too, or it is refused and never counts.
+# group_review_repeat_strict: the repeat compile of a ratio over its bound is
+# made with both flags of every compile, --warn-widen and --strict-rbs, since
+# there is no scope and no second compile without the flag: Spinel refuses a
+# compile for a --strict-rbs error anywhere, so a first compile it refuses
+# fails the build and no repeat is made.
 group_review_repeat_strict() {
   stub_toolchain
-  repeated test-build 6300 5900 STUB_REFUSE_STRICT=1
-  same "make test-build passes when the repeat is within 6.2 on a refusing spinel" 0 "$?"
+  repeated test-build 6300 5900
+  same "make test-build passes when the repeat is within 6.2" 0 "$?"
   same "and the repeat ran" yes "$(cat "$work/ran")"
   same "and says both ratios" 1 "$(grep -c 'ratio 6[.]30 over .*repeated.*ratio 5[.]90' "$work/out")"
-  repeated test-build 6300 6400 STUB_REFUSE_STRICT=1
-  same "make test-build fails when both compiles are over 6.2 on a refusing spinel" 2 "$?"
-  same "and the repeat ran" yes "$(cat "$work/ran")"
+  same "the repeat carries both flags" 1 "$(grep -c -e '--warn-widen --strict-rbs' "$tc/out/repeat-args")"
+  repeated test-build 6300 6400
+  same "make test-build fails when both compiles are over 6.2" 2 "$?"
+  same "and the repeat carries both flags" 1 "$(grep -c -e '--warn-widen --strict-rbs' "$tc/out/repeat-args")"
+  repeated test-build 6300 5900 STUB_REFUSE_STRICT=1
+  same "make test-build fails on a refusing spinel" 2 "$?"
+  same "and no repeat ran" no "$(cat "$work/ran")"
 }
 
 # group_review_ratio_comment: the Makefile comment of the bounds gives the

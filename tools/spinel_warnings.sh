@@ -5,35 +5,37 @@
 # inference that did not converge), which Spinel prints and still exits 0
 # on.
 #
-# Two kinds of line are scoped, so a layer is held clean while the rest is
-# still being typed. A slot --warn-widen reports ("parameter `x` of `f`
+# There is no scope: every slot --warn-widen reports ("parameter `x` of `f`
 # widened to untyped", "the return of `f` widened to untyped") fails the
-# build when its chain starts in the widening scope, the files and the
-# directories (with a trailing slash) that RBS_WIDEN_SCOPE lists: it starts
-# where the value that widened it was born, the file of the last note of the
-# chain that has a location, wherever the slot itself is; the notes, the
-# chain back to that value, print with it. A slot that starts outside the
-# scope is counted and printed as outside, though it is located inside. The
-# slots Spinel makes itself, and the ones of a signature that says untyped,
-# have no place a layer can type: they are named by the rule of classify,
-# counted apart, and never fail a build. A --strict-rbs error
-# ("spinel: FILE:LINE: --strict-rbs: ...") fails the build when it is
-# located in RBS_STRICT_SCOPE, and so does one with no place. One outside
-# its scope is counted and printed, never failed; an empty scope fails
-# nothing. The scopes are variables of the Makefile.
+# build, wherever it is located and wherever its chain starts, and so does
+# every --strict-rbs error ("spinel: FILE:LINE: --strict-rbs: ..."), located
+# or not. The slots no signature in carat can name are named by the rule of
+# classify, counted apart, and never fail a build: the ones Spinel makes
+# itself, the ones of a signature that says untyped (lint holds those, each
+# with its reason), and the ones born in a file bundled with the toolchain
+# (a path under lib/spinel/, where the value that widened them was born: the
+# builtins and the packages of the installed Spinel). A chain that starts in
+# carat's code fails even when the slot is located in a bundled file.
 #
 # Spinel refuses the whole compile, and writes nothing, when --strict-rbs
-# finds an error anywhere. When the command of run, or the compile of the
-# wrapper, carries --strict-rbs, fails, and every error it printed is
-# outside the scope, the compile is made again without that flag, so an
-# error of a layer not yet typed does not stop a build; one inside the
-# scope fails it with no second compile.
+# finds an error anywhere, so a refused compile is a failed build, named by
+# its errors, and is never compiled again.
 #
-# check LABEL FILE...: print every failing line of the files once (a
-# missing file has none), then "LABEL: Spinel printed N warning(s)", and
-# exit 1 when there was one; print how many slots and errors are outside
-# the scopes when there are some; exit 0 otherwise. diagnose and
-# diagnose-one run it on the log of lines they collected.
+# RBS_WIDEN_SCOPE is read in one mode only, check --count-scope, which the
+# tools tests and the measuring groups of the layer scripts use to count
+# what starts in a layer: it narrows that check to the files and the
+# directories (with a trailing slash) the variable lists, and a slot that
+# starts elsewhere is counted and not failed. check without the flag, and
+# run, never read it, whatever the environment holds (set, empty or not),
+# so a script run by hand with the variable set is still the whole program.
+# No make target sets it, and the Makefile refuses it.
+#
+# check [--count-scope] LABEL FILE...: print every failing line of the
+# files once (a missing file has none), then
+# "LABEL: Spinel printed N warning(s)", and exit 1 when there was one;
+# print how many slots are outside the narrowed scope when --count-scope
+# narrowed it; exit 0 otherwise. diagnose and diagnose-one run it on the
+# log of lines they collected.
 #
 # run LABEL LOG WHAT -- COMMAND...: run the command, which is a compile
 # (dev-build, test-build, bench-budget, build, test-one, bench, types,
@@ -47,9 +49,7 @@
 # this file. Runs spinel with the arguments, copies its standard error
 # back, appends its warning and error lines and the notes after them to
 # SPINEL_WARNINGS_LOG, and exits with spinel's status, so make diagnose sees
-# what spinel-doctor's --quiet output leaves out. A root whose compile
-# --strict-rbs refused is not asked for it again by the later legs of the
-# same log.
+# what spinel-doctor's --quiet output leaves out.
 set -u
 
 PATTERN='^spinel: (.*: )?warning: '
@@ -59,15 +59,15 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 
 # classify FILE...: read the lines of the files and print the lines that
 # fail a build, each once (a missing file has none), with the notes of a
-# slot that fails, then a last line "@counts W S F M D": the slots that
-# start outside the widening scope, the --strict-rbs errors outside the
-# strict scope, the errors that fail, the slots Spinel makes itself, and the
-# slots of a signature that says untyped.
+# slot that fails, then a last line "@counts W F M D": the slots that start
+# outside the scope a caller narrowed check to (0 with none), the
+# --strict-rbs errors, the slots Spinel makes itself or that were born in a
+# bundled file, and the slots of a signature that says untyped.
 #
 # A slot is counted where its chain starts: the file of the last note of
 # its chain that has a location, the hop where the value was born, or the
 # file of the slot itself when it has no note at all. A slot with no place
-# is left out of the scope by the rule that names it: the splat parameters
+# is counted apart by the rule that names it: the splat parameters
 # Spinel adds (__condr, __condk), a chain of notes with no location that
 # says it is by construction, never bound, or a synthesized node, a chain
 # that ends at a value Spinel gives no typed form (an array of objects), all
@@ -81,8 +81,36 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 # untyped still fails where its chain starts.
 # The same slot printed with another chain is another slot.
 classify() {
-  cat_all "$@" | LC_ALL=C awk -v widen="${RBS_WIDEN_SCOPE:-}" -v strict="${RBS_STRICT_SCOPE:-}" '
-    BEGIN { nw = split(widen, W, " "); ns = split(strict, S, " ") }
+  root=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd)
+  rootp=$(cd "$(dirname "$0")/.." 2> /dev/null && pwd -P)
+  # the scope of the environment counts only in the counting mode
+  scope=
+  narrowed=
+  if [ "${COUNT_SCOPE:-}" = yes ]; then
+    scope=${RBS_WIDEN_SCOPE:-}
+    narrowed=${RBS_WIDEN_SCOPE+set}
+  fi
+  cat_all "$@" | LC_ALL=C awk -v widen="$scope" -v narrow="$narrowed" -v root="$root" -v rootp="$rootp" '
+    BEGIN { nw = split(widen, W, " ") }
+    # a path in a file bundled with the toolchain: absolute, holding
+    # lib/spinel/ outside the repository root or under its tmp/ (the
+    # toolchain prefix the Makefile names); a relative path, or one in the
+    # repository outside tmp/, is carat'"'"'s own code
+    function bundled(p,    r, i, rs) {
+      if (p !~ /^\//) return 0
+      rs[1] = root
+      rs[2] = rootp
+      for (i = 1; i <= 2; i++) {
+        r = rs[i]
+        if (r == "" || r == "/") continue
+        if (index(p, r "/") == 1) {
+          p = substr(p, length(r) + 2)
+          if (p !~ /^tmp\//) return 0
+          break
+        }
+      }
+      return p ~ /(^|\/)lib\/spinel\//
+    }
     function inscope(p, list, n,    i, s) {
       sub(/^\.\//, "", p)
       for (i = 1; i <= n; i++) {
@@ -205,6 +233,7 @@ classify() {
       made = 0
       declared = 0
       if (head ~ /parameter `__cond[rk]`/) made = 1
+      if (bundled(origin)) made = 1
       for (i = 1; i <= nn; i++) if (nt[i] ~ /has no typed form/) made = 1
       if (!made && nn > 0 && nlocated == 0) {
         for (i = 1; i <= nn; i++) if (nt[i] ~ /by construction|never bound|synthesized node/) made = 1
@@ -217,7 +246,7 @@ classify() {
       }
       if (made) { mout++; return }
       if (declared) { dout++; return }
-      if (!inscope(origin, W, nw)) { wout++; return }
+      if (narrow != "" && !inscope(origin, W, nw)) { wout++; return }
       print head
       for (i = 1; i <= nn; i++) print nt[i]
     }
@@ -225,13 +254,6 @@ classify() {
       flush()
       if ($0 in seen) next
       seen[$0] = 1
-      rest = substr($0, 9)
-      if (rest !~ /^--strict-rbs: /) {
-        loc = rest
-        sub(/: --strict-rbs: .*$/, "", loc)
-        sub(/:[0-9]+$/, "", loc)
-        if (!inscope(loc, S, ns)) { sout++; next }
-      }
       sfail++
       print
       next
@@ -259,7 +281,7 @@ classify() {
       next
     }
     { flush() }
-    END { flush(); printf "@counts %d %d %d %d %d\n", wout, sout, sfail, mout, dout }'
+    END { flush(); printf "@counts %d %d %d %d\n", wout, sfail, mout, dout }'
 }
 
 # The files named, one after the other; one that cannot be read adds none.
@@ -278,10 +300,10 @@ summary() {
 }
 
 # say LABEL REPORT STREAMED: print what the report holds, the failing lines
-# and their summary, and the count of what is outside the scopes; returns 1
-# when something failed. With STREAMED yes, the lines of the compile were
-# streamed as it ran, but the slots of --warn-widen, which are printed only
-# here, with their notes.
+# and their summary, and the count of what a narrowed scope leaves out;
+# returns 1 when something failed. With STREAMED yes, the lines of the
+# compile were streamed as it ran, but the slots of --warn-widen, which are
+# printed only here, with their notes.
 say() {
   lines=$(printf '%s\n' "$2" | grep -v '^@counts ' | grep -v '^$')
   if [ -n "$lines" ]; then
@@ -297,12 +319,11 @@ say() {
     summary "$1" "$count"
   fi
   w=$(field "$2" 1)
-  s=$(field "$2" 2)
-  if [ "$((${w:-0} + ${s:-0}))" -gt 0 ]; then
-    echo "$1: ${w:-0} widened slot(s) and ${s:-0} --strict-rbs error(s) outside the scope: counted, not failed" >&2
+  if [ "${w:-0}" -gt 0 ]; then
+    echo "$1: $w widened slot(s) outside the scope a caller narrowed check to: counted, not failed" >&2
   fi
-  m=$(field "$2" 4)
-  d=$(field "$2" 5)
+  m=$(field "$2" 3)
+  d=$(field "$2" 4)
   if [ "$((${m:-0} + ${d:-0}))" -gt 0 ]; then
     echo "$1: ${m:-0} widened slot(s) made by Spinel and ${d:-0} declared untyped: counted apart, not failed" >&2
   fi
@@ -315,20 +336,6 @@ stream() {
     /^spinel: [^ :]+:[0-9]+:[0-9]+: warning: .*widened to untyped/ { skip = 1; next }
     /^spinel: ([^ :]+:[0-9]+:[0-9]+: )?note: / { if (skip) next }
     { skip = 0; print }'
-}
-
-# has_strict ARG...: whether --strict-rbs is one of the arguments.
-has_strict() {
-  for a in "$@"; do
-    [ "$a" = --strict-rbs ] && return 0
-  done
-  return 1
-}
-
-# refused REPORT: whether the compile was refused for --strict-rbs errors,
-# all of them outside the scope.
-refused() {
-  [ "$(field "$1" 3)" = 0 ] && [ "$(field "$1" 2)" -gt 0 ]
 }
 
 # attempt LOG COMMAND...: run the command as run does, set status.
@@ -344,27 +351,19 @@ attempt() {
   exec 3>&-
 }
 
-# attempt_plain LOG COMMAND...: attempt, without the command's --strict-rbs.
-attempt_plain() {
-  alog=$1
-  shift
-  n=$#
-  while [ "$n" -gt 0 ]; do
-    a=$1
-    shift
-    n=$((n - 1))
-    [ "$a" = --strict-rbs ] || set -- "$@" "$a"
-  done
-  attempt "$alog" "$@"
-}
-
+COUNT_SCOPE=no
 if [ "${1:-}" = check ]; then
-  if [ $# -lt 3 ]; then
-    echo "usage: sh tools/spinel_warnings.sh check LABEL FILE..." >&2
+  shift
+  if [ "${1:-}" = --count-scope ]; then
+    COUNT_SCOPE=yes
+    shift
+  fi
+  if [ $# -lt 2 ]; then
+    echo "usage: sh tools/spinel_warnings.sh check [--count-scope] LABEL FILE..." >&2
     exit 2
   fi
-  label=$2
-  shift 2
+  label=$1
+  shift
   # each once: spinel-doctor compiles a root more than once
   report=$(classify "$@")
   say "$label" "$report" no
@@ -382,22 +381,11 @@ if [ "${1:-}" = run ]; then
   shift 5
   mkdir -p "$(dirname "$log")"
   attempt "$log" "$@"
-  report=
-  if [ "$status" != 0 ] && has_strict "$@"; then
-    report=$(classify "$log")
-    if refused "$report"; then
-      echo "$label: --strict-rbs refused the compile: $(field "$report" 2) error(s) outside the scope, compiling again without it" >&2
-      # the errors of the first compile go on at the end of the log, which
-      # then holds the report of the second
-      grep -v '^spinel-timing' "$log" > "$log.refused"
-      attempt_plain "$log" "$@"
-      cat "$log.refused" >> "$log"
-      rm -f "$log.refused"
-    fi
-  fi
   if [ "$status" != 0 ]; then
-    # an error inside the scope is the failure, which the summary names
-    if [ -n "$report" ] && [ "$(field "$report" 3)" != 0 ]; then
+    # Spinel refuses the whole compile for a --strict-rbs error, anywhere:
+    # the errors are the failure, which the summary names
+    report=$(classify "$log")
+    if [ "$(field "$report" 2)" != 0 ]; then
       say "$label" "$report" yes
       exit 1
     fi
@@ -420,38 +408,8 @@ trap 'rm -f "$err"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# the root of the compile: its first argument that names a Ruby file
-root=
-for a in "$@"; do
-  case $a in *.rb) root=$a; break ;; esac
-done
-marker="spinel-guard: strict-rbs refused for $root"
-
-# plain_spinel ARG...: spinel without the --strict-rbs among the arguments.
-plain_spinel() {
-  n=$#
-  while [ "$n" -gt 0 ]; do
-    a=$1
-    shift
-    n=$((n - 1))
-    [ "$a" = --strict-rbs ] || set -- "$@" "$a"
-  done
-  spinel "$@" 2> "$err"
-  status=$?
-}
-
-if has_strict "$@" && grep -q -x -F "$marker" "$SPINEL_WARNINGS_LOG" 2> /dev/null; then
-  plain_spinel "$@"
-else
-  spinel "$@" 2> "$err"
-  status=$?
-  if [ "$status" -ne 0 ] && has_strict "$@" && refused "$(classify "$err")"; then
-    cat "$err" >&2
-    grep -E "$LOGGED" "$err" >> "$SPINEL_WARNINGS_LOG"
-    echo "$marker" >> "$SPINEL_WARNINGS_LOG"
-    plain_spinel "$@"
-  fi
-fi
+spinel "$@" 2> "$err"
+status=$?
 cat "$err" >&2
 grep -E "$LOGGED" "$err" >> "$SPINEL_WARNINGS_LOG"
 exit $status

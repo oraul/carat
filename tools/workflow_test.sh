@@ -2901,6 +2901,24 @@ memo_refusal() {
   printf 'c1=%s,%s c2=%s,%s files=%s %s\n' "$a1" "$(memo_runs "$d.c1")" "$a2" "$(memo_runs "$d.c2")" "$(ls "$d/build/workflow/memo" 2> /dev/null | wc -l | tr -d ' ')" "$(grep -c '^refused' "$d.out2")"
 }
 
+# A worktree add that fails once, as one does when another proof's add holds
+# a lock of the repository, is tried again: a git that refuses the first add
+# of a worktree still lets the proof run, and the run is confirmed.
+memo_retry() {
+  d=$1
+  memo_repo "$d" "$d.count"
+  mkdir -p "$d.bin"
+  real=$(command -v git)
+  printf '#!/bin/sh\nif [ "$1" = worktree ] && [ "$2" = add ] && [ ! -f "%s.once" ]; then : > "%s.once"; echo "fatal: could not lock" >&2; exit 128; fi\nexec "%s" "$@"\n' "$d" "$d" "$real" > "$d.bin/git"
+  chmod +x "$d.bin/git"
+  PATH="$d.bin:$PATH" memo_tdd "$d" > "$d.out1" 2>&1
+  printf 'once=%s runs=%s %s\n' "$(test -f "$d.once" && echo 1 || echo 0)" "$(memo_runs "$d.count")" "$(cat "$d.out1")"
+}
+
+group_tdd_worktree_retry() {
+  expect "tdd-worktree-retry: a worktree add that fails once is tried again and the proof is confirmed" 0 '^once=1 runs=2 confirmed 1\.1$' memo_retry "$work/memo-retry"
+}
+
 group_tdd_memo_hit() {
   expect "tdd-memo-hit: a pair already proven runs nothing the second time, the memo holds a verdict per run, and both runs confirm" 0 '^runs1=2 runs2=2 files=2 confirmed 1\.1 confirmed 1\.1$' memo_hit "$work/memo-hit"
   expect "tdd-memo-hit: a refusal is never stored: the pass at a red and the failure at a fix run again, the red that failed rightly is read" 0 '^c1=1,2 c2=2,3 files=1 2$' memo_refusal "$work/memo-refusal"
@@ -3023,7 +3041,7 @@ group_review_record_temp() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp}; do
+for g in ${*:-sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

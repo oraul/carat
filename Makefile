@@ -54,8 +54,7 @@ TEST_OPT    ?= 0
 DEV_FLAGS   := -O $(TEST_OPT) --incremental
 # The checks every compile carries (tools/spinel_warnings.sh): --warn-widen
 # prints each slot Spinel widens to untyped and --strict-rbs refuses a
-# signature the code contradicts; the guard fails a build on what is in
-# RBS_WIDEN_SCOPE and RBS_STRICT_SCOPE and counts the rest.
+# signature the code contradicts; the guard fails a build on either.
 RBS_FLAGS   := --warn-widen --strict-rbs
 export SPINEL_CACHE_DIR ?= $(CURDIR)/build/spinel-cache
 # The development build of the editor (make dev-build): bin/carat.rb with
@@ -100,28 +99,15 @@ DIAGNOSE_SKIP ?= behavior
 # compiler, which collects the warnings of every root in DIAGNOSE_LOG.
 SPINEL_WARNINGS := sh tools/spinel_warnings.sh check
 SPINEL_RUN := sh tools/spinel_warnings.sh run
-# The scope of the guard (tools/spinel_warnings.sh): a slot --warn-widen
-# widens to untyped fails a build when its chain starts in a file or a
-# directory (with its trailing slash) listed here, wherever the slot is
-# located, and is counted and printed when it starts anywhere else. A layer's
-# sprint adds its files to the list once they are clean, so nothing there
-# widens again; an empty list fails nothing. The test helpers, the adapters and
-# the drivers, the plugin layer (carat/plugins/, carat/plugin_api.rb, carat.rb,
-# and carat/version.rb), the use cases, the ports, the domain layer
-# (carat/domain/), and the programs Spinel compiles besides carat/ (test/,
-# bench/, and bin/) are in it.
-RBS_WIDEN_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/adapters/ carat/drivers/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ carat/domain/ test/ bench/ bin/
-export RBS_WIDEN_SCOPE
-# The same for --strict-rbs errors, which Spinel locates in the file of the
-# annotation or of the call that contradicts it (a call is located at the
-# root of the compile, line 0). Spinel refuses a compile that holds one
-# anywhere, so while errors outside this list remain, the guard compiles a
-# second time without the flag, which costs a whole analysis. The test
-# helpers, the adapters and the drivers, the plugin layer, the use cases, the
-# ports, the domain layer (carat/domain/), and the programs Spinel compiles
-# besides carat/ (test/, bench/, and bin/) are in it.
-RBS_STRICT_SCOPE ?= carat/testing.rb carat/test_support.rb carat/doubles/ carat/adapters/ carat/drivers/ carat/plugins/ carat/plugin_api.rb carat.rb carat/version.rb carat/use_cases/ carat/ports/ carat/domain/ test/ bench/ bin/
-export RBS_STRICT_SCOPE
+# The guard has no scope: every compile fails on a widened slot or a
+# --strict-rbs error wherever it starts or is located (the slots Spinel makes
+# itself, the ones of a signature that says untyped, and the ones born in a
+# file bundled with the toolchain are counted apart). RBS_WIDEN_SCOPE and
+# RBS_STRICT_SCOPE, the lists the layers' sprints used to extend, are gone, and
+# make refuses a run that sets either, so nothing narrows a build silently.
+ifneq ($(origin RBS_WIDEN_SCOPE)$(origin RBS_STRICT_SCOPE),undefinedundefined)
+$(error RBS_WIDEN_SCOPE and RBS_STRICT_SCOPE are gone: every compile fails on a widened slot or a --strict-rbs error wherever it starts, see docs/spinel-notes.md)
+endif
 BUILD_LOG    ?= build/release.log
 DIAGNOSE_LOG ?= build/diagnose/warnings.log
 GEN_CONFIG_LOG ?= build/gen-config.log
@@ -133,6 +119,7 @@ ONE_DIR      := build/test-one
 # The compiled test of make test-one, which T names.
 ONE_BIN       = $(ONE_DIR)/$(basename $(notdir $(T)))
 BENCH_KEYS   := build/bench/keys
+PROFILE_BIN  := build/profile/keys
 # make types writes its signatures into a hidden directory, which spin does
 # not scan: a file under build/ would be read by every later compile, which
 # fails on its doubled namespace separators.
@@ -146,7 +133,7 @@ TYPES_RBS    := tmp/.types/carat.rbs
 # with each Spinel pin, so none is kept here: make dev-build and make
 # test-build print each root's analysis time, and the check its rounds.
 ANALYSIS_ROOTS  ?= bin/carat.rb $(TEST_RUNNER)
-ANALYSIS_ROUNDS ?= 2
+ANALYSIS_ROUNDS ?= 1
 ANALYSIS_MS     ?= 45000
 # The regression guard of a Spinel bump: the analysis milliseconds of a
 # root over its an_cls_facts milliseconds, which fails when over the bound
@@ -164,12 +151,11 @@ ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(AN
 # the machine, so a root over its bound is compiled to C once more (no C
 # compiler time) and fails only when that compile is over it too:
 # $(call ratio_repeat,ROOT,OUTPUT) is the command tools/analysis_budget.sh --check
-# runs, which writes Spinel's phase report to its argument. It leaves out
-# --strict-rbs, which only checks the signatures: Spinel refuses the whole
-# compile for one error outside the scope, as it does the runner's, and the
-# first compile retries without the flag, so a repeat with it would be
-# refused and never count.
-ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(filter-out --strict-rbs,$(RBS_FLAGS)) -o $(2).repeat.c 2> "$$1" > /dev/null'
+# runs, which writes Spinel's phase report to its argument with the flags of
+# every compile (RBS_FLAGS): Spinel refuses a compile for a --strict-rbs error
+# anywhere and nothing compiles again without the flag, so the first compile
+# has already passed them.
+ratio_repeat = RATIO_REPEAT='SP_TIMING=1 $(SPINEL_RUN) ratio-repeat "$$1" "$(1) did not compile" -- spinel $$(spin flags) $(1) -c -O $(TEST_OPT) $(RBS_FLAGS) -o $(2).repeat.c > /dev/null'
 # The build-time baseline (tools/build_baseline.sh): make build-baseline
 # compiles the test of T (default test/editor_motions.rb) and the runner as
 # make test-one and make test-build do, with --warn-widen besides, cold,
@@ -177,14 +163,14 @@ ratio_repeat = RATIO_REPEAT='SP_TIMING=1 spinel $$(spin flags) $(1) -c -O $(TEST
 # under BASELINE_DIR, and prints one row per compile.
 BASELINE_EDIT  ?= carat/domain/buffer.rb
 BASELINE_DIR   ?= build/baseline
-BASELINE_FLAGS  = $(DEV_FLAGS) --warn-widen
+BASELINE_FLAGS  = $(DEV_FLAGS) $(RBS_FLAGS)
 # Where the widened slots start (tools/widen_origins.sh): make widen-origins
 # compiles the root of T (default bin/carat.rb) to C with --warn-widen into
 # WIDEN_DIR and prints the WIDEN_TOP files and origins with most slots.
 WIDEN_ROOT  ?= bin/carat.rb
 WIDEN_TOP   ?= 15
 WIDEN_DIR   ?= build/widen
-WIDEN_FLAGS  = -c -O $(TEST_OPT) --warn-widen
+WIDEN_FLAGS  = -c -O $(TEST_OPT) $(RBS_FLAGS)
 # Prints one line from the phase report of a development build: the
 # analysis time, the units of C, how many missed the cache and were
 # compiled, and the C compile's wall time, so a log shows how much of the
@@ -304,7 +290,7 @@ spinel-header:
 	@command -v spinel >/dev/null 2>&1 || { echo "spinel-header: no spinel installed; run make toolchain at the current pin first" >&2; exit 1; }
 	$(spinel_checkout)
 	@mkdir -p "$(dir $(SPINEL_HEADER_BIN))"
-	spinel "$(SPINEL_HEADER_GEN)" -o "$(SPINEL_HEADER_BIN)"
+	@$(SPINEL_RUN) spinel-header "$(SPINEL_HEADER_BIN).log" "$(SPINEL_HEADER_GEN) did not compile" -- spinel "$(SPINEL_HEADER_GEN)" $(RBS_FLAGS) -o "$(SPINEL_HEADER_BIN)"
 	"$(SPINEL_HEADER_BIN)" "$(SPINEL_SRC)" > "$(SPINEL_HEADER_BIN).h"
 	mv "$(SPINEL_HEADER_BIN).h" "$(SPINEL_GENERATED_HEADER)"
 	@git diff --stat -- "$(SPINEL_GENERATED_HEADER)"
@@ -486,13 +472,13 @@ metrics-compare:
 
 ## profile: build the key benchmark with spinel --profile into build/profile and, when perf works (or PERF names one that does), record the j and lh scenarios and print the top functions by self time with their Ruby names
 profile:
-	@mkdir -p build/profile
-	spinel $$(spin flags) bench/keys.rb --profile -o build/profile/keys
-	sh bench/profile.sh build/profile/keys
+	@mkdir -p $(dir $(PROFILE_BIN))
+	@$(SPINEL_RUN) profile $(PROFILE_BIN).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb $(RBS_FLAGS) --profile -o $(PROFILE_BIN)
+	sh bench/profile.sh $(PROFILE_BIN)
 
-## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 2); warn when it takes more than ANALYSIS_MS milliseconds (default 45000). make test-build checks the runner's own report
+## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 1); warn when it takes more than ANALYSIS_MS milliseconds (default 45000). make test-build checks the runner's own report
 analysis-budget:
-	SPIN_FLAGS="$$(spin flags)" $(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
+	SPIN_FLAGS="$$(spin flags) $(RBS_FLAGS)" $(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
 
 ## build-baseline: print the build-time baseline, one row per compile: the test T (default test/editor_motions.rb) and the runner, each cold (an empty cache directory of its own), warm (the same directory again), and after a one-line edit of BASELINE_EDIT (default carat/domain/buffer.rb), all in a copy of the tree under build/baseline, with the pin, the wall seconds, the phases of Spinel's report (the analysis phase itself among them), the bytes of C, the --warn-widen count, and the peak memory of the Spinel process in megabytes (read from /proc, ? where there is none); it leaves the shared compile cache alone and takes as long as six compiles
 build-baseline:
@@ -527,6 +513,11 @@ config-current:
 ## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, tools/scan_text.sh and tools/rules.sh (the one scanner and its rules), tools/pr_scan.sh (the pull request scan), every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
 tools-test:
 	sh tools/tools_test.sh
+	@RBS_FLAGS="$(RBS_FLAGS)" sh tools/rbs_probes.sh --skip-missing
+
+## rbs-probes: compile a probe that widens a slot and one that contradicts a signature (tools/probes/) through the guard with RBS_FLAGS, the flags of every compile, and a clean one, and fail unless the first two fail and the third passes, so the strictness of every compile cannot be dropped silently (tools/rbs_probes.sh); make tools-test runs it with --skip-missing, so a change of documents alone, which CI tests with no toolchain, skips it
+rbs-probes:
+	RBS_FLAGS="$(RBS_FLAGS)" sh tools/rbs_probes.sh
 
 ## docs-lint: check the documents agents read (tools/docs_lint.sh): CLAUDE.md within 4 KiB, each agent file within 8 KiB, docs/architecture.md within its budget, no URL, email, secret, session id, or model name, each lane queue within its budget and shape, no hard-wrapped pull request text, and no backticked path that does not exist, no numbered section reference to docs/architecture.md
 docs-lint:
@@ -535,7 +526,7 @@ docs-lint:
 ## generators-check: run the five generators of tools/new.sh in a copy of the tree, then make gen-config, lint, test-build, and test-run there, so the code they write compiles, lints, and passes its tests, and compile the header generator of tools/spinel, whose output at SPINEL_REF must be the vendored header (tools/generators_check.sh)
 generators-check:
 	MAKE="$(MAKE)" PREFIX="$(PREFIX)" CARAT_BIN="$(CARAT_BIN)" sh tools/generators_check.sh generators
-	SPINEL_SRC="$(SPINEL_SRC)" SPINEL_REF="$(SPINEL_REF)" sh tools/generators_check.sh header
+	SPINEL_SRC="$(SPINEL_SRC)" SPINEL_REF="$(SPINEL_REF)" RBS_FLAGS="$(RBS_FLAGS)" sh tools/generators_check.sh header
 
 ## gates: run the rule gates that need only git on the branch against origin/main (trailer, content, snapshots, docs, scenarios, cases, attribution); tools/gates.sh has the rest
 gates:
@@ -606,4 +597,4 @@ help:
 	@echo
 	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help

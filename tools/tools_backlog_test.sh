@@ -1592,8 +1592,14 @@ gh_report() {
 #!/bin/sh
 echo "compiled $1" >> "$GH_LOG"
 [ -z "${GH_COMPILE_FAIL:-}" ] || { echo "no luck" >&2; exit 1; }
-printf '#!/bin/sh\nprintf "%%s\\n" "${GH_PRINT:-header-one}"\n' > "$3"
-chmod +x "$3"
+out=
+prev=
+for a in "$@"; do
+  [ "$prev" = -o ] && out=$a
+  prev=$a
+done
+printf '#!/bin/sh\nprintf "%%s\\n" "${GH_PRINT:-header-one}"\n' > "$out"
+chmod +x "$out"
 STUB
   chmod +x "$proj/gh-bin/spinel"
   : > "$proj/gh.log"
