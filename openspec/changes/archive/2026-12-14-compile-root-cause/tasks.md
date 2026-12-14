@@ -86,7 +86,7 @@
 
 ## 13. Verify: the toolchain on the PATH of each test script
 
-- [ ] 13.1 compile_root_cause_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh compile-root-cause)
+- [x] 13.1 compile_root_cause_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh compile-root-cause)
 - [ ] 13.2 narrow_loads_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh narrow-loads)
 - [ ] 13.3 balloon_fixes_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh balloon-fixes)
 - [ ] 13.4 runner_shards_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh runner-shards)
