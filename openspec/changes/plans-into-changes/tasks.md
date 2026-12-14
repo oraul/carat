@@ -8,7 +8,7 @@
 
 ## 2. docs/sprints/ is deleted
 
-- [ ] 2.1 The two finished sprint files and docs/sprints/ are deleted, the group_docs row asserts the directory is absent, and group_plan_delete_files is gone [sprint 2] (test: sh tools/workflow_test.sh plans-into-gone)
+- [x] 2.1 The two finished sprint files and docs/sprints/ are deleted, the group_docs row asserts the directory is absent, and group_plan_delete_files is gone [sprint 2] (test: sh tools/workflow_test.sh plans-into-gone)
 - [ ] 2.2 tools/plans_as_changes_sprint_test.sh is deleted with its tools_test.sh rows and its codebase-map.md line [sprint 2] (test: sh tools/workflow_test.sh plans-into-oneshot)
 - [ ] 2.3 Nothing in tools, test, .claude, or carat names the deleted sprint of D1 [sprint 2] (gone: grep -rq 20261214T071526Z tools test .claude carat)
 - [ ] 2.4 Nothing in tools, test, .claude, or carat names the deleted scan-text-locale sprint [sprint 2] (gone: grep -rq 20261214T075947Z tools test .claude carat)
