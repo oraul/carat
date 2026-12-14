@@ -8,7 +8,7 @@
 # throwaway repository, and its URL is written split, so this file holds no
 # byte above 0x7F and no URL.
 # Usage: sh tools/scan_locale_test.sh [GROUP...]   with no group, every group runs;
-# groups: bytes
+# groups: bytes, steps
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -128,11 +128,100 @@ group_bytes() {
   done
 }
 
-all_groups="bytes"
+# stubs: a directory of one wrapper per tool of the scanner on the text. A
+# wrapper counts its calls in a file of $work/count, and fails its call
+# number FAIL_AT with the status FAIL_STATUS when FAIL_TOOL is its tool,
+# else runs the real tool.
+stubs="$work/stubs"
+mkdir -p "$stubs" "$work/count"
+for tool in awk grep sort sed cut tr wc cat git; do
+  real=$(command -v "$tool")
+  {
+    echo '#!/bin/sh'
+    echo "n=0; [ ! -f \"\$COUNT_DIR/$tool\" ] || read n < \"\$COUNT_DIR/$tool\""
+    echo 'n=$((n + 1))'
+    echo "echo \"\$n\" > \"\$COUNT_DIR/$tool\""
+    echo "if [ \"\${FAIL_TOOL:-}\" = $tool ] && [ \"\$n\" = \"\${FAIL_AT:-0}\" ]; then exit \"\${FAIL_STATUS:-134}\"; fi"
+    echo "exec $real \"\$@\""
+  } > "$stubs/$tool"
+  chmod +x "$stubs/$tool"
+done
+
+# stubbed TOOL AT STATUS COMMAND...: COMMAND with the stubs first on the PATH,
+# failing call AT of TOOL (0: no call) with STATUS; the counts of every tool
+# are in $work/count.
+stubbed() {
+  tool=$1 at=$2 status=$3
+  shift 3
+  rm -f "$work/count"/*
+  env PATH="$stubs:$PATH" COUNT_DIR="$work/count" FAIL_TOOL="$tool" FAIL_AT="$at" FAIL_STATUS="$status" "$@"
+}
+
+# calls TOOL: how many times the scan without a failing step called TOOL.
+calls() {
+  cat "$work/base.count/$1" 2> /dev/null || echo 0
+}
+
+# every_step LABEL TOOLS COMMAND...: COMMAND scans a text that holds a hit
+# (status 1); each call of each of TOOLS in turn fails with 134, and the
+# scan then ends with status 2, its own "scan_text:" message on the standard
+# error, and nothing on the standard output.
+every_step() {
+  label=$1 tools=$2
+  shift 2
+  stubbed none 0 0 "$@" > "$work/base.out" 2> "$work/base.err"
+  same "$label: the scan without a failing step finds the hit" 1 "$?"
+  rm -rf "$work/base.count"
+  cp -R "$work/count" "$work/base.count"
+  for tool in $tools; do
+    count=$(calls "$tool")
+    if [ "$count" -lt 1 ]; then
+      echo "fail: $label: the scan calls $tool at least once"
+      fail=1
+      continue
+    fi
+    at=1
+    while [ "$at" -le "$count" ]; do
+      stubbed "$tool" "$at" 134 "$@" > "$work/step.out" 2> "$work/step.err"
+      same "$label: call $at of $tool failing ends the scan with status 2" 2 "$?"
+      holds "$label: call $at of $tool failing prints a scan_text message" '^scan_text: ' "$work/step.err"
+      lacks "$label: call $at of $tool failing prints nothing on the standard output" '.' "$work/step.out"
+      at=$((at + 1))
+    done
+  done
+}
+
+# group_steps: a step of the scanner that fails (awk, grep, sort, cut, sed,
+# tr, wc, cat, or git) ends the scan with status 2 and a message of its own,
+# for a text read by name, a text on the standard input, and a range.
+group_steps() {
+  text="$work/steps.txt"
+  {
+    printf 'see %s//%s/page\n' "$SCHEME" "$HOST"
+    printf 'a clean line\n'
+  } > "$text"
+  every_step "a file" "awk grep sort cut sed cat tr wc" sh "$scan" "$text"
+  every_step "standard input" "awk grep sort cut sed cat tr wc" sh -c 'sh "$1" < "$2"' _ "$scan" "$text"
+  repo="$work/steps"
+  git init -q "$repo"
+  (
+    cd "$repo" || exit 1
+    echo base > README.md
+    git_q add -A
+    git_q commit -q -m "chore: base" -m "$TRAILER"
+    cp "$text" data.txt
+    git_q add -A
+    git_q commit -q -m "chore: add a hit" -m "$TRAILER"
+  )
+  every_step "a range" "awk grep sort cut sed cat git" sh -c 'cd "$1" && sh "$2" --log HEAD~1..HEAD' _ "$repo" "$scan"
+}
+
+all_groups="bytes steps"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     bytes) group_bytes ;;
+    steps) group_steps ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
