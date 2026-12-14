@@ -2139,6 +2139,7 @@ expect "rbs strict: the strict-var group passes" 0 "^ok   rbs strict: strict-var
 expect "rbs strict: the profile group passes" 0 "^ok   rbs strict: profile$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh profile' _ "$here/.."
 expect "rbs strict: the no-spinel group passes" 0 "^ok   rbs strict: no-spinel$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh no-spinel' _ "$here/.."
 expect "rbs strict: the once-report group passes" 0 "^ok   rbs strict: once-report$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh once-report' _ "$here/.."
+expect "rbs strict: the deferred-where group passes" 0 "^ok   rbs strict: deferred-where$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh deferred-where' _ "$here/.."
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.

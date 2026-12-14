@@ -9,7 +9,7 @@
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
 # deferred, tighten, figures, anchor, ignore, strict-var, profile, no-spinel,
-# once-report
+# once-report, deferred-where
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -852,7 +852,20 @@ group_once_report() {
   matches "once-report: the tail keeps the other line" '^spinel: some other failure$' "$out"
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report"
+# group_deferred_where: the Where line of the deferred entry says what the
+# guard does: a slot located in a bundled file whose chain starts in carat's
+# code fails, and a slot located in carat's code whose chain starts in a
+# bundled file is among the counted ones, never the reverse.
+group_deferred_where() {
+  title="The slots born in the toolchain's bundled files"
+  where=$(entry "$title" | grep '^- Where: ')
+  same "the Where line is there once" 1 "$(printf '%s\n' "$where" | grep -c .)"
+  lacks "the Where line does not fail a slot whose chain ends in a bundled file" 'whose chain ends in one of them' "$where"
+  matches "the Where line fails a slot located in a bundled file whose chain starts in carat's code" "located in (one of them|a bundled file).*chain starts in carat's code.*fails" "$where"
+  matches "the Where line counts a slot located in carat's code whose chain starts in a bundled file" "located in carat's code.*chain starts in (one of them|a bundled file).*(among|counted)" "$where"
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report deferred-where"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -873,6 +886,7 @@ for g in $groups; do
     profile) group_profile ;;
     no-spinel) group_no_spinel ;;
     once-report) group_once_report ;;
+    deferred-where) group_deferred_where ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
