@@ -35,13 +35,20 @@ ALLOC_BUDGET ?= 24
 # the finder's is one above its figure, since the rows it styles must not
 # cost more than main's.
 SCENARIO_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128
-# The test runner: every test program under test/ in one Spinel program,
-# compiled once into TEST_BIN and run once per test (test/runner/run_all.rb
-# and tools/run_tests.sh). Each test program used to be its own compile of
-# the whole library: about 25 seconds of Spinel's analysis and 10 to 40 of
-# C compile, 50 times over.
+# The test runner: every test program under test/ in four Spinel programs,
+# the shards test/runner/shard_K.rb, compiled side by side by make test-build
+# into TEST_BIN_K and run once per test through TEST_BIN, the script that runs
+# a test from the shard that holds it (tools/shards.sh and tools/run_tests.sh).
+# Each test program used to be its own compile of the whole library: about 25
+# seconds of Spinel's analysis and 10 to 40 of C compile, 50 times over; the
+# one program that held them all took 70 seconds of analysis, and four shards
+# side by side 45 to 55 (the design of compile-root-cause). TEST_RUNNER is the
+# whole runner in one program, which requires every shard: the root of make
+# analysis-budget, make diagnose, and make build-baseline.
 TEST_RUNNER := test/runner/run_all.rb
+TEST_SHARDS := 1 2 3 4
 TEST_BIN    := build/test/run_all
+SHARD_TARGETS := $(addprefix test-build-shard-,$(TEST_SHARDS))
 # The development build of the test runner, of one test (make test-one),
 # and of spinel-doctor's checks: Spinel's -O 0, and for the runner and one
 # test also --incremental, which cuts the C into units and takes the object
@@ -166,7 +173,7 @@ ANALYSIS_MS     ?= 30000
 # the change build-repeats for the figures each was set from.
 ANALYSIS_RATIO        ?= 4.4
 ANALYSIS_RATIO_RUNNER ?= 6.2
-ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(ANALYSIS_RATIO_RUNNER)"
+ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(ANALYSIS_RATIO_RUNNER) $(foreach k,$(TEST_SHARDS),test/runner/shard_$(k).rb=$(ANALYSIS_RATIO_RUNNER))"
 # The ratio moves by about a fifth between runs of one tree with the load of
 # the machine, so a root over its bound is compiled to C once more (no C
 # compiler time) and fails only when that compile is over it too:
@@ -419,10 +426,17 @@ clean:
 ## test: compile the editor (make build; the smoke test runs build/bin/carat) and the test runner (make test-build), then run every test from the runner against its committed snapshot (make test-run); a compile failure stops before any test runs
 test: build test-build test-run
 
-## test-build: compile the test runner, every test program in one, into build/test/run_all with the development flags (-O 0, --incremental) and check its analysis against the analysis budget
+## test-build: compile the shards of the test runner, every test program in four, side by side into build/test/run_all_K with the development flags (-O 0, --incremental), check the analysis of each against the analysis budget, and write build/test/run_all, which runs a test from its shard, and build/test/run_all.timing, the report of the slowest shard
 test-build:
-	$(call dev_compile,test-build,$(TEST_RUNNER),$(TEST_BIN),$(TEST_RUNNER) did not compile; no test ran)
-	$(ANALYSIS_BOUNDS) $(call ratio_repeat,$(TEST_RUNNER),$(TEST_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
+	@$(MAKE) --no-print-directory -j $(words $(TEST_SHARDS)) --output-sync=target $(SHARD_TARGETS)
+	sh tools/shards.sh dispatcher $(TEST_BIN)
+	sh tools/shards.sh report $(TEST_BIN)
+
+# One shard: its compile and the check of its own report, which is how a
+# shard over the ratio or the rounds fails the build.
+$(SHARD_TARGETS): test-build-shard-%:
+	$(call dev_compile,test-build,test/runner/shard_$*.rb,$(TEST_BIN)_$*,test/runner/shard_$*.rb did not compile; no test ran)
+	$(ANALYSIS_BOUNDS) $(call ratio_repeat,test/runner/shard_$*.rb,$(TEST_BIN)_$*) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) test/runner/shard_$*.rb $(TEST_BIN)_$*.timing
 
 ## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, 4 at a time (RUN_TESTS_JOBS), and compare its output with its committed snapshot, printed in the order of the tests; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
 test-run:
@@ -633,4 +647,4 @@ help:
 	@echo
 	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help

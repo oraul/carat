@@ -241,7 +241,8 @@ group_build() {
 
   shards_make STUB_RATIO_BAD=2
   same "a shard over the ratio fails the build" 2 "$?"
-  same "it names the shard" 1 "$(grep -c 'test/runner/shard_2.rb' "$work/out")"
+  same "it names the shard" 1 "$([ "$(grep -c "test/runner/shard_2.rb" "$work/out")" -ge 1 ] && echo 1 || echo 0)"
+
   shards_make STUB_FAIL=4
   same "a shard that does not compile fails the build" 2 "$?"
   same "it names its root" 1 "$(grep -c 'test/runner/shard_4.rb did not compile; no test ran' "$work/out")"

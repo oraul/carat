@@ -122,7 +122,9 @@ dispatcher() {
     echo 'case "${1:-}" in'
     for f in $(shard_files); do
       k=$(number_of "$f")
-      printf '  %s) exec "$here/%s_%s" "$@" ;;\n' "$(names_of "$f" | tr '\n' '|' | sed 's/|$//')" "$base" "$k"
+      names=$(names_of "$f" | tr '\n' '|' | sed 's/|$//')
+      [ -n "$names" ] || continue
+      printf '  %s) exec "$here/%s_%s" "$@" ;;\n' "$names" "$base" "$k"
     done
     echo '  *) echo "run_all: unknown test \"${1:-}\"; add it to a shard under test/runner/" >&2; exit 2 ;;'
     echo 'esac'

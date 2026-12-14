@@ -221,6 +221,7 @@ diag_tree() {
   echo 'puts 1' > "$d/bin/carat.rb"
   echo 'X = 1' > "$d/carat/a.rb"
   echo 'puts 2' > "$d/test/runner/run_all.rb"
+  for k in 1 2 3 4; do echo "puts $k" > "$d/test/runner/shard_$k.rb"; done
   : > "$d/carat.rb"
   cat > "$d/tc/bin/spinel" <<EOF
 #!/bin/sh
@@ -261,9 +262,11 @@ diag() {
     TEST_BIN="$d/out/run_all" DIAGNOSE_LOG="$d/out/warnings.log" diagnose 2>&1
 }
 
-# runner_compiles DIR: the compiles of the test runner the stub spinel saw.
+# runner_compiles DIR: the compiles of the test runner the stub spinel saw,
+# as the compiles of its first shard, since make test-build compiles each of
+# the four shards once.
 runner_compiles() {
-  if [ -f "$1/out/spinel.log" ]; then grep -c -F 'run_all.rb' "$1/out/spinel.log"; else echo 0; fi
+  if [ -f "$1/out/spinel.log" ]; then grep -c -F 'shard_1.rb' "$1/out/spinel.log"; else echo 0; fi
 }
 
 # group_diagnose: make diagnose analyzed the runner again, three times in the
