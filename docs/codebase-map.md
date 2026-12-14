@@ -1710,6 +1710,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`
 - `tools/compile_root_cause_sprint_test.sh`
+- `tools/compile_review_test.sh`
 - `tools/compile_root_cause_test.sh`
 - `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`

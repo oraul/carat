@@ -2146,6 +2146,11 @@ expect "rbs strict: the classify-note group passes" 0 "^ok   rbs strict: classif
 expect "rbs strict: the notes-scope group passes" 0 "^ok   rbs strict: notes-scope$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh notes-scope' _ "$here/.."
 expect "rbs strict: the notes-wherever group passes" 0 "^ok   rbs strict: notes-wherever$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh notes-wherever' _ "$here/.."
 
+# What the review of compile-root-cause found (tools/compile_review_test.sh):
+# an unknown group is refused, and each group passes.
+expect "compile review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/compile_review_test.sh" nope
+expect "compile review: the header group passes" 0 "^ok   compile review: header$" sh -c 'cd "$1" && sh tools/compile_review_test.sh header' _ "$here/.."
+
 # The probes of the compile root cause (tools/compile_root_cause_test.sh): the
 # groups that read the design and the notes run everywhere; the ones that
 # compile a probe run when the toolchain is installed, as the rbs probes of
