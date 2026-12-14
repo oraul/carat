@@ -270,3 +270,61 @@ The compile `make test-build` does of the runner (`-O 0 --incremental --warn-wid
 - Warm: 89.4 s on average for the runner against 60.9 s for the four shards, a gain of 28.5 s, almost twice the band, with no overlap between the variants (87.0 to 91.2 s against 57.8 to 65.9 s): the units are served, so what is left of the wall is the analysis, which four shards run side by side on four cores (44 to 55 s on the slowest, against 68 to 72 s for the runner alone: each shard pays the library's floor of about 40 s and a quarter of the tests' 30 s, and four processes on four cores slow each other by a fifth).
 - Cost: the four Spinel processes peak at 3.3 to 4.0 GB together against 1.4 to 2.5 GB for the one, and keep the four cores busy for the compile, so another stage that runs at the same time (the tests, four at a time) waits; and a runner of a part of the tests is a program of its own for `--strict-rbs`, which the whole runner had hidden: the shards compiled at first refused 9 to 13 errors each ("parameter environment of begin_capture is declared Hash[String, String] but this call passes untyped"), from the four tests that hand `ProgramRead#read` an empty hash literal (`test/drivers_program_task.rb` and `test/drivers_program_task_cancel.rb` refuse alone, `make test-one` of them fails at the pin and at main; the other two refuse beside them), which task 7.5 types.
 - Verdict: split into four shards compiled side by side by `make test-build`: the gain of the compile that the stages, CI, and a developer's tree repeat, warm, is 28.5 s, beyond the noise band; the cold gain is inside the noise, and no run is slower than the runner's within it (the cold means are 115.0 and 111.4 s). The whole runner stays as `test/runner/run_all.rb`, which requires every shard, for `make analysis-budget`, `make diagnose`, and `make build-baseline`, which measure the whole.
+
+## The plugins in or out of carat.rb, measured
+
+`carat.rb` ends with the require of `carat/plugins/registry.rb`, which pulls the seven plugins (40 files, with the plugin API) into every program that requires the library. The move would leave that require to `bin/carat.rb` and to each program that names a plugin. Of the 291 test programs that still load the whole library (after the narrower loads of task 3), 139 name a plugin (a plugin constant, the registry, `plugin_list`, or `with_plugins`) and 152 do not; the runner holds both kinds. The measure is `spinel -c -O 0 --warn-widen --strict-rbs` with `SP_TIMING=1` of each program, the `analysis` phase, in two copies of this tree under the session's scratchpad, never in the worktree: "in" is this tree, "out" is the same tree with the registry require removed from `carat.rb` and added after the library require of `bin/carat.rb` and of the 123 tests that name a plugin and require the whole library (the other 16 that name one require it narrowly already). Seven programs: the whole runner (`test/runner/run_all.rb`, which `make analysis-budget` compiles), `bin/carat.rb`, and a sampled test that names no plugin of each of five layers (adapters, drivers, editor, use cases, domain). Three repeats, interleaved in one session (the order of the two variants alternates with the repeat); the peak is the largest resident size of the Spinel process, sampled every half second.
+
+- Pin and machine: Spinel d6d4a5f0, four cores and 15 GB, load average 1.0 to 2.1 over the session (a job of the session's machine ran beside the first quarter of it), one compile at a time.
+
+| variant | program | repeat | analysis s | peak MB |
+| --- | --- | --- | --- | --- |
+| in | test/runner/run_all.rb | 1 | 75.0 | 1437 |
+| in | test/runner/run_all.rb | 2 | 72.0 | 1437 |
+| in | test/runner/run_all.rb | 3 | 73.2 | 1437 |
+| out | test/runner/run_all.rb | 1 | 78.8 | 1426 |
+| out | test/runner/run_all.rb | 2 | 74.6 | 1460 |
+| out | test/runner/run_all.rb | 3 | 71.8 | 1418 |
+| in | bin/carat.rb | 1 | 25.1 | 619 |
+| in | bin/carat.rb | 2 | 22.7 | 632 |
+| in | bin/carat.rb | 3 | 23.6 | 619 |
+| out | bin/carat.rb | 1 | 25.4 | 660 |
+| out | bin/carat.rb | 2 | 25.6 | 671 |
+| out | bin/carat.rb | 3 | 26.0 | 647 |
+| in | test/adapters_key_decoder_split.rb | 1 | 22.7 | 518 |
+| in | test/adapters_key_decoder_split.rb | 2 | 23.1 | 501 |
+| in | test/adapters_key_decoder_split.rb | 3 | 21.5 | 503 |
+| out | test/adapters_key_decoder_split.rb | 1 | 16.8 | 429 |
+| out | test/adapters_key_decoder_split.rb | 2 | 17.1 | 408 |
+| out | test/adapters_key_decoder_split.rb | 3 | 18.8 | 404 |
+| in | test/drivers_ansi_terminal_reply_grows.rb | 1 | 25.9 | 657 |
+| in | test/drivers_ansi_terminal_reply_grows.rb | 2 | 25.0 | 645 |
+| in | test/drivers_ansi_terminal_reply_grows.rb | 3 | 27.4 | 643 |
+| out | test/drivers_ansi_terminal_reply_grows.rb | 1 | 20.0 | 538 |
+| out | test/drivers_ansi_terminal_reply_grows.rb | 2 | 17.6 | 563 |
+| out | test/drivers_ansi_terminal_reply_grows.rb | 3 | 19.5 | 538 |
+| in | test/editor_cmdline.rb | 1 | 26.1 | 654 |
+| in | test/editor_cmdline.rb | 2 | 26.1 | 682 |
+| in | test/editor_cmdline.rb | 3 | 26.3 | 682 |
+| out | test/editor_cmdline.rb | 1 | 19.7 | 544 |
+| out | test/editor_cmdline.rb | 2 | 18.6 | 544 |
+| out | test/editor_cmdline.rb | 3 | 20.4 | 562 |
+| in | test/use_cases_docs_surface.rb | 1 | 18.8 | 493 |
+| in | test/use_cases_docs_surface.rb | 2 | 18.3 | 493 |
+| in | test/use_cases_docs_surface.rb | 3 | 19.4 | 483 |
+| out | test/use_cases_docs_surface.rb | 1 | 18.5 | 484 |
+| out | test/use_cases_docs_surface.rb | 2 | 17.1 | 503 |
+| out | test/use_cases_docs_surface.rb | 3 | 19.1 | 493 |
+| in | test/domain_theme_groups.rb | 1 | 21.4 | 544 |
+| in | test/domain_theme_groups.rb | 2 | 18.7 | 560 |
+| in | test/domain_theme_groups.rb | 3 | 21.5 | 563 |
+| out | test/domain_theme_groups.rb | 1 | 22.2 | 544 |
+| out | test/domain_theme_groups.rb | 2 | 19.5 | 544 |
+| out | test/domain_theme_groups.rb | 3 | 23.5 | 553 |
+
+- Noise: the same program differs from itself by 2 to 4 s at 25 s (`bin/carat.rb` requires the registry in both variants, the same 464 files, and reads 23.8 s "in" against 25.7 s "out", a 1.9 s difference of nothing), and the runner's three repeats of one variant span 3 to 7 s (71.8 to 78.8 s), so the sprint's band of about 15 s is two to four times what the machine adds by itself; the gain the move must show is that band.
+- Runner: 73.4 s "in" (72.0 to 75.0) against 75.1 s "out" (71.8 to 78.8), no gain (1.7 s the other way, inside the spread), peak 1437 MB against 1460 MB: the runner holds the tests that name a plugin (158 of its 417 tests name one, 38 to 42 in each of the four shards), so it loads the seven plugins whichever file requires them.
+- Entry point: `bin/carat.rb` loads the plugins in both variants, 23.8 s against 25.7 s, the control of the table: it gains nothing by construction.
+- Tests: the three layers that load the library and need no plugin gain 4.8 s (adapters, 22.4 to 17.6 s), 7.1 s (drivers, 26.1 to 19.0 s) and 6.6 s (editor, 26.2 to 19.6 s), a quarter of the compile, with 90 to 120 MB less memory, and their repeats do not overlap; a use case test gains 0.6 s (18.8 to 18.2 s) and a domain one loses 1.2 s (20.5 to 21.7 s), both inside the noise. The best gain, 7.1 s, is half of the band and reaches only `make test-one` of the 152 programs that name no plugin, not the runner that `make test-build`, the stages, verify, and CI compile.
+- Cost: the move edits `carat.rb`, `bin/carat.rb`, the 123 tests that name a plugin and require the whole library (and the 16 that require it narrowly are left as they are), adds a rule to `test/lint.rb` that fails a program naming a plugin it does not require, changes the binding Plugins section of `docs/architecture.md` and the wiring of `tools/new.sh` (`make new-plugin`), and leaves every new test that names a plugin one more line to remember; for no second off the runner or the entry point.
+- Verdict: stay in carat.rb. The runner and `bin/carat.rb` gain nothing and the tests gain at most 7.1 s of the 15 s band, in one command a developer runs on one file, so `carat.rb` keeps the require of the registry, the design of the architecture stays as it is, and no task of this change edits a test or the lint for it; the entry `(plugins-out)` of `docs/sprints/deferred.md` records the figures and what would make the move worth its cost (a runner of shards of the tests that name no plugin, or `make test-one` as the compile a stage pays), and task 7.4, whose row fails when a program names a plugin it does not require, closes as gone since `bin/carat.rb` holds no registry require.

@@ -1720,6 +1720,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/narrow_loads_test.sh`
+- `tools/plugins_out_test.sh`
 - `tools/preview_thirds_review_test.sh`
 - `tools/rbs_adapters_test.sh`
 - `tools/rbs_domain_test.sh`
