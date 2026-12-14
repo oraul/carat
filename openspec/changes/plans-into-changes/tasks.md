@@ -28,4 +28,4 @@
 
 - [x] 4.1 The guard misses a path in a fenced code block or in a nested docs file (finding: The guard misses a path in a fenced code block or in a nested docs file) [review] (test: sh tools/workflow_test.sh sprints-guard-fence)
 - [x] 4.2 The guard's fence toggle reads only backtick fences, not tilde fences (finding: The guard's fence toggle reads only backtick fences, not tilde fences) [review] (test: sh tools/workflow_test.sh sprints-guard-tilde)
-- [ ] 4.3 The fence toggle does not pair a fence with its own marker (finding: The fence toggle does not pair a fence with its own marker) [review] (test: sh tools/workflow_test.sh sprints-guard-mixed)
+- [x] 4.3 The fence toggle does not pair a fence with its own marker (finding: The fence toggle does not pair a fence with its own marker) [review] (test: sh tools/workflow_test.sh sprints-guard-mixed)
