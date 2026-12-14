@@ -1,0 +1,5 @@
+ok   the base host answers a failure for read_buffer
+ok   its message names Host#read_buffer
+ok   the missing view is empty
+ok   the missing view has no lines
+plugins_host_read_buffer: 4 passed, 0 failed

@@ -1397,6 +1397,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_hint_columns.rb`
 - `test/editor_git_panel_notes.rb`
 - `test/plugins_void_answers.rb`
+- `test/plugins_host_read_buffer.rb`
 - `test/plugins_syntax_activate.rb`
 - `test/editor_finder_wide.rb`
 - `test/editor_finder_page.rb`

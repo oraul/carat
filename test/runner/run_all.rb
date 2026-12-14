@@ -386,6 +386,7 @@ require_relative "../plugins_git_diff_prefix"
 require_relative "../plugins_git_status"
 require_relative "../plugins_git_invisible"
 require_relative "../plugins_git_format_ranges"
+require_relative "../plugins_host_read_buffer"
 require_relative "../plugins_program_task"
 require_relative "../plugins_program_task_limit"
 require_relative "../plugins_ruby"
@@ -804,6 +805,7 @@ when "plugins_git_diff_prefix" then PluginsGitDiffPrefixTest.main
 when "plugins_git_status" then PluginsGitStatusTest.main
 when "plugins_git_invisible" then PluginsGitInvisibleTest.main
 when "plugins_git_format_ranges" then PluginsGitFormatRangesTest.main
+when "plugins_host_read_buffer" then PluginsHostReadBufferTest.main
 when "plugins_program_task" then PluginsProgramTaskTest.main
 when "plugins_program_task_limit" then PluginsProgramTaskLimitTest.main
 when "plugins_ruby" then PluginsRubyTest.main
