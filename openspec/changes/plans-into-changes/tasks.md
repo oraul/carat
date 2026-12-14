@@ -20,6 +20,6 @@
 - [x] 3.3 docs/queue-backlog.md names the changes, not sprint files, within its budget [sprint 3] (test: sh tools/workflow_test.sh plans-into-queue-backlog)
 - [x] 3.4 docs/deferred.md cites the pending spinel-bump-three as its plan.md [sprint 3] (test: sh tools/workflow_test.sh plans-into-deferred)
 - [x] 3.5 backlog_sweep_test.sh and backlog_sweeps_sprint_test.sh read the plan.md of their sweeps [sprint 3] (test: sh tools/workflow_test.sh plans-into-sweeps)
-- [ ] 3.6 readme_rewrite_test.sh reads the plan.md of sweeps six to eight [sprint 3] (test: sh tools/workflow_test.sh plans-into-rewrite)
+- [x] 3.6 readme_rewrite_test.sh reads the plan.md of sweeps six to eight [sprint 3] (test: sh tools/workflow_test.sh plans-into-rewrite)
 - [x] 3.7 The five groups of workflow_test.sh that grepped docs/sprints for an entry read docs/deferred.md or a plan.md [sprint 3] (test: sh tools/workflow_test.sh plans-into-groups)
 - [ ] 3.8 The rows and fixtures of workflow_test.sh that named docs/sprints write the pattern split [sprint 3] (test: sh tools/workflow_test.sh plans-into-rows)
