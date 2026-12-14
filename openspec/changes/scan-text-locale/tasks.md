@@ -7,8 +7,8 @@
 
 ## 2. The pull request scan
 
-- [ ] 2.1 A failure of the scanner is reported by pr_scan as its own FAIL line with exit 2, never as forbidden text [sprint 1] (test: sh tools/scan_locale_test.sh pr-failure)
-- [ ] 2.2 pr_scan runs its tr, sort, and grep in the C locale [sprint 1] (test: sh tools/scan_locale_test.sh pr-locale)
+- [x] 2.1 A failure of the scanner is reported by pr_scan as its own FAIL line with exit 2, never as forbidden text [sprint 1] (test: sh tools/scan_locale_test.sh pr-failure)
+- [x] 2.2 pr_scan runs its tr, sort, and grep in the C locale [sprint 1] (test: sh tools/scan_locale_test.sh pr-locale)
 
 ## 3. The documents
 
