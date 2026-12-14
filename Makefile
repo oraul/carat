@@ -141,7 +141,7 @@ GEN_CONFIG_BIN ?= build/bin/carat-gen-config
 # again only when the stamp, a binary, or the flags are missing or changed, or
 # a file of BUILD_INPUTS or the installed spinel is newer than the stamp.
 BUILD_STAMP  ?= build/build.stamp
-BUILD_INPUTS ?= bin carat spin.toml
+BUILD_INPUTS ?= bin carat carat.rb spin.toml
 ONE_DIR      := build/test-one
 # The compiled test of make test-one, which T names.
 ONE_BIN       = $(ONE_DIR)/$(basename $(notdir $(T)))
