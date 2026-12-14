@@ -11,7 +11,7 @@
 # same PATH, since the proof runs the command of a task as it stands, which
 # history must not rewrite.
 # Usage: sh tools/toolchain_path_test.sh [GROUP...]   with no group, every group runs;
-# groups: compile-root-cause narrow-loads balloon-fixes runner-shards
+# groups: compile-root-cause narrow-loads balloon-fixes runner-shards seed-reruns
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -102,13 +102,21 @@ group_runner_shards() {
   alone runner_shards_test.sh spin typed
 }
 
-groups=${*:-compile-root-cause narrow-loads balloon-fixes runner-shards}
+group_seed_reruns() {
+  alone seed_reruns_test.sh spinel typed
+  alone seed_reruns_test.sh spin typed
+  alone seed_reruns_test.sh spinel host
+  alone seed_reruns_test.sh spinel named
+}
+
+groups=${*:-compile-root-cause narrow-loads balloon-fixes runner-shards seed-reruns}
 for g in $groups; do
   case $g in
     compile-root-cause) group_compile_root_cause ;;
     narrow-loads) group_narrow_loads ;;
     balloon-fixes) group_balloon_fixes ;;
     runner-shards) group_runner_shards ;;
+    seed-reruns) group_seed_reruns ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
