@@ -46,3 +46,9 @@ The reviewer found two advisory findings; each is a task with its own red test.
 
 - [x] 7.1 pr.md says demo_privacy.sh refuses an email address or a URL, which it does not check (finding: pr.md says demo_privacy.sh refuses an email address or a URL, which it does not check) [review] (test: sh tools/readme_demo_test.sh pr-claims)
 - [x] 7.2 design.md describes the gif-clean group as it was before tasks 4.3 and 5.1 (finding: design.md describes the gif-clean group as it was before tasks 4.3 and 5.1) [review] (test: sh tools/readme_demo_test.sh design-gif)
+
+## 8. Review round 2.1
+
+The reviewer found one advisory finding; it is a task with its own red test.
+
+- [ ] 8.1 pr.md says task 5.1 was confirmed with a red test, but it now stands on a gone search (finding: pr.md says task 5.1 was confirmed with a red test, but it now stands on a gone search) [review] (test: sh tools/readme_demo_test.sh pr-tdd)
