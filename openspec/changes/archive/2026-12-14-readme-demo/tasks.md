@@ -31,3 +31,9 @@ The reviewer found four things; each is a task with its own red test.
 The checks job failed in tools-test: the gif-clean group fed the GIF's bytes to the scanner's awk under the runner's UTF-8 locale, where awk warned of invalid multibyte data and crashed.
 
 - [x] 5.1 The gif-clean group reads the GIF under a UTF-8 locale without an awk warning or crash [sprint 1] (test: sh tools/readme_demo_test.sh gif-clean-utf8)
+
+## 6. Review round 1.1
+
+The reviewer found one advisory finding; it is a task with its own red test.
+
+- [ ] 6.1 pr.md Testing section omits the gif-clean-utf8 group added after it was written (finding: pr.md Testing section omits the gif-clean-utf8 group added after it was written) [review] (test: sh tools/readme_demo_test.sh pr-groups)
