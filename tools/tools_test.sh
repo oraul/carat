@@ -2194,6 +2194,9 @@ fi
 expect "runner shards: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/runner_shards_test.sh" nope
 expect "runner shards: the decision group passes" 0 "^ok   runner shards: decision$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh decision' _ "$here/.."
 expect "runner shards: the coverage group passes" 0 "^ok   runner shards: coverage$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh coverage' _ "$here/.."
+expect "runner shards: the build group passes" 0 "^ok   runner shards: build$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh build' _ "$here/.."
+expect "runner shards: the generator group passes" 0 "^ok   runner shards: generator$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh generator' _ "$here/.."
+expect "runner shards: the docs group passes" 0 "^ok   runner shards: docs$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh docs' _ "$here/.."
 expect "runner shards: every test of the repository is in one shard" 0 "^shards: [0-9]+ tests in 4 shards, each in one$" sh "$here/shards.sh" check
 expect "runner shards: an unknown command is refused" 2 "^usage: sh tools/shards.sh " sh "$here/shards.sh" nope
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
