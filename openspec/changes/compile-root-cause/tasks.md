@@ -18,7 +18,7 @@
 - [x] 2.4 The base Host answers a missing BufferView from read_buffer instead of raising [sprint 4] (test: make test-one T=test/plugins_host_read_buffer.rb)
 - [x] 2.5 PluginLink and every Host double carry Host#read_buffer's signature [sprint 4] (test: sh tools/seed_reruns_test.sh host)
 - [x] 2.6 The next raisers without a return signature that the guard names answer a failure, until no root shows changed above 0 [sprint 4] (gone: sh tools/seed_reruns_test.sh named)
-- [ ] 2.7 The design records the library root's sweeps, re-runs, and seconds before and after [sprint 4] (test: sh tools/seed_reruns_test.sh library)
+- [x] 2.7 The design records the library root's sweeps, re-runs, and seconds before and after [sprint 4] (test: sh tools/seed_reruns_test.sh library)
 
 ## 3. Narrower loads
 
