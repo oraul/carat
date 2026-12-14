@@ -10,9 +10,11 @@
 # which the check of tools/shards.sh reads, so tools-test runs on a change to a
 # shard; and the entry of docs/backlog/Makefile.md on the analysis budget says
 # the threshold is fixed at 30000, not 45000; and the make test row of
-# docs/conventions.md says the runner is compiled in four shards.
+# docs/conventions.md says the runner is compiled in four shards; and the
+# design of the change fixes the squash title as a lowercase conventional
+# commit subject, since two subjects of the branch begin with a capital word.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs conventions run-tests tools-re backlog make-test-row
+# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -104,7 +106,28 @@ group_make_test_row() {
   same "the row says every test is compiled into the four shards of the test runner" 1 "$(printf '%s\n' "$row" | grep -c -F -e 'compile every test into the four shards of the test runner')"
 }
 
-groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row}
+# group_pr_title: the design of the change records the squash title, a
+# conventional commit subject that starts in lowercase after the colon (the
+# TITLE_RE of tools/workflow.sh), since two subjects of the branch begin with
+# a capital word, and the title file of the workflow, when present, passes too.
+group_pr_title() {
+  design=$repo/openspec/changes/archive/2026-12-14-compile-root-cause/design.md
+  same "the design holds the section on the pull request title" 1 "$(grep -c -x -F -e '## The pull request title' "$design")"
+  title=$(awk '/^## The pull request title$/ { on = 1; next } /^## / { on = 0 } on' "$design" |
+    sed -n 's/^- Title: `\(.*\)`$/\1/p' | head -n 1)
+  same "the section gives one title" 1 "$(printf '%s\n' "$title" | grep -c .)"
+  re=$(sed -n "s/^TITLE_RE='\\(.*\\)'\$/\\1/p" "$here/workflow.sh")
+  same "the title is a conventional commit subject of at most 72 characters that starts in lowercase" 1 \
+    "$(printf '%s\n' "$title" | awk 'length <= 72' | grep -c -E -e "$re")"
+  same "the section names the two subjects that start with a capital word" 2 \
+    "$(awk '/^## The pull request title$/ { on = 1; next } /^## / { on = 0 } on' "$design" | grep -o -E -e '(fix|test)\(t10-1\)' | sort -u | grep -c .)"
+  file=$repo/build/workflow/compile-root-cause/title
+  if [ -f "$file" ]; then
+    same "the title file of the workflow starts in lowercase" 1 "$(grep -c -E -e "$re" "$file")"
+  fi
+}
+
+groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title}
 for g in $groups; do
   case $g in
     header) group_header ;;
@@ -114,6 +137,7 @@ for g in $groups; do
     tools-re) group_tools_re ;;
     backlog) group_backlog ;;
     make-test-row) group_make_test_row ;;
+    pr-title) group_pr_title ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

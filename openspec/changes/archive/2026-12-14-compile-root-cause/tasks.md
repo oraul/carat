@@ -79,3 +79,7 @@
 ## 11. Review round 4
 
 - [x] 11.1 make test row still says every test is compiled into the one test runner (finding: make test row still says every test is compiled into the one test runner) [review] (test: sh tools/compile_review_test.sh make-test-row)
+
+## 12. Review round 5
+
+- [ ] 12.1 Two commit subjects start with an uppercase word (finding: Two commit subjects start with an uppercase word) [review] (test: sh tools/compile_review_test.sh pr-title)
