@@ -24,7 +24,7 @@
 
 - [x] 3.1 A lint rule fails a carat file that names a constant of a file it does not require, with a known good and a known bad case [sprint 2] (test: make test-one T=test/lint.rb)
 - [x] 3.2 The library files that relied on carat.rb's order require what they name [sprint 2] (test: sh tools/narrow_loads_test.sh library)
-- [ ] 3.3 A budget of loaded files per sampled test program fails a program with the old require [sprint 2] (test: sh tools/narrow_loads_test.sh budget)
+- [x] 3.3 A budget of loaded files per sampled test program fails a program with the old require [sprint 2] (test: sh tools/narrow_loads_test.sh budget)
 - [ ] 3.4 The domain tests require only what they name, each under its budget [sprint 2] (test: sh tools/narrow_loads_test.sh domain)
 - [ ] 3.5 The plugin and use case tests require only what they name, each under its budget [sprint 2] (test: sh tools/narrow_loads_test.sh rest)
 - [ ] 3.6 tools/new.sh writes the narrow require, docs/conventions.md says it, and the design records each batch's figures [sprint 2] (test: sh tools/narrow_loads_test.sh generator)
