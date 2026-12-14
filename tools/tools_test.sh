@@ -2737,6 +2737,7 @@ expect "readme demo: an unknown group is refused" 2 "^unknown group: nope$" sh "
 expect "readme demo: the refusals group passes" 0 '^ok   readme demo: refusals$' sh "$here/readme_demo_test.sh" refusals
 expect "readme demo: the readme group passes" 0 '^ok   readme demo: readme$' sh "$here/readme_demo_test.sh" readme
 expect "readme demo: the docs group passes" 0 '^ok   readme demo: docs$' sh "$here/readme_demo_test.sh" docs
+expect "readme demo: the copy group passes" 0 '^ok   readme demo: copy$' sh "$here/readme_demo_test.sh" copy
 expect "readme demo: the gif group passes" 0 '^ok   readme demo: gif$' sh "$here/readme_demo_test.sh" gif
 expect "readme demo: the gif-clean group passes" 0 '^ok   readme demo: gif-clean$' sh "$here/readme_demo_test.sh" gif-clean
 

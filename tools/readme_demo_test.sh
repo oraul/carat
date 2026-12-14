@@ -4,7 +4,7 @@
 # never runs the language server in those cases (the stubs of these rows
 # write a marker when run, and no row may find it).
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
-# group runs; groups: refusals, readme, docs, gif, gif-clean
+# group runs; groups: refusals, readme, docs, copy, gif, gif-clean
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -125,6 +125,94 @@ group_docs() {
   fi
 }
 
+# group_copy: tools/demo_copy.sh SRC DEST makes the copy the demo records on:
+# HEAD of SRC only, on a branch named main with one commit and nothing
+# changed, with no directory whose name starts with a dot (.claude and
+# .github hold files the demo needs not and a text the rules forbid in a
+# frame), a dot file kept; it refuses a source that is no repository and
+# writes nothing then; docs/codebase-map.md lists it.
+group_copy() {
+  if ! grep -q -x -F -e '- `tools/demo_copy.sh`' docs/codebase-map.md; then
+    echo "fail: docs/codebase-map.md does not list tools/demo_copy.sh"
+    fail=1
+  fi
+  if [ ! -f tools/demo_copy.sh ]; then
+    echo "fail: tools/demo_copy.sh does not exist"
+    fail=1
+    return
+  fi
+  src=$work/src
+  dest=$work/dest
+  mkdir -p "$src/.claude/agents" "$src/.github/workflows" "$src/.hidden" "$src/carat/domain"
+  printf 'a\n' > "$src/.claude/agents/one.md"
+  printf 'b\n' > "$src/.github/workflows/two.yml"
+  printf 'c\n' > "$src/.hidden/three.txt"
+  printf 'd\n' > "$src/.gitignore"
+  printf 'e\n' > "$src/carat/domain/root_word.rb"
+  printf 'f\n' > "$src/Makefile"
+  (
+    cd "$src" &&
+      export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL= GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL= &&
+      git init -q -b trunk &&
+      git add -A &&
+      git -c commit.gpgsign=false commit -q -m one &&
+      printf 'g\n' > untracked.txt
+  ) > /dev/null 2>&1
+  if ! sh tools/demo_copy.sh "$src" "$dest" > "$work/copy.out" 2>&1; then
+    echo "fail: sh tools/demo_copy.sh SRC DEST does not pass on a repository"
+    sed 's/^/  | /' "$work/copy.out"
+    fail=1
+    return
+  fi
+  for f in carat/domain/root_word.rb Makefile .gitignore; do
+    if [ ! -f "$dest/$f" ]; then
+      echo "fail: the copy lacks $f"
+      fail=1
+    fi
+  done
+  for f in .claude .github .hidden untracked.txt; do
+    if [ -e "$dest/$f" ]; then
+      echo "fail: the copy holds $f"
+      fail=1
+    fi
+  done
+  dots=$(find "$dest" -mindepth 1 -maxdepth 1 -type d -name '.*' ! -name .git | wc -l)
+  if [ "$((dots))" -ne 0 ]; then
+    echo "fail: the copy holds a directory whose name starts with a dot"
+    fail=1
+  fi
+  gitenv="GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1"
+  branch=$(env $gitenv git -C "$dest" symbolic-ref --short HEAD 2> /dev/null)
+  if [ "$branch" != main ]; then
+    echo "fail: the copy is on branch \"$branch\", not main"
+    fail=1
+  fi
+  commits=$(env $gitenv git -C "$dest" rev-list --count HEAD 2> /dev/null)
+  if [ "$((commits))" -ne 1 ]; then
+    echo "fail: the copy has $commits commits, not 1"
+    fail=1
+  fi
+  changed=$(env $gitenv git -C "$dest" status --porcelain 2> /dev/null | wc -l)
+  if [ "$((changed))" -ne 0 ]; then
+    echo "fail: the copy has changes against its commit"
+    fail=1
+  fi
+  none=$work/none
+  mkdir -p "$none"
+  if sh tools/demo_copy.sh "$none" "$work/dest2" > "$work/copy2.out" 2>&1; then
+    echo "fail: demo_copy.sh does not refuse a source that is no repository"
+    fail=1
+  fi
+  if ! grep -q -E '^refused: ' "$work/copy2.out"; then
+    echo "fail: demo_copy.sh does not say \"refused: ...\" for a source that is no repository"
+    fail=1
+  fi
+  if [ -e "$work/dest2" ]; then
+    echo "fail: demo_copy.sh wrote its destination for a source that is no repository"
+    fail=1
+  fi
+}
+
 # group_gif: the demo is a GIF89a of more than one frame (more than one
 # graphic control extension, each starting 21 f9 04) and at most 4,194,304
 # bytes.
@@ -167,12 +255,13 @@ group_gif_clean() {
   fi
 }
 
-groups=${*:-refusals readme docs gif gif-clean}
+groups=${*:-refusals readme docs copy gif gif-clean}
 for g in $groups; do
   case $g in
     refusals) group_refusals ;;
     readme) group_readme ;;
     docs) group_docs ;;
+    copy) group_copy ;;
     gif) group_gif ;;
     gif-clean) group_gif_clean ;;
     *) echo "unknown group: $g"; exit 2 ;;
