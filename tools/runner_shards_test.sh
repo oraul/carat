@@ -1,0 +1,95 @@
+#!/bin/sh
+# Tests the shards of the test runner (the change compile-root-cause): the
+# runner is split into shards compiled side by side only when the measured
+# gain of make test-build beats the noise band, and the design records the
+# figures either way; when it is split, every test is in exactly one shard.
+# Usage: sh tools/runner_shards_test.sh [GROUP...]   with no group, every group runs;
+# groups: decision
+# The groups that compile use the toolchain of PATH, as the Makefile does
+# (tmp/.toolchain/bin).
+# Run from the repository root or anywhere: it finds the repository from its own path.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(cd "$here/.." && pwd)
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-runner-shards-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# change_file NAME: the path of NAME in the change compile-root-cause, open or archived.
+change_file() {
+  for dir in "$repo/openspec/changes/compile-root-cause" "$repo"/openspec/changes/archive/*-compile-root-cause; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "$repo/openspec/changes/compile-root-cause/$1"
+}
+
+# section FILE HEADING: the lines of the section of FILE that HEADING opens,
+# its heading line first.
+section() {
+  awk -v h="## $2" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' "$1"
+}
+
+# count TEXT PATTERN: the lines of the text the extended pattern matches.
+count() {
+  printf '%s\n' "$1" | grep -c -E -e "$2"
+}
+
+# group_decision: the design records, in the section "The runner's shards,
+# measured", the wall seconds of make test-build's compile of the runner
+# against the compile of four shards side by side, cold (an empty cache
+# directory) and warm (the same directory again, the sources unchanged),
+# three interleaved repeats each, with the peak memory of the Spinel
+# processes, at the pin d6d4a5f0; it names the noise band, says in a Cold
+# and a Warm bullet what each gain was, and gives the verdict, split or
+# stay, with its cost; a runner that stays one program has its entry in
+# docs/sprints/deferred.md.
+group_decision() {
+  sec=$(section "$(change_file design.md)" "The runner's shards, measured")
+  same "the design has the section" 1 "$(count "$sec" "^## The runner's shards, measured$")"
+  same "the section names the pin and the machine" 1 "$(count "$sec" '^- Pin and machine: .*d6d4a5f0.*four cores')"
+  same "the table has its head" 1 "$(count "$sec" '^\| variant \| cache \| repeat \| wall s \| analysis s \| peak MB \|$')"
+  for variant in single shards4; do
+    for cache in cold warm; do
+      for r in 1 2 3; do
+        same "the table has the row $variant $cache $r" 1 "$(count "$sec" "^\\| $variant \\| $cache \\| $r \\| [0-9]+\\.[0-9] \\| [0-9]+\\.[0-9] \\| [0-9]+ \\|$")"
+      done
+    done
+  done
+  same "the section names the noise band" 1 "$(count "$sec" '^- Noise: .*15 s')"
+  same "the section reads the cold gain" 1 "$(count "$sec" '^- Cold: .{60,}')"
+  same "the section reads the warm gain" 1 "$(count "$sec" '^- Warm: .{60,}')"
+  same "the section names the cost" 1 "$(count "$sec" '^- Cost: .*peak')"
+  same "the section gives one verdict" 1 "$(count "$sec" '^- Verdict: (split|stay)( |$)')"
+  verdict=$(printf '%s\n' "$sec" | sed -n 's/^- Verdict: \([a-z]*\).*/\1/p' | head -n 1)
+  deferred=$(grep -c '^## .*(runner-shards)$' "$repo/docs/sprints/deferred.md")
+  if [ "$verdict" = stay ]; then
+    same "a runner that stays one program has its entry in the deferred list" 1 "$deferred"
+  else
+    same "a split runner has no entry in the deferred list" 0 "$deferred"
+  fi
+}
+
+groups=${*:-decision}
+for g in $groups; do
+  case $g in
+    decision) group_decision ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+
+if [ "$fail" -ne 0 ]; then
+  exit 1
+fi
+for g in $groups; do
+  echo "ok   runner shards: $g"
+done
