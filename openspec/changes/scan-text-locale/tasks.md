@@ -12,4 +12,4 @@
 
 ## 3. The documents
 
-- [ ] 3.1 The scanner's header, docs/codebase-map.md, and docs/conventions.md say the scanner reads bytes in the C locale [sprint 1] (test: sh tools/scan_locale_test.sh docs)
+- [x] 3.1 The scanner's header, docs/codebase-map.md, and docs/conventions.md say the scanner reads bytes in the C locale [sprint 1] (test: sh tools/scan_locale_test.sh docs)
