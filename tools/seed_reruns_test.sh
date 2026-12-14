@@ -8,7 +8,7 @@
 # a slot, the typing and the answers that remove the re-runs are read through
 # Spinel, and the design records the figures.
 # Usage: sh tools/seed_reruns_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard typed figures
+# groups: guard typed figures host
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -199,12 +199,42 @@ group_figures() {
   same "tools/spinel_warnings.sh compiles once, with no second compile after a refusal" 1 "$attempts"
 }
 
-groups=${*:-guard typed figures}
+# group_host: the base Host, PluginLink, and every double that is a Host
+# define read_buffer under the one signature (Integer) -> BufferView, since
+# Spinel refuses a return the overrides of a family do not all declare, and
+# the program that compiles them settles no slot.
+group_host() {
+  files=$(cd "$repo" && grep -rl -E '^ *class Host$|< (Carat::)?(PluginApi::)?Host$' carat test --include='*.rb' | sort)
+  defs=0
+  for f in $files; do
+    prev=""
+    while IFS= read -r line; do
+      case $line in
+        *"def read_buffer("*)
+          defs=$((defs + 1))
+          case $prev in
+            *"#: (Integer) -> "*BufferView) ;;
+            *) echo "fail: $f: def read_buffer has no signature (Integer) -> BufferView, its line above is: $prev"; fail=1 ;;
+          esac
+          ;;
+      esac
+      prev=$line
+    done < "$repo/$f"
+  done
+  same "the base host and PluginLink define read_buffer" 1 "$([ "$defs" -ge 2 ] && echo 1 || echo 0)"
+  compile host_read test/plugins_host_read_buffer.rb
+  same "the test of the base host compiled through the guard" 0 "$(cat "$work/host_read.status" 2> /dev/null)"
+  same "no return is refused for the overrides disagreeing" 0 "$(grep -c 'return type of read_buffer is not applied' "$work/host_read.log")"
+  same "the program settled no slot" 0 "$(settled host_read)"
+}
+
+groups=${*:-guard typed figures host}
 for g in $groups; do
   case $g in
     guard) group_guard ;;
     typed) group_typed ;;
     figures) group_figures ;;
+    host) group_host ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
