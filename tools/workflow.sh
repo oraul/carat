@@ -5,10 +5,11 @@
 # the exit code: 0 done, 1 refused (the output says why), 2 usage.
 #
 # Usage:
-#   sh tools/workflow.sh sprint-check FILE   checks a sprint file's format:
-#       a "# Sprint TIMESTAMP" title, a "Decisions:" line, and "## Task N:
-#       TITLE" sections each with Source, Heading, Where, Accepted when,
-#       and Entry lines; prints "sprint: ok, N tasks"
+#   sh tools/workflow.sh plan-check CHANGE   checks the format of the change's
+#       plan.md (openspec/changes/CHANGE/plan.md): a "# Sprint TIMESTAMP"
+#       title, a "Decisions:" line, and "## Task N: TITLE" sections each
+#       with Source, Heading, Where, Accepted when, and Entry lines; prints
+#       "plan: ok, N tasks"
 #   sh tools/workflow.sh open TASKS|CHANGE   prints the numbers of open and done
 #       tasks of a tasks.md, or of the change's (open or archived),
 #       "OPEN DONE": lines starting "- [ ] " and
@@ -86,9 +87,13 @@ usage() { sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 
 TASK_FIELDS="Source Heading Where Accepted_when Entry"
 
-sprint_check() {
-  file=${1:-}
-  [ -n "$file" ] && [ -f "$file" ] || refuse "no sprint file ${file:-given}"
+# plan_check CHANGE: the format check of the change's plan.md, the sprint
+# format of the planner's plan: a "# Sprint TIMESTAMP" title, a "Decisions:"
+# line, and "## Task N: TITLE" sections each with the TASK_FIELDS lines.
+plan_check() {
+  change=${1:-}
+  file=openspec/changes/$change/plan.md
+  [ -n "$change" ] && [ -f "$file" ] || refuse "no plan.md for change ${change:-given}"
   grep -q -E '^# Sprint [0-9]{8}T[0-9]{6}Z$' "$file" || refuse 'no "# Sprint TIMESTAMP" title'
   grep -q -E '^Decisions: .+' "$file" || refuse 'no "Decisions:" line'
   count=$(grep -c -E '^## Task [0-9]+: .+' "$file")
@@ -103,16 +108,7 @@ sprint_check() {
       END { if (task != "" && !seen) print task }' "$file" | head -n 1)
     [ -z "$missing" ] || refuse "task $missing has no \"- $label:\" line"
   done
-  echo "sprint: ok, $count tasks"
-}
-
-# plan_check CHANGE: the format check of the change's plan.md, the same
-# format the sprint files had.
-plan_check() {
-  change=${1:-}
-  [ -n "$change" ] && [ -f "openspec/changes/$change/plan.md" ] || refuse "no plan.md for change ${change:-given}"
-  checked=$(sprint_check "openspec/changes/$change/plan.md") || { echo "$checked"; exit 1; }
-  printf '%s\n' "$checked" | sed 's/^sprint: ok/plan: ok/'
+  echo "plan: ok, $count tasks"
 }
 
 open_count() {
@@ -527,7 +523,6 @@ preflight() {
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
-  sprint-check) sprint_check "$@" ;;
   plan-check) plan_check "$@" ;;
   open) open_count "$@" ;;
   tdd) tdd "$@" ;;
