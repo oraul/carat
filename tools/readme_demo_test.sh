@@ -5,7 +5,8 @@
 # write a marker when run, and no row may find it).
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
 # group runs; groups: refusals, readme, docs, copy, gif, gif-clean, and
-# the review round's privacy, docs-branch, gif-clean-own, copy-nested
+# the review round's privacy, docs-branch, gif-clean-own, copy-nested,
+# and the CI fix's gif-clean-utf8
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -321,6 +322,10 @@ group_gif_clean() {
     echo "fail: sh tools/scan_text.sh finds forbidden text in docs/media/demo.gif"
     sed 's/^/  | /' "$work/gate"
     fail=1
+  elif grep -q -E '^awk: ' "$work/gate"; then
+    echo "fail: the scanner's awk warns while it reads docs/media/demo.gif"
+    sed 's/^/  | /' "$work/gate"
+    fail=1
   fi
 }
 
@@ -363,6 +368,22 @@ group_gif_clean_own() {
   gif_clean_repo ownbad 1
   if (cd "$work/ownbad" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 sh tools/readme_demo_test.sh gif-clean) > "$work/ownbad.out" 2>&1; then
     echo "fail: the gif-clean group passes a GIF that holds a forbidden text"
+    fail=1
+  fi
+}
+
+# group_gif_clean_utf8: the gif-clean group reads the GIF the same under a
+# UTF-8 locale, as CI runs it: the awk of the scanner, handed bytes that are
+# no UTF-8, warned and then crashed there (an "awk:" line, a core dump), and
+# the group failed on a runner while it passed here under the C locale.
+group_gif_clean_utf8() {
+  if ! LC_ALL=C.UTF-8 sh tools/readme_demo_test.sh gif-clean > "$work/utf8.out" 2>&1; then
+    echo "fail: the gif-clean group fails under a UTF-8 locale"
+    sed 's/^/  | /' "$work/utf8.out"
+    fail=1
+  elif grep -q -E '^awk: |multibyte' "$work/utf8.out"; then
+    echo "fail: the gif-clean group makes awk warn under a UTF-8 locale"
+    sed 's/^/  | /' "$work/utf8.out"
     fail=1
   fi
 }
@@ -419,7 +440,7 @@ group_privacy() {
   privacy_run "no cast" 1
 }
 
-groups=${*:-refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own privacy}
+groups=${*:-refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy}
 for g in $groups; do
   case $g in
     refusals) group_refusals ;;
@@ -431,6 +452,7 @@ for g in $groups; do
     gif) group_gif ;;
     gif-clean) group_gif_clean ;;
     gif-clean-own) group_gif_clean_own ;;
+    gif-clean-utf8) group_gif_clean_utf8 ;;
     privacy) group_privacy ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac

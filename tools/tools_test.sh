@@ -2744,6 +2744,7 @@ expect "readme demo: the copy-nested group passes" 0 '^ok   readme demo: copy-ne
 expect "readme demo: the docs-branch group passes" 0 '^ok   readme demo: docs-branch$' sh "$here/readme_demo_test.sh" docs-branch
 expect "readme demo: the gif-clean-own group passes" 0 '^ok   readme demo: gif-clean-own$' sh "$here/readme_demo_test.sh" gif-clean-own
 expect "readme demo: the privacy group passes" 0 '^ok   readme demo: privacy$' sh "$here/readme_demo_test.sh" privacy
+expect "readme demo: the gif-clean-utf8 group passes" 0 '^ok   readme demo: gif-clean-utf8$' sh "$here/readme_demo_test.sh" gif-clean-utf8
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
