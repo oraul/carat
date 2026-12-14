@@ -13,7 +13,7 @@ Makes each plan travel with its OpenSpec change as openspec/changes/NAME/plan.md
 - Add the plan.md freeze to tools/docs_lint.sh: no branch edits, deletes or retypes a plan.md that stood at its base, open or archived, and only the archive move of the branch's own change is allowed.
 - Move docs/sprints/deferred.md to docs/deferred.md and repoint every reader, test and comment.
 - Remove the 35 finished sprint files, their one-shot tests and their rows in tools/tools_test.sh and docs/codebase-map.md, and keep the 17 pending sprint files and the sprint file of this change for the next change to move.
-- Change the 18 From citations of docs/deferred.md and one line of docs/spinel-notes.md that name deleted sprint files to plain text without backticks, and repin the md5 of the From lines, so the paths check of tools/docs_lint.sh is not loosened.
+- Change the 17 From citations of docs/deferred.md and one line of docs/spinel-notes.md that name deleted sprint files to plain text without backticks, and repin the md5 of the From lines, so the paths check of tools/docs_lint.sh is not loosened.
 - Repair three rows for CI's checkout in tools/workflow_test.sh: the git identity of the Ship step test, the history row cut at HEAD, and the cases row that reads the merge commit's first parent where origin/main is absent.
 - Document plans as changes in CLAUDE.md, docs/workflow.md, the planner, contributor and reviewer agents, docs/conventions.md, docs/codebase-map.md and README.md, where CLAUDE.md changes by the three lines the user approved and nothing else.
 
@@ -21,9 +21,9 @@ Makes each plan travel with its OpenSpec change as openspec/changes/NAME/plan.md
 
 ## Testing
 
-- Run the test of every one of the 77 tasks in a throwaway worktree through the tdd proof, each fails before its fix and passes after it, and the run exits 0.
+- Run the test of every one of the 78 tasks in a throwaway worktree through the tdd proof, each fails before its fix and passes after it, and the run exits 0.
 - Run the security review of the diff, no finding is left open.
-- Run the code review of the diff, it found 11 findings, the review tasks of tasks.md: six in theme 7 about the plan.md freeze and the plan.md read at Ship, and five in theme 9, review round 3, about the pull request text, the history row of plan-deferred-move, the tags of the CI repairs, and the design's list, each closed by a ticked review task with a test that failed before its fix.
+- Run the code review of the diff, it found 12 findings, the review tasks of tasks.md: six in theme 7 about the plan.md freeze and the plan.md read at Ship, and six in theme 9, review round 3, about the pull request text, the history row of plan-deferred-move, the tags of the CI repairs, the design's list, and the count of citations in the pull request text, each closed by a ticked review task with a test that failed before its fix.
 - Run the gates pr-body check on this body, it passes.
 
 ---
