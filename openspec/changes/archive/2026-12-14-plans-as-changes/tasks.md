@@ -93,5 +93,5 @@
 ## 8. The CI repairs
 
 - [x] 8.1 The Ship step's deferred commit has the git identity the test never gave it, so plan-file passes on a runner with none [sprint 3] (test: sh tools/workflow_test.sh plan-ci-identity)
-- [ ] 8.2 The history row of plan-deferred-move passes in a checkout cut at HEAD, as CI's is, and asks the whole history where there is one [sprint 3] (test: sh tools/workflow_test.sh plan-ci-history)
+- [x] 8.2 The history row of plan-deferred-move passes in a checkout cut at HEAD, as CI's is, and asks the whole history where there is one [sprint 3] (test: sh tools/workflow_test.sh plan-ci-history)
 - [ ] 8.3 The cases row of plan-cases reads the first parent of the merge commit where origin/main is absent, as in CI [sprint 3] (test: sh tools/workflow_test.sh plan-ci-base)
