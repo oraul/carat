@@ -13,6 +13,7 @@ require_relative "../domain/rpc_framer"
 require_relative "../domain/json"
 require_relative "../domain/utf8"
 require_relative "../plugin_api"
+require_relative "../domain/buffer"
 
 module Carat
   module Adapters

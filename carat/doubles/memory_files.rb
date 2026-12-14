@@ -1,6 +1,7 @@
 require_relative "../ports/file_port"
 require_relative "../plugin_api"
 require_relative "../domain/path_info"
+require_relative "../domain/path_policy"
 
 module Carat
   module Doubles

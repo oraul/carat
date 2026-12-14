@@ -29,23 +29,27 @@ same() {
 
 # probe NAME PATH: compile a program that requires the file PATH of the
 # library and nothing else, to C with the flags of every compile (spin flags,
-# -O 0, --warn-widen, --strict-rbs) and SPINEL_WARN_UNRESOLVED, through the
-# guard, with the guard's output kept in $work/NAME.out and its status in
-# $work/NAME.status.
+# -O 0, --warn-widen, --strict-rbs) and SPINEL_WARN_UNRESOLVED, with
+# Spinel's output kept in $work/NAME.out and the status in $work/NAME.status:
+# 0 when it compiled and printed no line that says a name is defined
+# nowhere or a type names no type. The guard is not run here: a program of
+# one file leaves classes uninstantiated, and Spinel warns of the arrays of
+# those, which no require of ours changes.
 probe() {
   printf 'require "%s"\n' "${2%.rb}" > "$work/$1.rb"
   (
     cd "$repo" || exit 2
-    SPINEL_WARN_UNRESOLVED=1 sh tools/spinel_warnings.sh run "$1" "$work/$1.log" "$1 did not compile" -- \
-      spinel $(spin flags) "$work/$1.rb" -c -O 0 --warn-widen --strict-rbs -o "$work/$1.c" > "$work/$1.out" 2>&1
-    echo "$?" > "$work/$1.status"
+    SPINEL_WARN_UNRESOLVED=1 spinel $(spin flags) "$work/$1.rb" -c -O 0 --warn-widen --strict-rbs -o "$work/$1.c" > "$work/$1.out" 2>&1
+    code=$?
+    named=$(grep -c -E 'names no type Spinel can pin|uninitialized constant|--strict-rbs: ' "$work/$1.out")
+    if [ "$code" -eq 0 ] && [ "$named" -eq 0 ]; then echo 0 > "$work/$1.status"; else echo 1 > "$work/$1.status"; fi
   )
 }
 
 # group_library: each library file that named a file it did not require, and
 # relied on the order of carat.rb (test/lint.rb held them in
-# RELIES_ON_CARAT_ORDER), compiles alone, as the only file of a program,
-# through the guard: Spinel pins no type whose file is not loaded, and warns
+# RELIES_ON_CARAT_ORDER of test/lint.rb), compiles alone, as the only file of a program,
+# without a warning that a type names nothing: Spinel pins no type whose file is not loaded, and warns
 # of a constant that is defined nowhere in the program.
 LIBRARY_FILES="
   carat/adapters/editor_assembly.rb
@@ -102,7 +106,7 @@ group_library() {
   wait
   for f in $LIBRARY_FILES; do
     name=$(printf '%s' "$f" | sed 's|/|_|g; s|[.]rb$||')
-    same "$f compiles alone through the guard" 0 "$(cat "$work/$name.status" 2> /dev/null)"
+    same "$f compiles alone, every name it uses defined" 0 "$(cat "$work/$name.status" 2> /dev/null)"
     if [ "$(cat "$work/$name.status" 2> /dev/null)" != 0 ]; then
       head -3 "$work/$name.out" 2> /dev/null
     fi

@@ -356,54 +356,6 @@ module LintTest
     "carat/domain/default_config.rb" => "generated, a constant only"
   }
 
-  # The files of the library that still rely on the order of carat.rb: each
-  # names a constant of a file it does not require, directly or through a
-  # file it requires (unrequired_problems). The list only ever shrinks.
-  RELIES_ON_CARAT_ORDER = [
-    "carat/adapters/editor_assembly.rb",
-    "carat/adapters/frame_presenter.rb",
-    "carat/adapters/json_rpc_language_gateway.rb",
-    "carat/adapters/language_session.rb",
-    "carat/adapters/reading_rebuild.rb",
-    "carat/adapters/server_completions.rb",
-    "carat/adapters/status_bar.rb",
-    "carat/domain/block.rb",
-    "carat/domain/buffer.rb",
-    "carat/domain/buffer_feed.rb",
-    "carat/domain/cursor.rb",
-    "carat/domain/docs_text.rb",
-    "carat/domain/editor_state.rb",
-    "carat/domain/ex_grammar.rb",
-    "carat/domain/key_notation.rb",
-    "carat/domain/layout.rb",
-    "carat/domain/layout_node.rb",
-    "carat/domain/messages.rb",
-    "carat/domain/palette.rb",
-    "carat/domain/range.rb",
-    "carat/domain/sign_layer.rb",
-    "carat/domain/slot.rb",
-    "carat/domain/tab_list.rb",
-    "carat/domain/tab_page.rb",
-    "carat/domain/walker.rb",
-    "carat/domain/window.rb",
-    "carat/doubles/editor_harness.rb",
-    "carat/doubles/fake_container_call.rb",
-    "carat/doubles/fake_language_services.rb",
-    "carat/doubles/fake_processes.rb",
-    "carat/doubles/fixed_completions.rb",
-    "carat/doubles/memory_files.rb",
-    "carat/doubles/memory_queue.rb",
-    "carat/drivers/runtime_queue.rb",
-    "carat/ports/completion_port.rb",
-    "carat/ports/language_service_port.rb",
-    "carat/ports/message_queue_port.rb",
-    "carat/use_cases/arrange_view.rb",
-    "carat/use_cases/ex/lsp_restart_command_handler.rb",
-    "carat/use_cases/ex/lsp_start_command_handler.rb",
-    "carat/use_cases/plugins/plugin_task.rb",
-    "carat/use_cases/plugins/window_requests.rb"
-  ]
-
   ABBREVIATIONS = ["cls", "fwd", "bck", "bckend", "inc", "dec", "ws", "buf", "cnt", "idx", "tmp", "msg", "cmd", "num", "str", "val", "obj", "mgr", "ctx"]
 
   # Methods that return bool but are commands, not questions: the result
@@ -2463,18 +2415,9 @@ module LintTest
     # Every file of the library requires what it names, directly or through
     # a file it requires: a name whose file it leaves out loads only because
     # carat.rb puts the two in order, and the file alone cannot compile.
-    # RELIES_ON_CARAT_ORDER lists the files that still rely on it, and only
-    # ever shrinks: a file not on it fails with the name, and a file on it
-    # that requires what it names fails until it leaves the list.
     carat_paths = Dir.glob("carat/**/*.rb").sort
     carat_sources = carat_paths.map { |path| File.read(path).to_s }
-    unrequired = unrequired_problems(carat_paths, carat_sources)
-    unrequired.each do |problem|
-      violations << problem unless RELIES_ON_CARAT_ORDER.include?(problem.split(": ")[0].to_s)
-    end
-    RELIES_ON_CARAT_ORDER.each do |path|
-      violations << "#{path} requires what it names: remove it from RELIES_ON_CARAT_ORDER" unless unrequired.any? { |problem| problem.start_with?(path + ": ") }
-    end
+    unrequired_problems(carat_paths, carat_sources).each { |problem| violations << problem }
 
     # Scenario "A file requires what it names": the rule against a known bad
     # case and the known good cases.

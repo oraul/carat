@@ -26,6 +26,8 @@ require_relative "tab_bar"
 require_relative "winbar"
 require_relative "line_painter"
 require_relative "float_painter"
+require_relative "../domain/motions"
+require_relative "../domain/slot"
 
 module Carat
   module Adapters

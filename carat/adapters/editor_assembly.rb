@@ -197,6 +197,14 @@ require_relative "reading_rebuild"
 require_relative "frame_presenter"
 require_relative "screen_presenter"
 require_relative "wiring_ledger"
+require_relative "../ports/message_queue_port"
+require_relative "completion_client"
+require_relative "definition_client"
+require_relative "hover_client"
+require_relative "json_rpc_language_gateway"
+require_relative "language_session"
+require_relative "signature_client"
+require_relative "symbol_client"
 
 module Carat
   module Adapters

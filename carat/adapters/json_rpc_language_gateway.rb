@@ -12,6 +12,10 @@ require_relative "../domain/mode"
 require_relative "../domain/json"
 require_relative "../domain/trusted_roots"
 require_relative "../domain/line_delta"
+require_relative "../domain/buffer_list"
+require_relative "../domain/service_message"
+require_relative "../domain/status_slots"
+require_relative "../ports/message_queue_port"
 
 module Carat
   module Adapters

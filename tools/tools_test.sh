@@ -2176,6 +2176,13 @@ if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "seed reruns: the host group passes" 0 "^ok   seed reruns: host$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh host' _ "$here/.."
 fi
 
+# The narrower loads (tools/narrow_loads_test.sh): an unknown group is refused,
+# and the groups that compile a program run when the toolchain is installed.
+expect "narrow loads: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/narrow_loads_test.sh" nope
+if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+  expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
+fi
+
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.
 expect "rbs guard: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_guard_test.sh" nope

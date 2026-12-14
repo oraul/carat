@@ -1,6 +1,7 @@
 require_relative "../ports/completion_port"
 require_relative "../domain/completion_list"
 require_relative "../domain/completion_request"
+require_relative "../domain/buffer"
 
 module Carat
   module Adapters

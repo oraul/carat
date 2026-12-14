@@ -6,6 +6,10 @@ require_relative "manual_clock"
 require_relative "memory_files"
 require_relative "fixed_config"
 require_relative "fixed_completions"
+require_relative "fake_containers"
+require_relative "fake_processes"
+require_relative "manual_async"
+require_relative "memory_queue"
 
 module Carat
   module Doubles

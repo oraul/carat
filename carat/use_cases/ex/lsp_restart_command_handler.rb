@@ -2,6 +2,7 @@ require_relative "../../domain/editor_state"
 require_relative "../outcome"
 require_relative "ex_handler"
 require_relative "ex_table"
+require_relative "../../ports/language_service_port"
 
 module Carat
   module UseCases

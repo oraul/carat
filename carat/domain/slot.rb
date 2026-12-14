@@ -1,3 +1,7 @@
+require_relative "buffer"
+require_relative "layout"
+require_relative "window"
+
 module Carat
   module Domain
     # One slot of a tab page at an edge of its layout: side is :left or

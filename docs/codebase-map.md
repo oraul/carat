@@ -38,7 +38,7 @@ Belongs: the editor state the use cases share, the cursor with its positions and
 
 Stays out: any behavior that changes the state (use cases) and any drawing.
 
-Uses: Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
+Uses: Async and JSON, Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
 
 Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -56,7 +56,7 @@ Belongs: keys and their notation, the keymap with its per-mode lookup, the count
 
 Stays out: the handlers an action runs (use cases) and decoding bytes from the terminal (an adapter).
 
-Uses: Configuration records, Motions and search, Operators and registers
+Uses: Configuration records, Frame and display, Motions and search, Operators and registers
 
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Configuration; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -122,7 +122,7 @@ Belongs: the buffer with its five primitives, the line splice and the change rec
 
 Stays out: any input or output and any other writer of a buffer's line array.
 
-Uses: Async and JSON, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Language service records, Plugin contract, Plugin records, Syntax and themes, Undo history, Windows and layout
+Uses: Async and JSON, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Language service records, Plugin contract, Plugin records, Syntax and themes, Undo history, Windows and layout
 
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -177,7 +177,7 @@ Belongs: windows, the split layout with its nodes, tab pages and their list, fol
 
 Stays out: scrolling, focusing, or closing as an action (use cases) and painting a window (adapters).
 
-Uses: Frame and display, Language service records
+Uses: Buffer and edits, Configuration records, Editor state and messages, Frame and display, Language service records, Selections
 
 Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -272,7 +272,7 @@ Belongs: the manifest check, the path information and policy a plugin request pa
 
 Stays out: the plugin host (use cases) and the code of any plugin.
 
-Uses: Configuration records, Grammar and keymap, Plugin contract
+Uses: Configuration records, Grammar and keymap, Plugin contract, Syntax and themes
 
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Plugins; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -354,7 +354,7 @@ Belongs: the interfaces the core calls to reach the terminal, files, clock, conf
 
 Stays out: a concrete device and any behavior.
 
-Uses: Async and JSON, Configuration records, Language service records, Plugin records
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Language service records, Plugin records
 
 Rules: `docs/architecture.md`, Ports.
 
@@ -724,7 +724,7 @@ Belongs: the editor assembly that builds every record and collaborator once and 
 
 Stays out: behavior and the construction of a driver, which the entry point does alone.
 
-Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Adapters; docs/conventions.md Coding conventions.
 
@@ -737,7 +737,7 @@ Belongs: decoding terminal bytes into keys, the input controller, and the idle t
 
 Stays out: the keymap and the grammar (entities).
 
-Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces
+Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces, Windows and layout
 
 Rules: `docs/architecture.md`, Adapters.
 
@@ -858,7 +858,7 @@ Belongs: the in-memory, manual, fake, and fixed stand-ins for the ports that tes
 
 Stays out: the production require graph and any driver.
 
-Uses: Async and JSON, Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
@@ -1710,6 +1710,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/narrow_loads_test.sh`
 - `tools/preview_thirds_review_test.sh`
 - `tools/rbs_adapters_test.sh`
 - `tools/rbs_domain_test.sh`

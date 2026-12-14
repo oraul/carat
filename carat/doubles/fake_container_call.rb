@@ -1,5 +1,6 @@
 require_relative "../domain/async_task"
 require_relative "../domain/container_listener"
+require_relative "fake_containers"
 
 module Carat
   module Doubles

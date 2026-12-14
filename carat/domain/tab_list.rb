@@ -1,5 +1,6 @@
 require_relative "window"
 require_relative "tab_page"
+require_relative "buffer"
 
 module Carat
   module Domain

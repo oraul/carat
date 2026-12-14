@@ -1,4 +1,5 @@
 require_relative "buffer_notice"
+require_relative "tab_list"
 
 module Carat
   module Domain

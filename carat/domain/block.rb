@@ -1,5 +1,6 @@
 require_relative "display_width"
 require_relative "buffer"
+require_relative "span"
 
 module Carat
   module Domain

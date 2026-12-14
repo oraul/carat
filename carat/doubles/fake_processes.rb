@@ -1,4 +1,5 @@
 require_relative "../ports/process_port"
+require_relative "../domain/json"
 
 module Carat
   module Doubles
