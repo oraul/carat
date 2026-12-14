@@ -15,7 +15,7 @@
 
 ## 3. The citations of docs/sprints/ and the guard
 
-- [ ] 3.1 The guard group sprints-guard, run by default, fails when docs/sprints exists or is tracked, a document holds a backticked docs/sprints path, or a script or test of tools/ or .claude/ holds a docs/sprints path, and its fixtures show each [sprint 3] (test: sh tools/workflow_test.sh sprints-guard)
+- [x] 3.1 The guard group sprints-guard, run by default, fails when docs/sprints exists or is tracked, a document holds a backticked docs/sprints path, or a script or test of tools/ or .claude/ holds a docs/sprints path, and its fixtures show each [sprint 3] (test: sh tools/workflow_test.sh sprints-guard)
 - [x] 3.2 docs/queue-feature.md names the changes, not sprint files, within its budget [sprint 3] (test: sh tools/workflow_test.sh plans-into-queue-feature)
 - [x] 3.3 docs/queue-backlog.md names the changes, not sprint files, within its budget [sprint 3] (test: sh tools/workflow_test.sh plans-into-queue-backlog)
 - [x] 3.4 docs/deferred.md cites the pending spinel-bump-three as its plan.md [sprint 3] (test: sh tools/workflow_test.sh plans-into-deferred)
