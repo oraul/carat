@@ -4,7 +4,7 @@
 # code is removed or guarded by a row that fails while it stands, and the
 # budgets of the analysis are tightened to the figures the pin allows.
 # Usage: sh tools/balloon_fixes_test.sh [GROUP...]   with no group, every group runs;
-# groups: constructs
+# groups: constructs tighten
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -90,10 +90,55 @@ group_constructs() {
   same "the analysis of test/editor_key_hints.rb ($hints ms) is within 1.5 times test/editor_motions.rb's ($motions ms)" 0 "$over"
 }
 
-groups=${*:-constructs}
+# make_var NAME: the default value of the Makefile variable NAME.
+make_var() {
+  awk -v n="$1" '$1 == n && ($2 == "?=" || $2 == "=") { print $3; exit }' "$repo/Makefile"
+}
+
+# group_tighten: the budgets of the analysis are tightened to the figures the
+# pin allows and never raised, each by a row that fails at the old value. The
+# time that warns was 45000 ms and is 30000: bin/carat.rb analyzes in 22.7 to
+# 24.5 s at d6d4a5f0 and the editor tests in 24.0 to 25.7 s, so 30 s leaves a
+# fifth over the slowest. The rounds (1) are the least a report can show, and
+# the ratio bounds (4.4, the runner 6.2) sit within a fifth of the measured
+# 3.5 to 4.1 and 4.5 to 4.8, so they stay; the design says why for each.
+group_tighten() {
+  ms=$(make_var ANALYSIS_MS)
+  same "ANALYSIS_MS is at most 30000" 1 "$(awk -v v="$ms" 'BEGIN { print (v + 0 > 0 && v + 0 <= 30000) ? 1 : 0 }')"
+  same "ANALYSIS_ROUNDS stays at 1" 1 "$(make_var ANALYSIS_ROUNDS)"
+  same "ANALYSIS_RATIO is not raised above 4.4" 1 "$(awk -v v="$(make_var ANALYSIS_RATIO)" 'BEGIN { print (v + 0 > 0 && v + 0 <= 4.4) ? 1 : 0 }')"
+  same "ANALYSIS_RATIO_RUNNER is not raised above 6.2" 1 "$(awk -v v="$(make_var ANALYSIS_RATIO_RUNNER)" 'BEGIN { print (v + 0 > 0 && v + 0 <= 6.2) ? 1 : 0 }')"
+  # the figure the Makefile holds warns for a root of 35 s of analysis, and
+  # does not warn for one of 25 s: a report of the phases the check reads
+  for sec in 25 35; do
+    {
+      printf 'spinel-timing: phase=an_cls_facts ms=8000.0\n'
+      printf 'spinel-timing: phase=analysis_fixpoint ms=9000.0 rounds=7\n'
+      printf 'spinel-timing: phase=analysis_renarrow ms=100.0 rounds=1\n'
+      printf 'spinel-timing: phase=analysis ms=%s000.0\n' "$sec"
+    } > "$work/$sec.timing"
+  done
+  out=$(sh "$here/analysis_budget.sh" --check 1 "$ms" root "$work/35.timing" 2>&1)
+  same "a root of 35 s of analysis warns at the Makefile's figure" 1 "$(count "$out" 'warning: root took 35000.0 ms of analysis, more than ')"
+  out=$(sh "$here/analysis_budget.sh" --check 1 "$ms" root "$work/25.timing" 2>&1)
+  same "a root of 25 s of analysis does not warn" 0 "$(count "$out" 'warning:')"
+  # the figure is the one the docs and the target's help say
+  same "docs/conventions.md says the figure in seconds" 1 "$(grep -c "only warns above $((ms / 1000)) seconds" "$repo/docs/conventions.md")"
+  same "the target's help says the figure" 1 "$(grep -c "milliseconds (default $ms)" "$repo/Makefile")"
+  design="$repo/openspec/changes/compile-root-cause/design.md"
+  [ -f "$design" ] || design=$(ls "$repo"/openspec/changes/archive/*-compile-root-cause/design.md 2> /dev/null | head -1)
+  sec=$(section "$design" "The budgets, tightened")
+  same "the design has the section" 1 "$(count "$sec" '^## The budgets, tightened$')"
+  for label in ANALYSIS_MS ANALYSIS_ROUNDS ANALYSIS_RATIO ANALYSIS_RATIO_RUNNER; do
+    same "the section has the bullet $label" 1 "$(count "$sec" "^- $label: .{30,}")"
+  done
+}
+
+groups=${*:-constructs tighten}
 for g in $groups; do
   case $g in
     constructs) group_constructs ;;
+    tighten) group_tighten ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
