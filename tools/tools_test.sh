@@ -162,7 +162,7 @@ tools_case true .claude/agents/x.md
 tools_case true .github/workflows/x.yml
 tools_case true Makefile
 tools_case true docs/conventions.md
-tools_case true docs/sprints/deferred.md
+tools_case true docs/deferred.md
 tools_case true docs/codebase-map.md
 tools_case true docs/architecture.md
 tools_case true test/lint.rb

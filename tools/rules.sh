@@ -160,4 +160,4 @@ documentation() {
 # and the files the generator cases copy (kit). tools-test runs, in CI,
 # only when a changed path matches (a path git quotes keeps its leading
 # quote); a tools_test.sh case fails on a path it reads that this misses.
-TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|carat/testing[.]rb$|bench/run[.]sh$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility|architecture)[.]md$|test/runner/(run_all|shard_[0-9]+)[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow)[.]md$|docs/sprints/deferred[.]md$)'
+TOOLS_RE='^"?(tools/|[.]claude/(agents|workflows|commands)/|[.]claude/settings[.]json$|[.]github/|Makefile$|carat[.]rb$|carat/adapters/editor_assembly[.]rb$|carat/testing[.]rb$|bench/run[.]sh$|CLAUDE[.]md$|docs/(codebase-map|actions|compatibility|architecture)[.]md$|test/runner/(run_all|shard_[0-9]+)[.]rb$|test/lint[.]rb$|config/(plugins|default)[.]caratrc$|docs/(conventions|pull-requests|workflow|deferred)[.]md$)'
