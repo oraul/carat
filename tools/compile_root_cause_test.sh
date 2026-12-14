@@ -10,7 +10,7 @@
 # times", and the group of NAME measures the ratio and fails when it is
 # lower.
 # Usage: sh tools/compile_root_cause_test.sh [GROUP...]   with no group, every group runs;
-# groups: load required rerun figures
+# groups: load required rerun figures bisect
 # Run from the repository root. The groups that compile use the toolchain of
 # PATH, as the Makefile does (tmp/.toolchain/bin).
 set -u
@@ -245,13 +245,38 @@ group_figures() {
   done
 }
 
-groups=${*:-load required rerun figures}
+# group_bisect: the design records, in the section "Bisect of
+# d6d4a5f0..5d4a2888", the first commit of Spinel's history between the pin
+# and the bumped commit whose compiles are slower (found in a scratch clone,
+# diagnosis only, never a pin) or why the bisect could not run, and a table
+# of the passes at both ends; the root-cause note of docs/spinel-notes.md
+# names the same commit.
+group_bisect() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "Bisect of d6d4a5f0..5d4a2888")
+  same "the design has the section" 1 "$(count "$sec" '^## Bisect of d6d4a5f0[.][.]5d4a2888$')"
+  first=$(printf '%s\n' "$sec" | sed -n 's/^- First bad commit: \([0-9a-f]\{9,40\}\) .*/\1/p' | head -n 1)
+  could_not=$(count "$sec" '^- The bisect could not run: .')
+  same "the design names the first bad commit or why none was found" 1 "$([ -n "$first" ] || [ "$could_not" -gt 0 ] && echo 1 || echo 0)"
+  if [ -n "$first" ]; then
+    notes=$(grep -c -F -- "$first" "$NOTES")
+    same "the note names the first bad commit $first" 1 "$([ "$notes" -gt 0 ] && echo 1 || echo 0)"
+  fi
+  same "the table's head" 1 "$(count "$sec" '^[|] pass [|] d6d4a5f0 ms [|] 5d4a2888 ms [|] times [|]$')"
+  num='[0-9][0-9]*([.][0-9]+)?'
+  rows=$(count "$sec" "^[|] (infer_param_types_settle|infer_write_types|analysis_fixpoint|an_late_widen|an_method_backstops|an_cls_facts) [|] $num [|] $num [|] $num [|]\$")
+  same "the table has the six passes the sprint names" 6 "$rows"
+}
+
+groups=${*:-load required rerun figures bisect}
 for g in $groups; do
   case $g in
     load) group_load ;;
     required) group_required ;;
     rerun) group_rerun ;;
     figures) group_figures ;;
+    bisect) group_bisect ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
