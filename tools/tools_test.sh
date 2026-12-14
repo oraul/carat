@@ -1229,7 +1229,7 @@ kit() {
   mkdir -p "$1"
   (cd "$here/.." && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
     docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
-    config/plugins.caratrc config/default.caratrc) | (cd "$1" && tar -xf -)
+    config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt) | (cd "$1" && tar -xf -)
   cd "$1" || exit 1
 }
 
@@ -1281,6 +1281,8 @@ expect "new: test requires it in sorted order" 0 "domain_undo_tree.*domain_widge
 expect "new: test runs it by name" 0 "has " has test/runner/run_all.rb 'when "domain_widget" then DomainWidgetTest.main'
 expect "new: test lists it in the group it was given" 0 "^### Window tests$" group_of test/domain_widget.rb
 expect "new: refuses a test that exists" 2 "test/lint.rb exists" new test lint "Lint smoke and runner"
+expect "new: test requires the testing harness and no more of the library" 0 "^1 0$" sh -c "echo \$(grep -c '^require_relative \"../carat/testing\"\$' test/domain_widget.rb) \$(grep -c '^require_relative.*test_support' test/domain_widget.rb)"
+expect "new: test writes its row of the load budget" 0 "has " has tools/load_budget.txt "test/domain_widget.rb 2"
 
 kit plugin
 expect "new: plugin writes the plugin" 0 "wrote carat/plugins/greeter/plugin.rb" new plugin greeter

@@ -21,7 +21,8 @@
 #                              registration, its docs/compatibility.md row,
 #                              an entry in GROUP (Ex commands and files)
 #   test NAME GROUP            test/NAME.rb with a table, its snapshot, its
-#                              runner lines, and an entry in GROUP
+#                              runner lines, its row of tools/load_budget.txt,
+#                              and an entry in GROUP
 #   plugin NAME [GROUP]        carat/plugins/NAME/plugin.rb, its
 #                              config/plugins.caratrc and enabled lines, its
 #                              docs/actions.md row, an entry in GROUP, or in a
@@ -35,11 +36,13 @@
 # repository); tools/tools_test.sh points it at a copy.
 set -u
 
-root=${NEW_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}
+here=$(cd "$(dirname "$0")" && pwd)
+root=${NEW_ROOT:-$(cd "$here/.." && pwd)}
 cd "$root" || exit 2
 MAP=docs/codebase-map.md
 ASSEMBLY=carat/adapters/editor_assembly.rb
 RUNNER=test/runner/run_all.rb
+BUDGET=tools/load_budget.txt
 
 die() {
   echo "new: $*" >&2
@@ -292,6 +295,17 @@ EOF
   echo "next: move its registration and its row to Vim's precedence when another command shares its abbreviation; write the behavior and a table-driven test"
 }
 
+# budget_row PATH: the row of the program PATH in the budget file, the
+# figure of files it loads now, after the last row that sorts before it.
+budget_row() {
+  n=$(LOAD_BUDGET_ROOT="$root" sh "$here/load_budget.sh" count "$1") || die "cannot count the files $1 loads"
+  ROW="$1 $n" LC_ALL=C awk 'BEGIN { row = ENVIRON["ROW"]; split(row, r, " ") }
+    /^#/ { print; next }
+    !done && $1 > r[1] { print row; done = 1 }
+    { print }
+    END { if (!done) print row }' "$BUDGET" > "$BUDGET.new" && mv "$BUDGET.new" "$BUDGET"
+}
+
 test_program() {
   name=$1 group=$2
   check_name "$name"
@@ -300,13 +314,20 @@ test_program() {
   absent "$path"
   absent "$path.expected"
   ! grep -q -F "when \"$name\"" "$RUNNER" || die "$RUNNER already runs $name"
+  [ -f "$BUDGET" ] || die "$BUDGET does not exist; update tools/new.sh"
+  ! grep -q "^$path " "$BUDGET" || die "$BUDGET already has a row for $path"
   anchor "$RUNNER" 'require_relative "../'
   anchor "$RUNNER" 'case ARGV[0]'
   module=$(camel "$name")Test
   mkdir -p "$(dirname "$path")" && fill MODULE="$module" NAME="$name" > "$path" <<'EOF' || die "cannot write $path"
-require_relative "../carat/test_support"
 require_relative "../carat/testing"
 
+# A test requires only the files of the names it uses, as carat/domain/buffer
+# for Domain::Buffer, never carat.rb or carat/test_support.rb: Spinel analyzes
+# every method of every file a program loads, so the analysis follows them,
+# and tools/load_budget.txt holds this program's figure of files, which it
+# only ever tightens (docs/conventions.md).
+#
 # The test is this module's main. test/runner/run_all.rb runs it by name
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
@@ -345,9 +366,10 @@ ok   a word counts its characters
 EOF
   sorted "$RUNNER" '^require_relative "\.\./' "../$name" "require_relative \"../$name\""
   sorted "$RUNNER" '^when "' "$name" "when \"$name\" then $module.main"
+  budget_row "$path"
   map_file "$group" "$path"
-  echo "wrote $path and its snapshot; added its runner lines; listed it in group $group of $MAP"
-  echo "next: replace the rows, run make test-one T=$path, then make snapshots and review the diff"
+  echo "wrote $path and its snapshot; added its runner lines and its row of $BUDGET; listed it in group $group of $MAP"
+  echo "next: replace the rows, require the files the names you use need and run sh tools/load_budget.sh check (tighten the row to the figure it prints), run make test-one T=$path, then make snapshots and review the diff"
 }
 
 # entry_uses_add GROUP: GROUP in the "Uses:" line of the Entry points group
