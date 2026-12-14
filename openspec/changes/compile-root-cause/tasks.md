@@ -38,7 +38,7 @@
 ## 5. The build parts left
 
 - [ ] 5.1 The design records each of the four parts as main leaves it, in verify seconds [sprint 6] (test: sh tools/build_wiring_test.sh measured)
-- [ ] 5.2 A second make build with unchanged sources does not invoke spinel, a changed source or flag builds again [sprint 6] (test: sh tools/build_wiring_test.sh fresh)
+- [x] 5.2 A second make build with unchanged sources does not invoke spinel, a changed source or flag builds again [sprint 6] (test: sh tools/build_wiring_test.sh fresh)
 - [ ] 5.3 The tdd proof runs only for the tasks whose commits changed, unless the memo already gives that [sprint 6] (test: sh tools/build_wiring_test.sh tdd)
 - [ ] 5.4 make diagnose reuses the report of test-build's runner, unless it no longer analyzes it again [sprint 6] (test: sh tools/build_wiring_test.sh diagnose)
 - [ ] 5.5 The subsets of tools/workflow_test.sh that the every-group row repeats leave tools-test, each group still run once [sprint 6] (test: sh tools/build_wiring_test.sh subsets)
