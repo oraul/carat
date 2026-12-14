@@ -69,4 +69,4 @@
 
 - [x] 9.1 make build freshness stamp ignores carat.rb, so an edit to the require graph leaves a stale binary (finding: make build freshness stamp ignores carat.rb, so an edit to the require graph leaves a stale binary) [review] (test: sh tools/build_wiring_test.sh inputs)
 - [x] 9.2 Test-writing rule still says a test gets its require and when lines in test/runner/run_all.rb (finding: Test-writing rule still says a test gets its require and when lines in test/runner/run_all.rb) [review] (test: sh tools/compile_review_test.sh conventions)
-- [ ] 9.3 run_tests.sh header still describes the runner as compiled from run_all.rb, which holds every test (finding: run_tests.sh header still describes the runner as compiled from run_all.rb, which holds every test) [review] (test: sh tools/compile_review_test.sh run-tests)
+- [x] 9.3 run_tests.sh header still describes the runner as compiled from run_all.rb, which holds every test (finding: run_tests.sh header still describes the runner as compiled from run_all.rb, which holds every test) [review] (test: sh tools/compile_review_test.sh run-tests)
