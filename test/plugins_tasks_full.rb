@@ -1,4 +1,6 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/plugins/git_signs/plugin"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name

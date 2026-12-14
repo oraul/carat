@@ -1,5 +1,7 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/manual_clock"
+require_relative "../carat/drivers/fiber_runner"
 require_relative "../carat/testing"
+require_relative "../carat/use_cases/plugins/program_read"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
 # with every other test in one program; the guard at the end runs it when

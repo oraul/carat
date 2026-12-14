@@ -547,10 +547,11 @@ module Carat
     # The requests a plugin can make, one method each. The host hands every
     # plugin its own instance at activation, so the host knows which plugin
     # owns a scratch buffer, a sign, a status segment, or an option. Every
-    # method here raises but read_buffer, which answers a failure; the
-    # editor's host overrides them all. Buffers and
-    # windows are addressed by id, the number the editor gives each when it
-    # is created and never gives another; 0 means the current one.
+    # method here raises but read_buffer, move_cursor, and set_segment,
+    # which answer a failure; the editor's host overrides them all.
+    # Buffers and windows are addressed by id, the number the editor gives
+    # each when it is created and never gives another; 0 means the current
+    # one.
     class Host
       # Returns a BufferView of the buffer with the id. The base answers a
       # failure rather than raising, as ActionHandler#call does: a raising
@@ -572,11 +573,12 @@ module Carat
       end
 
       # Moves the cursor of the current window, clamped into the buffer,
-      # and returns a Response.
-      # @rbs row: Integer
-      # @rbs col: Integer
+      # and returns a Response. The base answers a failure rather than
+      # raising, as read_buffer does: a program that loads a plugin and no
+      # host would otherwise type the answer untyped.
+      #: (Integer, Integer) -> Response
       def move_cursor(row, col)
-        raise NotImplementedError, "Host#move_cursor"
+        Response.failure("Host#move_cursor: not implemented")
       end
 
       # Opens, or refreshes and focuses, the plugin's scratch buffer with
@@ -682,11 +684,11 @@ module Carat
 
       # Sets the plugin's status bar segment with a priority from 0 to
       # PRIORITY_MAX, "" removing it, and returns a Response, failed for a
-      # priority out of range (from 2.2).
-      # @rbs text: String
-      # @rbs priority: Integer
+      # priority out of range (from 2.2). The base answers a failure
+      # rather than raising, as read_buffer does.
+      #: (String, Integer) -> Response
       def set_segment(text, priority)
-        raise NotImplementedError, "Host#set_segment"
+        Response.failure("Host#set_segment: not implemented")
       end
 
       # Places the icon named icon as the plugin's sign on row of the

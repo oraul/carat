@@ -1,4 +1,10 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fake_containers"
+require_relative "../carat/doubles/fake_language_services"
+require_relative "../carat/doubles/fake_processes"
+require_relative "../carat/doubles/fixed_config"
+require_relative "../carat/doubles/manual_async"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
