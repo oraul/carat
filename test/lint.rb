@@ -356,6 +356,54 @@ module LintTest
     "carat/domain/default_config.rb" => "generated, a constant only"
   }
 
+  # The files of the library that still rely on the order of carat.rb: each
+  # names a constant of a file it does not require, directly or through a
+  # file it requires (unrequired_problems). The list only ever shrinks.
+  RELIES_ON_CARAT_ORDER = [
+    "carat/adapters/editor_assembly.rb",
+    "carat/adapters/frame_presenter.rb",
+    "carat/adapters/json_rpc_language_gateway.rb",
+    "carat/adapters/language_session.rb",
+    "carat/adapters/reading_rebuild.rb",
+    "carat/adapters/server_completions.rb",
+    "carat/adapters/status_bar.rb",
+    "carat/domain/block.rb",
+    "carat/domain/buffer.rb",
+    "carat/domain/buffer_feed.rb",
+    "carat/domain/cursor.rb",
+    "carat/domain/docs_text.rb",
+    "carat/domain/editor_state.rb",
+    "carat/domain/ex_grammar.rb",
+    "carat/domain/key_notation.rb",
+    "carat/domain/layout.rb",
+    "carat/domain/layout_node.rb",
+    "carat/domain/messages.rb",
+    "carat/domain/palette.rb",
+    "carat/domain/range.rb",
+    "carat/domain/sign_layer.rb",
+    "carat/domain/slot.rb",
+    "carat/domain/tab_list.rb",
+    "carat/domain/tab_page.rb",
+    "carat/domain/walker.rb",
+    "carat/domain/window.rb",
+    "carat/doubles/editor_harness.rb",
+    "carat/doubles/fake_container_call.rb",
+    "carat/doubles/fake_language_services.rb",
+    "carat/doubles/fake_processes.rb",
+    "carat/doubles/fixed_completions.rb",
+    "carat/doubles/memory_files.rb",
+    "carat/doubles/memory_queue.rb",
+    "carat/drivers/runtime_queue.rb",
+    "carat/ports/completion_port.rb",
+    "carat/ports/language_service_port.rb",
+    "carat/ports/message_queue_port.rb",
+    "carat/use_cases/arrange_view.rb",
+    "carat/use_cases/ex/lsp_restart_command_handler.rb",
+    "carat/use_cases/ex/lsp_start_command_handler.rb",
+    "carat/use_cases/plugins/plugin_task.rb",
+    "carat/use_cases/plugins/window_requests.rb"
+  ]
+
   ABBREVIATIONS = ["cls", "fwd", "bck", "bckend", "inc", "dec", "ws", "buf", "cnt", "idx", "tmp", "msg", "cmd", "num", "str", "val", "obj", "mgr", "ctx"]
 
   # Methods that return bool but are commands, not questions: the result
@@ -2257,6 +2305,67 @@ module LintTest
     t.assert_equal([["normal", "visual_line"], true, true, false, false], [modes_seen, binding_literal?("PICK = \"keymap.normal <CR> pick.accept\"", modes_seen), binding_literal?("['keymap.visual_line > op.shift']", modes_seen), binding_literal?("return \"keymap.leader takes one key\"", modes_seen), binding_literal?("x = \"keymap.normalize\"", modes_seen)], "the hard-coded binding rule")
     # Scenario "The editor never names the tool".
     t.assert_equal(["", "names the container tool docker; the editor never knows which tool runs", "names the container tool podman; the editor never knows which tool runs", "names the container tool nerdctl; the editor never knows which tool runs", "", "", "", "", ""], [tool_name_problem("carat/use_cases/x.rb", "x = 1"), tool_name_problem("carat/use_cases/x.rb", "run([\"docker\", \"ps\"])"), tool_name_problem("carat/plugins/containers/plugin.rb", "ok = Podman.new"), tool_name_problem("carat/domain/x.rb", "@tool = \"nerdctl\""), tool_name_problem("carat/use_cases/x.rb", "x = 1 # docker, said in a comment"), tool_name_problem("carat/plugins/dockerfile/plugin.rb", "name = \"dockerfile\""), tool_name_problem("carat/adapters/command_containers.rb", "TOOLS = [\"docker\"]"), tool_name_problem("test/x.rb", "docker"), tool_name_problem("carat/domain/x.rb", "DOCKER_HOST_NAME = 1")], "the container tool name rule")
+    # Every file of the library requires what it names, directly or through
+    # a file it requires: a name whose file it leaves out loads only because
+    # carat.rb puts the two in order, and the file alone cannot compile.
+    # RELIES_ON_CARAT_ORDER lists the files that still rely on it, and only
+    # ever shrinks: a file not on it fails with the name, and a file on it
+    # that requires what it names fails until it leaves the list.
+    carat_paths = Dir.glob("carat/**/*.rb").sort
+    carat_sources = carat_paths.map { |path| File.read(path).to_s }
+    unrequired = unrequired_problems(carat_paths, carat_sources)
+    unrequired.each do |problem|
+      violations << problem unless RELIES_ON_CARAT_ORDER.include?(problem.split(": ")[0].to_s)
+    end
+    RELIES_ON_CARAT_ORDER.each do |path|
+      violations << "#{path} requires what it names: remove it from RELIES_ON_CARAT_ORDER" unless unrequired.any? { |problem| problem.start_with?(path + ": ") }
+    end
+
+    # Scenario "A file requires what it names": the rule against a known bad
+    # case and the known good cases.
+    named_b = "module Carat\n  module Domain\n    class A\n      #: () -> Integer\n      def run\n        Bee.new.size\n      end\n    end\n  end\nend\n"
+    class_b = "module Carat\n  module Domain\n    class Bee\n    end\n  end\nend\n"
+    class_c = "require_relative \"b\"\nmodule Carat\n  module Domain\n    class C\n    end\n  end\nend\n"
+    in_domain = ["carat/domain/a.rb", "carat/domain/b.rb"]
+    no_require = "carat/domain/a.rb: names Bee, declared in carat/domain/b.rb, which it does not require (directly or through a file it requires)"
+    t.assert_equal([
+      [no_require],
+      [],
+      [],
+      [],
+      [no_require],
+      [],
+      [],
+      []
+    ], [
+      unrequired_problems(in_domain, [named_b, class_b]),
+      unrequired_problems(in_domain, ["require_relative \"b\"\n" + named_b, class_b]),
+      unrequired_problems(["carat/domain/a.rb", "carat/domain/b.rb", "carat/domain/c.rb"], ["require_relative \"c\"\n" + named_b, class_b, class_c]),
+      unrequired_problems(in_domain, ["class A\n  # Bee is named in a comment\n  X = \"Bee.new\" # and Bee in a string\nend\n", class_b]),
+      unrequired_problems(in_domain, ["class A\n  #: (Bee) -> void\n  def run(b)\n  end\nend\n", class_b]),
+      unrequired_problems(in_domain, ["class A\n  X = Struct.new(:a)\n  class Bee\n  end\nend\n", class_b]),
+      unrequired_problems(in_domain, ["class A\n  X = Other::Bee\nend\n", class_b]),
+      unrequired_problems(["carat/domain/a.rb", "carat.rb"], ["class A\nend\n", "require_relative \"carat/domain/a\"\nBee.new\n"])
+    ], "a name whose file a file does not require, in code or in a signature, is a problem; a require, one through another file, a comment, a string, another namespace's name, and a constant of the file itself are not")
+    use_case = "module Carat\n  module UseCases\n    class U\n      def run\n        Domain::Bee.new\n      end\n    end\n  end\nend\n"
+    other_b = "module Carat\n  module Ports\n    class Bee\n    end\n  end\nend\n"
+    layers = ["carat/use_cases/u.rb", "carat/domain/b.rb", "carat/ports/b.rb"]
+    plugin_x = "module Carat\n  module Plugins\n    module Git\n      class X\n        def run\n          Bee.new\n        end\n      end\n    end\n  end\nend\n"
+    plugin_b = "module Carat\n  module Plugins\n    module Git\n      class Bee\n      end\n    end\n  end\nend\n"
+    plugins = ["carat/plugins/git/x.rb", "carat/plugins/git/b.rb", "carat/plugins/ruby/b.rb"]
+    t.assert_equal([
+      ["carat/use_cases/u.rb: names Bee, declared in carat/domain/b.rb, which it does not require (directly or through a file it requires)"],
+      [],
+      [],
+      ["carat/plugins/git/x.rb: names Bee, declared in carat/plugins/git/b.rb, which it does not require (directly or through a file it requires)"],
+      []
+    ], [
+      unrequired_problems(layers, [use_case, class_b, other_b]),
+      unrequired_problems(layers, ["require_relative \"../domain/b\"\n" + use_case, class_b, other_b]),
+      unrequired_problems(layers, ["require_relative \"../ports/b\"\n" + use_case.sub("Domain::Bee", "Ports::Bee"), class_b, other_b]),
+      unrequired_problems(plugins, [plugin_x, plugin_b, plugin_b.sub("Git", "Ruby")]),
+      unrequired_problems(plugins, ["require_relative \"b\"\n" + plugin_x, plugin_b, plugin_b.sub("Git", "Ruby")])
+    ], "a layer name picks the file of that layer, and a bare name the file of the scope it is read in")
     violations.each { |v| STDOUT.puts v }
     t.assert_equal([true, true, true, true, true, false], [one_call_exempt?("carat/use_cases/ex/join_command_handler.rb", "    class JoinCommandHandler < LineCommandHandler\n"), one_call_exempt?("carat/use_cases/actions/window_handler.rb", "    class WindowHandler < ActionHandler\n"), one_call_exempt?("carat/use_cases/windows/focus_request.rb", "    class FocusRequest < Data.define(:target, :count)\n"), one_call_exempt?("carat/use_cases/plugins/plugin_host.rb", "    class PluginHost\n"), one_call_exempt?("carat/use_cases/outcome.rb", "    class Outcome\n"), one_call_exempt?("carat/use_cases/operate.rb", "    class Operate\n")], "the one-call rule leaves out handlers, records, the plugin host, and Outcome")
     t.assert_equal([["a use case exposes only call; other is public", "a use case has no public writer (:mode)"], []], [one_call_problems(["class X\n", "attr_reader :tabs\n", "def initialize(tabs:)\n", "def call(state)\n", "def self.build(x)\n", "def other(state)\n", "attr_writer :mode\n", "private\n", "def helper\n"]), one_call_problems(["class X\n", "def call(state)\n", "private\n", "def helper(state)\n"])], "the one-call rule")
