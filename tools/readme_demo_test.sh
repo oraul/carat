@@ -6,7 +6,7 @@
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
 # group runs; groups: refusals, readme, docs, copy, gif, gif-clean, and
 # the review round's privacy, docs-branch, gif-clean-own, copy-nested,
-# and the CI fix's gif-clean-utf8
+# the CI fix's gif-clean-utf8, and the review's pr-groups
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -441,7 +441,27 @@ group_privacy() {
   privacy_run "no cast" 1
 }
 
-groups=${*:-refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy}
+# group_pr_groups: the Testing section of the change's pr.md names every
+# group of the default list, each as a whole token (gif does not stand for
+# gif-clean), so the pull request body never understates what is tested.
+group_pr_groups() {
+  pr=$(ls openspec/changes/archive/????-??-??-readme-demo/pr.md openspec/changes/readme-demo/pr.md 2> /dev/null | sed -n 1p)
+  if [ -z "$pr" ]; then
+    echo "fail: the readme-demo change has no pr.md"
+    fail=1
+    return
+  fi
+  grep -E 'sh tools/readme_demo_test\.sh on every group' "$pr" | tr ' (),.' '\n\n\n\n\n' > "$work/pr.tokens"
+  for want in $default_groups; do
+    if ! grep -q -x -F -e "$want" "$work/pr.tokens"; then
+      echo "fail: $pr does not name the group $want in its Testing section"
+      fail=1
+    fi
+  done
+}
+
+default_groups='refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy pr-groups'
+groups=${*:-$default_groups}
 for g in $groups; do
   case $g in
     refusals) group_refusals ;;
@@ -455,6 +475,7 @@ for g in $groups; do
     gif-clean-own) group_gif_clean_own ;;
     gif-clean-utf8) group_gif_clean_utf8 ;;
     privacy) group_privacy ;;
+    pr-groups) group_pr_groups ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
