@@ -2207,6 +2207,7 @@ expect "build wiring: the measured group passes" 0 "^ok   build wiring: measured
 expect "build wiring: the fresh group passes" 0 "^ok   build wiring: fresh$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh fresh' _ "$here/.."
 expect "build wiring: the subsets group passes" 0 "^ok   build wiring: subsets$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh subsets' _ "$here/.."
 expect "build wiring: the diagnose group passes" 0 "^ok   build wiring: diagnose$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh diagnose' _ "$here/.."
+expect "build wiring: the tdd group passes" 0 "^ok   build wiring: tdd$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh tdd' _ "$here/.."
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.

@@ -212,6 +212,15 @@ The four parts build-repeats (#404) left, each measured as main leaves it, at Sp
 - make diagnose (left): 400 s for its three roots (`bin/carat.rb`, `bin/carat-gen-config.rb`, the runner) after a `make test-build` of 118 s in the same tree, run by hand and in no stage of verify; the doctor compiles each root three times (C only for the unsupported, unresolved, and requires legs, `--emit-rbs` for inference and advice, and a build with `--line-map`), so the runner, 70 s of analysis a time, is analyzed three times beside test-build's own, though test-build's report carries the same legs.
 - tools-test (left): 580 s in the copy, of which `tools/workflow_test.sh` runs 76 s in its every-group row and 21 s again in the five subset rows (2 s, 0 s, 8 s, 0 s, 2 s, and 9 s: the runner's answers, the agent starts, and the ship steps 8 s, the memo's groups 9 s, the shared tdd groups 2 s), which name groups of its default list the every-group row runs, so about 19 s of the subsets are repeated.
 
+## The tdd proof, as the memo gives it
+
+The memo of `tools/workflow.sh` tdd is the part that runs the proof only for the tasks whose commits changed, so the task asks for no code: this section records how it keys and how it is read, and the group `tdd` of `tools/build_wiring_test.sh` fails if the record or the memo's rows go.
+
+- Key: the kind of run (parent of the red, red, fix), the commit, the normalized command (`./` dropped and spaces squeezed), the sha256 of `tmp/.toolchain/bin/spinel` (`none` without it), and the pin, one file a verdict under `build/workflow/memo/`; a refusal is never stored, so a flaky run is tried again.
+- Hit: a task whose commit and command are the ones of an earlier run of the same compiler and pin reads its verdict and runs nothing, in the proof after a review round (which adds only the commits of the review tasks) and after a retried start (a rebase rewrites the commits, so it is new keys, as it must be); the groups `tdd-memo-hit` and `tdd-memo-key` of `tools/workflow_test.sh` show a hit skipping the run and a new commit, command, compiler, or pin missing it.
+- Seconds: a hit costs the sha256 of the compiler and a file read, under 1 s; a miss is the red, the fix, and for a shared command the parent, 4 s to about 115 s a task as measured above (the council's 885 s median of a proof before #404 was every task's every run); the commands of this theme take 0.04 to 2.7 s in the throwaway worktree, since they read files and stub toolchains.
+- Change: none, since main already gives it; a second memo, a key on the files a task's test reads, or a proof skipped by the diff would weaken what the proof shows (that the red fails and the fix passes at those commits), so none is added.
+
 ## The build parts left, before and after
 
 The three parts main leaves, changed in this change, each with the row that fails before its change (`tools/build_wiring_test.sh`), and measured in a copy of the tree at the head of this theme, at Spinel d6d4a5f0, in the same session and the same order as the measures above.
