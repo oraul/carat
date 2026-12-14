@@ -8,7 +8,9 @@
 # a slot, the typing and the answers that remove the re-runs are read through
 # Spinel, and the design records the figures.
 # Usage: sh tools/seed_reruns_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard
+# groups: guard typed
+# The groups that compile use the toolchain of PATH, as the Makefile does
+# (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -96,10 +98,64 @@ group_guard() {
   same "make dev-build and make test-build check their reports with it" 2 "$(grep -c 'sh tools/analysis_budget.sh --check ' "$repo/Makefile")"
 }
 
-groups=${*:-guard}
+# compile NAME ROOT: compile the root to C from the repository with the flags
+# of every compile (spin flags, -O 0, --warn-widen, --strict-rbs) through the
+# guard, with Spinel's phase report and warnings kept in $work/NAME.log and
+# the guard's status in $work/NAME.status.
+compile() {
+  (
+    cd "$repo" || exit 2
+    SP_TIMING=1 sh tools/spinel_warnings.sh run "$1" "$work/$1.log" "$1 did not compile" -- \
+      spinel $(spin flags) "$2" -c -O 0 --warn-widen --strict-rbs -o "$work/$1.c" > "$work/$1.out" 2>&1
+    echo "$?" > "$work/$1.status"
+  )
+}
+
+# settled NAME: the slots an_settle_seed_boxes changed in the report of NAME.
+settled() {
+  sh "$here/analysis_budget.sh" --counts "$work/$1.log" | awk '{ print $2 }'
+}
+
+# group_typed: the manifest of every plugin answers a Manifest by signature,
+# the base Plugin's included, and so does every test double, so the family
+# agrees and Spinel applies the return (it refuses a return the overrides
+# disagree on, and widens the return of a method it versions without one);
+# the two tests that hand a manifest's keymap lines to key_of keep them in a
+# typed list; and the roots that load them settle no slot, which the guard
+# checks as a whole. Manifest#bindings stays untyped: ManifestCheck reads a
+# manifest of the wrong shape and reports it, and its rows build one, so a
+# pinned member would lose them, and the pin gains no second at this toolchain
+# (the design of compile-root-cause).
+group_typed() {
+  skipped=$(cd "$repo" && grep -rn -B1 -E '^ *def manifest$' carat test --include='*.rb' | grep -c '@rbs skip')
+  same "no def manifest is under @rbs skip" 0 "$skipped"
+  unsigned=$(cd "$repo" && grep -rn -B1 -E '^ *def manifest$' carat test --include='*.rb' | grep -c -- '-  *#: () -> Carat::PluginApi::Manifest$')
+  total=$(cd "$repo" && grep -rn -E '^ *def manifest$' carat test --include='*.rb' | grep -c .)
+  same "every def manifest carries the signature of a Manifest" "$total" "$unsigned"
+
+  compile typed_git test/plugins_git_docs.rb &
+  compile typed_containers test/plugins_containers_table.rb &
+  compile typed_plugins test/domain_reading_diagram.rb &
+  wait
+  for name in typed_git typed_containers typed_plugins; do
+    same "$name compiled through the guard" 0 "$(cat "$work/$name.status" 2> /dev/null)"
+    if [ "$(cat "$work/$name.status" 2> /dev/null)" != 0 ]; then
+      cat "$work/$name.out" 2> /dev/null
+    fi
+    same "$name: the return of manifest is not widened" 0 "$(grep -c 'the return of `manifest` widened' "$work/$name.log")"
+    same "$name: no return is refused for the overrides disagreeing" 0 "$(grep -c 'return type of manifest is not applied' "$work/$name.log")"
+    same "$name settled no slot" 0 "$(settled "$name")"
+  done
+  for name in typed_git typed_containers; do
+    same "$name: key_of takes its lines typed" 0 "$(grep -c 'parameter `lines` of `key_of` widened' "$work/$name.log")"
+  done
+}
+
+groups=${*:-guard typed}
 for g in $groups; do
   case $g in
     guard) group_guard ;;
+    typed) group_typed ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
