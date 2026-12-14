@@ -9,7 +9,7 @@
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
 # deferred, tighten, figures, anchor, ignore, strict-var, profile, no-spinel,
-# once-report, deferred-where, design-groups
+# once-report, deferred-where, design-groups, classify-note
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -876,7 +876,16 @@ group_design_groups() {
   done
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report deferred-where design-groups"
+# group_classify_note: the comment of classify in the guard says a slot with no
+# place is counted apart, as the code does, never that it is left out of a scope
+# the guard no longer has.
+group_classify_note() {
+  note=$(sed -n '/^# classify FILE/,/^classify() {/p' "$script" | tr '\n' ' ' | sed -e 's/# / /g' -e 's/  */ /g')
+  lacks "the comment of classify names no scope a slot is left out of" 'left out of the scope' "$note"
+  has "the comment of classify says the rule counts the slot apart" 'is counted apart by the rule that names it' "$note"
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report deferred-where design-groups classify-note"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -899,6 +908,7 @@ for g in $groups; do
     once-report) group_once_report ;;
     deferred-where) group_deferred_where ;;
     design-groups) group_design_groups ;;
+    classify-note) group_classify_note ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
