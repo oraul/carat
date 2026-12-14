@@ -167,10 +167,10 @@ const MERGED = {
 
 const CHANGE_RE = /^[a-z0-9][a-z0-9-]*$/
 const BRANCH_RE = /^(feature|bugfix|hotfix|release|chore)\/[a-z0-9]+(-[a-z0-9]+)*$/
-const SPRINT_RE = /^docs\/sprints\/sprint\.[0-9]{8}T[0-9]{6}Z\.md$/
+// the args a run takes
+const ARGS = ['change', 'branch', 'plan', 'decided', 'ceiling', 'reviews']
 const change = String((args && args.change) || '')
 const branch = String((args && args.branch) || '')
-const sprint = String((args && args.sprint) || '')
 const plan = String((args && args.plan) || '')
 // decided: finding titles the user decided, given by the orchestrating
 // session in args, which the contributor cannot write; the Decided by the
@@ -195,11 +195,11 @@ function stop(why) {
   return { change, branch, stopped: why, report }
 }
 
-if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (sprint && plan)
+if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || !Object.keys(args || {}).every((k) => ARGS.includes(k))
   || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS
   || !Array.isArray(decided) || !decided.every((x) => typeof x === 'string' && norm(x).length >= MIN_TITLE)
   || !Number.isInteger(maxReviews) || maxReviews < MAX_REVIEWS || maxReviews > MAX_GRANTED_REVIEWS) {
-  return stop(`invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to ${MAX_STARTS}, decided a list of finding titles of 12 characters or more, reviews an integer from ${MAX_REVIEWS} to ${MAX_GRANTED_REVIEWS}`)
+  return stop(`invalid args: change is kebab-case, branch type/kebab-case, no arg but change, branch, plan, ceiling, decided, and reviews, ceiling 1 to ${MAX_STARTS}, decided a list of finding titles of 12 characters or more, reviews an integer from ${MAX_REVIEWS} to ${MAX_GRANTED_REVIEWS}`)
 }
 if (args && args.reviews !== undefined) say(`the user granted ${maxReviews} review rounds`)
 
@@ -282,7 +282,7 @@ async function loop(firstTask, nextTask, label) {
     const next = nextLoop({ open: c.open, closed, starts, ceiling })
     say(`start ${starts}: ${c.open} task(s) open`)
     if (next === 'done') return null
-    if (next === 'stop-ceiling') return `${c.open} task(s) still open after ${starts} starts, the ceiling; raise it or split the sprint`
+    if (next === 'stop-ceiling') return `${c.open} task(s) still open after ${starts} starts, the ceiling; raise it or split the plan`
     if (next === 'stop-no-progress') return `a start closed no task (${c.open} open): ${(w && w.summary) || ''}`
   }
 }

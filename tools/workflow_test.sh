@@ -208,7 +208,7 @@ group_runner() {
 }
 
 group_wiring() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome","runner: head","runner: merges","runner: contributor clean","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
   expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"reviewer: review 1.1".*"runner: merges","runner: contributor clean","reviewer: review 2.1"' flow2 findings "$a"
@@ -579,7 +579,7 @@ NODE
 }
 
 group_wiring2() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one detached tdd run" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1"' flow2 happy "$a"
   expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
@@ -588,8 +588,8 @@ group_wiring2() {
   expect "wiring2: the merger is told the worktree" 0 'Worktree: tmp/\.deliver-c' flow2 happy "$a"
   expect "wiring2: a runner exit 0 whose shell line says 1 is a failure" 0 '"contributor: verify fix 1"' flow2 liar "$a"
   expect "wiring2: a merge of main is committed with the trailer" 0 'chore: merge main into the branch.*Co-Authored-By' flow2 conflict "$a"
-  expect "wiring2: an invalid change name stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"x/../..","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "wiring2: an invalid branch stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c; touch x","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "wiring2: an invalid change name stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"x/../..","branch":"chore/c"}'
+  expect "wiring2: an invalid branch stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c; touch x"}'
 }
 
 # guard PROFILE COMMAND: tools/workflow_guard.sh on a Bash call of COMMAND.
@@ -731,7 +731,7 @@ group_checks3() {
 }
 
 group_wiring3() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "wiring3: Prepare copies main's tools out of the branch's reach" 0 'git archive FETCH_HEAD tools [|] tar -x -C \.git/workflow/c' flow2 happy "$a"
   expect "wiring3: the steps run that copy" 0 'sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > ' flow2 happy "$a"
   expect "wiring3: the tasks are counted by the change's name" 0 'workflow\.sh open c; [}]' flow2 happy "$a"
@@ -749,7 +749,7 @@ mergetitle() {
 }
 
 group_round3() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round3: a late verify that keeps failing stops the run before the push" 0 '"contributor: verify fix late 3".*"stopped":"verify failed' flow2 latefail "$a"
   expect "round3: the push needs HEAD at the reviewed head" 0 'rev-parse HEAD[)]\\" = a{39}2 ' flow2 happy "$a"
   p="$work/merge3"
@@ -770,7 +770,7 @@ group_docs3() {
 }
 
 group_round4() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   p="$work/merge4"
   merge_project "$p"
   # an older change's pr.md committed at the head, as main's archive holds
@@ -799,12 +799,12 @@ group_round4() {
 narrowed() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(/first-parent/.test(j.reviewers[j.reviewers.length - 1]) ? "narrowed" : "whole")'; }
 
 group_final() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "final: the re-review checks each merge brought in only main's commits" 0 'git rev-list --merges a{39}[0-9]+[.][.]HEAD.*git merge-base --is-ancestor' flow2 conflict "$a"
   expect "final: a merge of anything but main is reviewed whole" 0 '^whole$' narrowed sidemerge "$a"
   expect "final: verify leaves emptying the confirmed ids to the one tdd call" 0 '^0$' flow2count ': > build/workflow/c/confirmed' happy "$a"
   expect "final: sprint and plan together stop the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","plan":"p"}'
-  expect "final: a branch the push would refuse stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/a-","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  expect "final: a branch the push would refuse stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/a-"}'
   expect "final: the contributor is not told never to commit after the reviews" 1 '^$' grep -F 'never commit after the reviews' "$root/.claude/agents/contributor.md"
   expect "final: the contributor leaves only the body and the title uncommitted" 0 '^ok$' has "$root/.claude/agents/contributor.md" 'Do not commit the body or the title'
 }
@@ -841,25 +841,25 @@ group_round7() {
 }
 
 group_round8() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round8: the re-review is narrowed only while the reviewed head is an ancestor of HEAD" 0 'git merge-base --is-ancestor a{39}[0-9]+ HEAD && bad=0; for m in' flow2 conflict "$a"
 }
 
 group_review2() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "review2: each round is one reviewer start, after the head is read" 0 '"runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive"' flow2 happy "$a"
 }
 
 
 group_review3() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "review3: findings left after the loop stop the run before the archive" 0 '"reviewer: review 1.10"[^]]*\].*"stopped":"findings left after 10 review rounds' flow2 stuckreview "$a"
   expect "review3: a loop that fixed findings reads the new head before the next round" 0 '"runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: findings 1.1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.2","runner: reviewer clean","contributor: archive"' flow2 findings "$a"
 }
 
 group_merge_agent() {
   m="$root/.claude/agents/merger.md"
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "merge-agent: the merger's tools hold no mcp__github__ tool" 0 '^Bash, Read$' front "$m" tools
   expect "merge-agent: the merger file names no mcp__github__ tool, in its tools or its hooks" 1 '^$' grep -F 'mcp__github__' "$m"
   expect "merge-agent: the merger has one hook matcher, Bash" 0 '^Bash$' matcher merger 1
@@ -937,7 +937,7 @@ group_merge_allow() {
 flow2count() { p=$1; shift; flow2 "$@" | grep -c -E -- "$p"; return 0; }
 
 group_review_settled() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "review-settled: a review whose findings are all settled goes on to the archive and reports them as settled, none left" 0 '"contributor: archive".*review 1\.1: 0 finding\(s\) left, 1 finding\(s\) settled' flow2 settled "$a"
   expect "review-settled: a review whose findings are all settled does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "review-settled: the review prompt tells the start what goes in settled" 0 '"reviewers":\[.*in settled\. Follow' flow2 happy "$a"
@@ -948,7 +948,7 @@ group_review_settled() {
 flow2again() { p=$1; shift; flow2 "$@" | grep -o -E -- "$p" | wc -l | tr -d ' '; return 0; }
 
 group_resume_head() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "resume-head: in a delivery every tree-dependent runner command carries the head read just before it" 0 '"headless":\[\]' flow2 happy "$a"
   expect "resume-head: the same steps after a conflict's merge of main carry the new head" 0 '"headless":\[\]' flow2 conflict "$a"
   expect "resume-head: the same steps after a late review's fixes carry the new head" 0 '"headless":\[\]' flow2 late "$a"
@@ -957,7 +957,7 @@ group_resume_head() {
 }
 
 group_body_words() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   c="$root/.claude/agents/contributor.md"
   expect "body-words: the packaging prompt gives the exact words the Testing section names" 0 '"bodies":\[".*[Tt]esting section names, in these exact words, .{1,3}the security review.{1,3} and .{1,3}the code review' flow2 happy "$a"
   expect "body-words: the packaging prompt tells the start to run the pr-body gate on the body and fix it until it passes" 0 '"bodies":\[".*Before you return, run .*tools/gates\.sh pr-body [^ ]*body\.md.* on the body, and fix the body until it passes' flow2 happy "$a"
@@ -966,7 +966,7 @@ group_body_words() {
 }
 
 group_verify_tdd() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "verify-tdd: verify starts one detached tdd run for the proof of every done task" 0 '^1$' flow2again '"runner: tdd start"' happy "$a"
   expect "verify-tdd: the run is started after the stages and waited on before the outcome" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
   expect "verify-tdd: there is no ids call" 0 '^0$' flow2again '"runner: ids"' happy "$a"
@@ -975,14 +975,14 @@ group_verify_tdd() {
 }
 
 group_verify_refusal() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "verify-refusal: a task tdd refuses fails verify with its own refusal line alone" 0 '"stopped":"verify failed 3 times: refused 1\.2: its test passes at its red commit abc123def456"' flow2 tddrefuse "$a"
   expect "verify-refusal: the confirmed lines of the other tasks are dropped" 0 '^0$' flow2count 'verify failed 3 times: [^"]*confirmed' tddrefuse "$a"
   expect "verify-refusal: a failing tdd that printed no refusal line fails verify with its output" 0 '"stopped":"verify failed 3 times: boom"' flow2 tddnoline "$a"
 }
 
 group_title_quote() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   mkdir -p "$work/tq/openspec/changes/archive/2026-11-29-c" "$work/tq-state"
   (cd "$work/tq" && git_q init -q && echo base > README && commit_all "chore: base")
   body "$work/tq-state/body.md"
@@ -1005,7 +1005,7 @@ group_put_refused() {
 }
 
 group_settled_check() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   c="$root/.claude/agents/contributor.md"
   expect "settled-check: a settled finding backed by a [review] task is read from tasks.md by one runner call, then the run goes on" 0 '"reviewer: review 1.1","runner: reviewer clean","runner: settled"' flow2 settled "$a"
   expect "settled-check: the call reads the [review] lines of the change and its archive" 0 'awk .*review.*openspec/changes/c/tasks\.md openspec/changes/archive/' flow2 settled "$a"
@@ -1019,14 +1019,14 @@ group_settled_check() {
 }
 
 group_settled_exact() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   r="$root/.claude/agents/reviewer.md"
   w="$root/docs/workflow.md"
   expect "settled-exact: a settled title equal to a ticked [review] task's title does not stop the run" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "settled-exact: the same words in another case and spacing are equal" 0 '^0$' flow2count '"stopped":' settledcase "$a"
   expect "settled-exact: a title holding the [review] marker is read whole from the end of its line" 0 '^0$' flow2count '"stopped":' settledmid "$a"
   expect "settled-exact: a title equal to a task's (finding: ...) text does not stop the run" 0 '^0$' flow2count '"stopped":' settledfinding "$a"
-  expect "settled-exact: a title the orchestrating session passes in args.decided does not stop the run" 0 '^0$' flow2count '"stopped":' settledargs '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","decided":["distinct SETTLED finding title"]}'
+  expect "settled-exact: a title the orchestrating session passes in args.decided does not stop the run" 0 '^0$' flow2count '"stopped":' settledargs '{"change":"c","branch":"chore/c","decided":["distinct SETTLED finding title"]}'
   expect "settled-exact: a title that is only part of a task's title stops the run" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding"' flow2 settledpart "$a"
   expect "settled-exact: an unticked [review] task settles nothing" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task' flow2 settledopen "$a"
   expect "settled-exact: the bare word review settles nothing" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: review"' flow2 settledgeneric "$a"
@@ -1037,7 +1037,7 @@ group_settled_exact() {
 }
 
 group_settled_runner() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "settled-runner: the settled command passes the runner's own guard and the run goes on" 0 '^0$' flow2count '"stopped":' settled "$a"
   expect "settled-runner: a title worded like a network tool (gh api) still passes the runner guard and settles" 0 '^0$' flow2count '"stopped":' settledgh "$a"
   expect "settled-runner: a correct settled title is found in a tasks.md whose entries overrun the runner's 4000-character output" 0 '^0$' flow2count '"stopped":' settledbig "$a"
@@ -1064,7 +1064,7 @@ promptmatch() {
 }
 
 group_allow_narrow() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   m="$root/.claude/agents/merger.md"
   sha=$(printf '%040d' 7)
   call="gh api -X PUT repos/oraul/carat/pulls/42/merge -f merge_method=squash -f sha=$sha -f commit_title='t (#42)' -F commit_message=@tmp/.deliver-c/build/workflow/c/message"
@@ -1250,7 +1250,7 @@ rprompt() { flow2 "$@" | node -e 'const j = JSON.parse(require("fs").readFileSyn
 cprompt() { flow2 "$@" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(j.findings[0] || "")'; }
 
 group_reviewer_agent() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   r="$root/.claude/agents/reviewer.md"
   c="$root/.claude/agents/contributor.md"
   w="$root/docs/workflow.md"
@@ -1292,7 +1292,7 @@ group_reviewer_agent() {
 }
 
 group_reviewer_clean() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   w="$root/docs/workflow.md"
   expect "reviewer-clean: each reviewer start is followed by one runner call, before anything else" 0 '"reviewer: review 1.1","runner: reviewer clean","contributor: archive"' flow2 happy "$a"
   expect "reviewer-clean: the call checks the worktree is clean and HEAD is the reviewed head" 0 'test -z \\?"\$\(git status --porcelain\)\\?" && test \\?"\$\(git rev-parse HEAD\)\\?" = a{39}[0-9a-f]' flow2 happy "$a"
@@ -1307,7 +1307,7 @@ group_reviewer_clean() {
 }
 
 group_contributor_clean() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   w="$root/docs/workflow.md"
   expect "contributor-clean: one runner call checks the tree right before each reviewer start" 0 '"runner: head","runner: contributor clean","reviewer: review 1\.1"' flow2 happy "$a"
   expect "contributor-clean: the call checks the worktree is clean and carries the head, so a resume runs it live" 0 'contributor clean' flow2 happy "$a"
@@ -1320,7 +1320,7 @@ group_contributor_clean() {
 }
 
 group_late_review_tree() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "late-review-tree: the narrowed log runs in the worktree, not the main checkout" 0 'git -C tmp/\.deliver-c log --first-parent --no-merges a{39}[0-9]+\.\.HEAD' flow2 conflict "$a"
   expect "late-review-tree: the conflict resolution is shown from the worktree, for each merge since the reviewed head" 0 'git -C tmp/\.deliver-c show --remerge-diff' flow2 conflict "$a"
   expect "late-review-tree: no narrowed git log or git show runs without -C" 0 '^0$' flow2again '`git (log|show) --' conflict "$a"
@@ -1380,8 +1380,8 @@ group_proposal_line28() {
 }
 
 group_settled_trusted() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  d='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","decided":'
+  a='{"change":"c","branch":"chore/c"}'
+  d='{"change":"c","branch":"chore/c","decided":'
   w="$root/docs/workflow.md"
   stopped='"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding title'
   expect "settled-trusted: a Decided entry the contributor wrote in tasks.md settles nothing" 0 "$stopped" flow2 settleddecided "$a"
@@ -1448,7 +1448,7 @@ tidycmd() {
 }
 
 group_subjects_clean() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   d="$work/sc"
   mkdir -p "$d/tmp/.deliver-c"
   (cd "$d/tmp/.deliver-c" && git_q init -q && echo base > README && commit_all "chore: base" && git_q update-ref refs/remotes/origin/main HEAD && echo a > a.txt && commit_all "feat(t1-1): add a.txt")
@@ -1571,7 +1571,7 @@ group_gates2() {
 }
 
 group_claude4() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "claude4: the push after a merge of main runs preflight push" 0 'git diff --exit-code [^"]*workflow\.sh preflight push && test' flow2 conflict "$a"
 }
 
@@ -1668,14 +1668,14 @@ proc_repo() {
 procgate() { proc_repo "$work/proc" > /dev/null 2>&1; (cd "$work/proc" && BASE=base sh "$here/gates.sh" docs 2>&1); }
 
 group_origin2() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "origin2: the push runs the origin gate before the static gates" 0 'gates\.sh origin; [}]; [}] && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh static && git push' flow2 happy "$a"
   expect "origin2: a change to the workflow guard alone needs a process doc" 1 'a process file changed' procgate
 }
 
 
 group_origin3() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "origin3: the push fetches main before the origin gate" 0 'git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin' flow2 happy "$a"
   expect "origin3: the docs gate counts open_pr.sh and scan_text.sh as process files" 0 '^ok$' sh -c "grep -q -F 'tools/(gates|agent_guard|workflow|workflow_guard|open_pr|scan_text|rules)' '$here/gates.sh' && echo ok"
 }
@@ -1711,7 +1711,7 @@ risky_repo() {
 riskygate() { risky_repo "$work/risky" > /dev/null 2>&1; (cd "$work/risky/wt" && BASE=origin/main sh "$here/gates.sh" origin > /dev/null 2>&1); test -e "$work/risky/MARK" && echo ran || echo refused; }
 
 group_origin4() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "origin4: the origin gate refuses a risky key without running ls-remote with it" 0 '^refused$' riskygate
   expect "origin4: the push checks the configuration and hooks before its fetch" 0 'BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 happy "$a"
 }
@@ -1736,7 +1736,7 @@ group_migration() {
 }
 
 group_origin5() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "origin5: the first push checks configuration and hooks before anything else" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] test' flow2 happy "$a"
   expect "origin5: the push after a merge of main checks them first too" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && test \\"[$][(]git rev-parse HEAD[)]\\" = ' flow2 conflict "$a"
 }
@@ -1767,20 +1767,20 @@ group_simplify() {
 }
 
 group_origin6() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "origin6: the fetch and origin gate run again once when main moved between them" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin' flow2 happy "$a"
   expect "origin6: the merge of main checks configuration and hooks first" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin6: no tools test comment credits the removed checker" 0 '^0$' sh -c "grep -c -F 'so the checker runs it before the push' '$here/tools_test.sh'; true"
 }
 
 group_origin7() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "origin7: the merge of main runs the full origin gate after its fetch, before the merge" 0 'cd tmp/\.deliver-c && : head a{39}[0-9a-f] && BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 conflict "$a"
   expect "origin7: the docs lint ignores an untracked sprint file" 0 '^0$' sh -c "grep -c -F 'ls-files --others' '$here/docs_lint.sh'; true"
 }
 
 group_origin8() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "origin8: the merge of main gates and fetches in a step of its own, before the merge" 0 '"runner: merge gates","runner: merge main"' flow2 conflict "$a"
   expect "origin8: the merge step itself starts with git merge" 0 '[{] cd tmp/\.deliver-c && git merge -q --no-ff --no-commit origin/main' flow2 conflict "$a"
   expect "origin8: the planner check counts only the branch's own commits" 0 '^ok$' has "$here/docs_lint.sh" '--diff-filter=A'
@@ -1788,7 +1788,7 @@ group_origin8() {
 }
 
 group_round10() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round10: the guard's refusal names no removed tool" 0 '^0$' sh -c "grep -c -F 'push only through tools/run_state.sh push' '$here/agent_guard.sh'; true"
   expect "round10: CI's comment says what the workflow runs before its push" 0 '^0$' sh -c "grep -c -F 'push runs (FAST_STAGES, through make check-stage)' '$root/.github/workflows/ci.yml'; true"
 }
@@ -1809,7 +1809,7 @@ dropped_sprint_repo() {
 droppedlanes() { dropped_sprint_repo "$work/ds" > /dev/null 2>&1; (cd "$work/ds" && BASE=base sh "$here/docs_lint.sh" "$work/ds" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
 
 group_round11() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round11: no default group reads the README" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/workflow_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/workflow_test.sh'; done | grep -c -F '\$root/READ''ME.md'; true"
   expect "round11: a failed merge-gates step stops the run" 0 '"stopped":"merge of main' flow2 mgfail "$a"
   expect "round11: the guard's refusals name no removed tool" 0 '^0$' sh -c "grep -c -F 'tools/run_state.sh show\" ;;' '$here/agent_guard.sh'; true"
@@ -1886,7 +1886,7 @@ behind_repo() {
 behindgate() { behind_repo "$work/bh" > /dev/null 2>&1; (cd "$work/bh" && BASE=upstream sh "$here/gates.sh" docs 2>&1); }
 
 group_round20() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round20: the docs gate passes a branch behind a main that added a target" 0 '^ok   docs' behindgate
   expect "round20: the planner check sees a sprint file a rename would pair" 0 '^ok$' has "$here/docs_lint.sh" 'git log --first-parent --no-merges --no-renames'
   expect "round20: the guard's header names no removed workflow" 0 '^0$' sh -c "grep -c -F 'ORIGIN_IDS in .claude/workflows/deliver''-change.js' '$here/agent_guard.sh'; true"
@@ -1899,7 +1899,7 @@ group_round21() {
 }
 
 group_round22() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round22: the push's first fetch and gate print nothing a retry replaces" 0 'gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]' flow2 happy "$a"
   expect "round22: the merge gates' first fetch and gate print nothing a retry replaces" 0 'origin && git fetch -q origin main && rm -rf \.\./\.\./\.git/workflow/c/tools && mkdir -p \.\./\.\./\.git/workflow/c && git archive FETCH_HEAD tools [|] tar -x -C \.\./\.\./\.git/workflow/c && [{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}]; [}]; [}]; echo' flow2 conflict "$a"
 }
@@ -1919,7 +1919,7 @@ group_round23() {
 }
 
 group_round24() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round24: the whole first fetch and gate print nothing" 0 '[{] [{] git fetch -q origin main && sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin; [}] > /dev/null 2>&1 [|][|]' flow2 happy "$a"
 }
 
@@ -1933,7 +1933,7 @@ kept_doc_repo() {
 keptdocgate() { kept_doc_repo "$work/kd" "$1" > /dev/null 2>&1; (cd "$work/kd" && BASE=upstream sh "$here/gates.sh" docs 2>&1); }
 
 group_round25() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round25: the retry checks configuration and hooks again before its fetch" 0 '[|][|] [{] BASE=HEAD sh \.\./\.\./\.git/workflow/c/tools/gates\.sh origin && git fetch -q origin main' flow2 happy "$a"
   expect "round25: the docs gate takes docs/workflow.md kept with a reason" 0 '^ok   docs' keptdocgate docs/workflow.md
   expect "round25: the docs gate takes docs/conventions.md kept with a reason" 0 '^ok   docs' keptdocgate docs/conventions.md
@@ -1941,7 +1941,7 @@ group_round25() {
 }
 
 group_round26() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "round26: a merge of main with nothing to commit fails to the contributor, never loops" 0 'git merge -q --no-ff --no-commit origin/main && git commit -q' flow2 conflict "$a"
 }
 
@@ -2088,14 +2088,14 @@ scriptsubjects() {
 
 group_script_subjects() {
   n=a-change-name-of-sixty-characters-which-is-far-too-long-for-a-subject
-  a='{"change":"'$n'","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"'$n'","branch":"chore/c"}'
   expect "script-subjects: a change name of 60 characters leaves every script commit subject within 72 characters" 0 '^ok [0-9]+: ' scriptsubjects "$a"
   expect "script-subjects: the outcome commit subject names no change" 0 ': docs[(]sprints[)]: defer the unfinished tasks( [|]|$)' scriptsubjects "$a"
   expect "script-subjects: the pull request text commit subject names no change" 0 '[|] docs: add the pull request text$' scriptsubjects "$a"
 }
 
 group_settled_long() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "settled-long: a settled title of 5000 characters that matches no task stops the run" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Long settled title' flow2 settledlong "$a"
   expect "settled-long: the archive is not reached for such a title" 0 '^0$' flow2count '"contributor: archive"' settledlong "$a"
 }
@@ -2105,7 +2105,7 @@ group_map_no_hook() {
 }
 
 group_settled_stop() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "settled-stop: the stop names a ticked [review] task proved by a test and a title in args.decided" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Distinct settled finding title' flow2 settledbare "$a"
   expect "settled-stop: a Decided entry of tasks.md the user wrote is not said to be missing" 0 '^0$' flow2count 'no Decided by the user entry' settleddecided "$a"
   expect "settled-stop: a ticked task whose proof is gone gets the same stop, which no longer says it has no [review] task" 0 '^0$' flow2count 'with no \[review\] task and' settledgone "$a"
@@ -2197,7 +2197,7 @@ group_config_by_name() {
 }
 
 group_max_reviews() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "max-reviews: deliver.js sets MAX_REVIEWS to 10" 0 '^ok$' has "$wf" 'const MAX_REVIEWS = 10'
   expect "max-reviews: the run stops after 10 rounds with findings left, naming the limit" 0 '"stopped":"findings left after 10 review rounds' flow2 stuckreview "$a"
   expect "max-reviews: docs/workflow.md says at most 10 rounds" 0 '^ok$' has "$root/docs/workflow.md" 'no finding, at most 10 rounds'
@@ -2268,7 +2268,7 @@ group_runner_exit_line() {
 # A runner answer without its run-exit line is run once more; a second
 # such answer still fails closed.
 group_runner_exit_retry() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "runner-exit-retry: an open count answered without run-exit runs once more" 0 '"contributor: propose","runner: open","runner: open","contributor: apply 1"' flow2 dropopen "$a"
   expect "runner-exit-retry: the count is read from the second answer and the run goes on to the merge" 0 '"merged: abc"' flow2 dropopen "$a"
   expect "runner-exit-retry: the run is not stopped by the dropped line" 0 '^0$' flow2count '"stopped":' dropopen "$a"
@@ -2326,7 +2326,7 @@ tdd_start_cmd() { flowcmd happy "$1" 'runner: tdd start' | sed 's/^[{] //'; }
 tdd_guarded() { s=$(flowcmd happy "$1" 'runner: tdd start') && w=$(flowcmd happy "$1" 'runner: tdd wait 1') && runnerguard "$s" && runnerguard "$w" && echo ok; }
 
 group_tdd_detached() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "tdd-detached: verify starts the proof, then waits on it, before the outcome" 0 '"runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
   expect "tdd-detached: the start runs main's copy of tdd detached into a log named after the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && [{] .* [}] && rm -f build/workflow/c/tdd-a{12}\.log build/workflow/c/tdd\.pgid && [{] setsid nohup sh -c 'echo [\$][\$] > build/workflow/c/tdd\.pgid; sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > build/workflow/c/tdd-a{12}\.log 2>&1; echo \"run-exit=[\$][?]\" >> build/workflow/c/tdd-a{12}\.log; [^']*' > /dev/null 2>&1 < /dev/null & [}] && echo started" tdd_start_cmd "$a"
   expect "tdd-detached: a wait checks the head under proof and polls the log at most 540 seconds" 0 'test "[$][(]git rev-parse HEAD[)]" = a{39}1 && f=build/workflow/c/tdd-a{12}\.log && for s in [$][(]seq 1 540[)]' flowcmd happy "$a" 'runner: tdd wait 1'
@@ -2341,7 +2341,7 @@ group_tdd_detached() {
 }
 
 group_tdd_still_running() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   for sc in tddrunning75 tddrunning1 tddrunningnone; do
     expect "tdd-still-running: a wait that ends in still running ($sc) is followed by the next wait" 0 '"runner: tdd wait 2","runner: outcome"' flow2 $sc "$a"
     expect "tdd-still-running: no contributor start follows it ($sc)" 0 '^0$' flow2again '"contributor: verify fix' $sc "$a"
@@ -2362,7 +2362,7 @@ wrappedline() { wrapped "$@" | tr '\n' ' '; }
 wrapguard() { c=$(WRAP_CMD=$2 jsstr "wrap" "wrap(process.env.WRAP_CMD, $1)") && runnerguard "$c"; }
 
 group_runner_brace_retry() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [}]; echo \\"run-exit=\$\?\\"","[(] cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
   expect "runner-brace-retry: the run goes on with the second attempt's result" 0 '"merged: abc"' flow2 braceerr "$a"
   expect "runner-brace-retry: the first attempt keeps the brace form" 0 '"commands":\["[{] git fetch' flow2 braceerr "$a"
@@ -2374,7 +2374,7 @@ group_runner_brace_retry() {
 }
 
 group_agent_output_retry() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "agent-output-retry: a contributor start that ends without StructuredOutput is started once more" 0 '"runner: preflight","contributor: propose","contributor: propose","runner: open","contributor: apply 1"' flow2 agentmiss "$a"
   expect "agent-output-retry: the second start gets the same prompt" 0 '"missRetried":\["contributor: propose"\]' flow2 agentmiss "$a"
   expect "agent-output-retry: the run goes on after the second start" 0 '"merged: abc"' flow2 agentmiss "$a"
@@ -2384,7 +2384,7 @@ group_agent_output_retry() {
 }
 
 group_agent_output_stop() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   p='{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
   expect "agent-output-stop: a reviewer start that ends without StructuredOutput is started once more with the same prompt" 0 '"reviewer: review 1\.1","reviewer: review 1\.1","runner: reviewer clean".*"missRetried":\["reviewer: review 1\.1"\]' flow2 reviewermissonce "$a"
   expect "agent-output-stop: the run goes on after the reviewer's second start" 0 '"merged: abc"' flow2 reviewermissonce "$a"
@@ -2400,7 +2400,7 @@ group_agent_output_stop() {
 # is not started again and stops the run with the error's text, a
 # contributor's too, never read as a miss or a partial start.
 group_agent_output_error() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "agent-output-error: a contributor start that throws another error is not started again" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose"\],' flow2 agentthrow "$a"
   expect "agent-output-error: the run stops with the contributor's error text, not as a partial start" 0 '"stopped":"contributor: the contributor start contributor: propose failed: unknown agent type: contributor"' flow2 agentthrow "$a"
   expect "agent-output-error: a reviewer start that throws another error is not started again" 0 '"runner: contributor clean","reviewer: review 1\.1","runner: reviewer clean"\],' flow2 reviewerthrow "$a"
@@ -2416,7 +2416,7 @@ samelabels() { x=$(labelsof "$1" "$3") && y=$(labelsof "$2" "$3") && test -n "$x
 resumed() { m=$1; shift; FLOW2_RESUME=$m flow2 "$@"; }
 
 group_resume_positional() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "resume-positional: a runner that dropped the brace and ran the fallback form in the same start adds no agent call" 0 '^same$' samelabels happy bracefix "$a"
   expect "resume-positional: the runner is given the fallback in the subshell form and runs it" 0 '"fellBack":1' flow2 bracefix "$a"
   expect "resume-positional: the run goes on with the fallback's result" 0 '"merged: abc"' flow2 bracefix "$a"
@@ -2432,7 +2432,7 @@ group_resume_positional() {
 askedof() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(String((j.asked || [])[Number(process.argv[1]) - 1] || "none").replace(/\n/g, " "))' "$3"; }
 
 group_merge_verify_loop() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "merge-verify-loop: a verify that fails after a merge of main starts a contributor, then verify runs again" 0 '"runner: docs-lint","contributor: verify fix after conflict 1\.1","runner: head","runner: stages","runner: docs-lint"' flow2 conflictverify "$a"
   expect "merge-verify-loop: the contributor is given the verify failure after the merge of main" 0 '^The verify step failed after merging main\. .*docs-lint: FAIL budgets' askedof conflictverify "$a" 1
   expect "merge-verify-loop: the run goes on to the late review and the push after a merge of main" 0 '"contributor: verify fix after conflict 1\.1",[^]]*"reviewer: review [0-9.]+","runner: reviewer clean","runner: head","runner: push again","merger 2"' flow2 conflictverify "$a"
@@ -2445,7 +2445,7 @@ group_merge_verify_loop() {
 }
 
 group_push_gate_fix_loop() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "push-gate-fix-loop: a push that fails with FAIL lines starts a contributor" 0 '"runner: push","contributor: push fix 1"' flow2 pushfail "$a"
   expect "push-gate-fix-loop: the contributor is given the FAIL lines and the README.md choice in the form the gate names" 0 '^The push gates failed on chore/c .*FAIL docs: README\.md is unchanged.*update README\.md.*openspec/changes/archive/[?]{4}-[?]{2}-[?]{2}-c/proposal\.md.*- README\.md: unchanged, REASON.*BASE=origin/main sh tools/gates\.sh static' askedof pushfail "$a" 1
   expect "push-gate-fix-loop: verify, the late review, and the push run again after the fix" 0 '"contributor: push fix 1","runner: head","runner: stages",[^]]*"reviewer: review [0-9.]+","runner: reviewer clean","runner: head","runner: push 1","merger 1"' flow2 pushfail "$a"
@@ -2470,7 +2470,7 @@ const m = (j.reviewers[seen - 1] || "").match(/ at ([0-9a-f]{40}) /)
 console.log(m && cmd.includes(`{ test "$(git rev-parse HEAD)" = ${m[1]} ||`) ? "same" : `other than ${m ? m[1] : "no review"}: ${cmd.slice(0, 400)}`)' "$3"; }
 
 group_push_reviewed_head() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "push-reviewed-head: the first push names the head of the review before it" 0 '^same$' reviewedcheck happy "$a" 'runner: push'
   expect "push-reviewed-head: the push after a fix names the head the late review moved to" 0 '^same$' reviewedcheck pushfail "$a" 'runner: push 1'
   expect "push-reviewed-head: each push of a run that keeps failing names its own late review's head" 0 '^same$' reviewedcheck pushfailthrice "$a" 'runner: push 2'
@@ -2502,7 +2502,7 @@ refreshed() {
 }
 
 group_gates_copy_refresh() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "gates-copy-refresh: the push refreshes main's tools after the configuration check, before its head check" 0 '^ok$' refreshed happy "$a" 'runner: push' '[{] test '
   expect "gates-copy-refresh: a push after a push fix refreshes them again" 0 '^ok$' refreshed pushfail "$a" 'runner: push 1' '[{] test '
   expect "gates-copy-refresh: the merge gates refresh them before the fetch and origin gate" 0 '^ok$' refreshed conflict "$a" 'runner: merge gates' '[{] [{] git fetch -q origin main && sh '
@@ -2537,7 +2537,7 @@ synced() {
 }
 
 group_pr_body_stale() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "pr-body-stale: a pr.md a later commit fixed is kept when pr runs from the older body" 0 '^feat\(tools\): add the fixed thing kept$' pr_stale "$work/stale-fixed" fixed
   expect "pr-body-stale: the fixed line stays in pr.md" 0 '^A line a later commit added\.$' tail -n 1 "$work/stale-fixed/r/openspec/changes/archive/2026-11-29-c/pr.md"
   expect "pr-body-stale: the copy back writes the committed body into body.md" 0 '^A line a later commit added\.$' tail -n 1 "$work/stale-fixed/r/build/workflow/c/body.md"
@@ -2625,7 +2625,7 @@ owner_foreign() {
 }
 
 group_tdd_owner_start() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "tdd-owner-start: a new start ends the earlier run of the change, and the new run finds its red-output in place" 0 '^red-output in place B run-exit=0 $' owner_start "$work/owner-start"
   expect "tdd-owner-start: the earlier run's process group is gone" 0 '^gone$' stale_state "$work/owner-start/stale.pgid"
   expect "tdd-owner-start: the earlier run ends before its run-exit line" 0 '^0$' sh -c "grep -c '^run-exit=' '$work/owner-start/build/a.log'; true"
@@ -2636,10 +2636,10 @@ group_tdd_owner_start() {
 }
 
 # reviews_args N: the sprint args with reviews set to N, given as JSON.
-reviews_args() { printf '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","reviews":%s}' "$1"; }
+reviews_args() { printf '{"change":"c","branch":"chore/c","reviews":%s}' "$1"; }
 
 group_reviews_arg() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "reviews-arg: a run granted 12 rounds runs the twelfth before it stops with findings left" 0 '"reviewer: review 1.12"[^]]*\].*"stopped":"findings left after 12 review rounds' flow2 stuckreview "$(reviews_args 12)"
   expect "reviews-arg: a run granted 12 rounds runs no thirteenth" 0 '^0$' flow2count '"reviewer: review 1.13"' stuckreview "$(reviews_args 12)"
   expect "reviews-arg: the report records the rounds the user granted" 0 '"report":\[[^]]*"the user granted 12 review rounds"' flow2 stuckreview "$(reviews_args 12)"
@@ -2720,7 +2720,7 @@ group_contributor_tier_docs() {
 # A failed tdd proof, or a failed stages step, with no output is a verify
 # failure with a reason, never an empty string read as a pass.
 group_tdd_empty_fail() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "tdd-empty-fail: a tdd wait that fails with no output goes to a contributor, not on to the outcome" 0 '"runner: tdd wait 1","contributor: verify fix 1"' flow2 tddemptyfail "$a"
   expect "tdd-empty-fail: the run never reaches the outcome" 0 '^0$' flow2count '"runner: outcome"' tddemptyfail "$a"
   expect "tdd-empty-fail: the failure says the proof failed with no output and the head may have moved" 0 '"stopped":"verify failed 3 times: the tdd proof failed with no output \(exit 1\), the head may have moved"' flow2 tddemptyfail "$a"
@@ -2730,7 +2730,7 @@ group_tdd_empty_fail() {
 # A runner start that misses twice stops the run with its reason: verify,
 # the push, and the merge of main never hand it to a contributor.
 group_runner_miss_stop() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "runner-miss-stop: a tdd wait that misses twice stops the run naming it" 0 '"stopped":"the runner start runner: tdd wait 1 ended twice without calling StructuredOutput"' flow2 runnermisstdd "$a"
   expect "runner-miss-stop: no verify fix follows a tdd wait that missed" 0 '^0$' flow2count '"contributor: verify fix' runnermisstdd "$a"
   expect "runner-miss-stop: the run never reaches the outcome after it" 0 '^0$' flow2count '"runner: outcome"' runnermisstdd "$a"
@@ -2745,7 +2745,7 @@ group_runner_miss_stop() {
 # runnerprompt SCENARIO ARGS: the prompt of flow2's first runner start, one line.
 runnerprompt() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(String(j.runnerPrompt || "none").replace(/\n/g, " "))'; }
 group_runner_fallback_trigger() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "runner-fallback-trigger: runner.md runs the fallback only when no run-exit line is in the output" 0 '^ok$' has "$root/.claude/agents/runner.md" 'when no line `run-exit=N` is in the output, ignoring a trailing `[exited with code N]` line'
   expect "runner-fallback-trigger: runner.md no longer keys the fallback on the output's last line" 1 '^$' grep -F -e 'does not end in a line' "$root/.claude/agents/runner.md"
   expect "runner-fallback-trigger: the runner's prompt words the trigger the same way" 0 'when no line run-exit=N is in the output, ignoring a trailing \[exited with code N\] line [^:]*run this fallback form' runnerprompt happy "$a"
@@ -2759,7 +2759,7 @@ pushfixcount() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").r
 # The push fix asks the contributor for no script its guard refuses: the
 # push itself runs pr and commits pr.md.
 group_push_fix_no_pr() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "push-fix-no-pr: the contributor's guard refuses workflow.sh pr" 2 'the script tools/workflow.sh is not one this profile runs' ownerguard "sh tools/workflow.sh pr c"
   expect "push-fix-no-pr: the push fix prompt names a push fix" 0 '^1$' pushfixcount pushfail "$a" '^The push gates failed on chore/c '
   expect "push-fix-no-pr: the push fix prompt asks for no workflow.sh pr run" 0 '^0$' pushfixcount pushfail "$a" 'workflow\.sh pr'
@@ -2793,7 +2793,7 @@ tdd_wait_pid() {
 # A tdd wait on a run that ended without its run-exit line fails at once
 # with a reason, never 14 waits of 540 seconds.
 group_tdd_wait_dead() {
-  a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  a='{"change":"c","branch":"chore/c"}'
   expect "tdd-wait-dead: a log with no run-exit line whose group is gone fails at once with a reason" 0 '^the tdd run ended without its run-exit line exit 1 soon $' tdd_wait_pid "$work/tdd-dead" 'confirmed 1.1\n' dead 8
   expect "tdd-wait-dead: a log with no run-exit line and no group recorded fails at once with a reason" 0 '^the tdd run ended without its run-exit line exit 1 soon $' tdd_wait_pid "$work/tdd-dead" 'confirmed 1.1\n' none 8
   expect "tdd-wait-dead: no log and no group recorded after the first 10 seconds fails with a reason" 0 '^the tdd run ended without its run-exit line exit 1 late $' tdd_wait_pid "$work/tdd-dead" none none 13
