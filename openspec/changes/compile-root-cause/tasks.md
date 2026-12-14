@@ -2,7 +2,7 @@
 
 ## 1. The root cause, measured and reproduced
 
-- [ ] 1.1 A program that requires the whole library and calls nothing analyzes several times longer than one that requires only the domain layer [sprint 1] (test: sh tools/compile_root_cause_test.sh load)
+- [x] 1.1 A program that requires the whole library and calls nothing analyzes several times longer than one that requires only the domain layer [sprint 1] (test: sh tools/compile_root_cause_test.sh load)
 - [ ] 1.2 The analysis follows what a program requires, not what it calls: unreached methods cost as much as reached ones [sprint 1] (test: sh tools/compile_root_cause_test.sh required)
 - [ ] 1.3 A dropped seed re-runs the whole fixpoint: a raising base with no return signature makes an_settle_seed_boxes change slots and the sweeps grow, a signature brings both back [sprint 1] (test: sh tools/compile_root_cause_test.sh rerun)
 - [ ] 1.4 The design holds the measures of the amendment at d6d4a5f0: the runner without the Plugin subclasses of tests, domain plus adapters only, json against domain_buffer, the memo's tree mode [sprint 1] (test: sh tools/compile_root_cause_test.sh figures)
