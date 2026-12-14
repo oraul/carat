@@ -70,3 +70,8 @@
 - [x] 9.1 make build freshness stamp ignores carat.rb, so an edit to the require graph leaves a stale binary (finding: make build freshness stamp ignores carat.rb, so an edit to the require graph leaves a stale binary) [review] (test: sh tools/build_wiring_test.sh inputs)
 - [x] 9.2 Test-writing rule still says a test gets its require and when lines in test/runner/run_all.rb (finding: Test-writing rule still says a test gets its require and when lines in test/runner/run_all.rb) [review] (test: sh tools/compile_review_test.sh conventions)
 - [x] 9.3 run_tests.sh header still describes the runner as compiled from run_all.rb, which holds every test (finding: run_tests.sh header still describes the runner as compiled from run_all.rb, which holds every test) [review] (test: sh tools/compile_review_test.sh run-tests)
+
+## 10. Review round 3
+
+- [ ] 10.1 TOOLS_RE watches test/runner/run_all.rb but not the shard files the coverage check reads (finding: TOOLS_RE watches test/runner/run_all.rb but not the shard files the coverage check reads) [review] (test: sh tools/compile_review_test.sh tools-re)
+- [ ] 10.2 Backlog entry still says ANALYSIS_MS is 45000 after task 4.2 tightened it to 30000 (finding: Backlog entry still says ANALYSIS_MS is 45000 after task 4.2 tightened it to 30000) [review] (test: sh tools/compile_review_test.sh backlog)

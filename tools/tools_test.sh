@@ -2153,6 +2153,7 @@ expect "compile review: the header group passes" 0 "^ok   compile review: header
 expect "compile review: the stubs group passes" 0 "^ok   compile review: stubs$" sh -c 'cd "$1" && sh tools/compile_review_test.sh stubs' _ "$here/.."
 expect "compile review: the conventions group passes" 0 "^ok   compile review: conventions$" sh -c 'cd "$1" && sh tools/compile_review_test.sh conventions' _ "$here/.."
 expect "compile review: the run-tests group passes" 0 "^ok   compile review: run-tests$" sh -c 'cd "$1" && sh tools/compile_review_test.sh run-tests' _ "$here/.."
+expect "compile review: the tools-re group passes" 0 "^ok   compile review: tools-re$" sh -c 'cd "$1" && sh tools/compile_review_test.sh tools-re' _ "$here/.."
 
 # The probes of the compile root cause (tools/compile_root_cause_test.sh): the
 # groups that read the design and the notes run everywhere; the ones that

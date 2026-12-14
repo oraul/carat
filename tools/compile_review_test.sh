@@ -6,9 +6,11 @@
 # and set_segment), so a raise put back in one of them fails a row; the
 # test-writing rule of docs/conventions.md sends a new test to a shard, and the
 # header of tools/run_tests.sh describes the runner as the dispatcher of the
-# shards.
+# shards; TOOLS_RE of tools/rules.sh matches every shard file of test/runner,
+# which the check of tools/shards.sh reads, so tools-test runs on a change to a
+# shard.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs conventions run-tests
+# groups: header stubs conventions run-tests tools-re
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -68,13 +70,26 @@ group_run_tests() {
   same "the header says the dispatcher written by tools/shards.sh" 1 "$(sed -n '1,20p' "$repo/tools/run_tests.sh" | sed 's/^# *//' | tr '\n' ' ' | grep -c -F -e 'the dispatcher written by tools/shards.sh')"
 }
 
-groups=${*:-header stubs conventions run-tests}
+# group_tools_re: TOOLS_RE matches the runner and each shard file by name, a
+# number of more than one digit included, and no other file of test/runner.
+group_tools_re() {
+  tools_re=$(. "$here/rules.sh"; printf '%s' "$TOOLS_RE")
+  for p in test/runner/run_all.rb test/runner/shard_1.rb test/runner/shard_2.rb test/runner/shard_12.rb; do
+    same "TOOLS_RE matches $p" 1 "$(printf '%s\n' "$p" | grep -c -E "$tools_re")"
+  done
+  for p in test/runner/shard_x.rb test/runner/other.rb test/runner/shard_2.rbx; do
+    same "TOOLS_RE does not match $p" 0 "$(printf '%s\n' "$p" | grep -c -E "$tools_re")"
+  done
+}
+
+groups=${*:-header stubs conventions run-tests tools-re}
 for g in $groups; do
   case $g in
     header) group_header ;;
     stubs) group_stubs ;;
     conventions) group_conventions ;;
     run-tests) group_run_tests ;;
+    tools-re) group_tools_re ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
