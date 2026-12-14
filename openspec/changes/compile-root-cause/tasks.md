@@ -51,7 +51,7 @@
 
 ## 7. The measured decisions
 
-- [ ] 7.1 The runner is split into shards only if the measured gain beats the noise band, and the design records the figures either way [sprint 8] (test: sh tools/runner_shards_test.sh decision)
+- [x] 7.1 The runner is split into shards only if the measured gain beats the noise band, and the design records the figures either way [sprint 8] (test: sh tools/runner_shards_test.sh decision)
 - [ ] 7.2 When split, a row fails when a test is in no shard or in two [sprint 8] (test: sh tools/runner_shards_test.sh coverage)
 - [ ] 7.3 The plugins leave carat.rb only if the measured gain beats the noise band, and the design records the figures either way [sprint 9] (test: sh tools/plugins_out_test.sh decision)
 - [ ] 7.4 When moved, a row fails when a program names a plugin it does not require [sprint 9] (gone: grep -n 'plugins/registry' bin/carat.rb)
