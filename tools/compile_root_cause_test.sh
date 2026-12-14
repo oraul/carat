@@ -10,7 +10,7 @@
 # times", and the group of NAME measures the ratio and fails when it is
 # lower.
 # Usage: sh tools/compile_root_cause_test.sh [GROUP...]   with no group, every group runs;
-# groups: load required rerun figures bisect wired
+# groups: load required rerun figures bisect wired note
 # Run from the repository root. The groups that compile use the toolchain of
 # PATH, as the Makefile does (tmp/.toolchain/bin).
 set -u
@@ -282,7 +282,31 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group" 1 "$(grep -c -F -- 'expect "compile root cause: an unknown group is refused" 2' tools/tools_test.sh)"
 }
 
-groups=${*:-load required rerun figures bisect wired}
+# group_note: the note of docs/spinel-notes.md, in its section "The compile
+# root cause", gives each cause a bullet of its own with the label named here
+# (the chain, the load, what is required and not called, the dropped seeds, the
+# new pin and its first bad commit, the candidates measured one by one, the
+# miscompile that belongs to the bump), a probe claim for each probe group of
+# this script, and each open question as an "Open:" bullet that says what was
+# tried.
+group_note() {
+  sec=$(section "$NOTES" "The compile root cause")
+  same "the note has its section" 1 "$(count "$sec" '^## The compile root cause$')"
+  for label in 'Load' 'Required, not called' 'Dropped seeds' 'The new pin' 'Candidates' 'Miscompile'; do
+    same "the note has the bullet $label" 1 "$(count "$sec" "^- $label: ")"
+  done
+  for probe in load required rerun; do
+    same "the note claims a ratio for the probe $probe" 1 "$(count "$sec" "Probe $probe claims at least [0-9][0-9.]* times")"
+  done
+  for key in 'PluginLink' 'comparable.rb:134' 'desugar' '3f2edb3f'; do
+    same "the note has an open question on $key that says what was tried" 1 "$(count "$sec" "^- Open: .*$key.* tried: ")"
+  done
+  for cand in 'the whole-program load' 'the widened slots' 'the untyped receivers' 'the method families' 'the size of the graph' 'the flags'; do
+    same "the candidates bullet says $cand" 1 "$(count "$sec" "^- Candidates: .*$cand")"
+  done
+}
+
+groups=${*:-load required rerun figures bisect wired note}
 for g in $groups; do
   case $g in
     load) group_load ;;
@@ -291,6 +315,7 @@ for g in $groups; do
     figures) group_figures ;;
     bisect) group_bisect ;;
     wired) group_wired ;;
+    note) group_note ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
