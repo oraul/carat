@@ -2195,6 +2195,11 @@ fi
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "spinel pin: the upstream-cache probe passes" 0 "^ok   spinel pin: upstream-cache$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-cache' _ "$here/.."
   expect "spinel pin: the upstream-regression probe passes" 0 "^ok   spinel pin: upstream-regression$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-regression' _ "$here/.."
+  expect "spinel pin: the upstream-sga probe passes" 0 "^ok   spinel pin: upstream-sga$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-sga' _ "$here/.."
+  expect "spinel pin: the upstream-handed probe passes" 0 "^ok   spinel pin: upstream-handed$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-handed' _ "$here/.."
+  expect "spinel pin: the upstream-miscompile probe passes" 0 "^ok   spinel pin: upstream-miscompile$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-miscompile' _ "$here/.."
+  expect "spinel pin: the upstream-seeds probe passes" 0 "^ok   spinel pin: upstream-seeds$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-seeds' _ "$here/.."
+  expect "spinel pin: the upstream-reachable probe passes" 0 "^ok   spinel pin: upstream-reachable$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-reachable' _ "$here/.."
 fi
 
 # The upstream requests (tools/upstream_requests_test.sh): an unknown group is
@@ -2202,6 +2207,7 @@ fi
 expect "upstream requests: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/upstream_requests_test.sh" nope
 expect "upstream requests: the entries group passes" 0 "^ok   upstream requests: entries$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh entries' _ "$here/.."
 expect "upstream requests: the probes group passes" 0 "^ok   upstream requests: probes$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh probes' _ "$here/.."
+expect "upstream requests: the patches group passes" 0 "^ok   upstream requests: patches$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh patches' _ "$here/.."
 
 # The constructs that balloon the analysis (tools/balloon_fixes_test.sh): an
 # unknown group is refused, and the groups that compile a program run when

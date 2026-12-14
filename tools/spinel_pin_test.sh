@@ -3,7 +3,7 @@
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
 # groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
-# upstream groups: upstream-cache upstream-regression
+# upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
 # The upstream groups run the reduced probe of an entry of docs/sprints/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
 # fail when the entry is missing, or when the ratio they measure is outside the band the
@@ -387,6 +387,12 @@ up_compile() {
     spinel $(spin flags) "$file" -c -O 0 --warn-widen --strict-rbs "$@" -o "$upwork/$name.c" > "$upwork/$name.out" 2>&1
 }
 
+# up_compile_plain NAME FILE: the same without the guard and without --warn-widen and
+# --strict-rbs, for a probe that Spinel's strict check refuses (the report is kept).
+up_compile_plain() {
+  SP_TIMING=1 spinel $(spin flags) "$2" -c -O 0 -o "$upwork/$1.c" > "$upwork/$1.out" 2> "$upwork/$1.log"
+}
+
 # up_phase LOG PHASE KEY: the value of KEY on the line of a phase or a pass of the report.
 up_phase() {
   awk -v phase="$2" -v key="$3" '
@@ -462,7 +468,205 @@ group_upstream_regression() {
   up_judge U2 upstream-regression "$(up_ratio "$fix" "$facts")" "the fixpoint, $fix ms, over an_cls_facts, $facts ms"
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression}
+# up_sites CODE: each Site bullet of the entry names a file and a line of Spinel's
+# sources at d6d4a5f0 and the text that line holds there, which the checkout at
+# the pin (SPINEL_SRC, default tmp/.spinel) must still show, so a request never
+# cites a line a bump moved.
+up_sites() {
+  src=${SPINEL_SRC:-tmp/.spinel}
+  sites=$(up_entry "$1" | sed -n 's/^- Site: \(src\/[a-z_]*[.]c\):\([0-9][0-9]*\) at d6d4a5f0 holds `\([^`]*\)`.*/\1 \2 \3/p')
+  if [ -z "$sites" ]; then
+    echo "fail: the entry ($1) has no Site bullet"
+    fail=1
+    return
+  fi
+  : > "$upwork/sites.bad"
+  printf '%s\n' "$sites" | while IFS= read -r site; do
+    file=${site%% *}
+    rest=${site#* }
+    line=${rest%% *}
+    text=${rest#* }
+    if ! sed -n "${line}p" "$src/$file" 2> /dev/null | grep -F -q -- "$text"; then
+      echo "fail: line $line of $file at the pin does not hold: $text"
+      echo x >> "$upwork/sites.bad"
+    fi
+  done
+  if [ -s "$upwork/sites.bad" ]; then fail=1; fi
+}
+
+# class_calls_probe CLASSES CALLS: CLASSES classes of one method each, one of
+# which the program calls CALLS times through a typed receiver.
+class_calls_probe() {
+  awk -v n="$1" -v m="$2" 'BEGIN {
+    for (i = 0; i < n; i++) printf "class K%d\n  def initialize\n    @v = %d\n  end\n  def zork\n    @v\n  end\nend\n", i, i
+    printf "def run(k)\n  t = 0\n"
+    for (j = 0; j < m; j++) printf "  t += k.zork\n"
+    printf "  t\nend\nputs run(K0.new)\n"
+  }'
+}
+
+# up_min NAME FILE: the lowest analysis ms of two compiles of the file.
+up_min() {
+  best=
+  for run in 1 2; do
+    if ! up_compile "$1_$run" "$2"; then
+      cat "$upwork/$1_$run.out"
+      echo "fail: the probe $1 did not compile"
+      fail=1
+      return 1
+    fi
+    ms=$(up_phase "$upwork/$1_$run.log" analysis ms)
+    best=$(awk -v a="$best" -v b="$ms" 'BEGIN { if (a == "" || b + 0 < a + 0) print b; else print a }')
+  done
+  echo "$best"
+}
+
+# group_upstream_sga: the any-count ask for a `class << self` accessor (S1): every
+# call the plan asks about, whatever its receiver's type, first walks the lists of
+# every class (sga_index's key loop) before the test that the receiver is boxed. The
+# analysis of 3000 typed calls over 3000 classes against that of 300 calls: at the
+# pin the code is not there (the ratio is the calls' own), at 3f2edb3f it is.
+group_upstream_sga() {
+  up_band S1 || return
+  up_sites S1
+  class_calls_probe 3000 300 > "$upwork/sga_few.rb"
+  class_calls_probe 3000 3000 > "$upwork/sga_many.rb"
+  few=$(up_min sga_few "$upwork/sga_few.rb") || return
+  many=$(up_min sga_many "$upwork/sga_many.rb") || return
+  up_judge S1 upstream-sga "$(up_ratio "$many" "$few")" "the analysis of 3000 calls, $many ms, over that of 300, $few ms, with 3000 classes"
+}
+
+# group_upstream_handed: the local reads of class_value_escapes (S2): for each
+# local that holds a class and each round of the fixpoint, a scan of every read
+# of a local in the tree. The analysis of N methods that each hold the class in
+# a local and call it, over the same methods calling the constant.
+group_upstream_handed() {
+  up_band S2 || return
+  up_sites S2
+  for mode in local direct; do
+    awk -v m=12000 -v mode="$mode" 'BEGIN {
+      printf "class Kind\n  def self.zork\n    1\n  end\nend\n"
+      for (i = 0; i < m; i++) {
+        printf "def m%d\n", i
+        if (mode == "local") printf "  k = Kind\n  k.zork\n"
+        else printf "  Kind.zork\n"
+        printf "end\n"
+      }
+      printf "t = 0\n"
+      for (i = 0; i < m; i++) printf "t += m%d\n", i
+      printf "puts t\n"
+    }' > "$upwork/handed_$mode.rb"
+  done
+  local_ms=$(up_min handed_local "$upwork/handed_local.rb") || return
+  direct_ms=$(up_min handed_direct "$upwork/handed_direct.rb") || return
+  up_judge S2 upstream-handed "$(up_ratio "$local_ms" "$direct_ms")" "the analysis with a local holding the class, $local_ms ms, over the constant called directly, $direct_ms ms"
+}
+
+# group_upstream_miscompile: a keyword_init Struct subclass with a zero-argument
+# initialize, built and run through Spinel and the C compiler beside a boxed
+# two-argument [] (S3). The ratio is 1 when the program builds and prints what
+# CRuby would, 0 when it does not: the reduced shape builds at the pin and at
+# 3f2edb3f, the miscompile is seen only in the runner at 3f2edb3f.
+group_upstream_miscompile() {
+  up_band S3 || return
+  up_sites S3
+  cat > "$upwork/miscompile.rb" << 'PROBE'
+module Carat
+  module Domain
+    class History < Struct.new(:texts, keyword_init: true)
+      # @rbs @texts: Array[String]
+
+      #: () -> void
+      def initialize
+        super()
+        self.texts = []
+      end
+
+      #: (String) -> void
+      def add(text)
+        texts << text
+      end
+    end
+  end
+end
+
+module Check
+  D = Carat::Domain
+  H = D::History
+
+  #: (untyped) -> Array[String] # a table value is mixed
+  def self.show(lines)
+    out = []
+    lines.each do |line|
+      out << line[0, 2].to_s
+    end
+    out
+  end
+
+  #: () -> void
+  def self.main
+    h = H.new
+    h.add("one")
+    puts h.texts.length
+    puts show(["hello"]).inspect
+  end
+end
+Check.main
+PROBE
+  got=0
+  if spinel "$upwork/miscompile.rb" -o "$upwork/miscompile.bin" > "$upwork/miscompile.out" 2>&1 &&
+     [ "$("$upwork/miscompile.bin" 2> /dev/null | tr '\n' ' ')" = '1 ["he"] ' ]; then
+    got=1
+  else
+    cat "$upwork/miscompile.out"
+  fi
+  up_judge S3 upstream-miscompile "$got" "1 when the reduced shape builds and prints what CRuby does"
+}
+
+# group_upstream_seeds: a dropped seed re-runs the whole fixpoint (S4): a method
+# nothing calls that writes an untyped value into a member the class pins
+# Array[String] makes an_settle_seed_boxes change a slot, and infer_write_types
+# runs 7 times against 3 for the same program without that method.
+group_upstream_seeds() {
+  up_band S4 || return
+  up_sites S4
+  for variant in unreached control; do
+    {
+      printf 'class Holder\n  # @rbs @items: Array[String]\n\n  #: () -> void\n  def initialize\n    @items = []\n  end\n\n'
+      if [ "$variant" = unreached ]; then
+        printf '  # nothing calls it\n  #: (untyped) -> void\n  def never(x)\n    @items = x\n  end\n\n'
+      fi
+      printf '  #: () -> Array[String]\n  def items\n    @items\n  end\nend\n\n#: (Array[String]) -> Integer\ndef count(a)\n  a.size\nend\n\nh = Holder.new\nputs count(h.items)\n'
+    } > "$upwork/seeds_$variant.rb"
+    if ! up_compile_plain "seeds_$variant" "$upwork/seeds_$variant.rb"; then
+      cat "$upwork/seeds_$variant.log"
+      echo "fail: the probe of the seeds did not compile"
+      fail=1
+      return
+    fi
+  done
+  changed=$(up_phase "$upwork/seeds_unreached.log" an_settle_seed_boxes changed)
+  if [ "${changed:-0}" -lt 1 ]; then
+    echo "fail: an_settle_seed_boxes changed no slot for the unreached writer (changed=${changed:-none}): Spinel no longer drops the seed of a writer nothing reaches"
+    fail=1
+  fi
+  up_judge S4 upstream-seeds "$(up_ratio "$(up_phase "$upwork/seeds_unreached.log" infer_write_types calls)" "$(up_phase "$upwork/seeds_control.log" infer_write_types calls)")" "the calls of infer_write_types with the unreached writer over those without it"
+}
+
+# group_upstream_reachable: the analysis follows what a program requires, not
+# what it reaches (S5): tripling the classes nothing instantiates multiplies
+# the analysis while the C of both programs holds the same methods.
+group_upstream_reachable() {
+  up_band S5 || return
+  up_sites S5
+  unreached_probe 150 > "$upwork/reachable_small.rb"
+  unreached_probe 450 > "$upwork/reachable_large.rb"
+  small=$(up_min reachable_small "$upwork/reachable_small.rb") || return
+  large=$(up_min reachable_large "$upwork/reachable_large.rb") || return
+  up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -485,6 +689,11 @@ for g in $groups; do
     notes-clash) group_notes_clash ;;
     upstream-cache) group_upstream_cache ;;
     upstream-regression) group_upstream_regression ;;
+    upstream-sga) group_upstream_sga ;;
+    upstream-handed) group_upstream_handed ;;
+    upstream-miscompile) group_upstream_miscompile ;;
+    upstream-seeds) group_upstream_seeds ;;
+    upstream-reachable) group_upstream_reachable ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
