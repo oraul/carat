@@ -425,6 +425,8 @@ const opens = /stuck$/.test(scenario) ? ['3 0', '3 0'] : ['2 0', '0 2']
 let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0, fellBack = 0, verifyFailed = 0, pushes = 0
 // asked: the prompts of the contributor starts that fix a step of the ship
 const asked = []
+// contribPrompts, plannerPrompts: the prompts of every contributor and planner start
+const contribPrompts = [], plannerPrompts = []
 // runnerPrompt: the prompt of the first runner start
 let runnerPrompt = null
 // the misses: a start of LABEL ends without StructuredOutput N times, and
@@ -444,6 +446,8 @@ async function agent(prompt, opts) {
     throw new Error(`${label} ended without calling StructuredOutput`)
   }
   if (throwsOther && label === throwsOther[0]) throw new Error(throwsOther[1])
+  if (opts.agentType === 'contributor') contribPrompts.push(prompt)
+  if (opts.agentType === 'planner') plannerPrompts.push(prompt)
   if (scenario === 'latefail' && label === 'contributor: findings 2.1') lateSeen = true
   if (/^contributor: (verify fix after|push fix)/.test(label)) asked.push(prompt)
   if (opts.agentType === 'runner') {
@@ -567,7 +571,7 @@ if (process.env.FLOW2_RESUME) {
     console.log(JSON.stringify({ recorded: journal.length, replayed: i, live, result: r }))
   })().catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 } else run(agent, () => {}, () => {}, JSON.parse(argsJson))
-  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies, fellBack, missRetried, asked, runnerPrompt })))
+  .then((r) => console.log(JSON.stringify({ labels, commands, merger, reviewers, findings, result: r, headless, bodies, fellBack, missRetried, asked, runnerPrompt, contribPrompts, plannerPrompts })))
   .catch((e) => { console.log('error: ' + e.message); process.exit(1) })
 NODE
 }
@@ -3067,10 +3071,31 @@ group_plan_usage() {
   expect "plan-usage: the header names docs/deferred.md" 0 'docs/deferred[.]md' sh -c "sh '$wsh' 2>&1 || true"
 }
 
+# promptof SCENARIO ARGS KEY INDEX: the prompt number INDEX of flow2's KEY
+# (contribPrompts or plannerPrompts), on one line.
+promptof() {
+  flow2 "$1" "$2" | KEY=$3 IDX=$4 node -e 'const j = JSON.parse(require("fs").readFileSync(0)); console.log(String(j[process.env.KEY][Number(process.env.IDX)] || "none").replace(/\n/g, " "))'
+}
+
+# promptlacks SCENARIO ARGS KEY INDEX TEXT: none when that prompt holds no TEXT.
+promptlacks() { if promptof "$1" "$2" "$3" "$4" | grep -q -F -- "$5"; then echo found; else echo none; fi; }
+# preflightlacks SCENARIO ARGS TEXT: none when flow2's preflight command holds no TEXT.
+preflightlacks() { if flowcmd "$1" "$2" 'runner: preflight' | grep -q -F -- "$3"; then echo found; else echo none; fi; }
+
+group_plan_deliver() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "plan-deliver: a run with { change, branch } delivers to the merge" 0 '"merged: abc"' flow2 happy "$a"
+  expect "plan-deliver: its steps run in order from the worktree to the propose start" 0 '^\{"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1"' flow2 happy "$a"
+  expect "plan-deliver: the preflight is preflight contributor CHANGE" 0 'workflow[.]sh preflight contributor c; [}]' flowcmd happy "$a" 'runner: preflight'
+  expect "plan-deliver: the preflight names no sprint file" 0 '^none$' preflightlacks happy "$a" 'docs/sprints'
+  expect "plan-deliver: the contributor prompt names the plan path" 0 'Plan: openspec/changes/c/plan[.]md[.]' promptof happy "$a" contribPrompts 0
+  expect "plan-deliver: the contributor prompt names no sprint file" 0 '^none$' promptlacks happy "$a" contribPrompts 0 'Sprint file'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
