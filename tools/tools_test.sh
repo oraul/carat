@@ -2888,6 +2888,18 @@ expect "job pool: the order group passes" 0 "^ok   job pool: order$" sh "$here/j
 expect "job pool: the bounded group passes" 0 "^ok   job pool: bounded$" sh "$here/job_pool_test.sh" bounded
 expect "job pool: the status group passes" 0 "^ok   job pool: status$" sh "$here/job_pool_test.sh" status
 
+# The toolchain on the PATH of the test scripts of the change
+# compile-root-cause (tools/toolchain_path_test.sh): each runs alone, as the
+# proof of tdd runs it, and its archived task commands say so. An unknown
+# group is refused, and each group passes.
+expect "toolchain path: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/toolchain_path_test.sh" nope
+expect "toolchain path: the compile-root-cause group passes" 0 "^ok   toolchain path: compile-root-cause$" sh "$here/toolchain_path_test.sh" compile-root-cause
+expect "toolchain path: the narrow-loads group passes" 0 "^ok   toolchain path: narrow-loads$" sh "$here/toolchain_path_test.sh" narrow-loads
+expect "toolchain path: the balloon-fixes group passes" 0 "^ok   toolchain path: balloon-fixes$" sh "$here/toolchain_path_test.sh" balloon-fixes
+expect "toolchain path: the runner-shards group passes" 0 "^ok   toolchain path: runner-shards$" sh "$here/toolchain_path_test.sh" runner-shards
+expect "toolchain path: the seed-reruns group passes" 0 "^ok   toolchain path: seed-reruns$" sh "$here/toolchain_path_test.sh" seed-reruns
+expect "toolchain path: the commands group passes" 0 "^ok   toolchain path: commands$" sh "$here/toolchain_path_test.sh" commands
+
 settle_pool
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
