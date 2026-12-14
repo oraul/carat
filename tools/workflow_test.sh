@@ -3975,10 +3975,57 @@ group_plans_into_rows() {
   expect "plans-into-rows: the 16 groups that held such a path still pass their 100 rows" 0 '^100$' rows_run
 }
 
+# The guard against a returning sprint directory (plans-into-changes), tools/sprints_guard.sh:
+# it fails when the directory exists or is tracked, when a document holds a backticked path
+# into it, and when a script or test of tools/ or .claude/ holds one, and passes on a plain
+# text citation, on a retired file of another name, and on a pattern written split; each
+# case in a throwaway repository, and the repository itself passes.
+sg="docs/sp""rints"
+sg_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs" "$1/tools" "$1/.claude/agents" || return 1
+  printf 'plain note\n' > "$1/docs/a.md"
+  printf 'echo hi\n' > "$1/tools/x.sh"
+  printf 'agent\n' > "$1/.claude/agents/a.md"
+  printf 'readme\n' > "$1/README.md"
+  printf 'claude\n' > "$1/CLAUDE.md"
+  (cd "$1" && git_q init -q && commit_all "chore: base") > /dev/null
+}
+sg_case() {
+  d="$work/sg-$1"
+  sg_repo "$d" || return 1
+  case $1 in
+    exists) mkdir "$d/$sg" ;;
+    tracked) mkdir "$d/$sg" && echo s > "$d/$sg/a.md" && (cd "$d" && commit_all "chore: add") > /dev/null && rm -rf "$d/$sg" ;;
+    ticks) printf 'see `%s/sprint.1.md` here\n' "$sg" >> "$d/docs/a.md" ;;
+    ticks-dir) printf 'see `%s` here\n' "$sg" >> "$d/README.md" ;;
+    plain) printf 'see %s/sprint.1.md here\n' "$sg" >> "$d/docs/a.md" ;;
+    after-span) printf 'a `b` then %s/x\n' "$sg" >> "$d/docs/a.md" ;;
+    tsv) printf 'see `%s.tsv` here\n' "$sg" >> "$d/docs/a.md" ;;
+    script) printf 'cat %s/x\n' "$sg" >> "$d/tools/x.sh" ;;
+    agent) printf '%s/x\n' "$sg" >> "$d/.claude/agents/a.md" ;;
+    split) printf 'cat docs/sp""rints/x\n' >> "$d/tools/x.sh" ;;
+  esac
+  sh "$here/sprints_guard.sh" "$d"
+}
+group_sprints_guard() {
+  expect "sprints-guard: a clean repository passes" 0 '^ok   sprints guard' sg_case clean
+  expect "sprints-guard: an existing directory fails" 1 'sprints guard: the directory exists' sg_case exists
+  expect "sprints-guard: a tracked path fails" 1 'sprints guard: a path is tracked' sg_case tracked
+  expect "sprints-guard: a backticked path in a document fails" 1 'sprints guard: a backticked path in docs/a.md' sg_case ticks
+  expect "sprints-guard: a backticked directory in README.md fails" 1 'sprints guard: a backticked path in README.md' sg_case ticks-dir
+  expect "sprints-guard: a plain text citation passes" 0 '^ok   sprints guard' sg_case plain
+  expect "sprints-guard: a plain text citation after a code span passes" 0 '^ok   sprints guard' sg_case after-span
+  expect "sprints-guard: a backticked file of another name passes" 0 '^ok   sprints guard' sg_case tsv
+  expect "sprints-guard: a path in a script of tools fails" 1 'sprints guard: a path in tools/x.sh' sg_case script
+  expect "sprints-guard: a path in a file of .claude fails" 1 'sprints guard: a path in .claude/agents/a.md' sg_case agent
+  expect "sprints-guard: a pattern written split passes" 0 '^ok   sprints guard' sg_case split
+  expect "sprints-guard: the repository itself passes" 0 '^ok   sprints guard' sh "$here/sprints_guard.sh" "$root"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
