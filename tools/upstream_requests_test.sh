@@ -5,7 +5,7 @@
 # pin, and the entry is written to be offered to Spinel's maintainers with the
 # figures (carat never pins a fork or an older Spinel).
 # Usage: sh tools/upstream_requests_test.sh [GROUP...]   with no group, every group runs;
-# groups: entries probes
+# groups: entries probes patches
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -124,11 +124,38 @@ group_probes() {
   fi
 }
 
-groups=${*:-entries probes}
+# group_patches: the entries S1 to S5 are written to be offered to Spinel's
+# maintainers with the figures: each has its reduced reproducer, its figures at
+# d6d4a5f0 and at 3f2edb3f (a scratch tree, diagnosis only, never a pin), the
+# file and line it changes at both, what carat gains in seconds, and the names
+# the request turns on.
+group_patches() {
+  for pair in 'S1 cls_value_sg_accessor_any sga_index comp_add_sg_reader' 'S2 local_write_handed_on class_value_escapes parent' 'S3 keyword_init cplan_aref_builds Array.String' 'S4 an_settle_seed_boxes box_held dependency' 'S5 cf_solve compute_reachable soundness'; do
+    set -- $pair
+    code=$1
+    shift
+    check_entry "$code"
+    text=$(entry "$code")
+    same "($code) the entry has the figures at 3f2edb3f" 1 "$(count "$text" '^- Figures at 3f2edb3f: .{40,}')"
+    same "($code) the entry names its sites at both pins" 1 "$([ "$(count "$text" '^- Site: src/[a-z_]+[.]c:[0-9]+ at d6d4a5f0 holds `[^`]+`, at 3f2edb3f src/[a-z_]+[.]c:[0-9]+: .{10,}')" -ge 1 ] && echo 1 || echo 0)"
+    same "($code) the gain says seconds" 1 "$(count "$(bullet "$text" Gain)" '[0-9] s')"
+    for word in "$@"; do
+      same "($code) the entry names $word" 1 "$([ "$(count "$text" "$word")" -ge 1 ] && echo 1 || echo 0)"
+    done
+  done
+  text=$(entry S5)
+  same "(S5) the entry says 14 sites set reachable later" 1 "$([ "$(count "$text" '14 sites')" -ge 1 ] && echo 1 || echo 0)"
+  same "(S5) the entry says it is a design discussion" 1 "$([ "$(count "$text" 'design discussion')" -ge 1 ] && echo 1 || echo 0)"
+  text=$(entry S3)
+  same "(S3) the reproducer names the keyword_init Struct, its zero-argument initialize, and the boxed two-argument []" 1 "$(count "$(bullet "$text" Reproducer)" 'keyword_init.*zero-argument.*two-argument')"
+}
+
+groups=${*:-entries probes patches}
 for g in $groups; do
   case $g in
     entries) group_entries ;;
     probes) group_probes ;;
+    patches) group_patches ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
