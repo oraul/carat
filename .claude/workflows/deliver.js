@@ -1,7 +1,7 @@
 export const meta = {
   name: 'deliver',
-  description: 'The workflow: plan every sprint file, or deliver one: the OpenSpec loop, a security and a code review of the diff, verify, package, merge',
-  whenToUse: 'The user names a sprint file to deliver ({ change, branch, sprint }), or asks for the sprints to be planned ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding; add reviews, the review rounds the user granted for this one run (10 to 30), whenever the user grants more than 10',
+  description: 'The workflow: plan every request, or deliver one planned change: the OpenSpec loop, a security and a code review of the diff, verify, package, merge',
+  whenToUse: 'The user names a planned change to deliver ({ change, branch }), or asks for the plans to be written ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding; add reviews, the review rounds the user granted for this one run (10 to 30), whenever the user grants more than 10',
   phases: [
     { title: 'Prepare', detail: 'the worktree and the preflight' },
     { title: 'Build', detail: 'the OpenSpec loop: explore, propose, apply, one theme a start' },
