@@ -4,7 +4,7 @@
 # never runs the language server in those cases (the stubs of these rows
 # write a marker when run, and no row may find it).
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
-# group runs; groups: refusals
+# group runs; groups: refusals, readme
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -67,10 +67,40 @@ group_refusals() {
   refused "a root with no build/bin/carat" "$root" "$work/stubs" "build/bin/carat is not built"
 }
 
-groups=${*:-refusals}
+# group_readme: README.md shows the demo under its intro, an image line with a
+# relative path that holds no URL, still says carat needs no Ruby interpreter
+# to build or to run, and says whose language server the demo shows.
+group_readme() {
+  image=$(grep -n -E '^!\[[^]]+\]\(docs/media/demo\.gif\)$' README.md | sed -n 1p)
+  if [ -z "$image" ]; then
+    echo "fail: README.md has no image line for docs/media/demo.gif by a relative path"
+    fail=1
+  else
+    start=$(grep -n '^## Quick start$' README.md | sed -n 1p)
+    if [ "${image%%:*}" -ge "${start%%:*}" ]; then
+      echo "fail: the demo image is not under the intro, before the Quick start heading"
+      fail=1
+    fi
+  fi
+  if grep -q -E '://|www\.' README.md; then
+    echo "fail: README.md holds a URL"
+    fail=1
+  fi
+  if ! grep -q -F "needs no Ruby interpreter to build or to run" README.md; then
+    echo "fail: README.md no longer says carat needs no Ruby interpreter to build or to run"
+    fail=1
+  fi
+  if ! grep -q -F "the language server in the demo is the user's own ruby-lsp" README.md; then
+    echo "fail: README.md does not say the language server in the demo is the user's own ruby-lsp"
+    fail=1
+  fi
+}
+
+groups=${*:-refusals readme}
 for g in $groups; do
   case $g in
     refusals) group_refusals ;;
+    readme) group_readme ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
