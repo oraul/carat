@@ -513,9 +513,9 @@ config-current:
 ## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, tools/scan_text.sh and tools/rules.sh (the one scanner and its rules), tools/pr_scan.sh (the pull request scan), every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
 tools-test:
 	sh tools/tools_test.sh
-	@$(MAKE) --no-print-directory rbs-probes
+	@RBS_FLAGS="$(RBS_FLAGS)" sh tools/rbs_probes.sh --skip-missing
 
-## rbs-probes: compile a probe that widens a slot and one that contradicts a signature (tools/probes/) through the guard with RBS_FLAGS, the flags of every compile, and a clean one, and fail unless the first two fail and the third passes, so the strictness of every compile cannot be dropped silently (tools/rbs_probes.sh); make tools-test runs it
+## rbs-probes: compile a probe that widens a slot and one that contradicts a signature (tools/probes/) through the guard with RBS_FLAGS, the flags of every compile, and a clean one, and fail unless the first two fail and the third passes, so the strictness of every compile cannot be dropped silently (tools/rbs_probes.sh); make tools-test runs it with --skip-missing, so a change of documents alone, which CI tests with no toolchain, skips it
 rbs-probes:
 	RBS_FLAGS="$(RBS_FLAGS)" sh tools/rbs_probes.sh
 
