@@ -123,7 +123,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## Let --strict-rbs report its errors and finish the compile
 
-- From: the delivery of rbs-foundations, task 3 (rbs-scoped-guard) of `docs/sprints/sprint.20261211T110410Z.md`
+- From: the delivery of rbs-foundations, task 3 (rbs-scoped-guard) of docs/sprints/sprint.20261211T110410Z.md
 - Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, no sprint task
 - Heading: Let --strict-rbs report its errors and finish the compile
 - Where: Spinel's `--strict-rbs` (`src/analyze_rbs.c`, the checks that set `seed_bad`, which refuses the compile after the analysis) at d6d4a5f0 and at 5d4a2888; carat's `tools/spinel_warnings.sh` (the second compile of `run` mode and of the wrapper) and `RBS_FLAGS` in the Makefile
@@ -132,7 +132,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The slots Spinel makes and the callers that start the rest in the test helpers
 
-- From: the delivery of rbs-foundations, task 5 (rbs-test-helpers) of `docs/sprints/sprint.20261211T110410Z.md`, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
+- From: the delivery of rbs-foundations, task 5 (rbs-test-helpers) of docs/sprints/sprint.20261211T110410Z.md, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
 - Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answer above, no sprint task
 - Heading: The slots Spinel makes and the callers that start the rest in the test helpers
 - Where: `carat/testing.rb`, `carat/test_support.rb`, and `carat/doubles/`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rule that names them; the callers `carat/use_cases/plugins/program_read.rb`, `carat/use_cases/plugins/program_job.rb`, `carat/use_cases/plugins/git_requests.rb`, `carat/adapters/editor_assembly.rb`, and `carat/adapters/input_controller.rb`
@@ -153,7 +153,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The slots Spinel makes and the callers that start the rest in the adapters and the drivers
 
-- From: the delivery of rbs-adapters, task 1 (rbs-adapters-unwidened) of `docs/sprints/sprint.20261211T110414Z.md`, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
+- From: the delivery of rbs-adapters, task 1 (rbs-adapters-unwidened) of docs/sprints/sprint.20261211T110414Z.md, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
 - Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answer above, no sprint task
 - Heading: The slots Spinel makes and the callers that start the rest in the adapters and the drivers
 - Where: `carat/adapters/` and `carat/drivers/`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rule that names them; the callers `carat/use_cases/plugins/program_read.rb`, `carat/use_cases/plugins/program_job.rb`, `carat/use_cases/plugins/git_requests.rb`, and `carat/domain/completion_docs.rb`, which start the slots counted last, and `carat/ports/async_port.rb`, `carat/ports/file_port.rb`, and `carat/ports/terminal_port.rb`, whose families declare no return for `tick`, `running`, `home`, and `read_key`
@@ -174,7 +174,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The slots Spinel makes and the callers that start the rest in the use cases and ports
 
-- From: the delivery of rbs-use-cases, tasks 1 and 2 of `docs/sprints/sprint.20261211T110413Z.md`, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
+- From: the delivery of rbs-use-cases, tasks 1 and 2 of docs/sprints/sprint.20261211T110413Z.md, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
 - Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answer above, no sprint task
 - Heading: The slots Spinel makes and the callers that start the rest in the use cases and ports
 - Where: `carat/use_cases/` and `carat/ports/`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rule that names them; the callers `carat/domain/last_change.rb` (the returns of `measure` and `add_text`), `carat/domain/buffer.rb` (`begin_history`), and `carat/adapters/editor_assembly.rb` (the `id` of a running task it hands `cancel`), which the use cases and the port of `carat/ports/async_port.rb` only forward
@@ -195,7 +195,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The slots Spinel makes and the callers that start the rest in the plugin layer
 
-- From: the delivery of rbs-plugins, task 4 of `docs/sprints/sprint.20261211T110415Z.md`, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
+- From: the delivery of rbs-plugins, task 4 of docs/sprints/sprint.20261211T110415Z.md, the user's answer of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller)
 - Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answer above, no sprint task
 - Heading: The slots Spinel makes and the callers that start the rest in the plugin layer
 - Where: `carat/plugins/`, `carat/plugin_api.rb`, `carat.rb`, and `carat/version.rb`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rule that names them; the host the plugins call, `PluginApi::Host` of `carat/plugin_api.rb` and its override `carat/use_cases/plugins/plugin_link.rb`, whose untyped returns the plugins never read
@@ -214,7 +214,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The slots Spinel makes and the callers that start the rest in the domain layer
 
-- From: the delivery of rbs-domain, task 5 of `docs/sprints/sprint.20261211T110412Z.md`, the user's answers of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller) and of 2026-12-13 (option a: a chain from a parameter whose signature says untyped with a reason is declared untyped)
+- From: the delivery of rbs-domain, task 5 of docs/sprints/sprint.20261211T110412Z.md, the user's answers of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller) and of 2026-12-13 (option a: a chain from a parameter whose signature says untyped with a reason is declared untyped)
 - Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answers above, no sprint task
 - Heading: The slots Spinel makes and the callers that start the rest in the domain layer
 - Where: `carat/domain/`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rules that name them; the callers `carat/adapters/json_rpc_language_gateway.rb` (an untyped `server.texts[uri]` handed to `LineDelta.change` of `carat/domain/line_delta.rb`), and the override families (rbs-use-cases for `carat/ports/` and `carat/use_cases/`) whose other definitions sit in `carat/ports/`, `carat/drivers/`, `carat/doubles/`, and `carat/use_cases/` (the listeners of `carat/domain/async_task.rb`, `carat/domain/container_listener.rb`, and `carat/domain/job_listener.rb`, and `Pacer#lap` of `carat/domain/pacer.rb`)
@@ -230,7 +230,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The slots Spinel makes and the callers that start the rest in the test programs
 
-- From: the delivery of rbs-tests, task 6 of `docs/sprints/sprint.20261211T110411Z.md`, the user's answers of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller) and of 2026-12-13 (option b: the strict scope names `test/`, `bench/`, and `bin/` once the adapters have merged)
+- From: the delivery of rbs-tests, task 6 of docs/sprints/sprint.20261211T110411Z.md, the user's answers of 2026-12-11 (exclude the slots Spinel makes; a slot an untyped caller elsewhere starts belongs to the sprint that owns the caller) and of 2026-12-13 (option b: the strict scope names `test/`, `bench/`, and `bin/` once the adapters have merged)
 - Source: the sprint file's rule that what needs Spinel itself to change goes with its figures to this file, and the user's answers above, no sprint task
 - Heading: The slots Spinel makes and the callers that start the rest in the test programs
 - Where: `test/`, `bench/`, and `bin/`, whose slots the guard (`tools/spinel_warnings.sh`, `classify`) leaves out of its count by the rules that name them; the families of overrides that a test double and a port share (the listeners and the `submit` of `carat/doubles/fake_containers.rb` and `carat/use_cases/plugins/git_requests.rb`), which the tests' void methods end in `nil` to match
@@ -250,7 +250,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The slots born in the toolchain's bundled files
 
-- From: the delivery of rbs-strict, task 1 of `docs/sprints/sprint.20261211T110416Z.md`, whose guard has no scope any more
+- From: the delivery of rbs-strict, task 1 of docs/sprints/sprint.20261211T110416Z.md, whose guard has no scope any more
 - Source: the sprint file's rule that a widening Spinel forces is recorded in this file, never left out of the check, no sprint task
 - Heading: The slots born in the toolchain's bundled files
 - Where: the files bundled with the installed Spinel, the paths under `lib/spinel/` of its toolchain (`builtins/process_detach.rb`, `builtins/enumerable.rb`, and `packages/pty/pty.rb`), whose slots the guard (`tools/spinel_warnings.sh`, `classify`) counts apart with the ones Spinel makes and does not fail, since carat's code controls none of them; a slot located in one of them whose chain starts in carat's code fails, and a slot located in carat's code whose chain starts in one of them is among the counted ones
@@ -272,7 +272,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## Pin Manifest#bindings and drop the seeds of its readers
 
-- From: the delivery of compile-root-cause, task 3 (compile-seed-reruns) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 3 (compile-seed-reruns) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the sprint file's rule that a figure the pin does not show is recorded with its reason, no sprint task
 - Heading: Pin Manifest#bindings and drop the seeds of its readers
 - Where: `carat/plugin_api.rb` (`Manifest`, `@bindings: untyped`), `carat/domain/manifest_check.rb` (`strings_ok?`, `check_bindings`, which read a member of any shape), and the rows of `test/domain_plugin_manifest.rb` that build a manifest whose bindings are not a list or hold a non-string
@@ -281,7 +281,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## Spinel keeps no analysis between runs (U1)
 
-- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the user's request of 2026-12-11 (no queue line holds it): "Anything that needs Spinel itself to change is recorded with its figures in docs/deferred.md, not worked around by weakening a check"
 - Heading: Spinel keeps no analysis between runs (U1)
 - Where: Spinel's driver and its analysis (`analyze_program`, the phases `an_cls_facts` and `analysis_fixpoint` of its report), not a file of carat's; `--incremental` and `SPINEL_CACHE_DIR` cache only the units of C (`--unit-bytes` changes their size)
@@ -294,7 +294,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## Spinel's analysis passes cost several times more at 5d4a2888 than at the pin (U2)
 
-- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the user's request of 2026-12-11 and the bump's own baseline (the runner 643 s of compile at 5d4a2888 against 179 s at d6d4a5f0), no queue line
 - Heading: Spinel's analysis passes cost several times more at 5d4a2888 than at the pin (U2)
 - Where: `src/analyze_infer.c` and `src/call_plan.c` of Spinel, the passes `infer_param_types_settle` and `infer_write_types` of the fixpoint (`an_phase_infer_fixpoint`), the cost the first commit of Spinel's PR #14597 added and that PR #14704 undid most of
@@ -317,7 +317,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The any-count ask for a class's accessor runs before the poly-receiver test (S1)
 
-- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the user's decisions of 2026-12-13, "Both" and "Fold all in" (Spinel patches with figures offered upstream, never pinned from a fork), no queue line
 - Heading: The any-count ask for a class's accessor runs before the poly-receiver test (S1)
 - Where: Spinel's `src/call_plan.c` (`cplan_boxed_cmethod`), `src/analyze_infer.c` (`sga_index`, `cls_value_sg_accessor_any`), and `src/compiler.c` (`comp_add_sg_reader`, `comp_add_sg_writer`, `comp_add_alias_from`), the code PR #14597 and PR #14704 added after the pin
@@ -334,7 +334,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## class_value_escapes rebuilds the tree and rescans the local reads on every round (S2)
 
-- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the user's decisions of 2026-12-13, "Both" and "Fold all in" (Spinel patches with figures offered upstream, never pinned from a fork), no queue line
 - Heading: class_value_escapes rebuilds the tree and rescans the local reads on every round (S2)
 - Where: Spinel's `src/analyze_pass.c`: `local_write_handed_on` and `value_handed_on_d`, which `class_value_escapes` calls for each constant that names a class, and the rebuild of `parent[]` at the head of `class_value_escapes`, once for each round of the fixpoint
@@ -350,7 +350,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## A boxed [] builds a keyword_init Struct with the builtin initializer's arity (S3)
 
-- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the user's decisions of 2026-12-13, "Both" and "Fold all in" (Spinel patches with figures offered upstream, never pinned from a fork), no queue line
 - Heading: A boxed [] builds a keyword_init Struct with the builtin initializer's arity (S3)
 - Where: Spinel's `src/call_plan.c` (`cplan_aref_builds`) and the version-0 initializer it makes for a record class that has an `initialize` of its own (`sp_..._initialize_entry1` in the generated C)
@@ -365,7 +365,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## A dropped seed re-runs the whole fixpoint, and an unreached writer drops one (S4)
 
-- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the user's decisions of 2026-12-13, "Both" and "Fold all in" (Spinel patches with figures offered upstream, never pinned from a fork), no queue line
 - Heading: A dropped seed re-runs the whole fixpoint, and an unreached writer drops one (S4)
 - Where: Spinel's `src/analyze_rbs.c` (`ivar_box_held`, `rbs_box_held`, and `ret_rbs_box_held` set from the writers of a slot) and `src/analyze.c` (`while (AN_PASS("an_settle_seed_boxes", ...)) an_phase_infer_fixpoint(c)`)
@@ -381,7 +381,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## The analysis types and solves every loaded node, reached or not (S5)
 
-- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the user's decisions of 2026-12-13, "Both" and "Fold all in" (Spinel patches with figures offered upstream, never pinned from a fork), no queue line
 - Heading: The analysis types and solves every loaded node, reached or not (S5)
 - Where: Spinel's `src/analyze.c` (`compute_reachable`), `src/analyze_cls.c` (`cf_solve`), and `src/analyze_pass.c` (`infer_write_types`, `infer_param_types_ex`, the fixpoint's loops over every node id)
@@ -398,7 +398,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 
 ## Keep the plugins out of the programs that name none (plugins-out)
 
-- From: the delivery of compile-root-cause, task 9 (plugins-out-of-carat) of `docs/sprints/sprint.20261211T110417Z.md`
+- From: the delivery of compile-root-cause, task 9 (plugins-out-of-carat) of docs/sprints/sprint.20261211T110417Z.md
 - Source: the user's decision of 2026-12-13, "Fold all in", C7, only if measured and beating the noise band, no queue line
 - Heading: Keep the plugins out of the programs that name none (plugins-out)
 - Where: `carat.rb:416` (the require of `carat/plugins/registry.rb`), `bin/carat.rb:37` (`Carat::Plugins::Registry.all`), the 139 test programs that load the whole library and name a plugin, `test/lint.rb`, `tools/new.sh` (`new-plugin`), and the Plugins section of `docs/architecture.md`

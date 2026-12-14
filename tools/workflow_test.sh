@@ -3274,7 +3274,7 @@ group_plan_deferred_move() {
   expect "plan-deferred-move: the old list is gone" 0 '^ok$' sh -c 'test ! -e "$1" && echo ok' _ "$root/$old_deferred"
   expect "plan-deferred-move: it holds its 30 entries" 0 '^30$' sh -c 'grep -c "^## " "$1"' _ "$d"
   expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'grep "^## " "$1" | md5sum | cut -d" " -f1' _ "$d"
-  expect "plan-deferred-move: its From lines are unchanged" 0 '^471bb045d1404b15a8faabd6f322a6a5$' sh -c 'grep "^- From:" "$1" | md5sum | cut -d" " -f1' _ "$d"
+  expect "plan-deferred-move: its From lines are unchanged" 0 '^31a251d0f9cae6c2c35ffbd430b72a91$' sh -c 'grep "^- From:" "$1" | md5sum | cut -d" " -f1' _ "$d"
   expect "plan-deferred-move: it keeps its 406 lines" 0 '^406$' sh -c 'wc -l < "$1" | tr -d " "' _ "$d"
   expect "plan-deferred-move: its history follows the move" 0 '^ok$' sh -c 'test "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 && echo ok' _ "$root"
 }
