@@ -8,7 +8,7 @@
 # throwaway repository, and its URL is written split, so this file holds no
 # byte above 0x7F and no URL.
 # Usage: sh tools/scan_locale_test.sh [GROUP...]   with no group, every group runs;
-# groups: bytes, steps
+# groups: bytes, steps, pr-failure
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -216,12 +216,89 @@ group_steps() {
   every_step "a range" "awk grep sort cut sed cat git" sh -c 'cd "$1" && sh "$2" --log HEAD~1..HEAD' _ "$repo" "$scan"
 }
 
-all_groups="bytes steps"
+# prsetup: a throwaway repository of two commits, and a copy of pr_scan.sh
+# beside a stub scan_text.sh. The stub reads its input (but for a range), and when its
+# arguments hold STUB_ON, prints STUB_OUT and exits STUB_STATUS; else it
+# exits 0 with nothing printed.
+prsetup() {
+  prrepo="$work/pr"
+  prbin="$work/prbin"
+  [ -d "$prrepo" ] || {
+    git init -q "$prrepo"
+    (
+      cd "$prrepo" || exit 1
+      echo base > README.md
+      git_q add -A
+      git_q commit -q -m "chore: base" -m "$TRAILER"
+      echo more >> README.md
+      git_q add -A
+      git_q commit -q -m "chore: more" -m "$TRAILER"
+    )
+  }
+  mkdir -p "$prbin"
+  cp "$here/pr_scan.sh" "$prbin/pr_scan.sh"
+  {
+    echo '#!/bin/sh'
+    echo 'case "$*" in *--log*) ;; *) cat > /dev/null ;; esac'
+    echo 'case "$*" in'
+    echo '  *"${STUB_ON:-no stub}"*) [ -z "${STUB_OUT:-}" ] || echo "$STUB_OUT"; exit "${STUB_STATUS:-0}" ;;'
+    echo 'esac'
+    echo 'exit 0'
+  } > "$prbin/scan_text.sh"
+}
+
+# prscan [ENV=VALUE...]: pr_scan.sh over the repository of prsetup, its
+# standard output and error in $work/pr.out, its status in $work/pr.status.
+prscan() {
+  (
+    cd "$prrepo" || exit 1
+    env BASE_SHA="$(git rev-parse HEAD~1)" HEAD_SHA="$(git rev-parse HEAD)" \
+      PR_TITLE="chore: clean" PR_BODY="## Summary" "$@" sh "$prbin/pr_scan.sh" > "$work/pr.out" 2>&1
+    echo $? > "$work/pr.status"
+  )
+}
+
+# group_pr_failure: a failure of the scanner, at each of its four calls
+# (the title, the body, a commit message, the added lines), is reported by
+# pr_scan as its own FAIL line with exit 2, never as forbidden text; hits
+# still end it with 1 and the line of the forbidden text.
+group_pr_failure() {
+  prsetup
+  for status in 2 134; do
+    for on in title body commit --log; do
+      label="the scanner failing with $status on $on"
+      prscan STUB_ON="$on" STUB_STATUS="$status"
+      same "$label: pr_scan exits 2" 2 "$(cat "$work/pr.status")"
+      holds "$label: its own FAIL line" "^FAIL scan: tools/scan_text[.]sh failed [(]status $status[)], so .* not all read" "$work/pr.out"
+      lacks "$label: not the line of forbidden text" 'holds text' "$work/pr.out"
+      lacks "$label: not the line of a clean scan" '^ok ' "$work/pr.out"
+    done
+  done
+  prscan STUB_ON="--log" STUB_STATUS=1 STUB_OUT="a.txt:1: url: found"
+  same "a hit: pr_scan exits 1" 1 "$(cat "$work/pr.status")"
+  holds "a hit: the hit is printed" '^a[.]txt:1: url: found$' "$work/pr.out"
+  holds "a hit: the line of forbidden text" '^FAIL scan: the pull request holds text' "$work/pr.out"
+  lacks "a hit: not the line of a failed scanner" 'scan_text[.]sh failed' "$work/pr.out"
+  prscan STUB_ON="body" STUB_STATUS=134 STUB_OUT="partial"
+  same "a failure after a hit: pr_scan exits 2" 2 "$(cat "$work/pr.status")"
+  prscan
+  same "no failure: pr_scan exits 0" 0 "$(cat "$work/pr.status")"
+  holds "no failure: the clean line" '^ok   scan: ' "$work/pr.out"
+  # The real scanner with a TMPDIR that does not exist fails its mktemp.
+  cp "$scan" "$here/rules.sh" "$prbin/"
+  prscan TMPDIR="$work/no/such/dir"
+  same "the real scanner failing: pr_scan exits 2" 2 "$(cat "$work/pr.status")"
+  holds "the real scanner failing: its own FAIL line" '^FAIL scan: tools/scan_text[.]sh failed [(]status 2[)]' "$work/pr.out"
+  lacks "the real scanner failing: not the line of forbidden text" 'holds text' "$work/pr.out"
+}
+
+all_groups="bytes steps pr-failure"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     bytes) group_bytes ;;
     steps) group_steps ;;
+    pr-failure) group_pr_failure ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
