@@ -1590,6 +1590,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/probes/contradict.rb`
 - `tools/probes/widen.rb`
 - `tools/rbs_probes.sh`
+- `tools/record_demo.sh`
 - `tools/run_tests.sh`
 - `tools/spinel/gen_respond_to_tables.rb`
 - `tools/spinel/spinel_rt_responds_generated.h`
@@ -1720,6 +1721,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/rbs_use_cases_test.sh`
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
+- `tools/readme_demo_test.sh`
 - `tools/readme_rewrite_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`
