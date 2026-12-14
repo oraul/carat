@@ -1757,7 +1757,7 @@ stagedlanes() { staged_sprint_repo "$work/ss" > /dev/null 2>&1; (cd "$work/ss" &
 group_tidy4() {
   expect "tidy4: moved3's lasting checks run by default" 0 '^1$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/workflow_test.sh') | grep -c -x moved3; true"
   expect "tidy4: no check of the proposal stays in the default run" 0 '^0$' sh -c "grep -c -F 'migration: the proposal names the CLAUDE''.md change' '$here/workflow_test.sh'; true"
-  expect "tidy4: a staged sprint file makes a planner branch" 0 '^ok   queue: 4 item' stagedlanes
+  expect "tidy4: a staged plan.md makes a planner branch" 0 '^ok   queue: 4 item' stagedlanes
 }
 
 
