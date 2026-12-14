@@ -274,7 +274,7 @@ group_generator() {
   same "the repository's own generator template names no test_support" 0 "$(grep -c 'require_relative "../carat/test_support"' "$here/new.sh")"
 
   same "docs/conventions.md says a test requires only the files of the names it uses" 1 "$(grep -c 'A test program requires only the files of the names it uses' "$repo/docs/conventions.md")"
-  same "docs/conventions.md names the row of tools/load_budget.txt" 1 "$(grep -c 'tools/load_budget.txt' "$repo/docs/conventions.md")"
+  same "docs/conventions.md says every such test has its row of tools/load_budget.txt" 1 "$(grep -c 'has its row of `tools/load_budget.txt` at the figure it loads' "$repo/docs/conventions.md")"
 
   design=$(change_file design.md)
   if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
