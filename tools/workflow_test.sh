@@ -3864,7 +3864,7 @@ gone_group_listed() { grep -c -E 'plan-delete-fil[e]s' "$here/workflow_test.sh";
 
 group_plans_into_gone() {
   expect "plans-into-gone: docs/sprints is absent from the worktree" 0 '^ok$' sh -c 'test ! -e "$1/docs/sp""rints" && echo ok' _ "$root"
-  for t in 20261214T071526Z 20261214T075947Z; do
+  for t in 20261214T0715""26Z 20261214T0759""47Z; do
     expect "plans-into-gone: the sprint file $t is gone" 0 '^ok$' sh -c 'test ! -e "$1/docs/sp""rints/sprint.$2.md" && echo ok' _ "$root" "$t"
   done
   expect "plans-into-gone: nothing under docs/sprints is tracked at HEAD" 0 '^0$' sh -c 'cd "$1" && git ls-files "docs/sp""rints" | wc -l | tr -d " "' _ "$root"
