@@ -4,7 +4,7 @@
 # never runs the language server in those cases (the stubs of these rows
 # write a marker when run, and no row may find it).
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
-# group runs; groups: refusals, readme, docs
+# group runs; groups: refusals, readme, docs, gif
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -125,12 +125,40 @@ group_docs() {
   fi
 }
 
-groups=${*:-refusals readme docs}
+# group_gif: the demo is a GIF89a of more than one frame (more than one
+# graphic control extension, each starting 21 f9 04) and at most 4,194,304
+# bytes.
+group_gif() {
+  gif=docs/media/demo.gif
+  if [ ! -f "$gif" ]; then
+    echo "fail: $gif does not exist"
+    fail=1
+    return
+  fi
+  if [ "$(head -c 6 "$gif")" != GIF89a ]; then
+    echo "fail: $gif does not start with GIF89a"
+    fail=1
+  fi
+  size=$(wc -c < "$gif")
+  size=$((size))
+  if [ "$size" -gt 4194304 ]; then
+    echo "fail: $gif is $size bytes, over 4194304"
+    fail=1
+  fi
+  frames=$(od -An -v -tx1 "$gif" | tr -d ' \n' | grep -o '21f904' | wc -l)
+  if [ "$frames" -le 1 ]; then
+    echo "fail: $gif has $frames graphic control extension(s), not more than one frame"
+    fail=1
+  fi
+}
+
+groups=${*:-refusals readme docs gif}
 for g in $groups; do
   case $g in
     refusals) group_refusals ;;
     readme) group_readme ;;
     docs) group_docs ;;
+    gif) group_gif ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
