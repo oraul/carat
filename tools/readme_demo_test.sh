@@ -4,7 +4,8 @@
 # never runs the language server in those cases (the stubs of these rows
 # write a marker when run, and no row may find it).
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
-# group runs; groups: refusals, readme, docs, copy, gif, gif-clean
+# group runs; groups: refusals, readme, docs, copy, gif, gif-clean, and
+# the review round's privacy, docs-branch, gif-clean-own, copy-nested
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -213,6 +214,50 @@ group_copy() {
   fi
 }
 
+# group_copy_nested: a directory whose name starts with a dot is left out at
+# any depth, not only at the top: one under tools and one under
+# test/fixtures are gone from the copy, their siblings kept.
+group_copy_nested() {
+  if [ ! -f tools/demo_copy.sh ]; then
+    echo "fail: tools/demo_copy.sh does not exist"
+    fail=1
+    return
+  fi
+  src=$work/nsrc
+  dest=$work/ndest
+  mkdir -p "$src/tools/.claude" "$src/test/fixtures/.github/deep" "$src/test/fixtures/keep"
+  printf 'a\n' > "$src/tools/.claude/one.md"
+  printf 'b\n' > "$src/test/fixtures/.github/deep/two.yml"
+  printf 'c\n' > "$src/tools/sibling.sh"
+  printf 'd\n' > "$src/test/fixtures/keep/three.txt"
+  printf 'e\n' > "$src/test/fixtures/.dotfile"
+  (
+    cd "$src" &&
+      export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL= GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL= &&
+      git init -q -b trunk &&
+      git add -A &&
+      git -c commit.gpgsign=false commit -q -m one
+  ) > /dev/null 2>&1
+  if ! sh tools/demo_copy.sh "$src" "$dest" > "$work/ncopy.out" 2>&1; then
+    echo "fail: sh tools/demo_copy.sh SRC DEST does not pass on a repository"
+    sed 's/^/  | /' "$work/ncopy.out"
+    fail=1
+    return
+  fi
+  nested=$(find "$dest" -name .git -prune -o -type d -name '.*' -print)
+  if [ -n "$nested" ]; then
+    echo "fail: the copy holds a nested directory whose name starts with a dot:"
+    printf '%s\n' "$nested" | sed 's/^/  | /'
+    fail=1
+  fi
+  for f in tools/sibling.sh test/fixtures/keep/three.txt test/fixtures/.dotfile; do
+    if [ ! -f "$dest/$f" ]; then
+      echo "fail: the copy lacks $f"
+      fail=1
+    fi
+  done
+}
+
 # group_gif: the demo is a GIF89a of more than one frame (more than one
 # graphic control extension, each starting 21 f9 04) and at most 4,194,304
 # bytes.
@@ -262,6 +307,7 @@ for g in $groups; do
     readme) group_readme ;;
     docs) group_docs ;;
     copy) group_copy ;;
+    copy-nested) group_copy_nested ;;
     gif) group_gif ;;
     gif-clean) group_gif_clean ;;
     *) echo "unknown group: $g"; exit 2 ;;
