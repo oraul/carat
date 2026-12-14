@@ -75,3 +75,7 @@
 
 - [x] 10.1 TOOLS_RE watches test/runner/run_all.rb but not the shard files the coverage check reads (finding: TOOLS_RE watches test/runner/run_all.rb but not the shard files the coverage check reads) [review] (test: sh tools/compile_review_test.sh tools-re)
 - [x] 10.2 Backlog entry still says ANALYSIS_MS is 45000 after task 4.2 tightened it to 30000 (finding: Backlog entry still says ANALYSIS_MS is 45000 after task 4.2 tightened it to 30000) [review] (test: sh tools/compile_review_test.sh backlog)
+
+## 11. Review round 4
+
+- [ ] 11.1 make test row still says every test is compiled into the one test runner (finding: make test row still says every test is compiled into the one test runner) [review] (test: sh tools/compile_review_test.sh make-test-row)
