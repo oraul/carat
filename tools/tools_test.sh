@@ -2038,6 +2038,8 @@ MULT=1
 # of groups that list names would run them twice).
 expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design
 expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
+expect "workflow: sprint-check is no longer a command, the usage answers" 2 '^The deterministic steps of the workflow' sh "$here/workflow.sh" sprint-check
+expect "workflow: plan-check refuses a change that has no plan.md" 1 '^refused: no plan.md for change nochange$' sh -c 'cd "$1" && sh "$2" plan-check nochange' _ "$work" "$here/workflow.sh"
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The git-tools docs test (tools/git_tools_docs_test.sh): an unknown group is
