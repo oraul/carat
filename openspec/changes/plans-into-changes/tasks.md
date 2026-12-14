@@ -22,4 +22,4 @@
 - [x] 3.5 backlog_sweep_test.sh and backlog_sweeps_sprint_test.sh read the plan.md of their sweeps [sprint 3] (test: sh tools/workflow_test.sh plans-into-sweeps)
 - [x] 3.6 readme_rewrite_test.sh reads the plan.md of sweeps six to eight [sprint 3] (test: sh tools/workflow_test.sh plans-into-rewrite)
 - [x] 3.7 The five groups of workflow_test.sh that grepped docs/sprints for an entry read docs/deferred.md or a plan.md [sprint 3] (test: sh tools/workflow_test.sh plans-into-groups)
-- [ ] 3.8 The rows and fixtures of workflow_test.sh that named docs/sprints write the pattern split [sprint 3] (test: sh tools/workflow_test.sh plans-into-rows)
+- [x] 3.8 The rows and fixtures of workflow_test.sh that named docs/sprints write the pattern split [sprint 3] (test: sh tools/workflow_test.sh plans-into-rows)
