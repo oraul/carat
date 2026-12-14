@@ -30,4 +30,4 @@
 - [x] 4.6 A refused compile prints its strict-rbs errors twice (finding: A refused compile prints its strict-rbs errors twice) [review] (test: sh tools/rbs_strict_test.sh once-report)
 - [x] 4.7 The deferred entry says a carat slot whose chain ends in a bundled file fails, the guard counts it apart (finding: The deferred entry says a carat slot whose chain ends in a bundled file fails, the guard counts it apart) [review] (test: sh tools/rbs_strict_test.sh deferred-where)
 - [x] 4.8 The design's list of test groups leaves out deferred-where (finding: The design's list of test groups leaves out deferred-where) [review] (test: sh tools/rbs_strict_test.sh design-groups)
-- [ ] 4.9 A comment of classify still says a slot is left out of the scope (finding: A comment of classify still says a slot is left out of the scope) [review] (test: sh tools/rbs_strict_test.sh classify-note)
+- [x] 4.9 A comment of classify still says a slot is left out of the scope (finding: A comment of classify still says a slot is left out of the scope) [review] (test: sh tools/rbs_strict_test.sh classify-note)
