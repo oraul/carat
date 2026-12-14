@@ -4,7 +4,7 @@
 # gain of make test-build beats the noise band, and the design records the
 # figures either way; when it is split, every test is in exactly one shard.
 # Usage: sh tools/runner_shards_test.sh [GROUP...]   with no group, every group runs;
-# groups: decision typed coverage build generator
+# groups: decision typed coverage build generator docs
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -292,7 +292,37 @@ require_relative "../zebra"' "$(grep '^require_relative' "$g/test/runner/shard_1
   same "a test that a shard runs is refused" 2 "$?"
 }
 
-groups=${*:-decision typed coverage build generator}
+# group_docs: docs/conventions.md says the shape of the runner in the
+# bullet about a test program (four shards, test/runner/shard_K.rb, compiled
+# side by side by make test-build, held in order by sh tools/shards.sh check,
+# the whole runner in test/runner/run_all.rb for the measures), in the row of
+# make test-build and in the analysis-budget bullet; docs/examples.md says
+# that the generator wires a test into the shard with the fewest tests; the
+# map lists every shard and the script and says in its group that the runner
+# is shards.
+group_docs() {
+  conv="$repo/docs/conventions.md"
+  bullet=$(grep '^- Each `test/<name>.rb` is a module' "$conv")
+  same "the bullet about a test program says the runner is four shards" 1 "$(count "$bullet" 'test/runner/shard_K[.]rb.*four|four.*test/runner/shard_K[.]rb')"
+  same "it says they are compiled side by side" 1 "$(count "$bullet" 'side by side')"
+  same "it says sh tools/shards.sh check holds each test in one shard" 1 "$(count "$bullet" 'sh tools/shards[.]sh check')"
+  same "it names the whole runner for the measures" 1 "$(count "$bullet" 'the whole runner.*test/runner/run_all[.]rb|test/runner/run_all[.]rb.*the whole runner')"
+  same "it no longer says every test is compiled once in one program" 0 "$(count "$bullet" 'compiled once, in one program')"
+  row=$(grep '^| `make test-build`, `make test-run`' "$conv")
+  same "the row of make test-build says the shards" 1 "$(count "$row" 'shards')"
+  budget=$(grep '^- The analysis budget fails when' "$conv")
+  same "the analysis-budget bullet says each shard is checked" 1 "$(count "$budget" 'each shard')"
+  wiring=$(grep '^Wiring: the program and a snapshot' "$repo/docs/examples.md")
+  same "docs/examples.md wires a test into the shard with the fewest tests" 1 "$(count "$wiring" 'shard of .test/runner/. with the fewest tests')"
+  same "docs/examples.md no longer names run_all.rb as the place of the lines" 0 "$(count "$wiring" 'test/runner/run_all[.]rb')"
+  map="$repo/docs/codebase-map.md"
+  for f in test/runner/run_all.rb test/runner/shard_1.rb test/runner/shard_2.rb test/runner/shard_3.rb test/runner/shard_4.rb tools/shards.sh tools/runner_shards_test.sh; do
+    same "the map lists $f" 1 "$(grep -c -x -F -e "- \`$f\`" "$map")"
+  done
+  same "the map's runner group says its shards" 1 "$(awk '/^### Lint smoke and runner$/ { on = 1; next } /^#/ { on = 0 } on && /^Belongs:.*shards/ { n++ } END { print n + 0 }' "$map")"
+}
+
+groups=${*:-decision typed coverage build generator docs}
 for g in $groups; do
   case $g in
     decision) group_decision ;;
@@ -300,6 +330,7 @@ for g in $groups; do
     coverage) group_coverage ;;
     build) group_build ;;
     generator) group_generator ;;
+    docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
