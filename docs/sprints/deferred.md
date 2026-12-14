@@ -269,3 +269,12 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 | d6d4a5f0 | test/plugins_tasks.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
 | d6d4a5f0 | test/editor_finder_groups.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
 | d6d4a5f0 | test/lint.rb | 0 | none |
+
+## Pin Manifest#bindings and drop the seeds of its readers
+
+- From: the delivery of compile-root-cause, task 3 (compile-seed-reruns) of `docs/sprints/sprint.20261211T110417Z.md`
+- Source: the sprint file's rule that a figure the pin does not show is recorded with its reason, no sprint task
+- Heading: Pin Manifest#bindings and drop the seeds of its readers
+- Where: `carat/plugin_api.rb` (`Manifest`, `@bindings: untyped`), `carat/domain/manifest_check.rb` (`strings_ok?`, `check_bindings`, which read a member of any shape), and the rows of `test/domain_plugin_manifest.rb` that build a manifest whose bindings are not a list or hold a non-string
+- Accepted when: `Manifest#bindings` is pinned `Array[String]` while a reader of it still drops a seed (an `an_settle_seed_boxes` that changes a slot on a root, which `tools/analysis_budget.sh` now fails), with the two rows of `ManifestCheck` kept through a check that takes the value untyped and not through a manifest, so no assertion is lost
+- Entry: at d6d4a5f0 and at 3f2edb3f the runner shows `an_settle_seed_boxes calls=1 changed=0` and 9 sweeps with the member untyped, and a scratch copy with it pinned (the two rows commented out) compiled in the same 9 sweeps with 2 slots fewer and no second less (69.8 s of analysis against 70.5 and 76.6 s), so the pin gains nothing there and costs the two rows that keep `ManifestCheck` honest about a manifest of the wrong shape; the sprint's premise, a boxed `manifest.bindings` handed to `key_of`, ended with the typed `keys` list of `test/plugins_git_docs.rb` and `test/plugins_containers_table.rb`. The figures are in the design of compile-root-cause, the section "The runner's dropped seeds, before and after".
