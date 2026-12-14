@@ -115,6 +115,14 @@ GEN_CONFIG_LOG ?= build/gen-config.log
 # binary removed on a warning too
 BUILD_BINS   ?= $(patsubst bin/%.rb,build/bin/%,$(wildcard bin/*.rb))
 GEN_CONFIG_BIN ?= build/bin/carat-gen-config
+# make build's freshness: spin build -- FLAGS never takes a binary for up to
+# date (spin skips a build only when it is given no flags, and every compile
+# of carat carries RBS_FLAGS), so make build keeps a stamp of its own, written
+# after a build that passed with the flags it compiled with, and compiles
+# again only when the stamp, a binary, or the flags are missing or changed, or
+# a file of BUILD_INPUTS or the installed spinel is newer than the stamp.
+BUILD_STAMP  ?= build/build.stamp
+BUILD_INPUTS ?= bin carat spin.toml
 ONE_DIR      := build/test-one
 # The compiled test of make test-one, which T names.
 ONE_BIN       = $(ONE_DIR)/$(basename $(notdir $(T)))
@@ -352,10 +360,18 @@ no-cruby:
 
 # -------------------------------------------------------------------- build
 
-## build: compile every bin/*.rb into build/bin and print how to run the editor from anywhere
+## build: compile every bin/*.rb into build/bin and print how to run the editor from anywhere; with the sources, the flags, and the toolchain unchanged since the last build that passed, and every binary there, it compiles nothing (BUILD_STAMP)
 build:
-	@echo "spin build"
-	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }
+	@if [ -f "$(BUILD_STAMP)" ] && [ "$$(cat "$(BUILD_STAMP)")" = "$(RBS_FLAGS)" ] \
+	  && [ -z "$$(for b in $(BUILD_BINS); do [ -x "$$b" ] || echo "$$b"; done)" ] \
+	  && [ -z "$$(find $(BUILD_INPUTS) "$(PREFIX)/bin/spinel" -newer "$(BUILD_STAMP)" 2> /dev/null | head -n 1)" ]; then \
+	  echo "spin build: up to date, no source, flag, or toolchain changed since the last build"; \
+	else \
+	  rm -f "$(BUILD_STAMP)"; \
+	  echo "spin build"; \
+	  SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }; \
+	  mkdir -p "$$(dirname "$(BUILD_STAMP)")" && echo "$(RBS_FLAGS)" > "$(BUILD_STAMP)"; \
+	fi
 	@echo
 	@echo "Built $(CURDIR)/build/bin/carat"
 	@echo "To run it from anywhere, add an alias to your shell profile (~/.bashrc, ~/.zshrc, or ~/.config/fish/config.fish):"

@@ -1901,7 +1901,7 @@ stub_make() {
   env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_OUT="$tc/out" "$@" make -s --no-print-directory -C "$here/.." \
     PREFIX="$tc" DEV_BIN="$tc/out/dev" TEST_BIN="$tc/out/run_all" BUILD_LOG="$tc/out/release.log" \
     DIAGNOSE_LOG="$tc/out/warnings.log" GEN_CONFIG_LOG="$tc/out/gen-config.log" ONE_DIR="$tc/out/one" \
-    BUILD_BINS="$tc/out/carat" GEN_CONFIG_BIN="$tc/out/gen-config" \
+    BUILD_BINS="$tc/out/carat" BUILD_STAMP="$tc/out/build.stamp" GEN_CONFIG_BIN="$tc/out/gen-config" \
     BENCH_KEYS="$tc/out/keys" BUDGET_BIN="$tc/out/keys-budget" TYPES_RBS="$tc/out/carat.rbs" "$target"
 }
 expect "spinel warnings: make dev-build passes without a warning" 0 "^spinel bin/carat[.]rb" stub_make dev-build STUB_CLEAN=1
@@ -2199,6 +2199,12 @@ expect "balloon fixes: the figures group passes" 0 "^ok   balloon fixes: figures
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
 fi
+
+# The build parts left (tools/build_wiring_test.sh): an unknown group is
+# refused, and each group passes; the groups run on a stub toolchain or read
+# the files they name.
+expect "build wiring: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_wiring_test.sh" nope
+expect "build wiring: the fresh group passes" 0 "^ok   build wiring: fresh$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh fresh' _ "$here/.."
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.

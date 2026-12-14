@@ -51,7 +51,7 @@ The prerequisites are a C compiler, `make`, `git`, and `curl`. No Ruby interpret
 | `make toolchain` | Fetch, build without Ruby, and install the pinned Spinel commit under `tmp/` |
 | `make spinel-header` | Regenerate the vendored Spinel header for `SPINEL_REF` with the installed Spinel, no Ruby; run it when bumping the pin, before `make toolchain` |
 | `make toolchain-clean` | Remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default `tmp/.spinel` and `tmp/.toolchain`), and nothing else of `tmp/`, where the delivery worktrees live |
-| `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere |
+| `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere; compiles nothing when the sources, the flags, and the toolchain are unchanged since the last build that passed (`build/build.stamp`) |
 | `make dev-build` | Compile the editor with the development flags into `build/dev/carat`, the binary CI's smoke test runs on pull requests, and check its analysis budget |
 | `make run FILE=path` | Build and run the editor on a file |
 | `make test` | Build, compile every test into the one test runner, then run each test against its snapshot |
