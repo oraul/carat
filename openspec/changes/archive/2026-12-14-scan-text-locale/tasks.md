@@ -13,3 +13,7 @@
 ## 3. The documents
 
 - [x] 3.1 The scanner's header, docs/codebase-map.md, and docs/conventions.md say the scanner reads bytes in the C locale [sprint 1] (test: sh tools/scan_locale_test.sh docs)
+
+## 4. The verify failure
+
+- [ ] 4.1 The backlog groups that read the scanner's usage text expect its new Exits sentence [sprint 1] (test: sh tools/scan_locale_test.sh backlog)

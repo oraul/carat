@@ -8,7 +8,7 @@
 # throwaway repository, and its URL is written split, so this file holds no
 # byte above 0x7F and no URL.
 # Usage: sh tools/scan_locale_test.sh [GROUP...]   with no group, every group runs;
-# groups: bytes, steps, pr-failure, pr-locale, docs
+# groups: bytes, steps, pr-failure, pr-locale, docs, backlog
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -352,7 +352,16 @@ group_docs() {
   done
 }
 
-all_groups="bytes steps pr-failure pr-locale docs"
+# group_backlog: the backlog groups that read the usage text of the scanner
+# still pass with its Exits sentence of this change.
+group_backlog() {
+  out="$work/backlog.out"
+  sh "$here/tools_backlog_test.sh" header-wrap-76 scan-header-wrap > "$out" 2>&1
+  same "the header-wrap-76 and scan-header-wrap groups pass" 0 "$?"
+  holds "the backlog groups end ok" '^ok   tools backlog: header-wrap-76 scan-header-wrap$' "$out"
+}
+
+all_groups="bytes steps pr-failure pr-locale docs backlog"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -361,6 +370,7 @@ for g in $groups; do
     pr-failure) group_pr_failure ;;
     pr-locale) group_pr_locale ;;
     docs) group_docs ;;
+    backlog) group_backlog ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
