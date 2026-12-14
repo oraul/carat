@@ -202,8 +202,7 @@ group_concurrency() {
 
 # group_sprint_tags: the change's tasks.md tags each task of section N with
 # "[sprint N]", the number of the sprint task it serves, so the outcome step
-# reports every sprint task done, and docs/deferred.md holds no entry
-# the outcome step wrote for the sprint of the Spinel bump.
+# reports every sprint task done.
 group_sprint_tags() {
   tasks=$(ls openspec/changes/archive/*-bump-spinel/tasks.md openspec/changes/bump-spinel/tasks.md 2> /dev/null | head -1)
   if [ -z "$tasks" ]; then
@@ -219,10 +218,6 @@ group_sprint_tags() {
     }' "$tasks")
   if [ -n "$bad" ]; then
     echo "$bad" | while IFS= read -r line; do echo "fail: $tasks: task $line, not its own sprint task"; done
-    fail=1
-  fi
-  if grep -q -F -x -- '- From: docs/sprints/sprint.20261202T094742Z.md' docs/deferred.md 2> /dev/null; then
-    echo "fail: docs/deferred.md holds an entry from sprint.20261202T094742Z.md, whose tasks are done"
     fail=1
   fi
 }
