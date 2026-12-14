@@ -1708,6 +1708,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/plans_as_changes_sprint_test.sh`
 - `tools/preview_thirds_review_test.sh`
 - `tools/rbs_adapters_test.sh`
 - `tools/rbs_domain_test.sh`

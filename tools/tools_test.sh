@@ -2620,6 +2620,12 @@ expect "compile root cause sprint: an unknown group is refused" 2 "^unknown grou
 mkdir -p "$work/compile_root_cause"
 expect "compile root cause sprint: a directory without the sprint fails the keyof group" 1 "^fail: task 3 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" keyof' _ "$work/compile_root_cause" "$here/compile_root_cause_sprint_test.sh"
 
+# The plans-as-changes sprint's wording test (tools/plans_as_changes_sprint_test.sh): an
+# unknown group is refused, and a directory without the sprint fails the ship group's cited text.
+expect "plans as changes sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/plans_as_changes_sprint_test.sh" nope
+mkdir -p "$work/plans_as_changes"
+expect "plans as changes sprint: a directory without the sprint fails the ship group" 1 "^fail: task 1 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" ship' _ "$work/plans_as_changes" "$here/plans_as_changes_sprint_test.sh"
+
 # The reading-look change's document test (tools/reading_look_test.sh): an
 # unknown group is refused, and a directory without the design or the
 # compatibility page fails each group's cited text.
