@@ -1,0 +1,10 @@
+# The files each sampled test program may load (sh tools/load_budget.sh check): the
+# program and every file it requires with require_relative, through others too.
+# A row is the figure measured, and only ever tightened: a program over it fails,
+# and so does one under it, until its row is tightened. Spinel analyzes every
+# method of every file a program loads, so the analysis of a test follows this
+# figure (the design of compile-root-cause).
+test/domain_buffer.rb 466
+test/editor_motions.rb 480
+test/use_cases_toggle_reading.rb 480
+test/plugins_git_docs.rb 480

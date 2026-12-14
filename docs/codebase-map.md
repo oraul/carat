@@ -1584,6 +1584,8 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `Makefile`
 - `spin.toml`
 - `tools/analysis_budget.sh`
+- `tools/load_budget.sh`
+- `tools/load_budget.txt`
 - `tools/build_baseline.sh`
 - `tools/metrics.sh`
 - `tools/noruby/ruby`

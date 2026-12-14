@@ -2179,6 +2179,9 @@ fi
 # The narrower loads (tools/narrow_loads_test.sh): an unknown group is refused,
 # and the groups that compile a program run when the toolchain is installed.
 expect "narrow loads: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/narrow_loads_test.sh" nope
+expect "narrow loads: the budget group passes" 0 "^ok   narrow loads: budget$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh budget' _ "$here/.."
+expect "load budget: every sampled program loads the files of its budget" 0 "^$" sh "$here/load_budget.sh" check
+expect "load budget: an unknown command is refused" 2 "^usage: sh tools/load_budget.sh" sh "$here/load_budget.sh" nope
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
 fi
