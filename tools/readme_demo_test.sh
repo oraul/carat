@@ -4,7 +4,7 @@
 # never runs the language server in those cases (the stubs of these rows
 # write a marker when run, and no row may find it).
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
-# group runs; groups: refusals, readme, docs, gif
+# group runs; groups: refusals, readme, docs, gif, gif-clean
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -152,13 +152,29 @@ group_gif() {
   fi
 }
 
-groups=${*:-refusals readme docs gif}
+# group_gif_clean: the demo exists and the content gate, which reads every
+# byte of every commit's added files, passes on the branch.
+group_gif_clean() {
+  if [ ! -f docs/media/demo.gif ]; then
+    echo "fail: docs/media/demo.gif does not exist"
+    fail=1
+    return
+  fi
+  if ! sh tools/gates.sh content > "$work/gate" 2>&1; then
+    echo "fail: sh tools/gates.sh content does not pass"
+    sed 's/^/  | /' "$work/gate"
+    fail=1
+  fi
+}
+
+groups=${*:-refusals readme docs gif gif-clean}
 for g in $groups; do
   case $g in
     refusals) group_refusals ;;
     readme) group_readme ;;
     docs) group_docs ;;
     gif) group_gif ;;
+    gif-clean) group_gif_clean ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
