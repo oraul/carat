@@ -547,14 +547,19 @@ module Carat
     # The requests a plugin can make, one method each. The host hands every
     # plugin its own instance at activation, so the host knows which plugin
     # owns a scratch buffer, a sign, a status segment, or an option. Every
-    # method here raises; the editor's host overrides them all. Buffers and
+    # method here raises but read_buffer, which answers a failure; the
+    # editor's host overrides them all. Buffers and
     # windows are addressed by id, the number the editor gives each when it
     # is created and never gives another; 0 means the current one.
     class Host
-      # Returns a BufferView of the buffer with the id.
+      # Returns a BufferView of the buffer with the id. The base answers a
+      # failure rather than raising, as ActionHandler#call does: a raising
+      # base joins its nil into the return of every override, and the
+      # plugins that read the view make Spinel drop the seeds of their
+      # signed methods and run the passes of its fixpoint again.
       # @rbs buffer: Integer
       def read_buffer(buffer)
-        raise NotImplementedError, "Host#read_buffer"
+        BufferView.missing("Host#read_buffer: not implemented")
       end
 
       # Applies the Edit values to the buffer as one validated transaction
