@@ -3513,9 +3513,14 @@ old_deferred="docs/sprints/def""erred.md"
 
 # deferred_history_ok DIR: ok when git log --follow finds more than one commit of
 # docs/deferred.md in DIR. A checkout marked shallow is excused only where the
-# move cannot be asked, a checkout cut short, as CI's of two commits is.
+# move cannot be asked: the oldest commit that lists the file is a cut-off commit
+# of the checkout, as in CI's of two commits. A shallow checkout that holds that
+# commit and its parent is asked like a whole history.
 deferred_history_ok() {
-  { [ "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 ] || [ "$(git -C "$1" rev-parse --is-shallow-repository)" = true ]; } && echo ok
+  [ "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 ] && { echo ok; return 0; }
+  [ "$(git -C "$1" rev-parse --is-shallow-repository)" = true ] || return 1
+  oldest=$(git -C "$1" log --format=%H -- docs/deferred.md | tail -n 1)
+  test -n "$oldest" && grep -q -x "$oldest" "$(git -C "$1" rev-parse --path-format=absolute --git-path shallow)" && echo ok
 }
 
 group_plan_deferred_move() {
