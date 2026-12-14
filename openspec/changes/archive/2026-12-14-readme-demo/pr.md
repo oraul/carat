@@ -20,11 +20,12 @@ Adds a recorded demo of carat to README.md: an animated GIF of carat opening, th
 
 ## Testing
 
-- Run sh tools/readme_demo_test.sh on every group (refusals, readme, docs, copy, copy-nested, docs-branch, gif, gif-clean, gif-clean-own, privacy), all pass.
-- Run sh tools/workflow.sh tdd on every task pair, including the four review tasks, all confirmed with a red test before its fix.
+- Run sh tools/readme_demo_test.sh on every group (refusals, readme, docs, copy, copy-nested, docs-branch, gif, gif-clean, gif-clean-own, gif-clean-utf8, privacy, pr-groups), all pass.
+- Run sh tools/workflow.sh tdd on every task pair, including the four review tasks and the CI fix of task 5.1, all confirmed with a red test before its fix.
+- Fix the checks job of the first CI run: the gif-clean group read the GIF under the runner's UTF-8 locale and crashed awk, so it now reads it as bytes in the C locale, and the group gif-clean-utf8 runs it under a UTF-8 locale; main's scanner fix reads scanned text as bytes in the C locale and is merged into the branch.
 - Record the GIF once by hand from the committed script with ruby-lsp 0.26.11 and agg 1.5.0, which passed in 54 seconds, and read the cast as text: no user name, host name, email address, URL, or machine path, and no dot directory path in any frame.
 - The security review ran on the diff: no finding is left open, and the privacy check it concerned was tightened by task 4.1.
-- The code review ran on the diff: round 1 raised four findings, each fixed test first as tasks 4.1 to 4.4, and the last round left none open.
+- The code review ran on the diff: round 1 raised four findings, each fixed test first as tasks 4.1 to 4.4, and a later round raised one advisory finding, that this Testing section left out the group gif-clean-utf8, fixed test first as task 6.1 by the group pr-groups; the last round left none open.
 
 ---
 
