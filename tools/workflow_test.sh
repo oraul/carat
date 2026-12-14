@@ -3326,6 +3326,16 @@ group_plan_deferred_readers() {
   expect "plan-deferred-readers: the planner reads docs/deferred.md" 0 '^ok$' has "$root/.claude/agents/planner.md" 'docs/deferred.md'
 }
 
+# The finished sprint files are deleted. What docs/sprints/ holds is named here, so no
+# finished one is: the 17 pending ones, this change's own, and the scan-text-locale
+# sprint, which merged after this change's sprint was written. D2 moves them all.
+group_plan_delete_files() {
+  keep="20261203T220601Z 20261203T220602Z 20261204T152750Z 20261204T215000Z 20261204T215001Z 20261204T215002Z 20261204T221834Z 20261204T221835Z 20261204T221836Z 20261205T113104Z 20261209T055814Z 20261209T091140Z 20261209T091141Z 20261210T134632Z 20261211T110418Z 20261214T043844Z 20261214T061617Z 20261214T071526Z 20261214T075947Z"
+  for t in $keep; do echo "sprint.$t.md"; done | sort > "$work/sprints-kept"
+  expect "plan-delete-files: docs/sprints holds the pending sprints and this change's own, and no other" 0 '^same$' \
+    sh -c 'ls "$1/docs/sprints" | sort > "$2/sprints-held"; if cmp -s "$2/sprints-held" "$2/sprints-kept"; then echo same; else diff "$2/sprints-held" "$2/sprints-kept" | head -50; fi' _ "$root" "$work"
+}
+
 # The five one-shot tests of finished sprints, the sprint-tags groups of the
 # adapters test, and the accounted groups of the backlog sweep test are gone with
 # the sprint files they read, and so are their rows of tools/tools_test.sh and
