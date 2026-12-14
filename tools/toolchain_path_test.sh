@@ -11,7 +11,7 @@
 # same PATH, since the proof runs the command of a task as it stands, which
 # history must not rewrite.
 # Usage: sh tools/toolchain_path_test.sh [GROUP...]   with no group, every group runs;
-# groups: compile-root-cause narrow-loads
+# groups: compile-root-cause narrow-loads balloon-fixes
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -92,11 +92,17 @@ group_narrow_loads() {
   alone narrow_loads_test.sh spin library
 }
 
-groups=${*:-compile-root-cause narrow-loads}
+group_balloon_fixes() {
+  alone balloon_fixes_test.sh spinel constructs
+  alone balloon_fixes_test.sh spin constructs
+}
+
+groups=${*:-compile-root-cause narrow-loads balloon-fixes}
 for g in $groups; do
   case $g in
     compile-root-cause) group_compile_root_cause ;;
     narrow-loads) group_narrow_loads ;;
+    balloon-fixes) group_balloon_fixes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
