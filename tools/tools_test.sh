@@ -2730,5 +2730,11 @@ expect "rbs tests: the deferred group passes" 0 "^ok   rbs tests: deferred$" sh 
 expect "rbs tests: the figures group passes" 0 "^ok   rbs tests: figures$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh figures' _ "$here/.."
 expect "rbs tests: the generated group passes" 0 "^ok   rbs tests: generated$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh generated' _ "$here/.."
 
+# The readme-demo test (tools/readme_demo_test.sh): an unknown group is
+# refused, and the recording script refuses to record, running no ruby-lsp,
+# without ruby-lsp, the renderer, or a built carat.
+expect "readme demo: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_demo_test.sh" nope
+expect "readme demo: the refusals group passes" 0 '^ok   readme demo: refusals$' sh "$here/readme_demo_test.sh" refusals
+
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
