@@ -8,7 +8,7 @@
 # a slot, the typing and the answers that remove the re-runs are read through
 # Spinel, and the design records the figures.
 # Usage: sh tools/seed_reruns_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard typed
+# groups: guard typed figures
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -27,6 +27,25 @@ same() {
     printf 'got:    %s\n' "$3"
     fail=1
   fi
+}
+
+# change_file NAME: the path of NAME in the change compile-root-cause, open or archived.
+change_file() {
+  for dir in "$repo/openspec/changes/compile-root-cause" "$repo"/openspec/changes/archive/*-compile-root-cause; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "$repo/openspec/changes/compile-root-cause/$1"
+}
+
+# section FILE HEADING: the lines of the section of FILE that HEADING opens,
+# its heading line first.
+section() {
+  awk -v h="## $2" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' "$1"
+}
+
+# count TEXT PATTERN: the lines of the text the extended pattern matches.
+count() {
+  printf '%s\n' "$1" | grep -c -E -e "$2"
 }
 
 # report CHANGED: the lines of Spinel's phase report that the budget reads,
@@ -151,11 +170,41 @@ group_typed() {
   done
 }
 
-groups=${*:-guard typed}
+# group_figures: the design records, in the section "The runner's dropped
+# seeds, before and after", the runner's sweeps, seconds, and slots before
+# and after the typing of the manifest defs at d6d4a5f0 (two repeats each)
+# and at 3f2edb3f (one each, diagnosis only, never a pin), as table rows,
+# and says whether the --strict-rbs refusal and the second compile of
+# tools/spinel_warnings.sh are gone, and why Manifest#bindings stays untyped.
+FIG_HEAD='| variant | pin | repeat | analysis s | an_cls_facts s | fixpoint s | sweeps | settle calls | settle changed | made by Spinel | declared untyped |'
+group_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "The runner's dropped seeds, before and after")
+  same "the design has the section" 1 "$(count "$sec" "^## The runner's dropped seeds, before and after$")"
+  same "the table's head" 1 "$(count "$sec" "^$(printf '%s' "$FIG_HEAD" | sed 's/[|]/[|]/g')\$")"
+  num='[0-9][0-9]*([.][0-9]+)?'
+  int='[0-9]+'
+  for variant in runner-before runner-after; do
+    for rep in 1 2; do
+      same "the row of $variant at d6d4a5f0, repeat $rep" 1 "$(count "$sec" "^[|] $variant [|] d6d4a5f0 [|] $rep [|] $num [|] $num [|] $num [|] $int [|] $int [|] $int [|] $int [|] $int [|]\$")"
+    done
+    same "the row of $variant at 3f2edb3f" 1 "$(count "$sec" "^[|] $variant [|] 3f2edb3f [|] 1 [|] $num [|] $num [|] $num [|] $int [|] $int [|] $int [|] $int [|] $int [|]\$")"
+  done
+  same "no row of after has a slot settled" 0 "$(printf '%s\n' "$sec" | awk -F'|' '/^[|] runner-after / { gsub(/ /, "", $10); if ($10 != "0") n++ } END { print n + 0 }')"
+  for label in 'Premise' 'Refusal' 'Bindings' 'Reading'; do
+    same "the section has the bullet $label" 1 "$(count "$sec" "^- $label: .{30,}")"
+  done
+  attempts=$(grep -c '^  attempt "$log" "$@"$' "$repo/tools/spinel_warnings.sh")
+  same "tools/spinel_warnings.sh compiles once, with no second compile after a refusal" 1 "$attempts"
+}
+
+groups=${*:-guard typed figures}
 for g in $groups; do
   case $g in
     guard) group_guard ;;
     typed) group_typed ;;
+    figures) group_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
