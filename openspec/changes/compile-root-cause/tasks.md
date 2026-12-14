@@ -46,7 +46,7 @@
 ## 6. What only Spinel can change
 
 - [x] 6.1 Each cause only Spinel can remove has an entry of docs/sprints/deferred.md with its reduced probe and its figures at d6d4a5f0 [sprint 7] (test: sh tools/upstream_requests_test.sh entries)
-- [ ] 6.2 Each probe runs as a group of tools/spinel_pin_test.sh and fails while its entry is missing [sprint 7] (test: sh tools/upstream_requests_test.sh probes)
+- [x] 6.2 Each probe runs as a group of tools/spinel_pin_test.sh and fails while its entry is missing [sprint 7] (test: sh tools/upstream_requests_test.sh probes)
 - [ ] 6.3 The entries S1 to S5 carry their reproducer, figures, file and line, and gain [sprint 7] (test: sh tools/upstream_requests_test.sh patches)
 
 ## 7. The measured decisions
