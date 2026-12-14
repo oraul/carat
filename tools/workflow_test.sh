@@ -3262,9 +3262,26 @@ group_plan_stays() {
   expect "plan-stays: the delivering change's archived proposal keeps satisfying it" 0 '^ok   docs' plangate archived
 }
 
+# The list of deferred tasks moved from the sprints directory to docs/deferred.md
+# (a git mv, its history following): the groups below read the repository
+# itself, so they run only by name. old_deferred is its old path, put together
+# so that no file but the archive names it.
+old_deferred="docs/sprints/def""erred.md"
+
+group_plan_deferred_move() {
+  d="$root/docs/deferred.md"
+  expect "plan-deferred-move: docs/deferred.md exists" 0 '^ok$' sh -c 'test -f "$1" && echo ok' _ "$d"
+  expect "plan-deferred-move: the old list is gone" 0 '^ok$' sh -c 'test ! -e "$1" && echo ok' _ "$root/$old_deferred"
+  expect "plan-deferred-move: it holds its 30 entries" 0 '^30$' sh -c 'grep -c "^## " "$1"' _ "$d"
+  expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'grep "^## " "$1" | md5sum | cut -d" " -f1' _ "$d"
+  expect "plan-deferred-move: its From lines are unchanged" 0 '^471bb045d1404b15a8faabd6f322a6a5$' sh -c 'grep "^- From:" "$1" | md5sum | cut -d" " -f1' _ "$d"
+  expect "plan-deferred-move: it keeps its 406 lines" 0 '^406$' sh -c 'wc -l < "$1" | tr -d " "' _ "$d"
+  expect "plan-deferred-move: its history follows the move" 0 '^ok$' sh -c 'test "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 && echo ok' _ "$root"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-meta plan-lane plan-freeze plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
