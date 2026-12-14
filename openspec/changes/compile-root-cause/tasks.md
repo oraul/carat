@@ -58,4 +58,4 @@
 - [x] 7.5 The four tests that hand ProgramRead#read an empty literal give it a typed environment, so a shard that holds them compiles under --strict-rbs [sprint 8] (test: sh tools/runner_shards_test.sh typed)
 - [x] 7.6 make test-build compiles the shards side by side, checks each one's analysis, and writes the runner that runs a test from its shard and the report the metrics read [sprint 8] (test: sh tools/runner_shards_test.sh build)
 - [x] 7.7 make new-test adds a test to the shard with the fewest tests [sprint 8] (test: sh tools/runner_shards_test.sh generator)
-- [ ] 7.8 docs/conventions.md, docs/examples.md, and the code map say the shape of the runner [sprint 8] (test: sh tools/runner_shards_test.sh docs)
+- [x] 7.8 docs/conventions.md, docs/examples.md, and the code map say the shape of the runner [sprint 8] (test: sh tools/runner_shards_test.sh docs)
