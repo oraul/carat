@@ -559,7 +559,7 @@ for (let attempt = 1; ; attempt++) {
 
 phase('Ship')
 if (!plan) {
-  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
+  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} && git add docs/deferred.md && { git diff --cached --quiet || git commit -q -m "docs(deferred): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
   if (!o.ok) return stop(`outcome: ${o.output}`)
   say(o.output.trim())
 }

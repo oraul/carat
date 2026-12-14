@@ -2090,7 +2090,7 @@ group_script_subjects() {
   n=a-change-name-of-sixty-characters-which-is-far-too-long-for-a-subject
   a='{"change":"'$n'","branch":"chore/c"}'
   expect "script-subjects: a change name of 60 characters leaves every script commit subject within 72 characters" 0 '^ok [0-9]+: ' scriptsubjects "$a"
-  expect "script-subjects: the outcome commit subject names no change" 0 ': docs[(]sprints[)]: defer the unfinished tasks( [|]|$)' scriptsubjects "$a"
+  expect "script-subjects: the outcome commit subject names no change" 0 ': docs[(]deferred[)]: defer the unfinished tasks( [|]|$)' scriptsubjects "$a"
   expect "script-subjects: the pull request text commit subject names no change" 0 '[|] docs: add the pull request text$' scriptsubjects "$a"
 }
 
