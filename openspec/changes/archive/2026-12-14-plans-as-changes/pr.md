@@ -23,7 +23,7 @@ Makes each plan travel with its OpenSpec change as openspec/changes/NAME/plan.md
 
 - Run the test of every one of the 77 tasks in a throwaway worktree through the tdd proof, each fails before its fix and passes after it, and the run exits 0.
 - Run the security review of the diff, no finding is left open.
-- Run the code review of the diff, it found six findings over three rounds, all about the plan.md freeze and the plan.md read at Ship, each closed by a ticked review task with a test that failed before its fix.
+- Run the code review of the diff, it found 11 findings, the review tasks of tasks.md: six in theme 7 about the plan.md freeze and the plan.md read at Ship, and five in theme 9, review round 3, about the pull request text, the history row of plan-deferred-move, the tags of the CI repairs, and the design's list, each closed by a ticked review task with a test that failed before its fix.
 - Run the gates pr-body check on this body, it passes.
 
 ---
