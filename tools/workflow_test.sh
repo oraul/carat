@@ -3405,6 +3405,25 @@ group_plan_workflow_doc() {
   expect "plan-workflow-doc: the example in workflow.md passes plan-check as a fixture" 0 '^plan: ok, 1 tasks$' sh -c 'cd "$1" && sh "$2" plan-check ex' _ "$work/wdoc" "$wsh"
 }
 
+# The three agents that read or write a plan name the change's plan.md where
+# they named a sprint file.
+group_plan_agents() {
+  ag="$root/.claude/agents"
+  for f in planner contributor reviewer; do
+    expect "plan-agents: $f.md names no sprint file, no sprints directory, and no sprint-check" 1 '^$' grep -E -e 'sprint file|docs/sprints|sprint[.]TIMESTAMP|sprint-check' "$ag/$f.md"
+  done
+  expect "plan-agents: planner.md writes openspec/changes/NAME/plan.md" 0 '^yes$' sh -c 'grep -q -F "openspec/changes/NAME/plan.md" "$1" && echo yes' _ "$ag/planner.md"
+  expect "plan-agents: the description of planner.md says it plans every change" 0 '^yes$' sh -c 'sed -n "3p" "$1" | grep -q -F "Plans every change of the workflow at once" && echo yes' _ "$ag/planner.md"
+  expect "plan-agents: planner.md puts a .openspec.yaml with skip_specs and a short proposal.md beside the plan" 0 '^yes$' sh -c 'grep -q -F ".openspec.yaml" "$1" && grep -q -F "skip_specs: true" "$1" && grep -q -F "short \`proposal.md\`" "$1" && echo yes' _ "$ag/planner.md"
+  expect "plan-agents: the record task of planner.md runs plan-check NAME" 0 '^yes$' sh -c 'grep -q -F "(test: sh tools/workflow.sh plan-check NAME)" "$1" && echo yes' _ "$ag/planner.md"
+  expect "plan-agents: planner.md still reads docs/deferred.md" 0 '^ok$' has "$ag/planner.md" 'docs/deferred.md'
+  expect "plan-agents: contributor.md delivers one planned change and reads the change's plan.md" 0 '^yes$' sh -c 'grep -q -F "You deliver one planned change" "$1" && grep -q -F "Read the change'"'"'s plan.md and the code every task touches" "$1" && echo yes' _ "$ag/contributor.md"
+  expect "plan-agents: contributor.md keeps a finding inside the plan's tasks and one task per plan task" 0 '^2$' sh -c 'grep -c -F -e "outside the plan'"'"'s tasks" -e "One task per plan task" "$1"' _ "$ag/contributor.md"
+  expect "plan-agents: contributor.md keeps the [sprint N] tag of tasks.md" 0 '^ok$' has "$ag/contributor.md" '[sprint N]'
+  expect "plan-agents: reviewer.md reads the change's plan.md" 0 '^ok$' has "$ag/reviewer.md" "and the change's plan.md"
+  expect "plan-agents: the agents stay within 8 KiB" 0 '^ok$' sh -c 'for f in "$1"/*.md; do test "$(wc -c < "$f")" -le 8192 || exit 1; done; echo ok' _ "$ag"
+}
+
 # Two tests that read a finished sprint no more: the Glass warm plan test keeps
 # its group on docs/deferred.md, and the Spinel pin test's sprint-tags group no
 # longer looks for an entry of a deleted sprint in docs/deferred.md.
@@ -3423,7 +3442,7 @@ group_plan_delete_reads() {
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-cases tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-cases tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-meta plan-lane plan-freeze plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
