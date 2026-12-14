@@ -2743,6 +2743,7 @@ expect "scan locale: the bytes group passes" 0 "^ok   scan locale: bytes$" sh "$
 expect "scan locale: the steps group passes" 0 "^ok   scan locale: steps$" sh "$here/scan_locale_test.sh" steps
 expect "scan locale: the pr-failure group passes" 0 "^ok   scan locale: pr-failure$" sh "$here/scan_locale_test.sh" pr-failure
 expect "scan locale: the pr-locale group passes" 0 "^ok   scan locale: pr-locale$" sh "$here/scan_locale_test.sh" pr-locale
+expect "scan locale: the docs group passes" 0 "^ok   scan locale: docs$" sh "$here/scan_locale_test.sh" docs
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

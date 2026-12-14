@@ -8,7 +8,7 @@
 # throwaway repository, and its URL is written split, so this file holds no
 # byte above 0x7F and no URL.
 # Usage: sh tools/scan_locale_test.sh [GROUP...]   with no group, every group runs;
-# groups: bytes, steps, pr-failure, pr-locale
+# groups: bytes, steps, pr-failure, pr-locale, docs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -325,7 +325,34 @@ group_pr_locale() {
   done
 }
 
-all_groups="bytes steps pr-failure pr-locale"
+# group_docs: the scanner's header, docs/codebase-map.md, and
+# docs/conventions.md say the scanner reads bytes in the C locale; the header
+# keeps its lines at most 76 columns and its Usage block (printed by usage)
+# with the Exits lines; no byte of the scanner or its patterns is above 0x7F.
+group_docs() {
+  root=$(cd "$here/.." && pwd)
+  header="$work/header"
+  sed -n '1,/^set -u/p' "$scan" | sed -e '$d' -e 's/^# \{0,1\}//' | tr '\n' ' ' | tr -s ' ' > "$header"
+  holds "the header says the scanner reads bytes in the C locale" 'bytes in the C locale' "$header"
+  long=$(sed -n '1,/^set -u/p' "$scan" | LC_ALL=C awk 'length > 76' | wc -l | tr -d ' ')
+  same "no line of the header is over 76 columns" 0 "$long"
+  usage_out="$work/usage.out"
+  sh "$scan" --log > /dev/null 2> "$usage_out"
+  holds "usage prints the Usage line" '^Usage: sh tools/scan_text[.]sh' "$usage_out"
+  holds "usage prints the Exits lines" '^Exits 1 when anything matched' "$usage_out"
+  holds "usage prints the locale lines" 'C locale' "$usage_out"
+  gates="$work/gates.group"
+  awk '/^### Rule gates/ { on = 1; next } /^### / { on = 0 } on' "$root/docs/codebase-map.md" | tr '\n' ' ' > "$gates"
+  holds "the Rule gates group of the codebase map says the C locale" 'bytes in the C locale' "$gates"
+  line="$work/scanner.sentence"
+  grep -F 'tools/scan_text.sh` being the one scanner' "$root/docs/conventions.md" > "$line"
+  holds "docs/conventions.md says the one scanner reads bytes in the C locale" 'bytes in the C locale' "$line"
+  for f in tools/scan_text.sh tools/rules.sh tools/pr_scan.sh tools/scan_locale_test.sh; do
+    same "no byte above 0x7F in $f" 0 "$(LC_ALL=C grep -c '[^ -~	]' "$root/$f")"
+  done
+}
+
+all_groups="bytes steps pr-failure pr-locale docs"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -333,6 +360,7 @@ for g in $groups; do
     steps) group_steps ;;
     pr-failure) group_pr_failure ;;
     pr-locale) group_pr_locale ;;
+    docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
