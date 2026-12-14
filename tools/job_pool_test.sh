@@ -34,7 +34,9 @@ fits() {
 
 # group_fits: a test script alone or with a group name, and a test script run
 # from the root with sh -c, fit; a script given a path, more arguments, a
-# script that is no test, and any other command do not.
+# script that is no test, the group that signals INT (a job in the
+# background ignores INT, so its trap would never run), and any other
+# command do not.
 group_fits() {
   fits yes sh /x/a_test.sh
   fits yes sh /x/a_test.sh group
@@ -44,6 +46,8 @@ group_fits() {
   fits no sh /x/gates.sh
   fits no sh -c 'cd "$1" && sh "$2" notes' _ /w /x/a_test.sh
   fits no sh -c 'cd "$1" && git status' _ /x/..
+  fits no sh /x/tools_backlog_test.sh spinel-trap
+  fits yes sh /x/tools_backlog_test.sh spinel-traps
   fits no git status
   fits no true
 }
