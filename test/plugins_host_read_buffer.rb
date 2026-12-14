@@ -1,8 +1,8 @@
 require_relative "../carat/plugin_api"
 require_relative "../carat/testing"
 
-# The test is this module's main. test/runner/run_all.rb runs it by name
-# with every other test in one program; the guard at the end runs it when
+# The test is this module's main. A shard of test/runner runs it by name
+# with the other tests of its program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
 # The base Host answers a request no host overrides with a failure rather
