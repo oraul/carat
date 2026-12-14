@@ -51,4 +51,4 @@ The reviewer found two advisory findings; each is a task with its own red test.
 
 The reviewer found one advisory finding; it is a task with its own red test.
 
-- [ ] 8.1 pr.md says task 5.1 was confirmed with a red test, but it now stands on a gone search (finding: pr.md says task 5.1 was confirmed with a red test, but it now stands on a gone search) [review] (test: sh tools/readme_demo_test.sh pr-tdd)
+- [x] 8.1 pr.md says task 5.1 was confirmed with a red test, but it now stands on a gone search (finding: pr.md says task 5.1 was confirmed with a red test, but it now stands on a gone search) [review] (test: sh tools/readme_demo_test.sh pr-tdd)
