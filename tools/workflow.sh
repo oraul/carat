@@ -105,6 +105,15 @@ sprint_check() {
   echo "sprint: ok, $count tasks"
 }
 
+# plan_check CHANGE: the format check of the change's plan.md, the same
+# format the sprint files had.
+plan_check() {
+  change=${1:-}
+  [ -n "$change" ] && [ -f "openspec/changes/$change/plan.md" ] || refuse "no plan.md for change ${change:-given}"
+  checked=$(sprint_check "openspec/changes/$change/plan.md") || { echo "$checked"; exit 1; }
+  printf '%s\n' "$checked" | sed 's/^sprint: ok/plan: ok/'
+}
+
 open_count() {
   file=${1:-}
   case "$file" in */*|*.md) ;; ?*) file=$(tasks_file "$file") || refuse "no tasks.md for change $1" ;; esac
@@ -520,6 +529,7 @@ cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
   sprint-check) sprint_check "$@" ;;
+  plan-check) plan_check "$@" ;;
   open) open_count "$@" ;;
   tdd) tdd "$@" ;;
   outcome) outcome "$@" ;;
