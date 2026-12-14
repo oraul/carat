@@ -6,10 +6,10 @@
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
 # Usage: sh tools/backlog_sweeps_sprint_test.sh [GROUP...]   with no group, every group runs; groups: path capture
 set -u
-SPRINT=docs/sprints/sprint.20261204T215000Z.md
-DESIGN=openspec/changes/plan-backlog-sweeps/design.md
+SPRINT=openspec/changes/backlog-sweep-two/plan.md
+DESIGN=openspec/changes/archive/2026-12-04-plan-backlog-sweeps/design.md
 # The sprint quotes the old path of the deferred list, which moved to docs/deferred.md.
-OLD_LIST="docs/sprints/def""erred.md"
+OLD_LIST="docs/deferred.md"
 fail=0
 design=$(cat "$DESIGN" 2>/dev/null)
 
