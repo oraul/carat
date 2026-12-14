@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -20,7 +20,7 @@ module DomainReadingDiagramTest
   # the comment group over the first cell of every line.
   class Toy < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "toy", version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["mermaid", "toy"])
     end

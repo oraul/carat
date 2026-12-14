@@ -22,6 +22,7 @@ require_relative "../windows/open_float"
 require_relative "../windows/close_float"
 require_relative "boundary"
 require_relative "plugin_registry"
+require_relative "../../domain/cursor"
 
 module Carat
   module UseCases

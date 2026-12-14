@@ -25,7 +25,7 @@ module EditorPluginsTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "side", version: "1.0.0", api_version: "2.0",
@@ -168,7 +168,7 @@ module EditorPluginsTest
   # A plugin that raises is disabled in the running editor.
   class Boom < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "boom", version: "1.0.0", api_version: "2.0", actions: { "plugin.boom.go" => "Raise" }, commands: {}, bindings: ["keymap.normal <Space>kk plugin.boom.go"], events: [:cursor_move, :buffer_open], options: [], option_types: {}, filetypes: [])
     end

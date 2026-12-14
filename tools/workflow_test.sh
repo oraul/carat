@@ -1283,7 +1283,10 @@ group_tdd_proposal() {
 
 group_tdd_registry() {
   t="$root/tools/tools_test.sh"
-  expect "tdd-registry: tools_test.sh runs the review groups tdd-comment and tdd-reviewer with the shared tdd groups" 0 '^ok$' has "$t" 'workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer'
+  expect "tdd-registry: tools_test.sh runs every group of workflow_test.sh in one every-group row" 0 '^ok$' has "$t" 'expect "workflow: tools/workflow_test.sh passes every group"'
+  for g in tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer; do
+    expect "tdd-registry: the default list of workflow_test.sh, which that row runs, names the group $g" 0 '^1$' sh -c "grep '^for g in' '$here/workflow_test.sh' | grep -c -F -e ' $g '"
+  done
 }
 
 group_review_docs() {
@@ -2264,12 +2267,13 @@ group_proposal_round9() {
   expect "proposal-round9: the bullet says the user raised the review limit to 10 rounds (16.4)" 0 '^ok$' has "$p" "MAX_REVIEWS to 10 (16.4)"
 }
 
-# quiet_expect [ENV=VALUE] ...: the expect function of tools/tools_test.sh,
-# cut out of that file and run on one passing and one failing case, so the
-# whole file (minutes of work) does not run.
+# quiet_expect [ENV=VALUE] ...: the expect and verdict functions of
+# tools/tools_test.sh, cut out of that file and run on one passing and one
+# failing case with no pool (pool_fits refuses every command and pool_quiet
+# waits for nothing), so the whole file (minutes of work) does not run.
 quiet_expect() {
-  fn=$(sed -n '/^expect() {$/,/^}$/p' "$here/tools_test.sh")
-  env "$@" sh -c "passed=0 total=0; $fn
+  fn=$(sed -n -e '/^expect() {$/,/^}$/p' -e '/^verdict() {$/,/^}$/p' "$here/tools_test.sh")
+  env "$@" sh -c "passed=0 total=0; pool_fits() { return 1; }; pool_quiet() { :; }; $fn
 expect 'a passing case' 0 '^a\$' echo a
 expect 'a failing case' 0 '^b\$' echo a" _
 }

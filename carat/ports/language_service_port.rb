@@ -1,3 +1,6 @@
+require_relative "../domain/buffer"
+require_relative "../domain/editor_state"
+
 module Carat
   module Ports
     # The language services as the core sees them: polled when the editor

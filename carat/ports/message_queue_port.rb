@@ -1,3 +1,5 @@
+require_relative "../domain/service_message"
+
 module Carat
   module Ports
     # The one thing a service thread and the editor thread share: service

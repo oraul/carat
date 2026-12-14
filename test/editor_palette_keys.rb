@@ -19,7 +19,7 @@ module EditorPaletteKeysTest
   # A plugin whose one action has a description longer than a row.
   class Long < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "long", version: "1.0.0", api_version: Carat::PluginApi::VERSION, actions: { "plugin.long.go" => LONG }, commands: {}, bindings: ["keymap.normal Zx plugin.long.go"], events: [], options: [], option_types: {}, filetypes: [])
     end

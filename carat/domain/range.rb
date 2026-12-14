@@ -1,3 +1,5 @@
+require_relative "position"
+
 module Carat
   module Domain
     # Two positions plus a kind (:charwise, :linewise, :blockwise) and an

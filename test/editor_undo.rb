@@ -22,7 +22,7 @@ module EditorUndoTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "fixer", version: "1.0.0", api_version: "2.0", actions: { "plugin.fixer.list" => "Open a list" }, commands: {}, bindings: ["keymap.normal <leader>tu plugin.fixer.list"], events: ["buffer_change", "buffer_save"], options: [], option_types: {}, filetypes: [])
     end

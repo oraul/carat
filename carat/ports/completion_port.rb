@@ -1,4 +1,5 @@
 require_relative "../domain/completion_request"
+require_relative "../domain/buffer"
 
 module Carat
   module Ports

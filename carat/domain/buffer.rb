@@ -16,6 +16,7 @@ require_relative "syntax_lines"
 require_relative "diagnostic_list"
 require_relative "text_lines"
 require_relative "diagnostic"
+require_relative "keymap"
 
 module Carat
   module Domain

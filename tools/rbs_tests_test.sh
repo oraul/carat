@@ -496,7 +496,7 @@ group_generated() {
   kit="$work/generated"
   rm -rf "$kit"
   mkdir -p "$kit"
-  tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb config/plugins.caratrc config/default.caratrc | (cd "$kit" && tar -xf -)
+  tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md docs/actions.md docs/compatibility.md test/runner test/lint.rb config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt | (cd "$kit" && tar -xf -)
   (cd "$kit" && NEW_ROOT=. sh "$root/tools/new.sh" test probe_test "Window tests" > /dev/null)
   same "the generator wrote the test" 1 "$([ -f "$kit/test/probe_test.rb" ] && echo 1 || echo 0)"
   left=$(cd "$kit" && unsigned test/probe_test.rb)

@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -41,7 +42,7 @@ module PluginsContainerRequestsTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       names = ["list", "start", "stop", "restart", "verb", "option", "cancel", "many", "both"]
       keys = ["l", "s", "t", "r", "v", "o", "c", "m", "b"]

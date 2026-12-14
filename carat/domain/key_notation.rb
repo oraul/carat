@@ -1,3 +1,5 @@
+require_relative "key"
+
 module Carat
   module Domain
     # Converts between key codes and the Vim spelling used in the

@@ -1,4 +1,14 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fake_containers"
+require_relative "../carat/doubles/fake_processes"
+require_relative "../carat/doubles/fake_terminal"
+require_relative "../carat/doubles/fixed_completions"
+require_relative "../carat/doubles/fixed_config"
+require_relative "../carat/doubles/manual_async"
+require_relative "../carat/doubles/manual_clock"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/doubles/memory_queue"
+require_relative "../carat/drivers/fiber_runner"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -39,7 +49,7 @@ module PluginsTasksCrashTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "submitter", version: "1.0.0", api_version: "2.18",

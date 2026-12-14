@@ -81,7 +81,7 @@ module Carat
           @asks = []
         end
 
-        # @rbs skip
+        #: () -> Carat::PluginApi::Manifest
         def manifest
           Carat::PluginApi::Manifest.new(name: NAME, version: "0.1.0", api_version: Carat::PluginApi::VERSION, actions: {}, commands: {}, bindings: [], events: ["buffer_open", "buffer_save", "buffer_close", "window_focus", "git_change"], options: [], option_types: {}, filetypes: [])
         end

@@ -1,5 +1,10 @@
 require_relative "jump_list"
 require_relative "folds"
+require_relative "buffer"
+require_relative "cursor"
+require_relative "options"
+require_relative "position"
+require_relative "selection"
 
 module Carat
   module Domain

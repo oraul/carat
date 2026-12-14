@@ -103,7 +103,10 @@ fails_unresolved() {
   shift 2
   status_of "$@" STUB_UNRESOLVED=1
   same "$name: fails on an unresolved warning" 2 "$?"
-  same "$name: says its summary" 1 "$(grep -c "^$label: Spinel printed 1 warning" "$work/out")"
+  # make test-build compiles four shards, each of which says its summary
+  n=1
+  [ "$label" = test-build ] && n=4
+  same "$name: says its summary" "$n" "$(grep -c "^$label: Spinel printed 1 warning" "$work/out")"
 }
 
 # passes_clean NAME TARGET [VAR=VALUE...]: the target passes when Spinel
@@ -512,13 +515,15 @@ LINES
 # the rounds budget of the Makefile (2) and a time warning at 45000 ms over
 # the real report of KIND (carat or runner) at PIN, named ROOT in its
 # messages, the variables in its environment; the status is the script's and
-# its output is in $work/out.
+# its output is in $work/out. The reports are judged for their ratio alone, so
+# the line of the pass an_settle_seed_boxes is left out: the roots of those
+# days dropped seeds, which the check of tools/seed_reruns_test.sh fails.
 budget() {
   pin=$1
   kind=$2
   root=$3
   shift 3
-  report "$pin" "$kind" > "$work/$pin-$kind.timing"
+  report "$pin" "$kind" | grep -v an_settle_seed_boxes > "$work/$pin-$kind.timing"
   env "$@" sh "$repo/tools/analysis_budget.sh" --check 2 45000 "$root" "$work/$pin-$kind.timing" > "$work/out" 2>&1
 }
 
@@ -577,7 +582,7 @@ group_budget_bounds() {
   same "make test-build passes at the d6d4a5f0 runner ratio of 5.9" 0 "$?"
   ratio_status test-build 6300
   same "make test-build fails at a ratio of 6.3" 2 "$?"
-  same "and the failure names the bound of the runner" 1 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
+  same "and the failure names the bound of the runner" 4 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
   ratio_status dev-build 4100
   same "make dev-build passes at the d6d4a5f0 editor ratio of 4.1" 0 "$?"
   ratio_status dev-build 4500
@@ -823,13 +828,13 @@ group_review_ratio_repeat() {
   repeated test-build 6300 5900
   same "make test-build passes when the repeat is within the runner's 6.2" 0 "$?"
   same "and the repeat ran" yes "$(cat "$work/ran")"
-  same "and says both ratios" 1 "$(grep -c 'ratio 6[.]30 over .*repeated.*ratio 5[.]90' "$work/out")"
+  same "and says both ratios" 4 "$(grep -c 'ratio 6[.]30 over .*repeated.*ratio 5[.]90' "$work/out")"
   repeated test-build 6300 6400
   same "make test-build fails when both compiles are over 6.2" 2 "$?"
-  same "and names the better ratio and the bound" 1 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
+  same "and names the better ratio and the bound" 4 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
   repeated test-build 6400 6300
   same "make test-build fails when the repeat is the better and over" 2 "$?"
-  same "and names the repeat's ratio" 1 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
+  same "and names the repeat's ratio" 4 "$(grep -c 'ratio 6[.]30, more than 6[.]2' "$work/out")"
   repeated test-build 5900 9000
   same "make test-build passes at 5.9 without a repeat" 0 "$?"
   same "and no repeat ran" no "$(cat "$work/ran")"
@@ -860,7 +865,7 @@ group_review_repeat_strict() {
   repeated test-build 6300 5900
   same "make test-build passes when the repeat is within 6.2" 0 "$?"
   same "and the repeat ran" yes "$(cat "$work/ran")"
-  same "and says both ratios" 1 "$(grep -c 'ratio 6[.]30 over .*repeated.*ratio 5[.]90' "$work/out")"
+  same "and says both ratios" 4 "$(grep -c 'ratio 6[.]30 over .*repeated.*ratio 5[.]90' "$work/out")"
   same "the repeat carries both flags" 1 "$(grep -c -e '--warn-widen --strict-rbs' "$tc/out/repeat-args")"
   repeated test-build 6300 6400
   same "make test-build fails when both compiles are over 6.2" 2 "$?"

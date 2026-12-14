@@ -118,7 +118,7 @@ chmod +x "$tc/bin/spinel" "$tc/bin/spin" "$tc/bin/spinel-doctor"
 
 # reset: no output of a previous case is left.
 reset() {
-  rm -f "$tc/out/stderr.txt" "$tc/out/strict.txt" "$tc/out/status.txt" "$tc/out/args.log" "$tc/out/carat" "$tc/out/gen-config"
+  rm -f "$tc/out/stderr.txt" "$tc/out/strict.txt" "$tc/out/status.txt" "$tc/out/args.log" "$tc/out/carat" "$tc/out/gen-config" "$tc/out/run_all.timing"
 }
 
 # stub_make TARGET [VAR=VALUE...]: the repository's make TARGET on the stubs.
@@ -289,12 +289,12 @@ group_once() {
   guard env SPINEL_WARNINGS_LOG="$tc/out/wrapped.log" "$script" x.rb --warn-widen --strict-rbs -c -o "$tc/out/w.c"
   same "the next compile of the root asks for strict-rbs again" "x.rb --warn-widen --strict-rbs -c -o $tc/out/w.c" "$(tail -n 1 "$tc/out/args.log")"
 
-  # make test-build runs the runner's compile once
+  # make test-build runs each shard's compile once
   reset
   printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
   build test-build
   same "make test-build fails on the refusal" 2 "$st"
-  same "it compiles the runner once" 1 "$(compiles)"
+  same "it compiles each of the four shards once" 4 "$(compiles)"
   lacks "it says nothing of compiling again" 'compiling again' "$out"
 }
 

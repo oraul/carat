@@ -35,13 +35,20 @@ ALLOC_BUDGET ?= 24
 # the finder's is one above its figure, since the rows it styles must not
 # cost more than main's.
 SCENARIO_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128
-# The test runner: every test program under test/ in one Spinel program,
-# compiled once into TEST_BIN and run once per test (test/runner/run_all.rb
-# and tools/run_tests.sh). Each test program used to be its own compile of
-# the whole library: about 25 seconds of Spinel's analysis and 10 to 40 of
-# C compile, 50 times over.
+# The test runner: every test program under test/ in four Spinel programs,
+# the shards test/runner/shard_K.rb, compiled side by side by make test-build
+# into TEST_BIN_K and run once per test through TEST_BIN, the script that runs
+# a test from the shard that holds it (tools/shards.sh and tools/run_tests.sh).
+# Each test program used to be its own compile of the whole library: about 25
+# seconds of Spinel's analysis and 10 to 40 of C compile, 50 times over; the
+# one program that held them all took 70 seconds of analysis, and four shards
+# side by side 45 to 55 (the design of compile-root-cause). TEST_RUNNER is the
+# whole runner in one program, which requires every shard: the root of make
+# analysis-budget, make diagnose, and make build-baseline.
 TEST_RUNNER := test/runner/run_all.rb
+TEST_SHARDS := 1 2 3 4
 TEST_BIN    := build/test/run_all
+SHARD_TARGETS := $(addprefix test-build-shard-,$(TEST_SHARDS))
 # The development build of the test runner, of one test (make test-one),
 # and of spinel-doctor's checks: Spinel's -O 0, and for the runner and one
 # test also --incremental, which cuts the C into units and takes the object
@@ -86,6 +93,16 @@ T          ?=
 # gen-config; the compile itself fails on an unsupported construct), and the
 # inference and advice legs report at info severity and never fail.
 DIAGNOSE_SKIP ?= behavior
+# The legs make diagnose also skips on the test runner, which holds every
+# test program and analyzes in about 70 s, three times in the doctor: the build,
+# the unsupported constructs, the unresolved calls, and the requires are what
+# make test-build's compile carries and checks (the same flags, and
+# SPINEL_WARN_UNRESOLVED), so diagnose reads the report test-build wrote
+# ($(TEST_BIN).timing, through the guard) when no file of DIAGNOSE_INPUTS is
+# newer than it, and runs make test-build to write it otherwise. What the
+# doctor still runs on the runner are its inference and advice legs.
+DIAGNOSE_RUNNER_SKIP ?= build,unsupported,unresolved,requires
+DIAGNOSE_INPUTS ?= carat.rb carat test
 # A Spinel warning fails every target that compiles with Spinel
 # (tools/spinel_warnings.sh): dev-build, test-build, and bench-budget
 # check the report they write; test-one, bench, and types run the compile
@@ -115,6 +132,16 @@ GEN_CONFIG_LOG ?= build/gen-config.log
 # binary removed on a warning too
 BUILD_BINS   ?= $(patsubst bin/%.rb,build/bin/%,$(wildcard bin/*.rb))
 GEN_CONFIG_BIN ?= build/bin/carat-gen-config
+# make build's freshness: spin build -- FLAGS never takes a binary for up to
+# date (spin skips a build only when it is given no flags, and every compile
+# of carat carries RBS_FLAGS), so make build keeps a stamp of its own, written
+# after a build that passed with the flags and the binaries it compiled (so a
+# stub run of the tools tests, whose binaries are elsewhere, never makes a real
+# build look current), and compiles
+# again only when the stamp, a binary, or the flags are missing or changed, or
+# a file of BUILD_INPUTS or the installed spinel is newer than the stamp.
+BUILD_STAMP  ?= build/build.stamp
+BUILD_INPUTS ?= bin carat carat.rb spin.toml
 ONE_DIR      := build/test-one
 # The compiled test of make test-one, which T names.
 ONE_BIN       = $(ONE_DIR)/$(basename $(notdir $(T)))
@@ -134,7 +161,7 @@ TYPES_RBS    := tmp/.types/carat.rbs
 # test-build print each root's analysis time, and the check its rounds.
 ANALYSIS_ROOTS  ?= bin/carat.rb $(TEST_RUNNER)
 ANALYSIS_ROUNDS ?= 1
-ANALYSIS_MS     ?= 45000
+ANALYSIS_MS     ?= 30000
 # The regression guard of a Spinel bump: the analysis milliseconds of a
 # root over its an_cls_facts milliseconds, which fails when over the bound
 # (tools/analysis_budget.sh). A pass of the analysis that gets slower leaves
@@ -146,7 +173,7 @@ ANALYSIS_MS     ?= 45000
 # the change build-repeats for the figures each was set from.
 ANALYSIS_RATIO        ?= 4.4
 ANALYSIS_RATIO_RUNNER ?= 6.2
-ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(ANALYSIS_RATIO_RUNNER)"
+ANALYSIS_BOUNDS = MAX_RATIO=$(ANALYSIS_RATIO) MAX_RATIO_FOR="$(TEST_RUNNER)=$(ANALYSIS_RATIO_RUNNER) $(foreach k,$(TEST_SHARDS),test/runner/shard_$(k).rb=$(ANALYSIS_RATIO_RUNNER))"
 # The ratio moves by about a fifth between runs of one tree with the load of
 # the machine, so a root over its bound is compiled to C once more (no C
 # compiler time) and fails only when that compile is over it too:
@@ -285,6 +312,10 @@ toolchain:
 	@echo "Installed spinel, spin, and spinel-doctor ($(SPINEL_REF)) under $(PREFIX)/bin."
 	@echo "The make targets find them there automatically; no PATH change is needed."
 
+## spinel-source: fetch SPINEL_REF into SPINEL_SRC and check it out, and build nothing: CI runs it before make tools-test, since its cache holds the installed toolchain alone and the upstream probes of tools/spinel_pin_test.sh read Spinel's sources at the pin
+spinel-source:
+	$(spinel_checkout)
+
 ## spinel-header: regenerate the vendored tools/spinel/spinel_rt_responds_generated.h for SPINEL_REF without Ruby: fetch SPINEL_REF into SPINEL_SRC, compile tools/spinel/gen_respond_to_tables.rb with the installed spinel, and run it on the checkout; a bump runs it after changing SPINEL_REF and before make toolchain
 spinel-header:
 	@command -v spinel >/dev/null 2>&1 || { echo "spinel-header: no spinel installed; run make toolchain at the current pin first" >&2; exit 1; }
@@ -352,10 +383,18 @@ no-cruby:
 
 # -------------------------------------------------------------------- build
 
-## build: compile every bin/*.rb into build/bin and print how to run the editor from anywhere
+## build: compile every bin/*.rb into build/bin and print how to run the editor from anywhere; with the sources, the flags, and the toolchain unchanged since the last build that passed, and every binary there, it compiles nothing (BUILD_STAMP)
 build:
-	@echo "spin build"
-	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }
+	@if [ -f "$(BUILD_STAMP)" ] && [ "$$(cat "$(BUILD_STAMP)")" = "$(RBS_FLAGS) $(BUILD_BINS)" ] \
+	  && [ -z "$$(for b in $(BUILD_BINS); do [ -x "$$b" ] || echo "$$b"; done)" ] \
+	  && [ -z "$$(find $(BUILD_INPUTS) "$(PREFIX)/bin/spinel" -newer "$(BUILD_STAMP)" 2> /dev/null | head -n 1)" ]; then \
+	  echo "spin build: up to date, no source, flag, or toolchain changed since the last build"; \
+	else \
+	  rm -f "$(BUILD_STAMP)"; \
+	  echo "spin build"; \
+	  SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }; \
+	  mkdir -p "$$(dirname "$(BUILD_STAMP)")" && echo "$(RBS_FLAGS) $(BUILD_BINS)" > "$(BUILD_STAMP)"; \
+	fi
 	@echo
 	@echo "Built $(CURDIR)/build/bin/carat"
 	@echo "To run it from anywhere, add an alias to your shell profile (~/.bashrc, ~/.zshrc, or ~/.config/fish/config.fish):"
@@ -391,10 +430,17 @@ clean:
 ## test: compile the editor (make build; the smoke test runs build/bin/carat) and the test runner (make test-build), then run every test from the runner against its committed snapshot (make test-run); a compile failure stops before any test runs
 test: build test-build test-run
 
-## test-build: compile the test runner, every test program in one, into build/test/run_all with the development flags (-O 0, --incremental) and check its analysis against the analysis budget
+## test-build: compile the shards of the test runner, every test program in four, side by side into build/test/run_all_K with the development flags (-O 0, --incremental), check the analysis of each against the analysis budget, and write build/test/run_all, which runs a test from its shard, and build/test/run_all.timing, the report of the slowest shard
 test-build:
-	$(call dev_compile,test-build,$(TEST_RUNNER),$(TEST_BIN),$(TEST_RUNNER) did not compile; no test ran)
-	$(ANALYSIS_BOUNDS) $(call ratio_repeat,$(TEST_RUNNER),$(TEST_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(TEST_RUNNER) $(TEST_BIN).timing
+	@$(MAKE) --no-print-directory -j $(words $(TEST_SHARDS)) --output-sync=target $(SHARD_TARGETS)
+	sh tools/shards.sh dispatcher $(TEST_BIN)
+	sh tools/shards.sh report $(TEST_BIN)
+
+# One shard: its compile and the check of its own report, which is how a
+# shard over the ratio or the rounds fails the build.
+$(SHARD_TARGETS): test-build-shard-%:
+	$(call dev_compile,test-build,test/runner/shard_$*.rb,$(TEST_BIN)_$*,test/runner/shard_$*.rb did not compile; no test ran)
+	$(ANALYSIS_BOUNDS) $(call ratio_repeat,test/runner/shard_$*.rb,$(TEST_BIN)_$*) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) test/runner/shard_$*.rb $(TEST_BIN)_$*.timing
 
 ## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, 4 at a time (RUN_TESTS_JOBS), and compare its output with its committed snapshot, printed in the order of the tests; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
 test-run:
@@ -426,16 +472,24 @@ snapshots: build test-build
 	exit $$status
 	@echo "Snapshots come from the Spinel binaries, never from CRuby. Review the diff before committing."
 
-## diagnose: run spinel-doctor on every compile root, bin/*.rb and the test runner, which holds every test program: unsupported constructs, unresolved calls, widened slots, boxing advice, and a build at -O TEST_OPT. The behavior leg is skipped: it compares against a CRuby on the path, which this project never uses and which differs from Ruby 4 output
+## diagnose: run spinel-doctor on every compile root, bin/*.rb and the test runner, which holds every test program: unsupported constructs, unresolved calls, widened slots, boxing advice, and a build at -O TEST_OPT; on the runner the doctor keeps its inference and advice legs and the rest is read from the report of make test-build (run when that report is missing or older than a source). The behavior leg is skipped: it compares against a CRuby on the path, which this project never uses and which differs from Ruby 4 output
 diagnose:
 	@mkdir -p $(dir $(DIAGNOSE_LOG))
 	@: > $(DIAGNOSE_LOG); status=0; \
 	for root in bin/*.rb $(TEST_RUNNER); do \
-	  echo "== $$root"; \
+	  echo "== $$root"; skip=$(DIAGNOSE_SKIP); \
+	  if [ "$$root" = "$(TEST_RUNNER)" ]; then \
+	    skip="$$skip,$(DIAGNOSE_RUNNER_SKIP)"; \
+	    if [ -f "$(TEST_BIN).timing" ] && [ -z "$$(find $(DIAGNOSE_INPUTS) -newer "$(TEST_BIN).timing" 2> /dev/null | head -n 1)" ]; then \
+	      echo "the report of make test-build is current: $(TEST_BIN).timing"; \
+	    else \
+	      $(MAKE) --no-print-directory test-build || status=1; \
+	    fi; \
+	  fi; \
 	  SPINEL=$(CURDIR)/tools/spinel_warnings.sh SPINEL_WARNINGS_LOG=$(abspath $(DIAGNOSE_LOG)) \
-	    spinel-doctor --quiet --skip $(DIAGNOSE_SKIP) "$$root" -- $$(spin flags) -O $(TEST_OPT) $(RBS_FLAGS) || status=1; \
+	    spinel-doctor --quiet --skip "$$skip" "$$root" -- $$(spin flags) -O $(TEST_OPT) $(RBS_FLAGS) || status=1; \
 	done; \
-	$(SPINEL_WARNINGS) diagnose $(DIAGNOSE_LOG) || status=1; \
+	$(SPINEL_WARNINGS) diagnose $(DIAGNOSE_LOG) $(TEST_BIN).timing || status=1; \
 	exit $$status
 
 ## diagnose-one: run spinel-doctor on one file as make diagnose does, e.g. make diagnose-one T=test/domain_buffer.rb
@@ -476,7 +530,7 @@ profile:
 	@$(SPINEL_RUN) profile $(PROFILE_BIN).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb $(RBS_FLAGS) --profile -o $(PROFILE_BIN)
 	sh bench/profile.sh $(PROFILE_BIN)
 
-## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 1); warn when it takes more than ANALYSIS_MS milliseconds (default 45000). make test-build checks the runner's own report
+## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 1); warn when it takes more than ANALYSIS_MS milliseconds (default 30000). make test-build checks the runner's own report
 analysis-budget:
 	SPIN_FLAGS="$$(spin flags) $(RBS_FLAGS)" $(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
 
@@ -597,4 +651,4 @@ help:
 	@echo
 	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help

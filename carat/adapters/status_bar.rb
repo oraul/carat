@@ -9,6 +9,7 @@ require_relative "../domain/mode"
 require_relative "../domain/plugin_ui"
 require_relative "../domain/reading_links"
 require_relative "../domain/status_slots"
+require_relative "../domain/cursor"
 
 module Carat
   module Adapters

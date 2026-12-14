@@ -8,6 +8,14 @@
 # that needs more than MAX_ROUNDS fails. The analysis time depends on the
 # machine, so a root slower than MAX_MS milliseconds is only a warning.
 #
+# A root whose report shows the pass an_settle_seed_boxes changing a slot
+# also fails: Spinel drops the seed of a signed parameter or return when an
+# untyped value or a raising method with no return signature reaches it,
+# settles the slot in that pass, and runs the passes of its fixpoint again
+# from the start, once for each dropped seed, so the count is the same on
+# every machine for the same sources and compiler and a root has none. A
+# report that lacks the pass counts nothing.
+#
 # The ratio of the analysis milliseconds to the an_cls_facts milliseconds,
 # the phase that does not depend on what the analysis's passes do with the
 # types, is the second budget, the guard of a Spinel bump: a pass that costs
@@ -175,6 +183,18 @@ check() {
     echo "analysis budget: $root needs $rounds re-narrowing rounds, more than $max_rounds: a value widened to untyped; compare spinel --emit-rbs of this root against main" >&2
     return 1
   fi
+  settled=$(field "$report" an_settle_seed_boxes changed)
+  case "$settled" in
+    '?' | 0) ;;
+    '' | *[!0-9]*)
+      echo "analysis budget: $root: the report's an_settle_seed_boxes changed value $settled is not a number; see $report" >&2
+      return 1
+      ;;
+    *)
+      echo "analysis budget: $root: an_settle_seed_boxes changed $settled slot(s): Spinel ran its fixpoint again for a dropped seed; a raising method with no return signature or an untyped value handed to a signed parameter drops one, so sign the raiser to answer a failure or type the value; see $report" >&2
+      return 1
+      ;;
+  esac
   if [ -n "$bound" ]; then
     if [ "$ratio" = "?" ]; then
       echo "analysis budget: $root: the report has no analysis or an_cls_facts figure to take a ratio of; see $report" >&2

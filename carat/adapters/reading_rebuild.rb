@@ -3,6 +3,7 @@ require_relative "../domain/editor_state"
 require_relative "../ports/async_port"
 require_relative "../use_cases/docs/format_reading"
 require_relative "reading_task"
+require_relative "../domain/layout"
 
 module Carat
   module Adapters

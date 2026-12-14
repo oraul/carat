@@ -141,7 +141,7 @@ group_moved() {
     fail=1
   fi
   has_phrases docs/conventions.md testing << 'PHRASES'
-`test/runner/run_all.rb`, the test runner, requires every test
+`test/runner/run_all.rb` requires every shard, the whole runner in one program
 `make test-one T=test/NAME.rb` compiles one test on its own
 `spinel -O 0` and, for the runner and a single test, `--incremental`
 `carat/testing.rb` is Carat's assertion harness
@@ -310,7 +310,7 @@ kit() {
   rm -rf "$d"
   mkdir -p "$d"
   tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md docs/actions.md docs/compatibility.md \
-    test/runner/run_all.rb test/lint.rb config/plugins.caratrc config/default.caratrc | (cd "$d" && tar -xf -)
+    test/runner test/lint.rb config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt | (cd "$d" && tar -xf -)
   echo "$d"
 }
 

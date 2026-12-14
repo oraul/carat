@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
 require_relative "../carat/testing"
 require_relative "domain_theme"
 

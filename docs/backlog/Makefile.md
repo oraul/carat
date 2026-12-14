@@ -2,11 +2,11 @@
 
 ## The analysis budget warns on every build and passes a non-numeric rounds value
 
-- Where: `Makefile:123` (`ANALYSIS_MS` 45000, also `docs/architecture.md`'s figure, against 39.0 s and 92.3 s at #95); `tools/analysis_budget.sh:67` (the rounds test). Periodic quality at 9a92265.
+- Where: `Makefile:164` (`ANALYSIS_MS` 30000, the figure of task 4.2 of compile-root-cause at d6d4a5f0, down from 45000, against 39.0 s and 92.3 s at #95); `tools/analysis_budget.sh:67` (the rounds test). Periodic quality at 9a92265.
 - Why it matters: a warning on every build carries no signal, and a broken figure passes.
 - Fix outline: refresh the threshold per root, and refuse a non-numeric value with a case. Queue item `run-budgets-tidy`.
 - Also: docs/architecture.md, tools/analysis_budget.sh
-- Rechecked: at 13ec4862, the pin of the backlog-sweep delivery: the rounds half is fixed, `tools/analysis_budget.sh` refuses a value that is not digits before it compares (:67 to :73), and docs/architecture.md holds no analysis figure any more; the threshold half stands, `ANALYSIS_MS` is 45000 and no run of the toolchain at this pin has given the figure per root it is to be refreshed to, since the delivery has no installed toolchain; moved here from the sprint file whole, with its Where line pointed at today's lines.
+- Rechecked: at 13ec4862, the pin of the backlog-sweep delivery: the rounds half is fixed, `tools/analysis_budget.sh` refuses a value that is not digits before it compares (:67 to :73), and docs/architecture.md holds no analysis figure any more; moved here from the sprint file whole, with its Where line pointed at today's lines. Rechecked at d6d4a5f0, the pin of compile-root-cause: the threshold half is fixed, `ANALYSIS_MS` is 30000 (task 4.2, measured: bin/carat.rb analyzes in 24.5 s, the editor tests in 24.0 to 25.7 s, the runner in 69.6 to 77.5 s before its split, the figures in docs/spinel-notes.md), so both halves are fixed and the entry stays only until the planner moves it.
 - Category: pipeline
 - Added: 2026-11-10
 

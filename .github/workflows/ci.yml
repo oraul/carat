@@ -121,6 +121,15 @@ jobs:
       - name: Docs lint
         run: make docs-lint
 
+      # The cache holds tmp/.toolchain alone, so a restored toolchain comes
+      # with no checkout of Spinel, and the upstream probes of the pin test
+      # (tools/spinel_pin_test.sh) read the lines of Spinel's sources they
+      # cite: the Makefile's own checkout fetches the pin, which a cold build
+      # of the toolchain already holds.
+      - name: Fetch the Spinel source at the pin
+        if: steps.scope.outputs.run == 'true' && steps.scope.outputs.tools == 'true'
+        run: make spinel-source
+
       # The shell tools behind CI and the workflow, tested in temporary
       # repositories: tools/ci_scope.sh, the guard, the gates, tools/workflow_test.sh.
       # Only when a changed file is one it reads (tools=, TOOLS_RE in

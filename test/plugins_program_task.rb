@@ -1,4 +1,9 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fake_processes"
+require_relative "../carat/doubles/fixed_config"
+require_relative "../carat/doubles/manual_clock"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/drivers/fiber_runner"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -25,7 +30,7 @@ module PluginsProgramTaskTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "runner", version: "1.0.0", api_version: "2.18",
@@ -129,6 +134,7 @@ module PluginsProgramTaskTest
   class Reading < Carat::Domain::AsyncTask
     # @rbs @read: Carat::UseCases::ProgramRead
     # @rbs @argv: Array[String]
+    # @rbs @environment: Hash[String, String]
     # @rbs @answers: Array[String]
 
     attr_reader :answers #: Array[String]
@@ -137,12 +143,13 @@ module PluginsProgramTaskTest
     def initialize(read, argv)
       @read = read
       @argv = argv
+      @environment = {}
       @answers = []
     end
 
     # @rbs skip
     def run
-      @read.read(@argv, {})
+      @read.read(@argv, @environment)
     end
 
     # @rbs result: String

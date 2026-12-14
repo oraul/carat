@@ -1,6 +1,7 @@
 require_relative "syntax_line"
 require_relative "syntax_lines"
 require_relative "reading_links"
+require_relative "highlight"
 
 module Carat
   module Domain

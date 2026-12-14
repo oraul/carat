@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -38,7 +39,7 @@ module UseCasesPluginHardeningTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       action = "plugin.#{@name}.go"
       Carat::PluginApi::Manifest.new(name: @name, version: "1.0.0", api_version: "2.0", actions: { action => "Go" }, commands: @commands, bindings: ["keymap.normal #{@keys} #{action}"], events: @events, options: [], option_types: {}, filetypes: [])
@@ -150,7 +151,7 @@ module UseCasesPluginHardeningTest
   # A plugin whose manifest gives a string for its actions.
   class Crooked < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "crooked", version: "1.0.0", api_version: "2.0", actions: "nope", commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: [])
     end

@@ -1,5 +1,7 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/manual_clock"
+require_relative "../carat/drivers/fiber_runner"
 require_relative "../carat/testing"
+require_relative "../carat/use_cases/plugins/program_read"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
 # with every other test in one program; the guard at the end runs it when
@@ -47,16 +49,18 @@ module PluginsProgramTaskLimitTest
   class Reading < Carat::Domain::AsyncTask
     # @rbs @read: Carat::UseCases::ProgramRead
     # @rbs @argv: Array[String]
+    # @rbs @environment: Hash[String, String]
 
     #: (Carat::UseCases::ProgramRead, Array[String]) -> void
     def initialize(read, argv)
       @read = read
       @argv = argv
+      @environment = {}
     end
 
     # @rbs skip
     def run
-      @read.read(@argv, {})
+      @read.read(@argv, @environment)
     end
 
     # @rbs result: String

@@ -38,7 +38,7 @@ Belongs: the editor state the use cases share, the cursor with its positions and
 
 Stays out: any behavior that changes the state (use cases) and any drawing.
 
-Uses: Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
+Uses: Async and JSON, Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
 
 Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -56,7 +56,7 @@ Belongs: keys and their notation, the keymap with its per-mode lookup, the count
 
 Stays out: the handlers an action runs (use cases) and decoding bytes from the terminal (an adapter).
 
-Uses: Configuration records, Motions and search, Operators and registers
+Uses: Configuration records, Frame and display, Motions and search, Operators and registers
 
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Configuration; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -122,7 +122,7 @@ Belongs: the buffer with its five primitives, the line splice and the change rec
 
 Stays out: any input or output and any other writer of a buffer's line array.
 
-Uses: Async and JSON, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Language service records, Plugin contract, Plugin records, Syntax and themes, Undo history, Windows and layout
+Uses: Async and JSON, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Language service records, Plugin contract, Plugin records, Syntax and themes, Undo history, Windows and layout
 
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -177,7 +177,7 @@ Belongs: windows, the split layout with its nodes, tab pages and their list, fol
 
 Stays out: scrolling, focusing, or closing as an action (use cases) and painting a window (adapters).
 
-Uses: Frame and display, Language service records
+Uses: Buffer and edits, Configuration records, Editor state and messages, Frame and display, Language service records, Selections
 
 Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -272,7 +272,7 @@ Belongs: the manifest check, the path information and policy a plugin request pa
 
 Stays out: the plugin host (use cases) and the code of any plugin.
 
-Uses: Configuration records, Grammar and keymap, Plugin contract
+Uses: Configuration records, Grammar and keymap, Plugin contract, Syntax and themes
 
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Plugins; docs/spinel-notes.md, What typing the domain layer taught.
 
@@ -354,7 +354,7 @@ Belongs: the interfaces the core calls to reach the terminal, files, clock, conf
 
 Stays out: a concrete device and any behavior.
 
-Uses: Async and JSON, Configuration records, Language service records, Plugin records
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Language service records, Plugin records
 
 Rules: `docs/architecture.md`, Ports.
 
@@ -724,7 +724,7 @@ Belongs: the editor assembly that builds every record and collaborator once and 
 
 Stays out: behavior and the construction of a driver, which the entry point does alone.
 
-Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Adapters; docs/conventions.md Coding conventions.
 
@@ -737,7 +737,7 @@ Belongs: decoding terminal bytes into keys, the input controller, and the idle t
 
 Stays out: the keymap and the grammar (entities).
 
-Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces
+Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces, Windows and layout
 
 Rules: `docs/architecture.md`, Adapters.
 
@@ -858,7 +858,7 @@ Belongs: the in-memory, manual, fake, and fixed stand-ins for the ports that tes
 
 Stays out: the production require graph and any driver.
 
-Uses: Async and JSON, Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
@@ -1046,7 +1046,7 @@ Belongs: tests of the configuration records, the gateway, and the assembly.
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Hello plugin
+Uses: Configuration records, Editor harness, Entry points, Grammar and keymap, Hello plugin, Port doubles
 
 Rules: docs/conventions.md Testing.
 
@@ -1074,7 +1074,7 @@ Belongs: tests of keys, the grammar, the keymap, motions, text objects, search, 
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Hello plugin
+Uses: Async and JSON, Configuration records, Editor harness, Entry points, Ex grammar and substitution, Grammar and keymap, Hello plugin, Motions and search, Port doubles
 
 Rules: docs/conventions.md Testing.
 
@@ -1118,7 +1118,7 @@ Belongs: tests of the buffer and its edits, transactions, insert mode, completio
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Editor state and messages, Frame and display, Undo history, Windows and layout
 
 Rules: docs/conventions.md Testing.
 
@@ -1148,7 +1148,7 @@ Belongs: tests of layouts, tabs, buffers, floats, folds, scrolling, and slots.
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Buffer and edits, Editor harness, Grammar and keymap, Motions and search, Plugin records, Port doubles, Windows and layout
 
 Rules: docs/conventions.md Testing.
 
@@ -1179,7 +1179,7 @@ Belongs: tests of the ex grammar, command-line mode, the ex handlers, substitute
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Editor state and messages, Ex grammar and substitution, Port doubles
 
 Rules: docs/conventions.md Testing.
 
@@ -1211,7 +1211,7 @@ Belongs: tests of the frame, the presenters, the start screen, filetypes, themes
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Configuration records, Dockerfile plugin, Editor harness, Entry points, Frame and display, Language service records, Motions and search, Plugin contract, Plugin records, Port doubles, Presenters, Ruby plugin, Syntax and themes
 
 Rules: docs/conventions.md Testing.
 
@@ -1285,7 +1285,7 @@ Belongs: tests of the plugin host, its tasks and hardening, and the finder, git 
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Explorer plugin, Hello plugin
+Uses: Async runtime, Configuration records, Dockerfile plugin, Editor harness, Explorer plugin, Finder plugin, Frame and display, Git plugin, Git signs plugin, Hello plugin, Plugin contract, Plugin host, Plugin records, Port doubles, Ruby plugin
 
 Rules: docs/conventions.md Testing.
 
@@ -1397,6 +1397,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_hint_columns.rb`
 - `test/editor_git_panel_notes.rb`
 - `test/plugins_void_answers.rb`
+- `test/plugins_host_read_buffer.rb`
 - `test/plugins_syntax_activate.rb`
 - `test/editor_finder_wide.rb`
 - `test/editor_finder_page.rb`
@@ -1409,7 +1410,7 @@ Belongs: tests of the language gateway, definitions, hover, signatures, the jump
 
 Stays out: production code.
 
-Uses: Async and JSON, Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Language service records, Port doubles, Syntax and themes
 
 Rules: docs/conventions.md Testing.
 
@@ -1483,7 +1484,7 @@ Belongs: tests of the drivers, the fiber and process runners, the program jobs, 
 
 Stays out: production code.
 
-Uses: Editor harness
+Uses: Async and JSON, Containers plugin, Editor harness, Port doubles
 
 Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 
@@ -1542,7 +1543,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 
 ### Lint smoke and runner
 
-Belongs: the lint test and the programs that pin its rules, the smoke test that runs the built binary, and the runner that runs every test in one program.
+Belongs: the lint test and the programs that pin its rules, the smoke test that runs the built binary, and the runner: the shards that each run a quarter of the tests and the program that requires them all.
 
 Stays out: tests of one feature.
 
@@ -1564,6 +1565,10 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint_untyped_reasons.rb`
 - `test/lint_uses.rb`
 - `test/runner/run_all.rb`
+- `test/runner/shard_1.rb`
+- `test/runner/shard_2.rb`
+- `test/runner/shard_3.rb`
+- `test/runner/shard_4.rb`
 - `test/smoke_editor.rb`
 - `test/testing_nested_table.rb`
 
@@ -1583,6 +1588,9 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `Makefile`
 - `spin.toml`
 - `tools/analysis_budget.sh`
+- `tools/load_budget.sh`
+- `tools/job_pool.sh`
+- `tools/load_budget.txt`
 - `tools/build_baseline.sh`
 - `tools/demo_copy.sh`
 - `tools/demo_privacy.sh`
@@ -1594,6 +1602,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/rbs_probes.sh`
 - `tools/record_demo.sh`
 - `tools/run_tests.sh`
+- `tools/shards.sh`
 - `tools/spinel/gen_respond_to_tables.rb`
 - `tools/spinel/spinel_rt_responds_generated.h`
 - `tools/spinel_checkout.sh`
@@ -1697,12 +1706,16 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/async_port_test.sh`
 - `tools/backlog_sweep_test.sh`
 - `tools/backlog_sweeps_sprint_test.sh`
+- `tools/balloon_fixes_test.sh`
 - `tools/build_baseline_test.sh`
 - `tools/build_repeats_test.sh`
+- `tools/build_wiring_test.sh`
 - `tools/code_band_docs_test.sh`
 - `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`
 - `tools/compile_root_cause_sprint_test.sh`
+- `tools/compile_review_test.sh`
+- `tools/compile_root_cause_test.sh`
 - `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_docs_test.sh`
@@ -1711,7 +1724,10 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/job_pool_test.sh`
+- `tools/narrow_loads_test.sh`
 - `tools/plans_as_changes_sprint_test.sh`
+- `tools/plugins_out_test.sh`
 - `tools/preview_thirds_review_test.sh`
 - `tools/rbs_adapters_test.sh`
 - `tools/rbs_domain_test.sh`
@@ -1726,12 +1742,16 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_demo_test.sh`
 - `tools/readme_rewrite_test.sh`
+- `tools/runner_shards_test.sh`
 - `tools/scan_locale_test.sh`
+- `tools/seed_reruns_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`
 - `tools/tools_backlog_test.sh`
 - `tools/tools_test.sh`
+- `tools/toolchain_path_test.sh`
 - `tools/untyped_reasons_test.sh`
+- `tools/upstream_requests_test.sh`
 - `tools/widen_origins_test.sh`
 - `tools/workflow_test.sh`
 

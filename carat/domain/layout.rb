@@ -1,4 +1,6 @@
 require_relative "layout_node"
+require_relative "buffer"
+require_relative "window"
 
 module Carat
   module Domain

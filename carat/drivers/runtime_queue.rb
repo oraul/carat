@@ -1,4 +1,5 @@
 require_relative "../ports/message_queue_port"
+require_relative "../domain/service_message"
 
 module Carat
   module Drivers

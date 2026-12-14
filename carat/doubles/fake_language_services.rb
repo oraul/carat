@@ -1,4 +1,6 @@
 require_relative "../ports/language_service_port"
+require_relative "../domain/buffer"
+require_relative "../domain/editor_state"
 
 module Carat
   module Doubles

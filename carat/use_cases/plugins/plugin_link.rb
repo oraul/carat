@@ -46,7 +46,7 @@ module Carat
       end
 
       # Returns a BufferView.
-      # @rbs buffer: Integer
+      #: (Integer) -> PluginApi::BufferView
       def read_buffer(buffer)
         why = refusal
         return PluginApi::BufferView.missing(why) unless why.empty?
@@ -63,8 +63,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs row: Integer
-      # @rbs col: Integer
+      #: (Integer, Integer) -> PluginApi::Response
       def move_cursor(row, col)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -169,8 +168,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs text: String
-      # @rbs priority: Integer
+      #: (String, Integer) -> PluginApi::Response
       def set_segment(text, priority)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?

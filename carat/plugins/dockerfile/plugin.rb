@@ -22,7 +22,7 @@ module Carat
         end
 
         # Returns the manifest.
-        # @rbs skip
+        #: () -> Carat::PluginApi::Manifest
         def manifest
           Carat::PluginApi::Manifest.new(name: NAME, version: "1.0.0", api_version: Carat::PluginApi::VERSION, actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["dockerfile"])
         end
