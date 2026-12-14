@@ -7,7 +7,7 @@
 # group runs; groups: refusals, readme, docs, copy, gif, gif-clean, and
 # the review round's privacy, docs-branch, gif-clean-own, copy-nested,
 # the CI fix's gif-clean-utf8, the review's pr-groups, and the second
-# review's pr-claims and design-gif
+# review's pr-claims and design-gif, and the third review's pr-tdd
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -482,6 +482,27 @@ group_pr_claims() {
   fi
 }
 
+# group_pr_tdd: the Testing bullet of pr.md for the tdd run does not say
+# task 5.1 was confirmed with a red test before its fix: the task stands on
+# a search (gone) for the unpinned scanner, so the bullet names 5.1 only
+# beside the word search or gone.
+group_pr_tdd() {
+  pr=$(ls openspec/changes/archive/????-??-??-readme-demo/pr.md openspec/changes/readme-demo/pr.md 2> /dev/null | sed -n 1p)
+  if [ -z "$pr" ]; then
+    echo "fail: the readme-demo change has no pr.md"
+    fail=1
+    return
+  fi
+  grep -E '^- Run sh tools/workflow\.sh tdd' "$pr" > "$work/pr.tdd"
+  if [ ! -s "$work/pr.tdd" ]; then
+    echo "fail: $pr has no bullet for the tdd run"
+    fail=1
+  elif grep -q -F '5.1' "$work/pr.tdd" && ! grep -q -i -E 'search|gone' "$work/pr.tdd"; then
+    echo "fail: the $pr bullet for the tdd run counts task 5.1 among the pairs confirmed with a red test, and does not say it stands on a search"
+    fail=1
+  fi
+}
+
 # group_design_gif: the design.md of the change describes the gif-clean
 # group as it is: the GIF's bytes read as a text diff (git diff --no-index
 # --text) under the C locale and fed to the scanner, not the printable runs
@@ -511,7 +532,7 @@ group_design_gif() {
   done
 }
 
-default_groups='refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy pr-groups pr-claims design-gif'
+default_groups='refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy pr-groups pr-claims design-gif pr-tdd'
 groups=${*:-$default_groups}
 for g in $groups; do
   case $g in
@@ -529,6 +550,7 @@ for g in $groups; do
     pr-groups) group_pr_groups ;;
     pr-claims) group_pr_claims ;;
     design-gif) group_design_gif ;;
+    pr-tdd) group_pr_tdd ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

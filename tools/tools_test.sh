@@ -2754,6 +2754,7 @@ expect "readme demo: the gif-clean-utf8 group passes" 0 '^ok   readme demo: gif-
 expect "readme demo: the pr-groups group passes" 0 '^ok   readme demo: pr-groups$' sh "$here/readme_demo_test.sh" pr-groups
 expect "readme demo: the pr-claims group passes" 0 '^ok   readme demo: pr-claims$' sh "$here/readme_demo_test.sh" pr-claims
 expect "readme demo: the design-gif group passes" 0 '^ok   readme demo: design-gif$' sh "$here/readme_demo_test.sh" design-gif
+expect "readme demo: the pr-tdd group passes" 0 '^ok   readme demo: pr-tdd$' sh "$here/readme_demo_test.sh" pr-tdd
 
 # The scanner reads bytes in the C locale (tools/scan_locale_test.sh): a
 # range of invalid UTF-8 bytes, a failing step, and the pull request scan.
