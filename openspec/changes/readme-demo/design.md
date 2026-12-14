@@ -1,0 +1,19 @@
+# Design
+
+## Context
+
+The sprint file has one task. Its tests are rows of `tools/tools_test.sh` calling groups of `tools/readme_demo_test.sh`; each group is one task of `tasks.md`, so each has its own command. The groups that read the README, the docs, and the GIF fail before their change by reading the tree; the refusal group runs the script in a temporary directory with a PATH of stubs.
+
+## Decisions
+
+- The user's decisions hold and are not asked again: GIF in the repository, shown by a relative path; the real ruby-lsp, for the recording only, started by carat as its configured Ruby language server (`language.ruby.lsp ruby-lsp`); delivered now, with no change to the Makefile.
+- Capture by tmux, not by script(1): the pane is taken as text with its colors every 0.2 seconds (`capture-pane -p -e`), and each change is one event of an asciicast whose time the script counts, so the pauses are fixed whatever the machine does, and no byte of the terminal's stream is cut inside a character. The renderer is agg, which draws the cast; ffmpeg only shrinks a GIF over its budget of 4,194,304 bytes. No interpreter is run by name: the cast is written by sh, sed, and awk.
+- The wait for ruby-lsp to index the copy is cut from the recording (`settle`), so the popups show at once; the wait is `DEMO_LSP_WAIT` seconds.
+- The copy is HEAD through `git archive`, committed on a branch named main, in a directory named carat of a home made for the recording, with a user file that trusts that directory (`language.trusted_roots ~/carat`), since a server starts on its own only under a trusted root. No frame shows a user name, a host name, or a path but the repository's own; the script refuses to write a GIF whose cast shows the home, the root, the temporary directory, the user name, or the host name, or holds text `tools/scan_text.sh` forbids.
+- The tests never run ruby-lsp, agg, or carat: the refusal rows give the script a PATH of stubs that write a marker when run, and fail when the marker exists.
+- Only the refusals run in `make tools-test`; the recording is by hand, at the user's direction, and the GIF is checked by the groups that read its bytes (the magic, the frame count, the size, the content gate).
+
+## Risks
+
+- The keys are scripted against a tree the script does not see; a first recording may need a pause or a key changed, and the frames are read before the GIF is committed.
+- agg's flags and the theme string are those of its documentation as remembered; a refusal of agg is printed whole.
