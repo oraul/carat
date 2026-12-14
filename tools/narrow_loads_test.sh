@@ -6,7 +6,7 @@
 # alone, and a test requires what it names, each under a budget of loaded
 # files that only ever tightens.
 # Usage: sh tools/narrow_loads_test.sh [GROUP...]   with no group, every group runs;
-# groups: library budget domain rest
+# groups: library budget domain rest generator
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -223,13 +223,89 @@ group_rest() {
   if [ "$status" -ne 0 ]; then printf '%s\n' "$out" | head -5; fi
 }
 
-groups=${*:-library budget domain rest}
+# change_file NAME: the file NAME of the change compile-root-cause, in
+# openspec/changes or, once archived, in its archive.
+change_file() {
+  for dir in "$repo/openspec/changes/compile-root-cause" "$repo"/openspec/changes/archive/*-compile-root-cause; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "$repo/openspec/changes/compile-root-cause/$1"
+}
+
+# section FILE HEADING: the lines of the section of FILE that HEADING opens,
+# its heading line first.
+section() {
+  awk -v h="## $2" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' "$1"
+}
+
+# count TEXT PATTERN: the lines of the text the extended pattern matches.
+count() {
+  printf '%s\n' "$1" | grep -c -E -e "$2"
+}
+
+# group_generator: tools/new.sh test writes the narrow form of a test, the
+# file it requires of the library and no more, with its row of
+# tools/load_budget.txt at the figure the program loads; docs/conventions.md
+# says the form; and the design records, in the section "The narrower loads,
+# before and after", the figures of each batch at d6d4a5f0: for one sampled
+# test of each batch, the files, the analysis seconds, and the C bytes of the
+# old require and of the narrow one, two repeats each.
+GEN_HEAD='| program | variant | repeat | analysis s | an_cls_facts s | fixpoint s | sweeps | C bytes | files |'
+group_generator() {
+  gen=$work/generator
+  rm -rf "$gen"
+  mkdir -p "$gen/docs" "$gen/test/runner" "$gen/tools" "$gen/carat"
+  cp "$repo/docs/codebase-map.md" "$gen/docs/"
+  cp "$repo/test/runner/run_all.rb" "$gen/test/runner/"
+  cp "$repo/tools/load_budget.txt" "$gen/tools/"
+  cp "$repo/carat/testing.rb" "$gen/carat/"
+  out=$(NEW_ROOT="$gen" sh "$here/new.sh" test domain_probe "Window tests" 2>&1)
+  same "new test writes a test in a tree with a budget" 0 "$?"
+  made=$gen/test/domain_probe.rb
+  same "the generated test requires the testing harness" 1 "$(grep -c '^require_relative "../carat/testing"$' "$made" 2> /dev/null)"
+  same "the generated test requires no test_support and no carat.rb" 0 "$(grep -c -E '^require_relative "\.\./carat(/test_support)?"$' "$made" 2> /dev/null)"
+  same "the generated test requires the harness alone of the library" 1 "$(grep -c '^require_relative' "$made" 2> /dev/null)"
+  same "the generated test has one row of tools/load_budget.txt" 1 "$(grep -c '^test/domain_probe.rb [0-9][0-9]*$' "$gen/tools/load_budget.txt")"
+  want=$(LOAD_BUDGET_ROOT="$gen" sh "$here/load_budget.sh" count test/domain_probe.rb)
+  same "the row of the generated test is the figure it loads" "test/domain_probe.rb $want" "$(grep '^test/domain_probe.rb ' "$gen/tools/load_budget.txt")"
+  same "the generator keeps the rows in order" "$(grep -v '^#' "$gen/tools/load_budget.txt" | LC_ALL=C sort)" "$(grep -v '^#' "$gen/tools/load_budget.txt")"
+  out=$(NEW_ROOT="$gen" sh "$here/new.sh" test domain_probe "Window tests" 2>&1)
+  same "new test refuses a test that exists" 2 "$?"
+  same "the repository's own generator template names no test_support" 0 "$(grep -c 'require_relative "../carat/test_support"' "$here/new.sh")"
+
+  same "docs/conventions.md says a test requires only the files of the names it uses" 1 "$(grep -c 'A test program requires only the files of the names it uses' "$repo/docs/conventions.md")"
+  same "docs/conventions.md names the row of tools/load_budget.txt" 1 "$(grep -c 'tools/load_budget.txt' "$repo/docs/conventions.md")"
+
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "The narrower loads, before and after")
+  same "the design has the section" 1 "$(count "$sec" "^## The narrower loads, before and after$")"
+  same "the table's head" 1 "$(count "$sec" "^$(printf '%s' "$GEN_HEAD" | sed 's/[|]/[|]/g')\$")"
+  num='[0-9][0-9]*([.][0-9]+)?'
+  int='[0-9]+'
+  for program in domain_buffer plugins_git_docs use_cases_reading_kept; do
+    for variant in before after; do
+      for rep in 1 2; do
+        same "the row of $program $variant, repeat $rep" 1 "$(count "$sec" "^[|] $program [|] $variant [|] $rep [|] $num [|] $num [|] $num [|] $int [|] $int [|] $int [|]\$")"
+      done
+    done
+    same "$program loads fewer files after" 1 "$(printf '%s\n' "$sec" | awk -F'|' -v p="$program" '{ gsub(/ /, "", $2); gsub(/ /, "", $3); gsub(/ /, "", $10) } $2 == p && $3 == "before" { b = $10 + 0 } $2 == p && $3 == "after" { a = $10 + 0 } END { print (a > 0 && a < b) ? 1 : 0 }')"
+  done
+  same "the domain test analyzes faster after, in each repeat" 1 "$(printf '%s\n' "$sec" | awk -F'|' '{ gsub(/ /, "", $2); gsub(/ /, "", $3); gsub(/ /, "", $4); gsub(/ /, "", $5) } $2 == "domain_buffer" && $3 == "before" { b[$4] = $5 + 0 } $2 == "domain_buffer" && $3 == "after" { a[$4] = $5 + 0 } END { print (a[1] > 0 && a[1] < b[1] && a[2] > 0 && a[2] < b[2]) ? 1 : 0 }')"
+  same "the row of the editor test, which the narrowing leaves as it was" 2 "$(count "$sec" "^[|] editor_motions [|] same [|] [12] [|] $num [|] $num [|] $num [|] $int [|] $int [|] $int [|]\$")"
+  for label in 'Batches' 'Unchanged' 'Reading' 'Generator'; do
+    same "the section has the bullet $label" 1 "$(count "$sec" "^- $label: .{30,}")"
+  done
+}
+
+groups=${*:-library budget domain rest generator}
 for g in $groups; do
   case $g in
     library) group_library ;;
     budget) group_budget ;;
     domain) group_domain ;;
     rest) group_rest ;;
+    generator) group_generator ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
