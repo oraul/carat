@@ -3326,9 +3326,31 @@ group_plan_deferred_readers() {
   expect "plan-deferred-readers: the planner reads docs/deferred.md" 0 '^ok$' has "$root/.claude/agents/planner.md" 'docs/deferred.md'
 }
 
+# The five one-shot tests of finished sprints, the sprint-tags groups of the
+# adapters test, and the accounted groups of the backlog sweep test are gone with
+# the sprint files they read, and so are their rows of tools/tools_test.sh and
+# their lines of docs/codebase-map.md: the groups below read the repository itself.
+group_plan_delete_tests() {
+  for f in sprint_refs git_sprint code_band_plan reading_mermaid_sprint compile_root_cause_sprint; do
+    expect "plan-delete-tests: tools/${f}_test.sh is deleted" 0 '^ok$' sh -c 'test ! -e "$1" && echo ok' _ "$here/${f}_test.sh"
+    expect "plan-delete-tests: tools_test.sh has no row of ${f}_test.sh" 1 '^$' grep -F -e "${f}_test.sh" "$here/tools_test.sh"
+    expect "plan-delete-tests: the map lists no ${f}_test.sh" 1 '^$' grep -F -e "tools/${f}_test.sh" "$root/docs/codebase-map.md"
+  done
+  expect "plan-delete-tests: the adapters test has no sprint-tags group" 2 '^unknown group: sprint-tags$' sh "$here/rbs_adapters_test.sh" sprint-tags
+  expect "plan-delete-tests: the adapters test has no wired-sprint-tags group" 2 '^unknown group: wired-sprint-tags$' sh "$here/rbs_adapters_test.sh" wired-sprint-tags
+  expect "plan-delete-tests: tools_test.sh has no row of the adapters sprint-tags groups" 1 '^$' grep -F -e "rbs_adapters_test.sh sprint-tags" -e "rbs_adapters_test.sh wired-sprint-tags" "$here/tools_test.sh"
+  for n in 2 3 4 5 6 7 8 9 10; do
+    expect "plan-delete-tests: the backlog sweep test has no accounted-$n group" 2 "^unknown group: accounted-$n\$" sh "$here/backlog_sweep_test.sh" accounted-$n
+  done
+  expect "plan-delete-tests: tools_test.sh has no row of an accounted group" 1 '^$' grep -E "backlog sweep: the accounted-[0-9]+ group" "$here/tools_test.sh"
+  expect "plan-delete-tests: the sweep test's usage header and groups line agree" 0 '^ok   backlog sweep: usage-groups tools-test-cases$' sh "$here/backlog_sweep_test.sh" usage-groups tools-test-cases
+  expect "plan-delete-tests: the archived groups still pass" 0 '^ok   backlog sweep: archived-paths archived-decoy$' sh "$here/backlog_sweep_test.sh" archived-paths archived-decoy
+  expect "plan-delete-tests: the two deferred-source groups still pass" 0 '^ok   backlog sweep: image-viewer-deferred openspec-deferred$' sh "$here/backlog_sweep_test.sh" image-viewer-deferred openspec-deferred
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-meta plan-lane plan-freeze plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
