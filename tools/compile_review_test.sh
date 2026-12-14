@@ -3,9 +3,10 @@
 # test/plugins_host_read_buffer.rb says that a shard of test/runner runs the
 # test, as the template of tools/new.sh does, and the test covers the three
 # requests the base Host answers with a failure (read_buffer, move_cursor,
-# and set_segment), so a raise put back in one of them fails a row.
+# and set_segment), so a raise put back in one of them fails a row; the
+# test-writing rule of docs/conventions.md sends a new test to a shard.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs
+# groups: header stubs conventions
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -46,11 +47,24 @@ group_stubs() {
   same "the expected output counts every row of the test" "plugins_host_read_buffer: $rows passed, 0 failed" "$(tail -n 1 "$host_test.expected")"
 }
 
-groups=${*:-header stubs}
+# group_conventions: the test-writing rule says the require_relative and the
+# when line of a test go in a shard of test/runner, the one with the fewest
+# tests, and that tools/load_budget.txt gets a row, not in run_all.rb, which
+# only requires the shards.
+group_conventions() {
+  rule=$(grep -F -e 'A test file is a module named after the file plus' "$repo/docs/conventions.md")
+  same "the test-writing rule is found" 1 "$(printf '%s\n' "$rule" | grep -c .)"
+  same "the rule no longer sends the when line to run_all.rb" 0 "$(printf '%s\n' "$rule" | grep -c -F -e 'when` line in `test/runner/run_all.rb`')"
+  same "the rule names the shard of test/runner with the fewest tests" 1 "$(printf '%s\n' "$rule" | grep -c -F -e 'shard of `test/runner/` with the fewest tests')"
+  same "the rule names the row of tools/load_budget.txt" 1 "$(printf '%s\n' "$rule" | grep -c -F -e 'tools/load_budget.txt')"
+}
+
+groups=${*:-header stubs conventions}
 for g in $groups; do
   case $g in
     header) group_header ;;
     stubs) group_stubs ;;
+    conventions) group_conventions ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
