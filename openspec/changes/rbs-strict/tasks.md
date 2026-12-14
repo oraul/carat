@@ -31,3 +31,4 @@
 - [x] 4.7 The deferred entry says a carat slot whose chain ends in a bundled file fails, the guard counts it apart (finding: The deferred entry says a carat slot whose chain ends in a bundled file fails, the guard counts it apart) [review] (test: sh tools/rbs_strict_test.sh deferred-where)
 - [x] 4.8 The design's list of test groups leaves out deferred-where (finding: The design's list of test groups leaves out deferred-where) [review] (test: sh tools/rbs_strict_test.sh design-groups)
 - [x] 4.9 A comment of classify still says a slot is left out of the scope (finding: A comment of classify still says a slot is left out of the scope) [review] (test: sh tools/rbs_strict_test.sh classify-note)
+- [ ] 4.10 Notes still speak of a scope the guard no longer has (finding: Notes still speak of a scope the guard no longer has) [review] (test: sh tools/rbs_strict_test.sh notes-scope)
