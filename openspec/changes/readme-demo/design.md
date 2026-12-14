@@ -17,3 +17,9 @@ The sprint file has one task. Its tests are rows of `tools/tools_test.sh` callin
 
 - The keys are scripted against a tree the script does not see; a first recording may need a pause or a key changed, and the frames are read before the GIF is committed.
 - agg's flags and the theme string are those of its documentation as remembered; a refusal of agg is printed whole.
+
+## The first recording
+
+- The copy moves into `tools/demo_copy.sh SRC DEST` so a test can run it on a small repository without any recording: HEAD only, no directory whose name starts with a dot (`.claude`, `.github`, which hold agent files the demo does not need and a model name the rules forbid in a frame), committed on a branch named main. The recording script calls it.
+- The hover was not missing: the cast shows the float from 28.0 to 34.2 s, so the keys stay. The finder query becomes `explorer/plugin`, one substring that only `carat/plugins/explorer/plugin.rb` holds, so the demo ends on carat's own code; the completion is typed as `RootW`, which leaves the popup fewer rows than `Root` did.
+- These two script edits (the query and the completion) show only in a recording, so no test reads them; the recording is read again before the GIF is committed.
