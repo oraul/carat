@@ -67,7 +67,7 @@ LOGGED='^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: '
 # A slot is counted where its chain starts: the file of the last note of
 # its chain that has a location, the hop where the value was born, or the
 # file of the slot itself when it has no note at all. A slot with no place
-# is left out of the scope by the rule that names it: the splat parameters
+# is counted apart by the rule that names it: the splat parameters
 # Spinel adds (__condr, __condk), a chain of notes with no location that
 # says it is by construction, never bound, or a synthesized node, a chain
 # that ends at a value Spinel gives no typed form (an array of objects), all
