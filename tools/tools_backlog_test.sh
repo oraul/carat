@@ -1503,7 +1503,7 @@ gc_kit() {
   mkdir -p "$proj/gc" "$proj/gc-tmp"
   (cd "$root" && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
     docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
-    config/plugins.caratrc config/default.caratrc) | (cd "$proj/gc" && tar -xf -)
+    config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt) | (cd "$proj/gc" && tar -xf -)
   cat > "$proj/gc-make.sh" <<'STUB'
 #!/bin/sh
 echo "make $* in $(pwd)" >> "$GC_LOG"
@@ -1679,7 +1679,7 @@ nc_comment() {
   mkdir -p "$proj/nc"
   (cd "$root" && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
     docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
-    config/plugins.caratrc config/default.caratrc) | (cd "$proj/nc" && tar -xf -)
+    config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt) | (cd "$proj/nc" && tar -xf -)
   (cd "$proj/nc" && NEW_ROOT=. sh "$here/new.sh" ex-command zzzzzz zzzzzz > /dev/null) || return 1
   awk '/^ *# Registers :/ { on = 1 }
     on && /^ *#: \(ExTable\)/ { exit }
