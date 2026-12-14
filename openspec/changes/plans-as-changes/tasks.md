@@ -71,7 +71,7 @@
 - [x] 5.36 Nothing in tools, test, .claude, or carat names the deleted sprint 20261211T110417Z [sprint 5] (gone: grep -rq 20261211T110417Z tools test .claude carat)
 - [x] 5.37 Nothing in tools, test, .claude, or carat names the deleted sprint 20261213T160208Z [sprint 5] (gone: grep -rq 20261213T160208Z tools test .claude carat)
 - [x] 5.38 Nothing in tools, test, .claude, or carat names the deleted sprint 20261214T062324Z [sprint 5] (gone: grep -rq 20261214T062324Z tools test .claude carat)
-- [ ] 5.39 The citations of the deleted sprint files in docs/deferred.md and docs/spinel-notes.md are plain text, not backticked paths [sprint 5] (test: sh tools/workflow_test.sh plan-citations)
+- [x] 5.39 The citations of the deleted sprint files in docs/deferred.md and docs/spinel-notes.md are plain text, not backticked paths [sprint 5] (test: sh tools/workflow_test.sh plan-citations)
 
 ## 6. The prose
 
