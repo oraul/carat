@@ -10,7 +10,7 @@
 # times", and the group of NAME measures the ratio and fails when it is
 # lower.
 # Usage: sh tools/compile_root_cause_test.sh [GROUP...]   with no group, every group runs;
-# groups: load required rerun
+# groups: load required rerun figures
 # Run from the repository root. The groups that compile use the toolchain of
 # PATH, as the Makefile does (tmp/.toolchain/bin).
 set -u
@@ -41,6 +41,35 @@ phase() {
     index($0, "phase=" phase " ") || index($0, "pass=" phase " ") {
       for (i = 1; i <= NF; i++) if (index($i, key "=") == 1) { print substr($i, length(key) + 2); exit }
     }' "$1"
+}
+
+# change_file NAME: the path of NAME in the change compile-root-cause, open or archived.
+change_file() {
+  for dir in openspec/changes/compile-root-cause openspec/changes/archive/*-compile-root-cause; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/compile-root-cause/$1"
+}
+
+# section FILE HEADING: the lines of the section of FILE that HEADING opens,
+# its heading line first.
+section() {
+  awk -v h="## $2" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' "$1"
+}
+
+# count TEXT PATTERN: the lines of the text the extended pattern matches.
+count() {
+  printf '%s\n' "$1" | grep -c -E -e "$2"
+}
+
+# holds SHA: HEAD holds the commit SHA. A checkout marked shallow that lacks
+# the commit (CI's, with two commits of history) cannot say, so it counts as
+# holding it; a checkout that has the commit, or the whole history, is asked.
+holds() {
+  git merge-base --is-ancestor "$1" HEAD 2> /dev/null && return 0
+  [ "$(git rev-parse --is-shallow-repository 2> /dev/null)" = true ] || return 1
+  git cat-file -e "$1^{commit}" 2> /dev/null && return 1
+  return 0
 }
 
 # same NAME WANT GOT: fail unless the two texts are equal and not empty.
@@ -186,12 +215,43 @@ group_rerun() {
   at_least rerun "$(ratio "$boxed" "$typed")" "$want" "the calls of infer_write_types in the boxed probe over the typed one's ($boxed over $typed)"
 }
 
-groups=${*:-load required rerun}
+# group_figures: the design records, in the section "Measures at d6d4a5f0",
+# the measures of the amendment of 2026-12-13 taken through make
+# analysis-budget, interleaved in one session, three repeats each, with the
+# peak memory: the runner, the runner without the tests of the test-only
+# Plugin subclasses, the runner of domain and adapters tests only,
+# test/json.rb, test/domain_buffer.rb, and test/editor_motions.rb with the
+# memo's default and with SPINEL_IMEMO=tree, each row read as a table row.
+FIG_HEAD='| variant | repeat | wall s | analysis s | an_cls_facts s | fixpoint s | rounds | peak MB |'
+group_figures() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "Measures at d6d4a5f0")
+  same "the design has the section" 1 "$(count "$sec" '^## Measures at d6d4a5f0$')"
+  same "the table's head" 1 "$(count "$sec" "^$(printf '%s' "$FIG_HEAD" | sed 's/[|]/[|]/g')\$")"
+  sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
+  same "the design names the commit of main it measured" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
+  if [ -n "$sha" ]; then
+    holds "$sha"
+    same "HEAD holds that commit" 0 "$?"
+  fi
+  same "the design says the machine and its noise" 1 "$(count "$sec" '^- Machine and noise: ')"
+  num='[0-9][0-9]*([.][0-9]+)?'
+  for variant in runner runner-noplug runner-domadp json domain-buffer editor-motions editor-motions-imemo-tree; do
+    for rep in 1 2 3; do
+      same "the row of $variant, repeat $rep" 1 "$(count "$sec" "^[|] $variant [|] $rep [|] $num [|] $num [|] $num [|] $num [|] [0-9]+ [|] $num [|]\$")"
+    done
+    same "the reading of $variant" 1 "$(count "$sec" "^- Reading $variant: ")"
+  done
+}
+
+groups=${*:-load required rerun figures}
 for g in $groups; do
   case $g in
     load) group_load ;;
     required) group_required ;;
     rerun) group_rerun ;;
+    figures) group_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
