@@ -27,3 +27,4 @@
 ## 4. Review findings
 
 - [x] 4.1 The guard misses a path in a fenced code block or in a nested docs file (finding: The guard misses a path in a fenced code block or in a nested docs file) [review] (test: sh tools/workflow_test.sh sprints-guard-fence)
+- [ ] 4.2 The guard's fence toggle reads only backtick fences, not tilde fences (finding: The guard's fence toggle reads only backtick fences, not tilde fences) [review] (test: sh tools/workflow_test.sh sprints-guard-tilde)
