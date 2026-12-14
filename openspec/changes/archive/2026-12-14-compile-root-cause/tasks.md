@@ -100,4 +100,4 @@
 
 ## 15. CI holds the Spinel source at the pin
 
-- [ ] 15.1 CI runs tools-test with no Spinel source checkout, since the toolchain cache holds tmp/.toolchain alone, so the five upstream probes cannot read the sites they cite [sprint 1] (test: sh tools/compile_review_test.sh ci-spinel-source)
+- [x] 15.1 CI runs tools-test with no Spinel source checkout, since the toolchain cache holds tmp/.toolchain alone, so the five upstream probes cannot read the sites they cite [sprint 1] (test: sh tools/compile_review_test.sh ci-spinel-source)
