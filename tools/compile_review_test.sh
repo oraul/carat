@@ -19,8 +19,10 @@
 # installed toolchain alone, and the upstream probes of tools/spinel_pin_test.sh
 # read Spinel's sources, so make spinel-source fetches them and both workflows
 # run it before the step that runs tools-test.
+# and the design names the third subject of the branch that begins with a capital
+# word, test(t15-1), beside the two of task 10.1;
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source
+# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source pr-title-third
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -193,7 +195,19 @@ group_ci_spinel_source() {
   done
 }
 
-groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source}
+# group_pr_title_third: the design names the third subject of the branch that
+# begins with a capital word after the colon, test(t15-1), beside the two of
+# task 10.1, and says that the branch holds three.
+group_pr_title_third() {
+  design=$repo/openspec/changes/archive/2026-12-14-compile-root-cause/design.md
+  section=$(awk '/^## The pull request title$/ { on = 1; next } /^## / { on = 0 } on' "$design")
+  same "the section names the third subject, test(t15-1)" 1 "$(printf '%s\n' "$section" | grep -c -F -e 'test(t15-1)')"
+  same "the section quotes the capital word of the third subject" 1 "$(printf '%s\n' "$section" | grep -c -F -e 'CI fetches the Spinel source before tools-test')"
+  same "the section says the branch holds three such subjects" 1 "$(printf '%s\n' "$section" | grep -c -F -e 'three commit subjects')"
+  same "the section no longer says the review found two" 0 "$(printf '%s\n' "$section" | grep -c -F -e 'found two commit subjects')"
+}
+
+groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source pr-title-third}
 for g in $groups; do
   case $g in
     header) group_header ;;
@@ -206,6 +220,7 @@ for g in $groups; do
     pr-title) group_pr_title ;;
     quiet-stub) group_quiet_stub ;;
     ci-spinel-source) group_ci_spinel_source ;;
+    pr-title-third) group_pr_title_third ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
