@@ -5,10 +5,11 @@
 # the exit code: 0 done, 1 refused (the output says why), 2 usage.
 #
 # Usage:
-#   sh tools/workflow.sh sprint-check FILE   checks a sprint file's format:
-#       a "# Sprint TIMESTAMP" title, a "Decisions:" line, and "## Task N:
-#       TITLE" sections each with Source, Heading, Where, Accepted when,
-#       and Entry lines; prints "sprint: ok, N tasks"
+#   sh tools/workflow.sh plan-check CHANGE   checks the format of the change's
+#       plan.md (openspec/changes/CHANGE/plan.md, or the one archived
+#       with the change): a "# Sprint TIMESTAMP" title, a "Decisions:"
+#       line, and "## Task N: TITLE" sections each with Source, Heading,
+#       Where, Accepted when, and Entry lines; prints "plan: ok, N tasks"
 #   sh tools/workflow.sh open TASKS|CHANGE   prints the numbers of open and done
 #       tasks of a tasks.md, or of the change's (open or archived),
 #       "OPEN DONE": lines starting "- [ ] " and
@@ -44,12 +45,14 @@
 #       verdict instead of running the pair again; a refusal is never
 #       stored. It runs at most 2 proofs at once, their lines printed in
 #       the order of the tasks.
-#   sh tools/workflow.sh outcome CHANGE SPRINT   reports each task of the
-#       sprint file "done N: TITLE" when every tasks.md line marked
-#       "[sprint N]" is in $WORKFLOW_STATE/confirmed, else "deferred N: TITLE
-#       (why)", and appends each deferred task's whole section, with a
-#       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
-#       planning moved out of the backlog is lost
+#   sh tools/workflow.sh outcome CHANGE   reports each task of the change's
+#       plan.md (open, or archived with the change, which the Ship step
+#       runs after) "done N: TITLE" when every tasks.md line marked
+#       "[sprint N]" is in $WORKFLOW_STATE/confirmed, else "deferred N:
+#       TITLE (why)", and appends each deferred task's whole section, with
+#       a "- From: openspec/changes/CHANGE/plan.md" line, to
+#       docs/deferred.md, so nothing planning moved out of the backlog is
+#       lost
 #   sh tools/workflow.sh pr CHANGE [TITLE]   gates TITLE (else $WORKFLOW_STATE/title) (a conventional commit
 #       subject of at most 72 characters, scanned for forbidden text),
 #       the subjects of the commits from BASE (none over 72 characters),
@@ -60,12 +63,12 @@
 #       of the archived pr.md (after its title and blank line), its
 #       trailing blank lines dropped, a blank line, and exactly the
 #       co-author trailer
-#   sh tools/workflow.sh preflight STEP [SPRINT]   checks a step's
+#   sh tools/workflow.sh preflight STEP [CHANGE]   checks a step's
 #       preconditions in the current worktree, repairing what it can
 #       (a shallow clone fetches its full history, a missing BASE is
 #       fetched), and prints "preflight STEP: ok": every step needs a
-#       clean worktree and the history back to BASE; contributor also a
-#       sprint file that passes sprint-check; push also a branch named
+#       clean worktree and the history back to BASE; contributor also the
+#       change's plan.md, which passes plan-check; push also a branch named
 #       type/kebab-case that is not main
 #   sh tools/workflow.sh stages   prints the check steps the diff from BASE
 #       needs, in order: when it touches carat code (carat/, bin/, test/,
@@ -85,9 +88,13 @@ usage() { sed -n '2,/^set -u/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 2; }
 
 TASK_FIELDS="Source Heading Where Accepted_when Entry"
 
-sprint_check() {
-  file=${1:-}
-  [ -n "$file" ] && [ -f "$file" ] || refuse "no sprint file ${file:-given}"
+# plan_check CHANGE: the format check of the change's plan.md, open or
+# archived (plan_file), the sprint format of the planner's plan: a
+# "# Sprint TIMESTAMP" title, a "Decisions:" line, and "## Task N: TITLE"
+# sections each with the TASK_FIELDS lines.
+plan_check() {
+  change=${1:-}
+  [ -n "$change" ] && file=$(plan_file "$change") || refuse "no plan.md for change ${change:-given}"
   grep -q -E '^# Sprint [0-9]{8}T[0-9]{6}Z$' "$file" || refuse 'no "# Sprint TIMESTAMP" title'
   grep -q -E '^Decisions: .+' "$file" || refuse 'no "Decisions:" line'
   count=$(grep -c -E '^## Task [0-9]+: .+' "$file")
@@ -102,7 +109,7 @@ sprint_check() {
       END { if (task != "" && !seen) print task }' "$file" | head -n 1)
     [ -z "$missing" ] || refuse "task $missing has no \"- $label:\" line"
   done
-  echo "sprint: ok, $count tasks"
+  echo "plan: ok, $count tasks"
 }
 
 open_count() {
@@ -125,6 +132,25 @@ tasks_file() {
     [ -f "$f" ] && { echo "$f"; return 0; }
   done
   return 1
+}
+
+# plan_file CHANGE: the change's plan.md, open or archived: the open
+# openspec/changes/CHANGE/plan.md, else the one archived plan.md of the
+# change (the archive moves it with the change before the Ship step runs
+# outcome, and a resumed run replays the contributor preflight after it);
+# none, or more than one archived, gives no file.
+plan_file() {
+  if [ -f "openspec/changes/$1/plan.md" ]; then
+    echo "openspec/changes/$1/plan.md"
+    return 0
+  fi
+  found=""
+  for f in openspec/changes/archive/$DATED-"$1"/plan.md; do
+    [ -f "$f" ] || continue
+    [ -z "$found" ] || return 1
+    found=$f
+  done
+  [ -n "$found" ] && echo "$found"
 }
 
 # runs_at SHA COMMAND [LOG]: COMMAND's exit status in a throwaway worktree
@@ -382,16 +408,16 @@ DUPS
 
 outcome() {
   change=${1:-}
-  sprint=${2:-}
   [ -n "$change" ] || usage
-  [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
+  from=openspec/changes/$change/plan.md
+  plan=$(plan_file "$change") || refuse "no plan.md for change $change"
   file=$(tasks_file "$change") || refuse "no tasks.md for change $change"
   state=${WORKFLOW_STATE:-build/workflow/$change}
   confirmed="$state/confirmed"
   [ -f "$confirmed" ] || : > "$confirmed" 2> /dev/null || confirmed=/dev/null
-  deferred=docs/sprints/deferred.md
-  for n in $(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$sprint"); do
-    title=$(sed -n -E "s/^## Task $n: (.*)/\\1/p" "$sprint" | head -n 1)
+  deferred=docs/deferred.md
+  for n in $(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$plan"); do
+    title=$(sed -n -E "s/^## Task $n: (.*)/\\1/p" "$plan" | head -n 1)
     ids=$(grep -E "^- \[[ x]\] [0-9][0-9.]* .*\[sprint $n\]" "$file" | sed -E 's/^- \[[ x]\] ([0-9][0-9.]*) .*/\1/')
     why=""
     if [ -z "$ids" ]; then
@@ -406,18 +432,18 @@ outcome() {
       continue
     fi
     echo "deferred $n: $title ($why)"
-    if [ -f "$deferred" ] && awk -v h="## Task $n: $title" -v f="- From: $sprint" '
+    if [ -f "$deferred" ] && awk -v h="## Task $n: $title" -v f="- From: $from" '
         $0 == h { inside = 1; next } /^## Task / { inside = 0 } inside && $0 == f { found = 1 } END { exit !found }' "$deferred"; then
       continue
     fi
     mkdir -p "$(dirname "$deferred")"
-    [ -f "$deferred" ] || printf '# Deferred\n\nSprint tasks a delivery did not finish, each with its whole entry.\n' > "$deferred"
+    [ -f "$deferred" ] || printf '# Deferred\n\nPlan tasks a delivery did not finish, each with its whole entry.\n' > "$deferred"
     {
       echo
       awk -v n="$n" '
         /^## Task [0-9]+: / { on = ($3 == n ":") }
-        on { print }' "$sprint" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
-      echo "- From: $sprint"
+        on { print }' "$plan" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+      echo "- From: $from"
     } >> "$deferred"
   done
 }
@@ -504,9 +530,7 @@ preflight() {
   [ -z "$dirty" ] || refuse "uncommitted changes: ${dirty% }"
   case "$step" in
     contributor)
-      sprint=${2:-}
-      [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
-      checked=$(sprint_check "$sprint") || { echo "$checked"; exit 1; }
+      checked=$(plan_check "${2:-}") || { echo "$checked"; exit 1; }
       ;;
     push)
       branch=$(git rev-parse --abbrev-ref HEAD)
@@ -519,7 +543,7 @@ preflight() {
 cmd=${1:-}
 [ $# -gt 0 ] && shift
 case "$cmd" in
-  sprint-check) sprint_check "$@" ;;
+  plan-check) plan_check "$@" ;;
   open) open_count "$@" ;;
   tdd) tdd "$@" ;;
   outcome) outcome "$@" ;;

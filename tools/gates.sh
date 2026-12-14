@@ -282,7 +282,12 @@ gate_docs() {
   # docs/compatibility.md and docs/architecture.md, a process change CLAUDE.md,
   # docs/conventions.md, or docs/workflow.md, or a proposal in the
   # diff says why one stays ("- docs/compatibility.md: unchanged, REASON").
-  proposals=$(printf '%s\n' "$names" | grep -E '^openspec/changes/(archive/)?[^/]+/proposal\.md$')
+  # A planned change, one whose plan.md the diff adds, is not the
+  # delivery's: its proposal says nothing of why a doc stays.
+  planned=$(git diff --no-renames --name-status "$base...HEAD" |
+    awk -F'\t' '$1 == "A" && $2 ~ /^openspec\/changes\/[^\/]+\/plan[.]md$/ && $2 !~ /^openspec\/changes\/archive\// { sub(/plan[.]md$/, "proposal.md", $2); print $2 }')
+  proposals=$(printf '%s\n' "$names" | grep -E '^openspec/changes/(archive/)?[^/]+/proposal\.md$' |
+    grep -v -x -F -e "$planned")
   specs=$(printf '%s\n' "$names" | grep -E '^openspec/(specs/[^/]+/spec\.md|changes/.+/specs/.+\.md)$')
   if [ -n "$specs" ]; then
     for doc in docs/compatibility.md docs/architecture.md; do

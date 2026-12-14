@@ -3,7 +3,7 @@
 # plugins leave carat.rb, and each program that names one requires it, only
 # when the measured gain of the analysis beats the noise band, and the design
 # records the figures either way; a registry that stays in carat.rb has its
-# entry in docs/sprints/deferred.md.
+# entry in docs/deferred.md.
 # Usage: sh tools/plugins_out_test.sh [GROUP...]   with no group, every group runs;
 # groups: decision
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -48,7 +48,7 @@ count() {
 # repeats each, with the peak memory of the Spinel process, at the pin
 # d6d4a5f0; it names the noise band, says what the runner, bin/carat.rb and
 # the tests gained, names the cost, and gives the verdict, move or stay. A
-# registry that stays in carat.rb has its entry in docs/sprints/deferred.md
+# registry that stays in carat.rb has its entry in docs/deferred.md
 # and carat.rb requires it still; one that moves leaves carat.rb, and the
 # deferred list has no entry for it.
 group_decision() {
@@ -70,7 +70,7 @@ group_decision() {
   same "the section names the cost" 1 "$(count "$sec" '^- Cost: .{60,}')"
   same "the section gives one verdict" 1 "$(count "$sec" '^- Verdict: (move|stay)( |$)')"
   verdict=$(printf '%s\n' "$sec" | sed -n 's/^- Verdict: \([a-z]*\).*/\1/p' | head -n 1)
-  deferred=$(grep -c '^## .*(plugins-out)$' "$repo/docs/sprints/deferred.md")
+  deferred=$(grep -c '^## .*(plugins-out)$' "$repo/docs/deferred.md")
   required=$(grep -c '^require_relative "carat/plugins/registry"$' "$repo/carat.rb")
   if [ "$verdict" = stay ]; then
     same "a registry that stays has its entry in the deferred list" 1 "$deferred"

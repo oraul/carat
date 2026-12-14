@@ -479,7 +479,7 @@ group_docs_rule() {
 
   notes=$(grep -F -e '- Every Spinel compile carat runs (' docs/spinel-notes.md)
   same "docs/spinel-notes.md has the compile rule once" 1 "$(printf '%s\n' "$notes" | grep -c .)"
-  for word in '`RBS_FLAGS`' '`--warn-widen` and `--strict-rbs`' 'no scope' 'wherever' 'lib/spinel/' 'docs/sprints/deferred.md' 'never compiled again' 'tools/spinel_warnings.sh'; do
+  for word in '`RBS_FLAGS`' '`--warn-widen` and `--strict-rbs`' 'no scope' 'wherever' 'lib/spinel/' 'docs/deferred.md' 'never compiled again' 'tools/spinel_warnings.sh'; do
     has "the compile rule of the notes says $word" "$word" "$notes"
   done
   for word in 'both scopes name' 'strict scope' 'widening scope' 'compiles again without the flag'; do
@@ -494,9 +494,9 @@ group_docs_rule() {
   done
 }
 
-# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+# entry TITLE: the lines of the entry of docs/deferred.md headed TITLE.
 entry() {
-  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/deferred.md
 }
 
 # The roots the deferred entry counts: every program Spinel compiles has one
@@ -505,13 +505,13 @@ STRICT_ROOTS="bin/carat.rb bin/carat-gen-config.rb bench/keys.rb tools/spinel/ge
 
 # group_deferred: the slots born in the toolchain's bundled files (a path
 # under lib/spinel/, which the guard counts apart and does not fail) are one
-# entry of docs/sprints/deferred.md, with their counts per root at the pin, a
+# entry of docs/deferred.md, with their counts per root at the pin, a
 # row of the table naming the files of its count, and every repository file
 # the entry names present.
 group_deferred() {
   title="The slots born in the toolchain's bundled files"
   body=$(entry "$title")
-  same "deferred.md holds the entry once" 1 "$(grep -c -x -F -e "## $title" docs/sprints/deferred.md)"
+  same "deferred.md holds the entry once" 1 "$(grep -c -x -F -e "## $title" docs/deferred.md)"
   for field in From Source Heading Where "Accepted when" Entry; do
     same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"
   done

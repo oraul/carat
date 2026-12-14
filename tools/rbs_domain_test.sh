@@ -2,7 +2,7 @@
 # Tests the RBS typing of the domain layer (the change rbs-domain): the
 # design records the build-time rows and the layer's slot counts at the pin
 # before and after the typing, the guard's scopes name carat/domain/, what
-# the guard leaves out is one entry of docs/sprints/deferred.md, and the
+# the guard leaves out is one entry of docs/deferred.md, and the
 # docs say it. The compile of each file group is the guard's own, through
 # make test-one, and is not run here.
 # Usage: sh tools/rbs_domain_test.sh [GROUP...]   with no group, every group runs;
@@ -211,12 +211,12 @@ group_after() {
   same "the design gives the analysis seconds of the runner before and after" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- Analysis won back: .* s .*runner')"
 }
 
-# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+# entry TITLE: the lines of the entry of docs/deferred.md headed TITLE.
 entry() {
-  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/deferred.md
 }
 
-# group_deferred: what the typing leaves is one entry of docs/sprints/deferred.md,
+# group_deferred: what the typing leaves is one entry of docs/deferred.md,
 # for compile-root-cause and for the sprints that own the callers that start
 # the rest: the slots Spinel makes (the splat parameters __condr and __condk
 # and the other slots no signature can name), the slots of a signature that

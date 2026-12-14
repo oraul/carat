@@ -4,7 +4,7 @@
 # code controls starts in them and no --strict-rbs error is located in them,
 # for a test program compiled with the flags of the guard; the slots left,
 # which Spinel makes or an untyped caller elsewhere starts, are one entry of
-# docs/sprints/deferred.md; and the design records the figures at the pin
+# docs/deferred.md; and the design records the figures at the pin
 # main names.
 # Usage: sh tools/rbs_helpers_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes testing doubles deferred figures shallow
@@ -97,12 +97,12 @@ group_doubles() {
   starts doubles "carat/doubles/ carat/test_support.rb" test/runner/run_all.rb
 }
 
-# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+# entry TITLE: the lines of the entry of docs/deferred.md headed TITLE.
 entry() {
-  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/deferred.md
 }
 
-# group_deferred: what the typing leaves is one entry of docs/sprints/deferred.md,
+# group_deferred: what the typing leaves is one entry of docs/deferred.md,
 # for compile-root-cause and for the sprints that own the callers: the slots
 # Spinel makes (the splat parameters __condr and __condk and the other slots no
 # signature can name), the slots of a signature that says untyped, and the

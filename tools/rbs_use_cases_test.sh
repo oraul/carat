@@ -4,7 +4,7 @@
 # controls starts in the layer and no --strict-rbs error is located there,
 # for a test program compiled with the flags of the guard; the reasoned
 # untyped of the layer went down; the slots left, which Spinel makes or an
-# untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
+# untyped caller elsewhere starts, are one entry of docs/deferred.md;
 # and the design records the figures at the pin the toolchain is on.
 # Usage: sh tools/rbs_use_cases_test.sh [GROUP...]   with no group, every group runs;
 # groups: scope-widen wired events jobs edits handlers files scope-strict strict reasons deferred figures shallow pr-text docs
@@ -178,13 +178,13 @@ change_file() {
 # roots: the nine programs every RBS sprint measures.
 roots="bin/carat.rb test/runner/run_all.rb test/domain_buffer.rb test/editor_motions.rb test/ports_async.rb test/use_cases_actions.rb test/adapters_hover.rb test/drivers_disk_files.rb test/plugins_explorer.rb"
 
-# group_deferred: one entry of docs/sprints/deferred.md records the slots
+# group_deferred: one entry of docs/deferred.md records the slots
 # located in the layer that carat's code does not control or that an untyped
 # caller in another sprint's paths starts, with their counts per root at the
 # pin the toolchain is on, and names the callers.
 group_deferred() {
   title="The slots Spinel makes and the callers that start the rest in the use cases and ports"
-  body=$(awk -v t="## $title" '$0 == t { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md)
+  body=$(awk -v t="## $title" '$0 == t { on = 1; print; next } /^## / { on = 0 } on { print }' docs/deferred.md)
   same "deferred.md holds the entry" 1 "$(printf '%s\n' "$body" | grep -c -x -F "## $title")"
   for field in From Source Heading Where "Accepted when" Entry; do
     same "the entry has its $field line" 1 "$(printf '%s\n' "$body" | grep -c "^- $field: ")"

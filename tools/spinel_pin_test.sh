@@ -4,7 +4,7 @@
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
 # groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
-# The upstream groups run the reduced probe of an entry of docs/sprints/deferred.md (the
+# The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
 # fail when the entry is missing, or when the ratio they measure is outside the band the
 # entry records at d6d4a5f0, which is how a Spinel that fixed the cost, or made it worse, shows
@@ -202,8 +202,7 @@ group_concurrency() {
 
 # group_sprint_tags: the change's tasks.md tags each task of section N with
 # "[sprint N]", the number of the sprint task it serves, so the outcome step
-# reports every sprint task done, and docs/sprints/deferred.md holds no entry
-# the outcome step wrote for the sprint of the Spinel bump.
+# reports every sprint task done.
 group_sprint_tags() {
   tasks=$(ls openspec/changes/archive/*-bump-spinel/tasks.md openspec/changes/bump-spinel/tasks.md 2> /dev/null | head -1)
   if [ -z "$tasks" ]; then
@@ -219,10 +218,6 @@ group_sprint_tags() {
     }' "$tasks")
   if [ -n "$bad" ]; then
     echo "$bad" | while IFS= read -r line; do echo "fail: $tasks: task $line, not its own sprint task"; done
-    fail=1
-  fi
-  if grep -q -F -x -- '- From: docs/sprints/sprint.20261202T094742Z.md' docs/sprints/deferred.md 2> /dev/null; then
-    echo "fail: docs/sprints/deferred.md holds an entry from sprint.20261202T094742Z.md, whose tasks are done"
     fail=1
   fi
 }
@@ -348,7 +343,7 @@ group_notes_clash() {
   done
 }
 
-UPSTREAM=${UPSTREAM_DEFERRED:-docs/sprints/deferred.md}
+UPSTREAM=${UPSTREAM_DEFERRED:-docs/deferred.md}
 
 # up_entry CODE: the lines of the entry of the deferred list whose heading ends in (CODE).
 up_entry() {

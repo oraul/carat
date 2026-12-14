@@ -1,7 +1,7 @@
 export const meta = {
   name: 'deliver',
-  description: 'The workflow: plan every sprint file, or deliver one: the OpenSpec loop, a security and a code review of the diff, verify, package, merge',
-  whenToUse: 'The user names a sprint file to deliver ({ change, branch, sprint }), or asks for the sprints to be planned ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding; add reviews, the review rounds the user granted for this one run (10 to 30), whenever the user grants more than 10',
+  description: 'The workflow: plan every request, or deliver one planned change: the OpenSpec loop, a security and a code review of the diff, verify, package, merge',
+  whenToUse: 'The user names a planned change to deliver ({ change, branch }), or asks for the plans to be written ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding; add reviews, the review rounds the user granted for this one run (10 to 30), whenever the user grants more than 10',
   phases: [
     { title: 'Prepare', detail: 'the worktree and the preflight' },
     { title: 'Build', detail: 'the OpenSpec loop: explore, propose, apply, one theme a start' },
@@ -12,7 +12,7 @@ export const meta = {
 }
 
 // The workflow (docs/workflow.md). Agents do judgment work: the planner
-// writes the sprint files, the contributor edits, the reviewer reads. Every
+// writes the plans, the contributor edits, the reviewer reads. Every
 // mechanical step is a command of tools/workflow.sh or git that the runner
 // agent runs and returns as { exit, output }; this script decides from the
 // exit code alone.
@@ -167,10 +167,10 @@ const MERGED = {
 
 const CHANGE_RE = /^[a-z0-9][a-z0-9-]*$/
 const BRANCH_RE = /^(feature|bugfix|hotfix|release|chore)\/[a-z0-9]+(-[a-z0-9]+)*$/
-const SPRINT_RE = /^docs\/sprints\/sprint\.[0-9]{8}T[0-9]{6}Z\.md$/
+// the args a run takes
+const ARGS = ['change', 'branch', 'plan', 'decided', 'ceiling', 'reviews']
 const change = String((args && args.change) || '')
 const branch = String((args && args.branch) || '')
-const sprint = String((args && args.sprint) || '')
 const plan = String((args && args.plan) || '')
 // decided: finding titles the user decided, given by the orchestrating
 // session in args, which the contributor cannot write; the Decided by the
@@ -195,11 +195,11 @@ function stop(why) {
   return { change, branch, stopped: why, report }
 }
 
-if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (!sprint && !plan) || (sprint && plan)
+if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || !Object.keys(args || {}).every((k) => ARGS.includes(k))
   || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS
   || !Array.isArray(decided) || !decided.every((x) => typeof x === 'string' && norm(x).length >= MIN_TITLE)
   || !Number.isInteger(maxReviews) || maxReviews < MAX_REVIEWS || maxReviews > MAX_GRANTED_REVIEWS) {
-  return stop(`invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to ${MAX_STARTS}, decided a list of finding titles of 12 characters or more, reviews an integer from ${MAX_REVIEWS} to ${MAX_GRANTED_REVIEWS}`)
+  return stop(`invalid args: change is kebab-case, branch type/kebab-case, no arg but change, branch, plan, ceiling, decided, and reviews, ceiling 1 to ${MAX_STARTS}, decided a list of finding titles of 12 characters or more, reviews an integer from ${MAX_REVIEWS} to ${MAX_GRANTED_REVIEWS}`)
 }
 if (args && args.reviews !== undefined) say(`the user granted ${maxReviews} review rounds`)
 
@@ -253,7 +253,7 @@ async function start(prompt, opts) {
 // counts the open tasks again and goes on or stops as for any partial start;
 // a failure, which no further start repairs, is a stopped start.
 async function contributor(task, label) {
-  const w = await start(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${sprint ? `Sprint file: ${sprint}.` : ''} Follow .claude/agents/contributor.md.`,
+  const w = await start(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${plan ? '' : `Plan: openspec/changes/${change}/plan.md.`} Follow .claude/agents/contributor.md.`,
     { agentType: 'contributor', schema: WORK, label })
   if (w && w.failed) return { status: 'stopped', summary: w.why, question: w.why }
   return w && w.missed ? { status: 'partial', summary: w.why } : w
@@ -282,7 +282,7 @@ async function loop(firstTask, nextTask, label) {
     const next = nextLoop({ open: c.open, closed, starts, ceiling })
     say(`start ${starts}: ${c.open} task(s) open`)
     if (next === 'done') return null
-    if (next === 'stop-ceiling') return `${c.open} task(s) still open after ${starts} starts, the ceiling; raise it or split the sprint`
+    if (next === 'stop-ceiling') return `${c.open} task(s) still open after ${starts} starts, the ceiling; raise it or split the plan`
     if (next === 'stop-no-progress') return `a start closed no task (${c.open} open): ${(w && w.summary) || ''}`
   }
 }
@@ -418,18 +418,18 @@ phase('Prepare')
 const links = 'tmp/.spinel tmp/.toolchain build/spinel-cache'
 const made = await shell(`git fetch -q origin main && rm -rf .git/workflow/${change} && mkdir -p .git/workflow/${change} && git archive FETCH_HEAD tools | tar -x -C .git/workflow/${change} && { test -d ${tree} || if git show-ref -q --verify refs/heads/${branch}; then git worktree add -q ${tree} ${branch}; else git worktree add -q -b ${branch} ${tree} origin/main; fi; } && test "$(git -C ${tree} rev-parse --abbrev-ref HEAD)" = ${branch} && mkdir -p ${tree}/${state} && for p in ${links}; do test -e "$p" || continue; mkdir -p "${tree}/$(dirname "$p")"; test -e "${tree}/$p" || ln -s "$PWD/$p" "${tree}/$p" || exit 1; done`, 'runner: worktree')
 if (!made.ok) return stop(`the worktree could not be made: ${made.output}`)
-const pre = await run(sprint ? `${TOOL} preflight contributor ${sprint}` : `${TOOL} preflight check`, 'runner: preflight')
+const pre = await run(plan ? `${TOOL} preflight check` : `${TOOL} preflight contributor ${change}`, 'runner: preflight')
 if (!pre.ok) return stop(`preflight: ${pre.output}`)
 
 phase('Build')
 if (plan) {
-  const p = await start(`Plan every sprint at once for this request of the user:\n\n${plan}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Follow .claude/agents/planner.md: write each sprint file under docs/sprints/, move each item out of its backlog file or queue, run the OpenSpec loop for the change, and commit.`,
+  const p = await start(`Plan everything at once for this request of the user:\n\n${plan}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Follow .claude/agents/planner.md: write each plan as openspec/changes/NAME/plan.md, NAME the change that delivers it, with its .openspec.yaml and a short proposal.md beside it, move each item out of its backlog file or queue, run the OpenSpec loop for the change, and commit.`,
     { agentType: 'planner', schema: WORK, label: 'planner' })
   if (p && p.missed) return stop(p.why)
   if (!p || p.status !== 'done') return stop(`planner: ${(p && (p.question || p.summary)) || 'no result'}`)
   say(`planned: ${p.summary}`)
 } else {
-  const why = await loop('Explore the code every task of the sprint file touches, then propose the OpenSpec change: tasks.md with one task per sprint task (more when one needs it), each "- [ ] ID TITLE [sprint N] (test: COMMAND)", grouped into themes; then apply the first theme, test first.',
+  const why = await loop('Explore the code every task of the plan.md of the change touches, then propose the OpenSpec change: tasks.md with one task per plan task (more when one needs it), each "- [ ] ID TITLE [sprint N] (test: COMMAND)", grouped into themes; then apply the first theme, test first.',
     'Apply the next theme of open tasks in tasks.md, test first: for each task a test(tID) commit holding only its failing test, then its fix commit; tick each task when its test passes.',
     (n) => n === 0 ? 'contributor: propose' : `contributor: apply ${n}`)
   if (why) return stop(why)
@@ -479,7 +479,7 @@ async function verify() {
     if (!r.ok) return `${s}: ${r.output.slice(-3000)}`
   }
   if (plan) {
-    const r = await run(at(h, `for f in docs/sprints/sprint.*.md; do ${TOOL} sprint-check "$f" || exit 1; done`), 'runner: sprint-check')
+    const r = await run(at(h, `bad=0; for f in openspec/changes/*/plan.md; do c="\${f#openspec/changes/}"; ${TOOL} plan-check "\${c%/plan.md}" || bad=1; done; test "$bad" = 0`), 'runner: plan-check')
     if (r.missed) return { stop: r.output }
     return r.ok ? null : r.output.slice(-3000)
   }
@@ -558,8 +558,8 @@ for (let attempt = 1; ; attempt++) {
 }
 
 phase('Ship')
-if (sprint) {
-  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
+if (!plan) {
+  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} && git add docs/deferred.md && { git diff --cached --quiet || git commit -q -m "docs(deferred): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
   if (!o.ok) return stop(`outcome: ${o.output}`)
   say(o.output.trim())
 }

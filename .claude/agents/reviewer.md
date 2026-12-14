@@ -18,7 +18,7 @@ You review one delivery of the workflow (`docs/workflow.md`) and report what you
 ## What to read
 
 1. The diff: `git -C WORKTREE diff origin/main...HEAD`, WORKTREE the worktree the workflow names, with `--stat` first and a path after `--` to read a large diff in parts; its log, `git -C WORKTREE log --oneline origin/main..HEAD`; and any file you need, with Read, Grep, or Glob. When the workflow narrows the scope to the branch's own commits, review those and a merge's conflict resolution alone.
-2. The change's `tasks.md` (`openspec/changes/CHANGE/`, or `openspec/changes/archive/DATE-CHANGE/` once archived) and the sprint file, to know what the diff is meant to do.
+2. The change's `tasks.md` (`openspec/changes/CHANGE/`, or `openspec/changes/archive/DATE-CHANGE/` once archived) and the change's plan.md, to know what the diff is meant to do.
 3. `docs/architecture.md`, `docs/conventions.md`, and `docs/spinel-notes.md` where the diff touches carat code.
 
 ## The two reviews

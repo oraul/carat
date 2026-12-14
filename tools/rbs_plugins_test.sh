@@ -5,7 +5,7 @@
 # --strict-rbs error is located in it or names it, for the programs
 # compiled with the flags of the guard; every untyped left in its
 # signatures has its reason; the slots left, which Spinel makes or an
-# untyped caller elsewhere starts, are one entry of docs/sprints/deferred.md;
+# untyped caller elsewhere starts, are one entry of docs/deferred.md;
 # and the design records the figures at the pin the Makefile names.
 # Usage: sh tools/rbs_plugins_test.sh [GROUP...]   with no group, every group runs;
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
@@ -224,15 +224,15 @@ group_docs() {
   same "docs/spinel-notes.md gives the figures of the plugin layer at the pin" 1 "$([ "$(printf '%s\n' "$figures" | grep -c -F -e "$pin")" -gt 0 ] && echo 1 || echo 0)"
 }
 
-# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+# entry TITLE: the lines of the entry of docs/deferred.md headed TITLE.
 entry() {
-  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/deferred.md
 }
 
 # ROOTS: the programs measured, as the groups above compile them.
 ROOTS="bin/carat.rb test/runner/run_all.rb test/plugins_explorer.rb test/editor_git_panel.rb test/editor_containers_panel.rb test/editor_finder.rb test/plugins_ruby.rb"
 
-# group_deferred: what the typing leaves is one entry of docs/sprints/deferred.md,
+# group_deferred: what the typing leaves is one entry of docs/deferred.md,
 # for compile-root-cause and for the sprints that own the hosts the plugins
 # call: the slots Spinel makes (the splat parameters __condr and __condk and the
 # other slots no signature can name), the slots of a signature that says
@@ -481,10 +481,10 @@ group_notes_strict() {
   same "the design's strict scope says the two errors went with the typed literals" 1 "$([ "$(printf '%s\n' "$strict" | grep -c -F -e 'went with their typed literals')" -gt 0 ] && echo 1 || echo 0)"
 }
 
-# group_deferred_comma: the entry of the plugin layer in docs/sprints/deferred.md
+# group_deferred_comma: the entry of the plugin layer in docs/deferred.md
 # separates the list of program objects from the registry's plugin list.
 group_deferred_comma() {
-  entry=$(grep -F -e 'carat/plugins/explorer/node_list.rb' docs/sprints/deferred.md)
+  entry=$(grep -F -e 'carat/plugins/explorer/node_list.rb' docs/deferred.md)
   same "the entry holds the list of program objects" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e 'carat/plugins/explorer/node_list.rb')" -gt 0 ] && echo 1 || echo 0)"
   same "a comma follows the list of program objects" 0 "$(printf '%s\n' "$entry" | grep -c -F -e 'node_list.rb`) the generated registry')"
   same "the registry's plugin list follows the comma" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e 'node_list.rb`), the generated registry')" -gt 0 ] && echo 1 || echo 0)"

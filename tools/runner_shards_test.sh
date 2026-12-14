@@ -55,7 +55,7 @@ count() {
 # processes, at the pin d6d4a5f0; it names the noise band, says in a Cold
 # and a Warm bullet what each gain was, and gives the verdict, split or
 # stay, with its cost; a runner that stays one program has its entry in
-# docs/sprints/deferred.md.
+# docs/deferred.md.
 group_decision() {
   sec=$(section "$(change_file design.md)" "The runner's shards, measured")
   same "the design has the section" 1 "$(count "$sec" "^## The runner's shards, measured$")"
@@ -74,7 +74,7 @@ group_decision() {
   same "the section names the cost" 1 "$(count "$sec" '^- Cost: .*peak')"
   same "the section gives one verdict" 1 "$(count "$sec" '^- Verdict: (split|stay)( |$)')"
   verdict=$(printf '%s\n' "$sec" | sed -n 's/^- Verdict: \([a-z]*\).*/\1/p' | head -n 1)
-  deferred=$(grep -c '^## .*(runner-shards)$' "$repo/docs/sprints/deferred.md")
+  deferred=$(grep -c '^## .*(runner-shards)$' "$repo/docs/deferred.md")
   if [ "$verdict" = stay ]; then
     same "a runner that stays one program has its entry in the deferred list" 1 "$deferred"
   else

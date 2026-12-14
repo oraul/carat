@@ -16,7 +16,7 @@ Drained: its three items planned into docs/sprints/sprint.20261203T220601Z.md (D
 6. `vim-increment` (T2, estimated small); `language-any`, `vim-macros-marks` (T2, estimated medium each; `git-push-pull` and `git-diff-blame` planned into docs/sprints/sprint.20261202T134859Z.md).
 7. T5 (estimated medium each, pushed back 10, reason: after the UI track): `theme-tuning`, `semantic-highlight` (large), `plugin-protocol-a`, `formatting`, `plugin-protocol-b`, `release-build`, `sample-plugin`, `dogfooding`, `ux-fixes-b`, `definition-tab`, `finder-pickers`, `filetype-rules`, `syntax-definitions`, `syntax-forms`, `syntax-embedded`, `javascript-syntax`, `html-syntax`, `csv-viewer` (large).
 8. `light-theme-contrast` (T2 user request, estimated small): the light theme's BORDER `#c9cdd9` and SEARCH `#f7e3a1`, the open questions of design section 3.
-9. `logs-later` (T2 user request, 2026-12-09, estimated small or medium each, after the log sprints): K on a JSON line in a float, :Logs since (an API minor), an error count in the status bar while the log tab is hidden, K on an exited container, two containers side by side, an error and its trace to a future AI panel (after `claude-bridge`), a name-first or stacked finder list (the stacked one also in docs/sprints/deferred.md).
+9. `logs-later` (T2 user request, 2026-12-09, estimated small or medium each, after the log sprints): K on a JSON line in a float, :Logs since (an API minor), an error count in the status bar while the log tab is hidden, K on an exited container, two containers side by side, an error and its trace to a future AI panel (after `claude-bridge`), a name-first or stacked finder list (the stacked one also in docs/deferred.md).
 
 ## Decisions
 

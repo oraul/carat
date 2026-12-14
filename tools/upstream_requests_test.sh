@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests the upstream requests of the change compile-root-cause: each cause of
 # the slow compile that only Spinel can remove has an entry in
-# docs/sprints/deferred.md with its reduced reproducer and its figures at the
+# docs/deferred.md with its reduced reproducer and its figures at the
 # pin, and the entry is written to be offered to Spinel's maintainers with the
 # figures (carat never pins a fork or an older Spinel).
 # Usage: sh tools/upstream_requests_test.sh [GROUP...]   with no group, every group runs;
@@ -11,7 +11,7 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
 fail=0
-DEFERRED=${UPSTREAM_DEFERRED:-$repo/docs/sprints/deferred.md}
+DEFERRED=${UPSTREAM_DEFERRED:-$repo/docs/deferred.md}
 
 # same NAME WANT GOT: report a difference between two texts.
 same() {
@@ -28,7 +28,7 @@ count() {
   printf '%s\n' "$1" | grep -c -E -e "$2"
 }
 
-# entry CODE: the lines of the entry of docs/sprints/deferred.md whose heading
+# entry CODE: the lines of the entry of docs/deferred.md whose heading
 # ends in (CODE), its heading line first, up to the next heading.
 entry() {
   awk -v c="($1)" '

@@ -1711,12 +1711,9 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/build_repeats_test.sh`
 - `tools/build_wiring_test.sh`
 - `tools/code_band_docs_test.sh`
-- `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`
-- `tools/compile_root_cause_sprint_test.sh`
 - `tools/compile_review_test.sh`
 - `tools/compile_root_cause_test.sh`
-- `tools/git_sprint_test.sh`
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_docs_test.sh`
 - `tools/glass_warm_floats_test.sh`
@@ -1739,14 +1736,12 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/rbs_tests_test.sh`
 - `tools/rbs_use_cases_test.sh`
 - `tools/reading_look_test.sh`
-- `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_demo_test.sh`
 - `tools/readme_rewrite_test.sh`
 - `tools/runner_shards_test.sh`
 - `tools/scan_locale_test.sh`
 - `tools/seed_reruns_test.sh`
 - `tools/spinel_pin_test.sh`
-- `tools/sprint_refs_test.sh`
 - `tools/tools_backlog_test.sh`
 - `tools/tools_test.sh`
 - `tools/toolchain_path_test.sh`
@@ -1783,18 +1778,18 @@ Rules: a spec change touches `docs/compatibility.md` and `docs/architecture.md`;
 
 ### Planning records
 
-Belongs: the lane queues, the backlog files, the sprint files, and the OpenSpec specs and changes.
+Belongs: the lane queues, the backlog files, the plans of the changes, the deferred list, and the OpenSpec specs and changes.
 
 Stays out: guides that state a rule.
 
 Uses: none
 
-Rules: OpenSpec specs are the source of truth for behavior; the planner writes every sprint into `docs/sprints/`.
+Rules: OpenSpec specs are the source of truth for behavior; the planner writes every plan into `openspec/changes/NAME/plan.md`.
 
 - `docs/backlog/`
+- `docs/deferred.md`
 - `docs/queue-backlog.md`
 - `docs/queue-feature.md`
-- `docs/sprints/`
 - `openspec/`
 
 ## Delivered changes
@@ -1841,4 +1836,4 @@ In merge order, by pull request number, with the roadmap item of `docs/architect
 
 - `definitions`, item 10, its last part: `gd` and the `<leader>dd` peek through `textDocument/definition`, the pick list, the read-only view of a target outside the project, and the jump list with Ctrl-O and Ctrl-I.
 
-Next: the sprint files the planner writes from `docs/queue-feature.md`, `docs/queue-backlog.md`, and `docs/backlog/`.
+Next: the plans the planner writes from `docs/queue-feature.md`, `docs/queue-backlog.md`, and `docs/backlog/`.

@@ -50,16 +50,16 @@ build/bin/carat FILE
 
 ## How carat is built with AI
 
-Claude agents write every change, from a feature to a one-line fix, through a test-first workflow, and a person decides what to build and reads the result. A planner writes sprint files, a contributor applies each task test first through OpenSpec, a reviewer reviews the diff in at most 10 rounds, and a merger squash-merges the pull request once CI is green. Scripts check the rules; see `docs/workflow.md`.
+Claude agents write every change, from a feature to a one-line fix, through a test-first workflow, and a person decides what to build and reads the result. A planner writes plans, a contributor applies each task test first through OpenSpec, a reviewer reviews the diff in at most 10 rounds, and a merger squash-merges the pull request once CI is green. Scripts check the rules; see `docs/workflow.md`.
 
 ```mermaid
 flowchart TD
-  U["Your request"] --> P["Planner: writes sprint files"]
+  U["Your request"] --> P["Planner: writes plans"]
   P --> C["Contributor: each task test first, through OpenSpec"]
   C --> R["Reviewer: a security and a code review"]
   R -->|"findings, test first"| C
   R -->|"no finding, at most 10 rounds"| A["Contributor: archive"]
-  R -.->|"what is left"| D["Deferred: docs/sprints/deferred.md"]
+  R -.->|"what is left"| D["Deferred: docs/deferred.md"]
   A --> V["Verify and the gates"]
   V --> PR["Pull request and CI"]
   PR --> M["Merger: guarded squash merge into main"]

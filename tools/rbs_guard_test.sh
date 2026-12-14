@@ -694,7 +694,7 @@ change_file() {
 # compile), and for one test and the runner at each pin the seconds a
 # compile took with no flag, with --warn-widen, and with both, and what the
 # guarded compile took while strict-rbs errors remain outside the scope (the
-# refused compile and the second one); docs/sprints/deferred.md holds the
+# refused compile and the second one); docs/deferred.md holds the
 # request to Spinel with those figures.
 group_design() {
   design=$(change_file design.md)
@@ -717,7 +717,7 @@ group_design() {
       same "the guarded compile of $pin, $root" 1 "$(printf '%s\n' "$sec" | grep -c -E -e "^- guarded compile at $pin, $root: $num s, the refused compile $num s and the second $num s\$")"
     done
   done
-  deferred=docs/sprints/deferred.md
+  deferred=docs/deferred.md
   same "deferred.md holds the request to Spinel" 1 "$([ "$(grep -c -E '^## .*strict-rbs' "$deferred")" -gt 0 ] && echo 1 || echo 0)"
 }
 
