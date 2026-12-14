@@ -9,7 +9,7 @@
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
 # deferred, tighten, figures, anchor, ignore, strict-var, profile, no-spinel,
-# once-report, deferred-where
+# once-report, deferred-where, design-groups
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -865,7 +865,18 @@ group_deferred_where() {
   matches "the Where line counts a slot located in carat's code whose chain starts in a bundled file" "located in carat's code.*chain starts in (one of them|a bundled file).*(among|counted)" "$where"
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report deferred-where"
+# group_design_groups: the Tests section of the design lists every group of
+# this script, so a group added later is named there too.
+group_design_groups() {
+  line=$(grep -F -e '`tools/rbs_strict_test.sh` holds the groups' "$(change_file design.md)")
+  same "the design lists the groups on one line" 1 "$(printf '%s\n' "$line" | grep -c .)"
+  listed=$(grep -E '^all_groups=' "$here/rbs_strict_test.sh" | sed -e 's/^all_groups="//' -e 's/"$//')
+  for g in $listed; do
+    has "the design names the group $g" "\`$g\`" "$line"
+  done
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report deferred-where design-groups"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -887,6 +898,7 @@ for g in $groups; do
     no-spinel) group_no_spinel ;;
     once-report) group_once_report ;;
     deferred-where) group_deferred_where ;;
+    design-groups) group_design_groups ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
