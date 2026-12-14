@@ -59,3 +59,8 @@
 - [x] 7.6 make test-build compiles the shards side by side, checks each one's analysis, and writes the runner that runs a test from its shard and the report the metrics read [sprint 8] (test: sh tools/runner_shards_test.sh build)
 - [x] 7.7 make new-test adds a test to the shard with the fewest tests [sprint 8] (test: sh tools/runner_shards_test.sh generator)
 - [x] 7.8 docs/conventions.md, docs/examples.md, and the code map say the shape of the runner [sprint 8] (test: sh tools/runner_shards_test.sh docs)
+
+## 8. Review round 1
+
+- [ ] 8.1 Header comment still says run_all.rb runs the test with every other test in one program (finding: Header comment still says run_all.rb runs the test with every other test in one program) [review] (test: sh tools/compile_review_test.sh header)
+- [ ] 8.2 Host#move_cursor and Host#set_segment now answer a failure and no test covers either (finding: Host#move_cursor and Host#set_segment now answer a failure and no test covers either) [review] (test: sh tools/compile_review_test.sh stubs)
