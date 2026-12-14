@@ -4,7 +4,7 @@ The workflow (`.claude/workflows/deliver.js`) is the delivery workflow. Agents d
 
 ## Plans
 
-The `planner` agent plans every change at once from the user's request and writes each plan to `openspec/changes/NAME/plan.md`, NAME the change that delivers it, with its `.openspec.yaml` (`skip_specs: true`) and a short `proposal.md` beside it. One plan over all of them puts each item in exactly one change. Planning moves each item: its entry leaves its backlog file, or its line leaves its queue, in the commit that writes the plan. The planning is an OpenSpec change of its own and merges into main before any delivery starts. A plan is frozen: only the planner edits a plan.md, and `tools/docs_lint.sh` fails any other branch that modifies or deletes one, but for the archive move of a delivery's own plan.md, which is archived with its change.
+The `planner` agent plans every change at once from the user's request and writes each plan to `openspec/changes/NAME/plan.md`, NAME the change that delivers it, with its `.openspec.yaml` (`skip_specs: true`) and a short `proposal.md` beside it. One plan over all of them puts each item in exactly one change. Planning moves each item: its entry leaves its backlog file, or its line leaves its queue, in the commit that writes the plan. The planning is an OpenSpec change of its own and merges into main before any delivery starts. A plan is frozen: only the planner edits a plan.md, and `tools/docs_lint.sh` fails any branch, the planner's too, that modifies or deletes a plan.md that stood at its base, but for the archive move of a delivery's own plan.md, which is archived with its change.
 
 The format, checked by `sh tools/workflow.sh plan-check CHANGE`:
 
