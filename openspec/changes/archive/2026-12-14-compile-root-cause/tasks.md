@@ -92,4 +92,4 @@
 - [x] 13.4 runner_shards_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh runner-shards)
 - [x] 13.5 seed_reruns_test.sh puts PREFIX/bin on its own PATH, so it passes run alone (test: sh tools/toolchain_path_test.sh seed-reruns)
 - [x] 13.6 Each task of this change that runs one of those scripts begins its command with the PATH of the toolchain, since the proof runs it as it stands (test: sh tools/toolchain_path_test.sh commands)
-- [ ] 13.7 The pin probes judged by a measured time run alone, after the pool drains, so load cannot move their ratio out of its band (test: sh tools/job_pool_test.sh timed)
+- [x] 13.7 The pin probes judged by a measured time run alone, after the pool drains, so load cannot move their ratio out of its band (test: sh tools/job_pool_test.sh timed)
