@@ -3492,7 +3492,7 @@ group_plan_citations() {
   expect "plan-citations: the paths check of docs_lint passes" 0 '^ok   paths' sh -c 'sh "$1/docs_lint.sh" "$2" 2>&1 | grep "paths"' _ "$here" "$root"
   expect "plan-citations: no backticked citation of a deleted sprint is left in the list" 1 '^$' grep -E '`docs/sprints/sprint\.20261211T11041[0-7]Z\.md`' "$root/docs/deferred.md"
   expect "plan-citations: the list's 17 From lines still name the deleted sprints" 0 '^17$' grep -c -E '^- From: .*docs/sprints/sprint\.20261211T11041[0-7]Z\.md' "$root/docs/deferred.md"
-  expect "plan-citations: the spinel notes name the deleted sprint as plain text" 0 '^1$' grep -c -E '[^`]docs/sprints/sprint\.20261204T002453Z\.md[^`]' "$root/docs/spinel-notes.md"
+  expect "plan-citations: the spinel notes name the deleted sprint as plain text" 0 '^1$' grep -c -E '[^`]docs/sprints/sprint\.20261204T00245[3]Z\.md[^`]' "$root/docs/spinel-notes.md"
 }
 
 # CLAUDE.md differs from main by exactly the three lines the user approved
