@@ -3431,7 +3431,8 @@ group_plan_deferred_move() {
   expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'grep "^## " "$1" | md5sum | cut -d" " -f1' _ "$d"
   expect "plan-deferred-move: its From lines are unchanged" 0 '^31a251d0f9cae6c2c35ffbd430b72a91$' sh -c 'grep "^- From:" "$1" | md5sum | cut -d" " -f1' _ "$d"
   expect "plan-deferred-move: it keeps its 406 lines" 0 '^406$' sh -c 'wc -l < "$1" | tr -d " "' _ "$d"
-  expect "plan-deferred-move: its history follows the move" 0 '^ok$' sh -c 'test "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 && echo ok' _ "$root"
+  # A checkout cut short, as CI's of two commits is, holds no history of the move to follow, so it cannot say; a checkout with more is asked.
+  expect "plan-deferred-move: its history follows the move" 0 '^ok$' sh -c 'if [ "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 ] || [ "$(git -C "$1" rev-parse --is-shallow-repository)" = true ]; then echo ok; fi' _ "$root"
 }
 
 group_plan_deferred_rules() {
