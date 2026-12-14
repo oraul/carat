@@ -5,7 +5,7 @@
 # run side by side but never more than the limit, that each keeps its output
 # and status, and that the results are read in the order the jobs started.
 # Usage: sh tools/job_pool_test.sh [GROUP...]   with no group, every group runs;
-# groups: fits order bounded status
+# groups: fits order bounded status timed
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -117,13 +117,32 @@ err" "$(pool_out 1)"
   pool_home=
 }
 
-groups=${*:-fits order bounded status}
+# group_timed: a probe of the pin test judged by a measured time (a group
+# upstream-*) is never pooled, and pool_quiet waits for the running jobs before
+# it, so the load of other compiles cannot move its ratio out of its band; any
+# other command leaves the running jobs alone.
+group_timed() {
+  fits no sh /x/spinel_pin_test.sh upstream-reachable
+  fits no sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-sga' _ /x/..
+  fits yes sh /x/spinel_pin_test.sh pin
+  fits yes sh -c 'cd "$1" && sh tools/spinel_pin_test.sh header' _ /x/..
+  pool_init "$work/timed" 2
+  pool_start sh -c 'sleep 0.5; echo late > "$1"' _ "$work/late"
+  pool_quiet sh /x/a_test.sh
+  same "a command that is no timed probe leaves a running job alone" no "$([ -f "$work/late" ] && echo yes || echo no)"
+  pool_quiet sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-handed' _ /x/..
+  same "a timed probe waits for the running job" yes "$([ -f "$work/late" ] && echo yes || echo no)"
+  pool_wait
+}
+
+groups=${*:-fits order bounded status timed}
 for g in $groups; do
   case $g in
     fits) group_fits ;;
     order) group_order ;;
     bounded) group_bounded ;;
     status) group_status ;;
+    timed) group_timed ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
