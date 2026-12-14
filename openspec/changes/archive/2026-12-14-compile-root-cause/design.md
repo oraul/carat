@@ -331,6 +331,6 @@ The compile `make test-build` does of the runner (`-O 0 --incremental --warn-wid
 
 ## The pull request title
 
-The review found two commit subjects of the branch that begin with a capital word after the colon, `fix(t10-1)` and `test(t10-1)`, both reading "TOOLS_RE matches the shard files of test/runner". The squash title is the pull request title, which `tools/workflow.sh` (TITLE_RE) requires to start with a lowercase letter, so the merge is not blocked, and the history is not rewritten, since a rewrite is not worth it for a capital in a name. The title of the pull request is a conventional commit subject of at most 72 characters that starts in lowercase, and never repeats the capital word of those two subjects.
+The review found three commit subjects of the branch that begin with a capital word after the colon: `fix(t10-1)` and `test(t10-1)`, both reading "TOOLS_RE matches the shard files of test/runner", and `test(t15-1)`, reading "CI fetches the Spinel source before tools-test" (its `fix(t15-1)` begins in lowercase). The squash title is the pull request title, which `tools/workflow.sh` (TITLE_RE) requires to start with a lowercase letter, so the merge is not blocked, and the history is not rewritten, since a rewrite is not worth it for a capital in a name. The title of the pull request is a conventional commit subject of at most 72 characters that starts in lowercase, and never repeats the capital word of those three subjects.
 
 - Title: `chore(compile-root-cause): find why a compile is slow and cut the load`
