@@ -30,6 +30,8 @@
 # Exits 1 when anything matched, 2 on a usage error, a missing file, or a
 #   bad range, else 0.
 set -u
+LC_ALL=C
+export LC_ALL
 
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/rules.sh"
