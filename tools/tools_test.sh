@@ -2153,6 +2153,7 @@ expect "compile root cause: an unknown group is refused" 2 "^unknown group: nope
 expect "compile root cause: the figures group passes" 0 "^ok   compile root cause: figures$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh figures' _ "$here/.."
 expect "compile root cause: the bisect group passes" 0 "^ok   compile root cause: bisect$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh bisect' _ "$here/.."
 expect "compile root cause: the wired group passes" 0 "^ok   compile root cause: wired$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh wired' _ "$here/.."
+expect "compile root cause: the note group passes" 0 "^ok   compile root cause: note$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh note' _ "$here/.."
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "compile root cause: the load probe passes" 0 "^ok   compile root cause: load$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh load' _ "$here/.."
   expect "compile root cause: the required probe passes" 0 "^ok   compile root cause: required$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh required' _ "$here/.."
