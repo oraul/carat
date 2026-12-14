@@ -2166,6 +2166,7 @@ fi
 expect "seed reruns: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/seed_reruns_test.sh" nope
 expect "seed reruns: the guard group passes" 0 "^ok   seed reruns: guard$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh guard' _ "$here/.."
 expect "seed reruns: the figures group passes" 0 "^ok   seed reruns: figures$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh figures' _ "$here/.."
+expect "seed reruns: the library group passes" 0 "^ok   seed reruns: library$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh library' _ "$here/.."
 printf 'spinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=7 changed=3\n' > "$work/settled.timing"
 printf 'spinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=1 changed=0\n' > "$work/untouched.timing"
 expect "seed reruns: the search names a root whose report settled a slot" 0 "settled.timing: an_settle_seed_boxes changed 3 slot" sh "$here/seed_reruns_test.sh" named "$work/untouched.timing" "$work/settled.timing"
