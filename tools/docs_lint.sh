@@ -48,7 +48,8 @@
 #   freeze    only the plan.md a branch adds is edited or deleted by it:
 #             a branch, a planner's too, that edits or deletes an
 #             openspec/changes/NAME/plan.md which stood at the merge base
-#             of BASE, committed or staged, fails, but for the archive
+#             of BASE, committed (a merge commit's too), swapped for a
+#             symlink, or staged, fails, but for the archive
 #             move of its own change's plan.md, byte for byte, into
 #             openspec/changes/archive/DATE-NAME/plan.md
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
@@ -424,9 +425,12 @@ $hits"
 
 # frozen_plans: the plan.md paths that the commits of the branch from BASE,
 # and its staged changes, change (modify, delete, or swap for a symlink:
-# every status but an add), one "STATUS<tab>PATH" per line.
+# every status but an add), one "STATUS<tab>PATH" per line. The net change
+# of the merge base against HEAD is read too, for an edit that only a merge
+# commit carries.
 frozen_plans() {
   { git log --first-parent --no-merges --no-renames --name-status --format= "${BASE:-origin/main}..HEAD" -- 'openspec/changes/*/plan.md' 2>/dev/null
+    git diff --no-renames --name-status "$(git merge-base "${BASE:-origin/main}" HEAD 2>/dev/null)" HEAD -- 'openspec/changes/*/plan.md' 2>/dev/null
     git diff --cached --no-renames --name-status -- 'openspec/changes/*/plan.md' 2>/dev/null; } |
     awk -F'\t' '$1 != "A" && $2 ~ /^openspec\/changes\/[^\/]+\/plan[.]md$/ && $2 !~ /^openspec\/changes\/archive\// { print }' | sort -u
 }
