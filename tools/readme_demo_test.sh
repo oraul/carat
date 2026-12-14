@@ -126,6 +126,33 @@ group_docs() {
   fi
 }
 
+# group_docs_branch: the docs group does not look at the Makefile's history,
+# so a later branch that edits the Makefile still passes it: it runs, in a
+# throwaway repository holding this repository's two documents, with a
+# branch whose commit changes the Makefile against origin/main.
+group_docs_branch() {
+  repo=$work/dbrepo
+  mkdir -p "$repo/tools" "$repo/docs"
+  cp tools/readme_demo_test.sh "$repo/tools/readme_demo_test.sh"
+  cp docs/codebase-map.md docs/conventions.md "$repo/docs/"
+  printf 'one:\n' > "$repo/Makefile"
+  (
+    cd "$repo" &&
+      export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL= GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL= &&
+      git init -q -b trunk &&
+      git add -A &&
+      git -c commit.gpgsign=false commit -q -m base &&
+      git update-ref refs/remotes/origin/main HEAD &&
+      printf 'two:\n' > Makefile &&
+      git -c commit.gpgsign=false commit -q -a -m branch
+  ) > /dev/null 2>&1
+  if ! (cd "$repo" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 sh tools/readme_demo_test.sh docs) > "$work/docsb.out" 2>&1; then
+    echo "fail: the docs group fails on a branch that changes the Makefile"
+    sed 's/^/  | /' "$work/docsb.out"
+    fail=1
+  fi
+}
+
 # group_copy: tools/demo_copy.sh SRC DEST makes the copy the demo records on:
 # HEAD of SRC only, on a branch named main with one commit and nothing
 # changed, with no directory whose name starts with a dot (.claude and
@@ -306,6 +333,7 @@ for g in $groups; do
     refusals) group_refusals ;;
     readme) group_readme ;;
     docs) group_docs ;;
+    docs-branch) group_docs_branch ;;
     copy) group_copy ;;
     copy-nested) group_copy_nested ;;
     gif) group_gif ;;
