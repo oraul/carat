@@ -4,7 +4,7 @@
 # code is removed or guarded by a row that fails while it stands, and the
 # budgets of the analysis are tightened to the figures the pin allows.
 # Usage: sh tools/balloon_fixes_test.sh [GROUP...]   with no group, every group runs;
-# groups: constructs tighten
+# groups: constructs tighten figures
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -134,11 +134,39 @@ group_tighten() {
   done
 }
 
-groups=${*:-constructs tighten}
+# group_figures: the design holds the rows of the roots before and after each
+# fix (no fix was left to make, so the rows are one set, taken after tasks 2
+# and 3 and read as both), and the note the totals.
+group_figures() {
+  design="$repo/openspec/changes/compile-root-cause/design.md"
+  [ -f "$design" ] || design=$(ls "$repo"/openspec/changes/archive/*-compile-root-cause/design.md 2> /dev/null | head -1)
+  sec=$(section "$design" "The constructs left, before and after")
+  same "the design has the section" 1 "$(count "$sec" '^## The constructs left, before and after$')"
+  same "the table's head" 1 "$(count "$sec" '^[|] root [|] repeat [|] analysis s [|] an_cls_facts s [|] fixpoint s [|] sweeps [|] ratio [|]$')"
+  num='[0-9]+[.][0-9]+'
+  for root in bin/carat.rb test/editor_key_hints.rb test/editor_hint_columns.rb test/editor_motions.rb test/runner/run_all.rb; do
+    for rep in 1 2; do
+      same "the row of $root, repeat $rep" 1 "$(count "$sec" "^[|] $(printf '%s' "$root" | sed 's/[.]/[.]/g') [|] $rep [|] $num [|] $num [|] $num [|] [0-9]+ [|] $num [|]\$")"
+    done
+  done
+  for label in Premise Reading Totals; do
+    same "the section has the bullet $label" 1 "$(count "$sec" "^- $label: .{40,}")"
+  done
+  notes="$repo/docs/spinel-notes.md"
+  nsec=$(section "$notes" "The compile root cause")
+  same "the note has the bullet Balloon fixes" 1 "$(count "$nsec" '^- Balloon fixes: .{80,}')"
+  line=$(printf '%s\n' "$nsec" | grep -E '^- Balloon fixes: ' | head -1)
+  for word in 'bin/carat.rb' 'the runner' 'test/editor_key_hints.rb' '30000' 'd6d4a5f0'; do
+    same "the bullet names $word" 1 "$(printf '%s\n' "$line" | grep -c -F -e "$word")"
+  done
+}
+
+groups=${*:-constructs tighten figures}
 for g in $groups; do
   case $g in
     constructs) group_constructs ;;
     tighten) group_tighten ;;
+    figures) group_figures ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
