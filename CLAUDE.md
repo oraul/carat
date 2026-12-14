@@ -26,7 +26,7 @@ These are checked twice: before the pull request opens (the deliver workflow run
 
 - The planner writes every sprint into docs/sprints/sprint.TIMESTAMP.md.
 - The deliver workflow delivers one sprint file: the contributor applies its tasks test first, a reviewer agent reviews each round, and the contributor applies the reviewer's findings test first and archives; verify, the push, and the merge follow.
-- Work set aside goes to docs/sprints/deferred.md.
+- Work set aside goes to docs/deferred.md.
 - OpenSpec lives under openspec/, its specs the source of truth for behavior.
 - Run it with `npx @fission-ai/openspec@2.1.1 <command>`, pinned, with `OPENSPEC_TELEMETRY=0`.
 

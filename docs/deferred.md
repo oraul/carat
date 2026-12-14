@@ -282,7 +282,7 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 ## Spinel keeps no analysis between runs (U1)
 
 - From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
-- Source: the user's request of 2026-12-11 (no queue line holds it): "Anything that needs Spinel itself to change is recorded with its figures in docs/sprints/deferred.md, not worked around by weakening a check"
+- Source: the user's request of 2026-12-11 (no queue line holds it): "Anything that needs Spinel itself to change is recorded with its figures in docs/deferred.md, not worked around by weakening a check"
 - Heading: Spinel keeps no analysis between runs (U1)
 - Where: Spinel's driver and its analysis (`analyze_program`, the phases `an_cls_facts` and `analysis_fixpoint` of its report), not a file of carat's; `--incremental` and `SPINEL_CACHE_DIR` cache only the units of C (`--unit-bytes` changes their size)
 - Accepted when: Spinel can keep its analysis of a program between two runs (a cache keyed on the sources and the flags, or a server), so that a compile of an unchanged program, or of a program one file of which changed, does not type and solve the whole of it again; at the pin that carries it the group `upstream-cache` of `tools/spinel_pin_test.sh` fails on its band, and the entry moves to the bump's own task

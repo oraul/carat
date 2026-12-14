@@ -59,7 +59,7 @@ flowchart TD
   C --> R["Reviewer: a security and a code review"]
   R -->|"findings, test first"| C
   R -->|"no finding, at most 10 rounds"| A["Contributor: archive"]
-  R -.->|"what is left"| D["Deferred: docs/sprints/deferred.md"]
+  R -.->|"what is left"| D["Deferred: docs/deferred.md"]
   A --> V["Verify and the gates"]
   V --> PR["Pull request and CI"]
   PR --> M["Merger: guarded squash merge into main"]
