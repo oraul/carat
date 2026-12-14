@@ -1734,6 +1734,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/tools_backlog_test.sh`
 - `tools/tools_test.sh`
 - `tools/untyped_reasons_test.sh`
+- `tools/upstream_requests_test.sh`
 - `tools/widen_origins_test.sh`
 - `tools/workflow_test.sh`
 

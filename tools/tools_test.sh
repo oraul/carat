@@ -2189,6 +2189,11 @@ if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
 fi
 
+# The upstream requests (tools/upstream_requests_test.sh): an unknown group is
+# refused, and the groups read the deferred list.
+expect "upstream requests: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/upstream_requests_test.sh" nope
+expect "upstream requests: the entries group passes" 0 "^ok   upstream requests: entries$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh entries' _ "$here/.."
+
 # The constructs that balloon the analysis (tools/balloon_fixes_test.sh): an
 # unknown group is refused, and the groups that compile a program run when
 # the toolchain is installed.

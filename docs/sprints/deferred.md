@@ -278,3 +278,39 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: `carat/plugin_api.rb` (`Manifest`, `@bindings: untyped`), `carat/domain/manifest_check.rb` (`strings_ok?`, `check_bindings`, which read a member of any shape), and the rows of `test/domain_plugin_manifest.rb` that build a manifest whose bindings are not a list or hold a non-string
 - Accepted when: `Manifest#bindings` is pinned `Array[String]` while a reader of it still drops a seed (an `an_settle_seed_boxes` that changes a slot on a root, which `tools/analysis_budget.sh` now fails), with the two rows of `ManifestCheck` kept through a check that takes the value untyped and not through a manifest, so no assertion is lost
 - Entry: at d6d4a5f0 and at 3f2edb3f the runner shows `an_settle_seed_boxes calls=1 changed=0` and 9 sweeps with the member untyped, and a scratch copy with it pinned (the two rows commented out) compiled in the same 9 sweeps with 2 slots fewer and no second less (69.8 s of analysis against 70.5 and 76.6 s), so the pin gains nothing there and costs the two rows that keep `ManifestCheck` honest about a manifest of the wrong shape; the sprint's premise, a boxed `manifest.bindings` handed to `key_of`, ended with the typed `keys` list of `test/plugins_git_docs.rb` and `test/plugins_containers_table.rb`. The figures are in the design of compile-root-cause, the section "The runner's dropped seeds, before and after".
+
+## Spinel keeps no analysis between runs (U1)
+
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- Source: the user's request of 2026-12-11 (no queue line holds it): "Anything that needs Spinel itself to change is recorded with its figures in docs/sprints/deferred.md, not worked around by weakening a check"
+- Heading: Spinel keeps no analysis between runs (U1)
+- Where: Spinel's driver and its analysis (`analyze_program`, the phases `an_cls_facts` and `analysis_fixpoint` of its report), not a file of carat's; `--incremental` and `SPINEL_CACHE_DIR` cache only the units of C (`--unit-bytes` changes their size)
+- Accepted when: Spinel can keep its analysis of a program between two runs (a cache keyed on the sources and the flags, or a server), so that a compile of an unchanged program, or of a program one file of which changed, does not type and solve the whole of it again; at the pin that carries it the group `upstream-cache` of `tools/spinel_pin_test.sh` fails on its band, and the entry moves to the bump's own task
+- Entry: a compile of carat's programs spends 81 to 84 percent of a warm compile in the analysis, and every run pays it whole: the library root takes 29.0 s of analysis cold and 30.3 s on the second run with the same cache directory (ratio 1.04), the figures the root-cause note of `docs/spinel-notes.md` gives for `bin/carat.rb` (23.0, 25.5, and 25.3 s cold, warm, and after an edit) say the same, so the make targets that compile (`build`, `test-one`, `test-build`, `diagnose`) pay the analysis once each. Nothing in carat can cache it: the analysis is whole-program and its result is not a file Spinel reads back. What carat would gain is the analysis of every compile after the first of a tree, about 25 of the 30 s of a `make test-one` of the sampled programs and the runner's 70 to 100 s of every `make test-build` after a one-file edit
+- Reproducer: a program of 451 classes of five methods, 450 of which nothing instantiates, compiled twice with `--incremental` and one `SPINEL_CACHE_DIR` (the generator `unreached_probe` of `tools/compile_root_cause_test.sh`, 450 for its argument): the second compile's analysis takes as long as the first's, though no source changed and the units of C come from the cache
+- Probe: group upstream-cache of tools/spinel_pin_test.sh, ratio 1.2 at d6d4a5f0 (band 0.5 to 2.0)
+- Figures at d6d4a5f0: the library root (`require "carat"`, 397 files) with `--incremental`: 29.0 s of analysis cold, 30.3 s second run; the probe above: 1.0 to 1.1 s cold, 1.1 to 1.5 s second run, in three pairs (ratios 1.02, 1.36, 1.35); the machine's noise is some 20 percent of a run, with other compiles on its four cores
+- Gain: the whole analysis of a repeated compile (the probe's second run would take the cache's lookup, and the analysis of the library root 29 s would be paid once per tree and flag set)
+
+## Spinel's analysis passes cost several times more at 5d4a2888 than at the pin (U2)
+
+- From: the delivery of compile-root-cause, task 7 (compile-upstream-requests) of `docs/sprints/sprint.20261211T110417Z.md`
+- Source: the user's request of 2026-12-11 and the bump's own baseline (the runner 643 s of compile at 5d4a2888 against 179 s at d6d4a5f0), no queue line
+- Heading: Spinel's analysis passes cost several times more at 5d4a2888 than at the pin (U2)
+- Where: `src/analyze_infer.c` and `src/call_plan.c` of Spinel, the passes `infer_param_types_settle` and `infer_write_types` of the fixpoint (`an_phase_infer_fixpoint`), the cost the first commit of Spinel's PR #14597 added and that PR #14704 undid most of
+- Accepted when: a bump to a Spinel after 5d4a2888 shows the passes within the band of the probe below (the fixpoint costs about as much as `an_cls_facts` for the library root), or the entries S1 and S2 (the remainder at 3f2edb3f) are fixed upstream; the bump's own task then drops the gate
+- Entry: the bump of the Spinel pin to 5d4a2888 (`docs/sprints/sprint.20261210T134632Z.md`) is gated on it: the bisect of d6d4a5f0..5d4a2888 in a scratch clone (diagnosis only, never a pin) names the first bad commit and the six passes below. Two steps made the bump's cost, carat's dropped seed (won back by the typing of this change) and Spinel's PR #14597, which multiplies the cost of each pass for the same calls (`infer_write_types` 2.2 to 20.0 s, `infer_param_types_settle` 1.1 to 11.8 s, `analysis_fixpoint` 7.1 to 48.6 s, with `an_cls_facts` unchanged at 7.1 and 7.2 s); the newest measured Spinel, 3f2edb3f, undid most of it (32.4 and 32.1 s of analysis against 21.4 to 24.0 s at the pin and 76.4 and 77.5 s at 5d4a2888) and left the remainder to S1 and S2. What carat would gain is the bump itself: the newer Spinel's fixes without a compile three times slower
+- Reproducer: the library root (`require "carat"`, 397 files, the program of the bisect before the narrow loads): the ratio of the pass `analysis_fixpoint` to the pass `an_cls_facts` in Spinel's report (`SP_TIMING=1`), which stays near 1 at the pin and rises with the cost of the passes, 6.9 times at 5d4a2888
+- Probe: group upstream-regression of tools/spinel_pin_test.sh, ratio 1.0 at d6d4a5f0 (band 0.5 to 2.0)
+- Figures at d6d4a5f0: the library root takes 33.1 s of analysis with the fixpoint at 9.8 s against `an_cls_facts` 10.1 s (ratio 0.97) under the load of four compiles; at 3f2edb3f the same root shows the fixpoint 14.3 s against `an_cls_facts` 10.8 s (ratio 1.33, `infer_write_types` 4.4 s against 2.8 s, `infer_param_types_settle` 2.8 s against 1.3 s); the bisect's table for `test/domain_buffer.rb` before it was narrowed is below
+- First bad commit: 6e15c4cfa02ffa28c77515213c99264bd09c5648 Dispatch singleton accessors on boxed Class values in poly calls, the first commit of PR #14597 (its parent analyzes in 27.6 s, it in 49.0 s, the branch's tip in 81.5 s, the bumped commit in 76.4 and 77.5 s)
+- Gain: the pin can move to a Spinel after 5d4a2888 without the analysis growing three times; the remainder at 3f2edb3f (about 10 s over the pin for the library root) is the entries S1 and S2
+
+| pass | d6d4a5f0 ms | 5d4a2888 ms | times |
+| --- | --- | --- | --- |
+| an_cls_facts | 7122.4 | 7175.4 | 1.0 |
+| analysis_fixpoint | 7081.3 | 48602.9 | 6.9 |
+| infer_write_types | 2161.6 | 20037.5 | 9.3 |
+| infer_param_types_settle | 1076.5 | 11758.3 | 10.9 |
+| an_method_backstops | 1059.8 | 5001.9 | 4.7 |
+| an_late_widen | 1156.6 | 6684.0 | 5.8 |
