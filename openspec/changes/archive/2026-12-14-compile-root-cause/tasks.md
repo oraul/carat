@@ -74,4 +74,4 @@
 ## 10. Review round 3
 
 - [x] 10.1 TOOLS_RE watches test/runner/run_all.rb but not the shard files the coverage check reads (finding: TOOLS_RE watches test/runner/run_all.rb but not the shard files the coverage check reads) [review] (test: sh tools/compile_review_test.sh tools-re)
-- [ ] 10.2 Backlog entry still says ANALYSIS_MS is 45000 after task 4.2 tightened it to 30000 (finding: Backlog entry still says ANALYSIS_MS is 45000 after task 4.2 tightened it to 30000) [review] (test: sh tools/compile_review_test.sh backlog)
+- [x] 10.2 Backlog entry still says ANALYSIS_MS is 45000 after task 4.2 tightened it to 30000 (finding: Backlog entry still says ANALYSIS_MS is 45000 after task 4.2 tightened it to 30000) [review] (test: sh tools/compile_review_test.sh backlog)
