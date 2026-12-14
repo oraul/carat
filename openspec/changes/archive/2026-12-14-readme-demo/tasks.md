@@ -36,4 +36,4 @@ The checks job failed in tools-test: the gif-clean group fed the GIF's bytes to 
 
 The reviewer found one advisory finding; it is a task with its own red test.
 
-- [ ] 6.1 pr.md Testing section omits the gif-clean-utf8 group added after it was written (finding: pr.md Testing section omits the gif-clean-utf8 group added after it was written) [review] (test: sh tools/readme_demo_test.sh pr-groups)
+- [x] 6.1 pr.md Testing section omits the gif-clean-utf8 group added after it was written (finding: pr.md Testing section omits the gif-clean-utf8 group added after it was written) [review] (test: sh tools/readme_demo_test.sh pr-groups)
