@@ -2,38 +2,38 @@
 
 ## 1. The root cause, measured and reproduced
 
-- [x] 1.1 A program that requires the whole library and calls nothing analyzes several times longer than one that requires only the domain layer [sprint 1] (test: sh tools/compile_root_cause_test.sh load)
-- [x] 1.2 The analysis follows what a program requires, not what it calls: unreached methods cost as much as reached ones [sprint 1] (test: sh tools/compile_root_cause_test.sh required)
-- [x] 1.3 A dropped seed re-runs the whole fixpoint: a raising base with no return signature makes an_settle_seed_boxes change slots and the sweeps grow, a signature brings both back [sprint 1] (test: sh tools/compile_root_cause_test.sh rerun)
-- [x] 1.4 The design holds the measures of the amendment at d6d4a5f0: the runner without the Plugin subclasses of tests, domain plus adapters only, json against domain_buffer, the memo's tree mode [sprint 1] (test: sh tools/compile_root_cause_test.sh figures)
-- [x] 1.5 The design and the note name the first bad commit of d6d4a5f0..5d4a2888 and the per-pass table, or say why the bisect could not run [sprint 1] (test: sh tools/compile_root_cause_test.sh bisect)
-- [x] 1.6 docs/spinel-notes.md holds the root-cause note: each cause with its figures and its probe group, and the open questions with what was tried [sprint 1] (test: sh tools/compile_root_cause_test.sh note)
-- [x] 1.7 Every group of the probe script has a row of tools/tools_test.sh and the script is in the code map [sprint 1] (test: sh tools/compile_root_cause_test.sh wired)
+- [x] 1.1 A program that requires the whole library and calls nothing analyzes several times longer than one that requires only the domain layer [sprint 1] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/compile_root_cause_test.sh load)
+- [x] 1.2 The analysis follows what a program requires, not what it calls: unreached methods cost as much as reached ones [sprint 1] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/compile_root_cause_test.sh required)
+- [x] 1.3 A dropped seed re-runs the whole fixpoint: a raising base with no return signature makes an_settle_seed_boxes change slots and the sweeps grow, a signature brings both back [sprint 1] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/compile_root_cause_test.sh rerun)
+- [x] 1.4 The design holds the measures of the amendment at d6d4a5f0: the runner without the Plugin subclasses of tests, domain plus adapters only, json against domain_buffer, the memo's tree mode [sprint 1] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/compile_root_cause_test.sh figures)
+- [x] 1.5 The design and the note name the first bad commit of d6d4a5f0..5d4a2888 and the per-pass table, or say why the bisect could not run [sprint 1] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/compile_root_cause_test.sh bisect)
+- [x] 1.6 docs/spinel-notes.md holds the root-cause note: each cause with its figures and its probe group, and the open questions with what was tried [sprint 1] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/compile_root_cause_test.sh note)
+- [x] 1.7 Every group of the probe script has a row of tools/tools_test.sh and the script is in the code map [sprint 1] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/compile_root_cause_test.sh wired)
 
 ## 2. The dropped seeds of the fixpoint
 
-- [x] 2.1 A check run by make fails a root whose report prints an_settle_seed_boxes changed above 0, red on today's runner first [sprint 3] (test: sh tools/seed_reruns_test.sh guard)
-- [x] 2.2 The key_of inputs, Manifest's bindings, and the manifest defs are typed and the runner's check passes [sprint 3] (test: sh tools/seed_reruns_test.sh typed)
-- [x] 2.3 The design records the runner's sweeps, seconds, and refusal before and after the typing [sprint 3] (test: sh tools/seed_reruns_test.sh figures)
+- [x] 2.1 A check run by make fails a root whose report prints an_settle_seed_boxes changed above 0, red on today's runner first [sprint 3] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/seed_reruns_test.sh guard)
+- [x] 2.2 The key_of inputs, Manifest's bindings, and the manifest defs are typed and the runner's check passes [sprint 3] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/seed_reruns_test.sh typed)
+- [x] 2.3 The design records the runner's sweeps, seconds, and refusal before and after the typing [sprint 3] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/seed_reruns_test.sh figures)
 - [x] 2.4 The base Host answers a missing BufferView from read_buffer instead of raising [sprint 4] (test: make test-one T=test/plugins_host_read_buffer.rb)
-- [x] 2.5 PluginLink and every Host double carry Host#read_buffer's signature [sprint 4] (test: sh tools/seed_reruns_test.sh host)
-- [x] 2.6 The next raisers without a return signature that the guard names answer a failure, until no root shows changed above 0 [sprint 4] (gone: sh tools/seed_reruns_test.sh named)
-- [x] 2.7 The design records the library root's sweeps, re-runs, and seconds before and after [sprint 4] (test: sh tools/seed_reruns_test.sh library)
+- [x] 2.5 PluginLink and every Host double carry Host#read_buffer's signature [sprint 4] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/seed_reruns_test.sh host)
+- [x] 2.6 The next raisers without a return signature that the guard names answer a failure, until no root shows changed above 0 [sprint 4] (gone: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/seed_reruns_test.sh named)
+- [x] 2.7 The design records the library root's sweeps, re-runs, and seconds before and after [sprint 4] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/seed_reruns_test.sh library)
 
 ## 3. Narrower loads
 
 - [x] 3.1 A lint rule fails a carat file that names a constant of a file it does not require, with a known good and a known bad case [sprint 2] (test: make test-one T=test/lint.rb)
-- [x] 3.2 The library files that relied on carat.rb's order require what they name [sprint 2] (test: sh tools/narrow_loads_test.sh library)
-- [x] 3.3 A budget of loaded files per sampled test program fails a program with the old require [sprint 2] (test: sh tools/narrow_loads_test.sh budget)
-- [x] 3.4 The domain tests require only what they name, each under its budget [sprint 2] (test: sh tools/narrow_loads_test.sh domain)
-- [x] 3.5 The plugin and use case tests require only what they name, each under its budget [sprint 2] (test: sh tools/narrow_loads_test.sh rest)
-- [x] 3.6 tools/new.sh writes the narrow require, docs/conventions.md says it, and the design records each batch's figures [sprint 2] (test: sh tools/narrow_loads_test.sh generator)
+- [x] 3.2 The library files that relied on carat.rb's order require what they name [sprint 2] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/narrow_loads_test.sh library)
+- [x] 3.3 A budget of loaded files per sampled test program fails a program with the old require [sprint 2] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/narrow_loads_test.sh budget)
+- [x] 3.4 The domain tests require only what they name, each under its budget [sprint 2] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/narrow_loads_test.sh domain)
+- [x] 3.5 The plugin and use case tests require only what they name, each under its budget [sprint 2] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/narrow_loads_test.sh rest)
+- [x] 3.6 tools/new.sh writes the narrow require, docs/conventions.md says it, and the design records each batch's figures [sprint 2] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/narrow_loads_test.sh generator)
 
 ## 4. The constructs that balloon the analysis
 
-- [x] 4.1 Each remaining carat construct the root-cause note names is rewritten with a row that fails while it stands [sprint 5] (test: sh tools/balloon_fixes_test.sh constructs)
-- [x] 4.2 ANALYSIS_MS and ANALYSIS_ROUNDS are tightened to the new figures where they allow, each by a row that fails at the old value [sprint 5] (test: sh tools/balloon_fixes_test.sh tighten)
-- [x] 4.3 The design and the notes record the rows before and after each fix [sprint 5] (test: sh tools/balloon_fixes_test.sh figures)
+- [x] 4.1 Each remaining carat construct the root-cause note names is rewritten with a row that fails while it stands [sprint 5] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/balloon_fixes_test.sh constructs)
+- [x] 4.2 ANALYSIS_MS and ANALYSIS_ROUNDS are tightened to the new figures where they allow, each by a row that fails at the old value [sprint 5] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/balloon_fixes_test.sh tighten)
+- [x] 4.3 The design and the notes record the rows before and after each fix [sprint 5] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/balloon_fixes_test.sh figures)
 
 ## 5. The build parts left
 
@@ -51,14 +51,14 @@
 
 ## 7. The measured decisions
 
-- [x] 7.1 The runner is split into shards only if the measured gain beats the noise band, and the design records the figures either way [sprint 8] (test: sh tools/runner_shards_test.sh decision)
-- [x] 7.2 When split, a row fails when a test is in no shard or in two [sprint 8] (test: sh tools/runner_shards_test.sh coverage)
+- [x] 7.1 The runner is split into shards only if the measured gain beats the noise band, and the design records the figures either way [sprint 8] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/runner_shards_test.sh decision)
+- [x] 7.2 When split, a row fails when a test is in no shard or in two [sprint 8] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/runner_shards_test.sh coverage)
 - [x] 7.3 The plugins leave carat.rb only if the measured gain beats the noise band, and the design records the figures either way [sprint 9] (test: sh tools/plugins_out_test.sh decision)
 - [x] 7.4 The plugins stay in carat.rb, so bin/carat.rb holds no registry require and no row for a moved plugin is needed [sprint 9] (gone: grep -n 'plugins/registry' bin/carat.rb)
-- [x] 7.5 The four tests that hand ProgramRead#read an empty literal give it a typed environment, so a shard that holds them compiles under --strict-rbs [sprint 8] (test: sh tools/runner_shards_test.sh typed)
-- [x] 7.6 make test-build compiles the shards side by side, checks each one's analysis, and writes the runner that runs a test from its shard and the report the metrics read [sprint 8] (test: sh tools/runner_shards_test.sh build)
-- [x] 7.7 make new-test adds a test to the shard with the fewest tests [sprint 8] (test: sh tools/runner_shards_test.sh generator)
-- [x] 7.8 docs/conventions.md, docs/examples.md, and the code map say the shape of the runner [sprint 8] (test: sh tools/runner_shards_test.sh docs)
+- [x] 7.5 The four tests that hand ProgramRead#read an empty literal give it a typed environment, so a shard that holds them compiles under --strict-rbs [sprint 8] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/runner_shards_test.sh typed)
+- [x] 7.6 make test-build compiles the shards side by side, checks each one's analysis, and writes the runner that runs a test from its shard and the report the metrics read [sprint 8] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/runner_shards_test.sh build)
+- [x] 7.7 make new-test adds a test to the shard with the fewest tests [sprint 8] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/runner_shards_test.sh generator)
+- [x] 7.8 docs/conventions.md, docs/examples.md, and the code map say the shape of the runner [sprint 8] (test: PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" sh tools/runner_shards_test.sh docs)
 
 ## 8. Review round 1
 
