@@ -303,7 +303,7 @@ require_relative "../zebra"' "$(grep '^require_relative' "$g/test/runner/shard_1
 group_docs() {
   conv="$repo/docs/conventions.md"
   bullet=$(grep '^- Each `test/<name>.rb` is a module' "$conv")
-  same "the bullet about a test program says the runner is four shards" 1 "$(count "$bullet" 'test/runner/shard_K[.]rb.*four|four.*test/runner/shard_K[.]rb')"
+  same "the bullet about a test program says the runner is four shards" 1 "$(count "$bullet" 'test/runner/shard_1[.]rb.*four|four.*test/runner/shard_1[.]rb')"
   same "it says they are compiled side by side" 1 "$(count "$bullet" 'side by side')"
   same "it says sh tools/shards.sh check holds each test in one shard" 1 "$(count "$bullet" 'sh tools/shards[.]sh check')"
   same "it names the whole runner for the measures" 1 "$(count "$bullet" 'the whole runner.*test/runner/run_all[.]rb|test/runner/run_all[.]rb.*the whole runner')"
