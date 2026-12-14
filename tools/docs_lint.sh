@@ -39,7 +39,7 @@
 #             QUEUE_BUDGET_FEATURE or QUEUE_BUDGET_BACKLOG; only the lane
 #             being checked
 #             (own_lane, DOCS_LINT_LANE feature, backlog, or all), both on
-#             main, a detached head, and a branch adding a sprint file
+#             main, a detached head, and a branch adding a plan.md
 #   placeholders  no line of docs/actions.md, docs/compatibility.md, or
 #             docs/codebase-map.md, and no line of a file under carat/ or
 #             config/, holds "TODO: ", and no comment line of a file under
@@ -288,13 +288,15 @@ $hits"
 # the lane whose queue holds the checked change's item (own_change), else
 # the branch's type: feature/ the feature lane, another type the backlog
 # lane. Main and a detached head (CI) check all lanes.
-# planner_branch: whether the branch adds a sprint file from BASE, committed
-# or staged, which
+# planner_branch: whether the branch adds a plan.md
+# (openspec/changes/NAME/plan.md, not one under openspec/changes/archive/,
+# which an archive move adds) from BASE, committed or staged, which
 # only the planner does, moving items out of both lane queues.
 planner_branch() {
-  [ -n "$(git log --first-parent --no-merges --no-renames --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null |
+  [ -n "$({ git log --first-parent --no-merges --no-renames --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'openspec/changes/*/plan.md' 2>/dev/null |
       while IFS= read -r p; do [ -z "$p" ] || ! git cat-file -e "HEAD:$p" 2>/dev/null || echo "$p"; done
-    git diff --cached --no-renames --name-only --diff-filter=A -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]
+    git diff --cached --no-renames --name-only --diff-filter=A -- 'openspec/changes/*/plan.md' 2>/dev/null; } |
+      grep -E '^openspec/changes/[^/]+/plan[.]md$' | grep -v '^openspec/changes/archive/')" ]
 }
 
 own_lane() {
