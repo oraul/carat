@@ -1283,7 +1283,10 @@ group_tdd_proposal() {
 
 group_tdd_registry() {
   t="$root/tools/tools_test.sh"
-  expect "tdd-registry: tools_test.sh runs the review groups tdd-comment and tdd-reviewer with the shared tdd groups" 0 '^ok$' has "$t" 'workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer'
+  expect "tdd-registry: tools_test.sh runs every group of workflow_test.sh in one every-group row" 0 '^ok$' has "$t" 'expect "workflow: tools/workflow_test.sh passes every group"'
+  for g in tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer; do
+    expect "tdd-registry: the default list of workflow_test.sh, which that row runs, names the group $g" 0 '^1$' sh -c "grep '^for g in' '$here/workflow_test.sh' | grep -c -F -e ' $g '"
+  done
 }
 
 group_review_docs() {

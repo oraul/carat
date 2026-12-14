@@ -1996,13 +1996,11 @@ expect "make bench-budget: a doubled cmdline-tab figure fails" 1 "exceeded: cmdl
 MULT=1
 
 # The workflow (docs/workflow.md): its own tests run as one case here,
-# so make tools-test runs them.
-expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design round3b round5b
+# so make tools-test runs them: the one-time groups by name, which the default
+# run leaves out, and then every group of the default list once (a subset row
+# of groups that list names would run them twice).
+expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design
 expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
-expect "workflow: the groups of the runner's answers, the agent starts, and the ship steps pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-reviewed-head push-gate-fix-loop gates-copy-refresh pr-body-stale
-expect "workflow: the groups of the contributor's tier and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" contributor-tier contributor-tier-docs
-expect "workflow: the groups of the shared tdd command rule, its docs, and its review fixes pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer
-expect "workflow: the groups of the tdd memo, its key, its 2 proofs at once, and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs tdd-worktree-retry
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
@@ -2205,6 +2203,7 @@ fi
 # the files they name.
 expect "build wiring: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_wiring_test.sh" nope
 expect "build wiring: the fresh group passes" 0 "^ok   build wiring: fresh$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh fresh' _ "$here/.."
+expect "build wiring: the subsets group passes" 0 "^ok   build wiring: subsets$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh subsets' _ "$here/.."
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.
