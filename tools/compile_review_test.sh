@@ -5,7 +5,7 @@
 # requests the base Host answers with a failure (read_buffer, move_cursor,
 # and set_segment), so a raise put back in one of them fails a row.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header
+# groups: header stubs
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -31,10 +31,26 @@ group_header() {
   same "the header says a shard of test/runner runs the test" 1 "$(grep -c -F -e 'A shard of test/runner runs it by name' "$host_test")"
 }
 
-groups=${*:-header}
+# group_stubs: the test calls Host#move_cursor and Host#set_segment on the base
+# host, asserts that each answers ok false, and that its message names the
+# method; the expected output counts every row of the test.
+group_stubs() {
+  for call in 'Host.new.move_cursor(0, 0)' 'Host.new.set_segment("x", 0)'; do
+    same "the test calls $call" 1 "$(grep -c -F -e "$call" "$host_test")"
+  done
+  for name in move_cursor set_segment; do
+    same "the test asserts the message of Host#$name names the method" 1 "$(grep -c -F -e "include?(\"Host#$name\")" "$host_test")"
+    same "the test asserts Host#$name answers ok false" 1 "$(grep -c -F -e "base host answers a failure for $name" "$host_test")"
+  done
+  rows=$(grep -c -F -e 't.assert_equal(' "$host_test")
+  same "the expected output counts every row of the test" "plugins_host_read_buffer: $rows passed, 0 failed" "$(tail -n 1 "$host_test.expected")"
+}
+
+groups=${*:-header stubs}
 for g in $groups; do
   case $g in
     header) group_header ;;
+    stubs) group_stubs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
