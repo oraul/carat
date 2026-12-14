@@ -16,8 +16,11 @@
 #   HEAD_SHA, its base and head commits (7 to 40 hexadecimal digits), both
 #   in the local repository.
 # Exits 1 when anything matched, 2 on a missing or unknown commit or when
-#   the scanner itself failed, so a crash of it is never read as a hit.
+#   the scanner itself failed, so a crash of it is never read as a hit. Its
+#   own tr, sort, and grep read bytes in the C locale, as the scanner does.
 set -u
+LC_ALL=C
+export LC_ALL
 
 here=$(cd "$(dirname "$0")" && pwd)
 scan="$here/scan_text.sh"
