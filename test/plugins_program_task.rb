@@ -134,6 +134,7 @@ module PluginsProgramTaskTest
   class Reading < Carat::Domain::AsyncTask
     # @rbs @read: Carat::UseCases::ProgramRead
     # @rbs @argv: Array[String]
+    # @rbs @environment: Hash[String, String]
     # @rbs @answers: Array[String]
 
     attr_reader :answers #: Array[String]
@@ -142,12 +143,13 @@ module PluginsProgramTaskTest
     def initialize(read, argv)
       @read = read
       @argv = argv
+      @environment = {}
       @answers = []
     end
 
     # @rbs skip
     def run
-      @read.read(@argv, {})
+      @read.read(@argv, @environment)
     end
 
     # @rbs result: String

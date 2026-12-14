@@ -49,16 +49,18 @@ module PluginsProgramTaskLimitTest
   class Reading < Carat::Domain::AsyncTask
     # @rbs @read: Carat::UseCases::ProgramRead
     # @rbs @argv: Array[String]
+    # @rbs @environment: Hash[String, String]
 
     #: (Carat::UseCases::ProgramRead, Array[String]) -> void
     def initialize(read, argv)
       @read = read
       @argv = argv
+      @environment = {}
     end
 
     # @rbs skip
     def run
-      @read.read(@argv, {})
+      @read.read(@argv, @environment)
     end
 
     # @rbs result: String

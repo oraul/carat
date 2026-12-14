@@ -2193,6 +2193,9 @@ fi
 # is refused, and each group passes.
 expect "runner shards: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/runner_shards_test.sh" nope
 expect "runner shards: the decision group passes" 0 "^ok   runner shards: decision$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh decision' _ "$here/.."
+if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+  expect "runner shards: the typed group passes" 0 "^ok   runner shards: typed$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh typed' _ "$here/.."
+fi
 
 # The upstream probes of the pin test (tools/spinel_pin_test.sh, upstream-*):
 # each runs the reduced probe of an entry of the deferred list when the
