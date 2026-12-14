@@ -5,7 +5,7 @@
 # pin, and the entry is written to be offered to Spinel's maintainers with the
 # figures (carat never pins a fork or an older Spinel).
 # Usage: sh tools/upstream_requests_test.sh [GROUP...]   with no group, every group runs;
-# groups: entries
+# groups: entries probes
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -82,10 +82,53 @@ group_entries() {
   same "(U2) the table has the six passes" 6 "$(count "$text" "^[|] (infer_param_types_settle|infer_write_types|analysis_fixpoint|an_late_widen|an_method_backstops|an_cls_facts) [|] $num [|] $num [|] $num [|]\$")"
 }
 
-groups=${*:-entries}
+# probe_groups: the group each entry of the deferred list names in its Probe
+# bullet, one "CODE GROUP" per line, the code the one its heading ends in.
+probe_groups() {
+  awk '
+    /^## / { code = ""; if (match($0, /[(][US][0-9]+[)]$/)) code = substr($0, RSTART + 1, RLENGTH - 2) }
+    code != "" && /^- Probe: group / { g = $4; sub(/,$/, "", g); print code, g }' "$DEFERRED"
+}
+
+# group_probes: each entry's probe runs as a group of tools/spinel_pin_test.sh
+# (a function of its own, a row of its case, its name in the header's list of
+# the upstream groups, a row of tools/tools_test.sh), the group fails while its
+# entry is missing, and fails when the ratio it measures is outside the band
+# the entry records (a Spinel that fixed the cost, or made it worse, shows).
+group_probes() {
+  pin="$repo/tools/spinel_pin_test.sh"
+  pairs=$(probe_groups)
+  same "the deferred list names the probes of U1 and U2" 2 "$(printf '%s\n' "$pairs" | grep -c -E '^U[12] upstream-')"
+  work=$(mktemp -d "${TMPDIR:-/tmp}/carat-upstream-requests-test.XXXXXX")
+  trap 'rm -rf "$work"' EXIT
+  : > "$work/empty.md"
+  printf '%s\n' "$pairs" > "$work/pairs"
+  while read -r code g; do
+    [ -n "$g" ] || continue
+    fn=$(printf '%s' "$g" | tr - _)
+    same "$g: the pin test has its function" 1 "$(grep -c -E "^group_$fn[(][)] [{]" "$pin")"
+    same "$g: the case of the pin test runs it" 1 "$(grep -c -F -- "    $g) group_$fn ;;" "$pin")"
+    same "$g: the header lists it among the upstream groups" 1 "$(grep -E '^# upstream groups: ' "$pin" | grep -c -E "(^| )$g( |$)")"
+    same "$g: tools/tools_test.sh runs it" 1 "$(grep -c -F -- "sh tools/spinel_pin_test.sh $g' _ " "$repo/tools/tools_test.sh")"
+    out=$(cd "$repo" && UPSTREAM_DEFERRED="$work/empty.md" sh "$pin" "$g" 2>&1)
+    status=$?
+    same "$g: it fails when the deferred list holds no entry" 1 "$status"
+    same "$g: it says which entry is missing" 1 "$(printf '%s\n' "$out" | grep -c -F -- "holds no entry whose heading ends in ($code)")"
+  done < "$work/pairs"
+  # a band the measured ratio cannot be in fails the group, whatever Spinel does
+  if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+    sed 's/ratio [0-9.]* at d6d4a5f0 (band [0-9.]* to [0-9.]*)/ratio 50 at d6d4a5f0 (band 40 to 60)/' "$DEFERRED" > "$work/band.md"
+    out=$(cd "$repo" && UPSTREAM_DEFERRED="$work/band.md" sh "$pin" upstream-cache 2>&1)
+    same "upstream-cache fails outside its band" 1 "$?"
+    same "upstream-cache names the band" 1 "$(printf '%s\n' "$out" | grep -c -F -- 'outside the band 40 to 60')"
+  fi
+}
+
+groups=${*:-entries probes}
 for g in $groups; do
   case $g in
     entries) group_entries ;;
+    probes) group_probes ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
