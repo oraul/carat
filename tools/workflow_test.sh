@@ -1682,20 +1682,20 @@ group_origin3() {
 
 
 # sprint_lanes_repo DIR SPRINT: a chore branch that changes both lane
-# queues, and adds a sprint file when SPRINT is yes.
+# queues, and adds a change's plan.md when SPRINT is yes.
 sprint_lanes_repo() {
-  rm -rf "$1" && mkdir -p "$1/docs/sprints" && cd "$1" && git_q init -q && echo d > docs/design.md &&
+  rm -rf "$1" && mkdir -p "$1/docs" "$1/openspec/changes/e" && cd "$1" && git_q init -q && echo d > docs/design.md &&
     printf '# Queue\n\n1. `a` (T2, estimated small): one.\n' > docs/queue-feature.md && printf '# Queue\n\n1. `b` (T2, estimated small): two.\n' > docs/queue-backlog.md &&
     commit_all "chore: base" && git_q tag base && git_q checkout -q -b chore/both &&
     printf '2. `c` (T2, estimated small): three.\n' >> docs/queue-feature.md && printf '2. `d` (T2, estimated small): four.\n' >> docs/queue-backlog.md &&
-    { [ "$2" != yes ] || echo s > docs/sprints/sprint.20261130T120000Z.md; } && commit_all "chore: both"
+    { [ "$2" != yes ] || echo s > openspec/changes/e/plan.md; } && commit_all "chore: both"
   status=$?; cd "$root"; return $status
 }
 sprintlanes() { sprint_lanes_repo "$work/sl" "$1" > /dev/null 2>&1; (cd "$work/sl" && BASE=base sh "$here/docs_lint.sh" "$work/sl" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
 
 group_lanes2() {
-  expect "lanes2: a planner branch adding a sprint file has both lanes linted" 0 '^ok   queue: 4 item' sprintlanes yes
-  expect "lanes2: a branch changing both queues without a sprint file keeps its own lane" 0 'the backlog lane' sprintlanes no
+  expect "lanes2: a planner branch adding a plan.md has both lanes linted" 0 '^ok   queue: 4 item' sprintlanes yes
+  expect "lanes2: a branch changing both queues without a plan.md keeps its own lane" 0 'the backlog lane' sprintlanes no
 }
 
 
@@ -1718,7 +1718,7 @@ group_origin4() {
 
 group_tidy3() {
   expect "tidy3: docs/workflow.md says the push runs the origin and static gates" 0 '^ok$' has "$root/docs/workflow.md" 'origin` and `static'
-  expect "tidy3: the docs lint names the planner's branch among its both-lane cases" 0 '^ok$' has "$here/docs_lint.sh" 'adds a sprint file'
+  expect "tidy3: the docs lint names the planner's branch among its both-lane cases" 0 '^ok$' has "$here/docs_lint.sh" 'adds a plan.md'
   expect "tidy3: the open-pr Action's comment names workflow.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
   expect "tidy3: the workflow tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/workflow_test.sh'; true"
   expect "tidy3: the deferred or planned list records the backlog entries left on removed code" 0 '^ok$' sh -c "grep -q -r -F 'backlog entries whose only location is removed v1 code' '$root/docs/sprints' && echo ok"
@@ -1801,9 +1801,9 @@ cases_repo() {
 }
 casesgate() { cases_repo "$work/cg" > /dev/null 2>&1; (cd "$work/cg" && BASE=base sh "$here/gates.sh" cases 2>&1); }
 # dropped_sprint_repo DIR: a chore branch that changes both queues, adds a
-# sprint file, and deletes it again.
+# plan.md, and deletes it again.
 dropped_sprint_repo() {
-  sprint_lanes_repo "$1" yes > /dev/null 2>&1 && cd "$1" && git_q rm -q docs/sprints/sprint.20261130T120000Z.md && commit_all "chore: drop sprint"
+  sprint_lanes_repo "$1" yes > /dev/null 2>&1 && cd "$1" && git_q rm -q openspec/changes/e/plan.md && commit_all "chore: drop plan"
   status=$?; cd "$root"; return $status
 }
 droppedlanes() { dropped_sprint_repo "$work/ds" > /dev/null 2>&1; (cd "$work/ds" && BASE=base sh "$here/docs_lint.sh" "$work/ds" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
@@ -1813,8 +1813,8 @@ group_round11() {
   expect "round11: no default group reads the README" 0 '^0$' sh -c "for g in \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/workflow_test.sh'); do fn=\$(echo \$g | tr - _); awk -v f=\"group_\$fn() {\" 'index(\$0,f)==1{on=1} on{print} on&&/^}\$/{exit}' '$here/workflow_test.sh'; done | grep -c -F '\$root/READ''ME.md'; true"
   expect "round11: a failed merge-gates step stops the run" 0 '"stopped":"merge of main' flow2 mgfail "$a"
   expect "round11: the guard's refusals name no removed tool" 0 '^0$' sh -c "grep -c -F 'tools/run_state.sh show\" ;;' '$here/agent_guard.sh'; true"
-  expect "round11: a sprint file a later commit deleted makes no planner branch" 0 'the backlog lane' droppedlanes
-  expect "round11: the docs lint header names the planner case" 0 '^ok$' has "$here/docs_lint.sh" 'a branch adding a sprint file'
+  expect "round11: a plan.md a later commit deleted makes no planner branch" 0 'the backlog lane' droppedlanes
+  expect "round11: the docs lint header names the planner case" 0 '^ok$' has "$here/docs_lint.sh" 'a branch adding a plan.md'
   expect "round11: the cases gate ignores a deleted script" 0 '^ok   cases' casesgate
 }
 
@@ -3169,10 +3169,56 @@ group_plan_meta() {
   expect "plan-meta: the script names no sprint file or sprint arg" 0 '^none$' sh -c "if sed 's/\\[sprint N\\]//g; s/sprintf//g' '$wf' | grep -q -i sprint; then echo found; else echo none; fi"
 }
 
+# plan_repo DIR ACTION [BRANCH]: a repository whose base commit (the tag base)
+# holds both lane queues, tools/workflow.sh, docs/design.md, and the open
+# changes p and own, each with a plan.md; the branch (default chore/own)
+# adds a queue line to each lane, then does ACTION: add (a new change q with
+# a plan.md), other (a note), docs-sprint (a file under docs/sprints), staged
+# (a new plan.md, staged only), archive (own's plan.md moved to the archive),
+# archive-edit (the same, with a line added), archive-other (p's moved), modify
+# or delete (p's plan.md), modify-own, staged-modify (p's, staged only),
+# amend (a new change q with a plan.md, and p's plan.md amended).
+plan_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs" "$1/tools" "$1/openspec/changes/p" "$1/openspec/changes/own" || return 1
+  (
+    cd "$1" && git_q init -q && echo d > docs/design.md && echo w > tools/workflow.sh &&
+      printf '# Queue\n\n1. `a` (T2, estimated small): one.\n' > docs/queue-feature.md && printf '# Queue\n\n1. `b` (T2, estimated small): two.\n' > docs/queue-backlog.md &&
+      sprint openspec/changes/p/plan.md && sprint openspec/changes/own/plan.md &&
+      commit_all "chore: base" && git_q tag base && git_q checkout -q -b "${3:-chore/own}" &&
+      printf '2. `c` (T2, estimated small): three.\n' >> docs/queue-feature.md && printf '2. `d` (T2, estimated small): four.\n' >> docs/queue-backlog.md &&
+      commit_all "chore: both" || exit 1
+    case "$2" in
+      add) mkdir openspec/changes/q && sprint openspec/changes/q/plan.md && commit_all "chore: plan" ;;
+      other) echo n > docs/note.md && commit_all "chore: note" ;;
+      docs-sprint) mkdir docs/sprints && echo s > docs/sprints/sprint.20261130T120000Z.md && commit_all "chore: sprint" ;;
+      staged) mkdir openspec/changes/q && sprint openspec/changes/q/plan.md && git_q add -A ;;
+      archive) mkdir -p openspec/changes/archive/2026-12-14-own && git_q mv openspec/changes/own/plan.md openspec/changes/archive/2026-12-14-own/plan.md && commit_all "chore: archive" ;;
+      archive-edit) mkdir -p openspec/changes/archive/2026-12-14-own && git_q mv openspec/changes/own/plan.md openspec/changes/archive/2026-12-14-own/plan.md && echo more >> openspec/changes/archive/2026-12-14-own/plan.md && commit_all "chore: archive" ;;
+      archive-other) mkdir -p openspec/changes/archive/2026-12-14-p && git_q mv openspec/changes/p/plan.md openspec/changes/archive/2026-12-14-p/plan.md && commit_all "chore: archive" ;;
+      modify) echo more >> openspec/changes/p/plan.md && commit_all "chore: amend" ;;
+      modify-own) echo more >> openspec/changes/own/plan.md && commit_all "chore: amend" ;;
+      delete) git_q rm -q openspec/changes/p/plan.md && commit_all "chore: drop" ;;
+      staged-modify) echo more >> openspec/changes/p/plan.md && git_q add -A ;;
+      amend) mkdir openspec/changes/q && sprint openspec/changes/q/plan.md && echo more >> openspec/changes/p/plan.md && commit_all "chore: plan" ;;
+    esac
+  )
+}
+# planlane ACTION: the queue line docs_lint prints for the plan_repo branch.
+planlane() { plan_repo "$work/pn" "$1" > /dev/null 2>&1; (cd "$work/pn" && BASE=base sh "$here/docs_lint.sh" "$work/pn" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
+
+group_plan_lane() {
+  expect "plan-lane: a branch that adds a change's plan.md is the planner's, both lanes checked" 0 '^ok   queue: 4 item' planlane add
+  expect "plan-lane: a branch that stages a new plan.md is the planner's too" 0 '^ok   queue: 4 item' planlane staged
+  expect "plan-lane: a branch that adds no plan.md keeps its own lane" 0 'the backlog lane' planlane other
+  expect "plan-lane: an archive move of a plan.md is not the planner's" 0 'the backlog lane' planlane archive
+  expect "plan-lane: a file added under docs/sprints is not the planner's" 0 'the backlog lane' planlane docs-sprint
+  expect "plan-lane: a plan.md that only changes keeps its branch's own lane" 0 'the backlog lane' planlane modify-own
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-meta open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-meta plan-lane open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
