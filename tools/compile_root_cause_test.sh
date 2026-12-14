@@ -10,7 +10,7 @@
 # times", and the group of NAME measures the ratio and fails when it is
 # lower.
 # Usage: sh tools/compile_root_cause_test.sh [GROUP...]   with no group, every group runs;
-# groups: load required
+# groups: load required rerun
 # Run from the repository root. The groups that compile use the toolchain of
 # PATH, as the Makefile does (tmp/.toolchain/bin).
 set -u
@@ -130,11 +130,68 @@ group_required() {
   same "the C of both programs holds the same methods" "$(phase "$work/required_small.log" cg_methods methods)" "$(phase "$work/required_large.log" cg_methods methods)"
 }
 
-groups=${*:-load required}
+# rerun_probe PIN: a Data record whose member the signature says is PIN, handed
+# to a method signed for an Array of Strings, the shape of Manifest#bindings
+# handed to key_of: with untyped for PIN the array is boxed and the seed of
+# the method's parameter is dropped.
+rerun_probe() {
+  cat << PROBE
+class Manifest < Data.define(:name, :bindings)
+  # @rbs @name: String
+  # @rbs @bindings: $1
+end
+
+#: (Array[String], String) -> String
+def key_of(lines, action)
+  lines.each do |line|
+    words = line.split(" ")
+    return words[1].to_s if words.length == 3 && words[2] == action
+  end
+  ""
+end
+
+m = Manifest.new(name: "git", bindings: ["keymap.normal gg top"])
+puts key_of(m.bindings, "top")
+PROBE
+}
+
+# group_rerun: a seed the analysis drops (a signed parameter whose argument
+# is boxed) makes Spinel settle the slot and run its fixpoint's passes again
+# (an_settle_seed_boxes changes it, infer_write_types is called again); the
+# guard fails the build on the widened parameter, and typing the member
+# brings the passes and the report back to one run.
+group_rerun() {
+  want=$(claim rerun)
+  if [ -z "$want" ]; then
+    echo "fail: the root-cause note of $NOTES holds no line \"Probe rerun claims at least N times\""
+    fail=1
+    return
+  fi
+  rerun_probe untyped > "$work/rerun_boxed.rb"
+  rerun_probe "Array[String]" > "$work/rerun_typed.rb"
+  if compile rerun_boxed "$work/rerun_boxed.rb"; then
+    echo "fail: the guard passed a probe whose signed parameter widens to untyped"
+    fail=1
+  fi
+  if ! compile rerun_typed "$work/rerun_typed.rb"; then
+    cat "$work/rerun_typed.out"
+    echo "fail: the probe with a typed member did not compile through the guard"
+    fail=1
+    return
+  fi
+  same "the typed probe settles no slot" 0 "$(phase "$work/rerun_typed.log" an_settle_seed_boxes changed)"
+  at_least rerun "$(phase "$work/rerun_boxed.log" an_settle_seed_boxes changed)" 1 "the slots an_settle_seed_boxes changed in the boxed probe"
+  boxed=$(phase "$work/rerun_boxed.log" infer_write_types calls)
+  typed=$(phase "$work/rerun_typed.log" infer_write_types calls)
+  at_least rerun "$(ratio "$boxed" "$typed")" "$want" "the calls of infer_write_types in the boxed probe over the typed one's ($boxed over $typed)"
+}
+
+groups=${*:-load required rerun}
 for g in $groups; do
   case $g in
     load) group_load ;;
     required) group_required ;;
+    rerun) group_rerun ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
