@@ -26,7 +26,7 @@ Every command is a Makefile target; `make help` prints each one's description an
 - Checks: `make check` runs `CHECK_STAGES` in order, `make stages` prints `FAST_STAGES`, run before every push, CI running the rest, and `make check-stage S=NAME` runs one; the Makefile records why CI leaves out the gates. `make docs-lint`, `tools-test`, `gates` (`tools/gates.sh static`).
 - `sh tools/workflow.sh STEP`: the workflow's mechanical steps (`docs/workflow.md`), every step in its header; `sh tools/workflow_test.sh [GROUP]` tests them and the workflow's helpers.
 - `sh tools/workflow.sh pr CHANGE` writes the pull request's `pr.md`; `sh tools/open_pr.sh` holds the open-pr Action's `rule`, `read`, `gate`, and `open`, every command in its header.
-- `sh tools/record_demo.sh [OUT]` records the README's demo GIF, by hand only, never in a test, a make target, a stage, or CI: it needs the user's own `ruby-lsp`, `agg`, `tmux`, and a built `build/bin/carat`, and refuses with `refused:` when one is missing; it copies the repository through `sh tools/demo_copy.sh SRC DEST`, without its dot directories; `sh tools/readme_demo_test.sh [GROUP]` tests both.
+- `sh tools/record_demo.sh [OUT]` records the README's demo GIF, by hand only, never in a test, a make target, a stage, or CI: it needs the user's own `ruby-lsp`, `agg`, `tmux`, and a built `build/bin/carat`, and refuses with `refused:` when one is missing; it copies the repository through `sh tools/demo_copy.sh SRC DEST`, without its dot directories, and checks the cast with `sh tools/demo_privacy.sh CAST`; `sh tools/readme_demo_test.sh [GROUP]` tests all three.
 - OpenSpec: `make spec-list`, `spec-validate`, `spec-update`.
 
 

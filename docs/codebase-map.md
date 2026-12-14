@@ -1585,6 +1585,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/analysis_budget.sh`
 - `tools/build_baseline.sh`
 - `tools/demo_copy.sh`
+- `tools/demo_privacy.sh`
 - `tools/metrics.sh`
 - `tools/noruby/ruby`
 - `tools/probes/clean.rb`

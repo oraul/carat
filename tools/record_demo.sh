@@ -25,7 +25,8 @@
 # How: the repository's HEAD, without its dot directories (tools/demo_copy.sh),
 # is copied to a directory named carat, in a
 # home directory of its own, on a branch named main, so no frame shows a
-# user name, a host name, or a path but the repository's own. carat runs
+# user name, a host name, or a path but the repository's own (checked by
+# tools/demo_privacy.sh before any GIF is made). carat runs
 # in a tmux pane of 110 by 32 cells with the default theme; the script
 # sends the keys, and every 0.2 seconds takes the pane as text with its
 # colors. Each change of the pane is one event of an asciicast, its time
@@ -258,15 +259,14 @@ printf '{"version": 2, "width": %d, "height": %d, "env": {"TERM": "xterm-256colo
 cat "$work/events" >> "$cast"
 [ -n "${DEMO_CAST:-}" ] && cp "$cast" "$DEMO_CAST"
 
-# No frame shows a user name, a host name, or a path of this machine, and
-# the text of the frames passes the scanner of forbidden text.
-for word in "$HOME" "$root" "$work" "$(id -un)" "$(uname -n)"; do
-  case $word in
-    ??????*) ;;
-    *) continue ;;
-  esac
-  ! grep -q -F -e "$word" "$cast" || refuse "a frame shows a path or a name of this machine"
-done
+# No frame shows a user name, a host name, or a path of this machine
+# (tools/demo_privacy.sh, which matches the names as whole words at any
+# length), and the text of the frames passes the scanner of forbidden text.
+sh "$root/tools/demo_privacy.sh" "$cast" "$HOME" "$root" "$work" > "$work/privacy.log" 2>&1 ||
+  {
+    cat "$work/privacy.log" >&2
+    exit 1
+  }
 sh "$root/tools/scan_text.sh" "$cast" > /dev/null || refuse "a frame holds text the rules forbid; sh tools/scan_text.sh shows where"
 
 gif=$work/demo.gif
