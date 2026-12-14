@@ -119,6 +119,7 @@ ONE_DIR      := build/test-one
 # The compiled test of make test-one, which T names.
 ONE_BIN       = $(ONE_DIR)/$(basename $(notdir $(T)))
 BENCH_KEYS   := build/bench/keys
+PROFILE_BIN  := build/profile/keys
 # make types writes its signatures into a hidden directory, which spin does
 # not scan: a file under build/ would be read by every later compile, which
 # fails on its doubled namespace separators.
@@ -471,9 +472,9 @@ metrics-compare:
 
 ## profile: build the key benchmark with spinel --profile into build/profile and, when perf works (or PERF names one that does), record the j and lh scenarios and print the top functions by self time with their Ruby names
 profile:
-	@mkdir -p build/profile
-	spinel $$(spin flags) bench/keys.rb --profile -o build/profile/keys
-	sh bench/profile.sh build/profile/keys
+	@mkdir -p $(dir $(PROFILE_BIN))
+	@$(SPINEL_RUN) profile $(PROFILE_BIN).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb $(RBS_FLAGS) --profile -o $(PROFILE_BIN)
+	sh bench/profile.sh $(PROFILE_BIN)
 
 ## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 1); warn when it takes more than ANALYSIS_MS milliseconds (default 45000). make test-build checks the runner's own report
 analysis-budget:
