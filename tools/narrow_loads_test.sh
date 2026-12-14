@@ -256,7 +256,7 @@ group_generator() {
   rm -rf "$gen"
   mkdir -p "$gen/docs" "$gen/test/runner" "$gen/tools" "$gen/carat"
   cp "$repo/docs/codebase-map.md" "$gen/docs/"
-  cp "$repo/test/runner/run_all.rb" "$gen/test/runner/"
+  cp "$repo"/test/runner/*.rb "$gen/test/runner/"
   cp "$repo/tools/load_budget.txt" "$gen/tools/"
   cp "$repo/carat/testing.rb" "$gen/carat/"
   out=$(NEW_ROOT="$gen" sh "$here/new.sh" test domain_probe "Window tests" 2>&1)

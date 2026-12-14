@@ -1228,7 +1228,7 @@ kit() {
   rm -rf "$1"
   mkdir -p "$1"
   (cd "$here/.." && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
-    docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
+    docs/actions.md docs/compatibility.md test/runner test/lint.rb \
     config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt) | (cd "$1" && tar -xf -)
   cd "$1" || exit 1
 }
@@ -1277,8 +1277,8 @@ expect "new: refuses a documented ex command" 2 "already lists :new" new ex-comm
 kit test
 expect "new: test writes the program and a snapshot of its output" 0 "wrote test/domain_widget.rb and its snapshot" new test domain_widget "Window tests"
 expect "new: test snapshot ends with the summary" 0 "has " has test/domain_widget.rb.expected "domain_widget: 2 passed, 0 failed"
-expect "new: test requires it in sorted order" 0 "domain_undo_tree.*domain_widget.*drivers_main_loop" sh -c "grep '^require_relative' test/runner/run_all.rb | tr '\n' ' '"
-expect "new: test runs it by name" 0 "has " has test/runner/run_all.rb 'when "domain_widget" then DomainWidgetTest.main'
+expect "new: test requires it in sorted order" 0 "^sorted$" sh -c "f=\$(grep -l 'when \"domain_widget\"' test/runner/shard_*.rb); grep -q '^require_relative \"../domain_widget\"\$' \$f && grep '^require_relative' \$f | LC_ALL=C sort -c && echo sorted"
+expect "new: test runs it by name" 0 "1" sh -c "grep -l '    when \"domain_widget\" then DomainWidgetTest.main' test/runner/shard_*.rb | wc -l | tr -d ' '"
 expect "new: test lists it in the group it was given" 0 "^### Window tests$" group_of test/domain_widget.rb
 expect "new: refuses a test that exists" 2 "test/lint.rb exists" new test lint "Lint smoke and runner"
 expect "new: test requires the testing harness and no more of the library" 0 "^1 0$" sh -c "echo \$(grep -c '^require_relative \"../carat/testing\"\$' test/domain_widget.rb) \$(grep -c '^require_relative.*test_support' test/domain_widget.rb)"

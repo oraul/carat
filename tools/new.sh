@@ -21,8 +21,9 @@
 #                              registration, its docs/compatibility.md row,
 #                              an entry in GROUP (Ex commands and files)
 #   test NAME GROUP            test/NAME.rb with a table, its snapshot, its
-#                              runner lines, its row of tools/load_budget.txt,
-#                              and an entry in GROUP
+#                              lines of the shard of test/runner with the
+#                              fewest tests (tools/shards.sh pick), its row
+#                              of tools/load_budget.txt, and an entry in GROUP
 #   plugin NAME [GROUP]        carat/plugins/NAME/plugin.rb, its
 #                              config/plugins.caratrc and enabled lines, its
 #                              docs/actions.md row, an entry in GROUP, or in a
@@ -41,7 +42,6 @@ root=${NEW_ROOT:-$(cd "$here/.." && pwd)}
 cd "$root" || exit 2
 MAP=docs/codebase-map.md
 ASSEMBLY=carat/adapters/editor_assembly.rb
-RUNNER=test/runner/run_all.rb
 BUDGET=tools/load_budget.txt
 
 die() {
@@ -313,11 +313,12 @@ test_program() {
   path=test/$name.rb
   absent "$path"
   absent "$path.expected"
-  ! grep -q -F "when \"$name\"" "$RUNNER" || die "$RUNNER already runs $name"
+  ! SHARDS_ROOT="$root" sh "$here/shards.sh" list | awk -v n="$name" '$2 == n { found = 1 } END { exit !found }' || die "a shard of test/runner already runs $name"
   [ -f "$BUDGET" ] || die "$BUDGET does not exist; update tools/new.sh"
   ! grep -q "^$path " "$BUDGET" || die "$BUDGET already has a row for $path"
-  anchor "$RUNNER" 'require_relative "../'
-  anchor "$RUNNER" 'case ARGV[0]'
+  shard=$(SHARDS_ROOT="$root" sh "$here/shards.sh" pick) || die "test/runner holds no shard to add $name to"
+  anchor "$shard" 'require_relative "../'
+  anchor "$shard" 'when "'
   module=$(camel "$name")Test
   mkdir -p "$(dirname "$path")" && fill MODULE="$module" NAME="$name" > "$path" <<'EOF' || die "cannot write $path"
 require_relative "../carat/testing"
@@ -328,8 +329,8 @@ require_relative "../carat/testing"
 # and tools/load_budget.txt holds this program's figure of files, which it
 # only ever tightens (docs/conventions.md).
 #
-# The test is this module's main. test/runner/run_all.rb runs it by name
-# with every other test in one program; the guard at the end runs it when
+# The test is this module's main. A shard of test/runner runs it by name
+# with the other tests of its program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module @MODULE@
   # A typed helper: a table value is untyped, and an untyped argument
@@ -364,11 +365,11 @@ ok   an empty line has no characters
 ok   a word counts its characters
 @NAME@: 2 passed, 0 failed
 EOF
-  sorted "$RUNNER" '^require_relative "\.\./' "../$name" "require_relative \"../$name\""
-  sorted "$RUNNER" '^when "' "$name" "when \"$name\" then $module.main"
+  sorted "$shard" '^require_relative "\.\./' "../$name" "require_relative \"../$name\""
+  sorted "$shard" '^ *when "' "$name" "    when \"$name\" then $module.main"
   budget_row "$path"
   map_file "$group" "$path"
-  echo "wrote $path and its snapshot; added its runner lines and its row of $BUDGET; listed it in group $group of $MAP"
+  echo "wrote $path and its snapshot; added its lines of $shard and its row of $BUDGET; listed it in group $group of $MAP"
   echo "next: replace the rows, require the files the names you use need and run sh tools/load_budget.sh check (tighten the row to the figure it prints), run make test-one T=$path, then make snapshots and review the diff"
 }
 
