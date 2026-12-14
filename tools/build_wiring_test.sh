@@ -6,7 +6,7 @@
 # gives it already or leaves it; each part left is then changed, and a row
 # fails before its change.
 # Usage: sh tools/build_wiring_test.sh [GROUP...]   with no group, every group runs;
-# groups: measured fresh subsets
+# groups: measured fresh subsets tdd
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -185,11 +185,35 @@ group_subsets() {
   same "the tdd-registry group names no subset row" 0 "$(grep -c -F 'workflow_test.sh" tdd-shared' "$wt")"
 }
 
-groups=${*:-measured fresh subsets}
+# group_tdd: the tdd proof runs only for the tasks whose commits changed,
+# because build-repeats memoized it: a verdict is keyed by the commit, the
+# normalized command, the compiler's digest, and the pin, so a task whose
+# commits and command are the same reads its verdict and runs nothing. Main
+# gives that, so nothing is changed: the design records the key, the hit, the
+# seconds, and that no change was made, and the memo's rows of
+# tools/workflow_test.sh pass (a hit skips the run, the key holds the commit).
+group_tdd() {
+  sec=$(section "$(design_file)" "The tdd proof, as the memo gives it")
+  same "the design has the section" 1 "$(count "$sec" '^## The tdd proof, as the memo gives it$')"
+  for label in Key Hit Seconds Change; do
+    same "the section has the bullet $label" 1 "$(count "$sec" "^- $label: .{40,}")"
+  done
+  bullet=$(printf '%s\n' "$sec" | grep -E '^- Key: ' | head -1)
+  for word in 'commit' 'normalized command' 'build/workflow/memo/' 'sha256' 'pin'; do
+    same "the Key bullet names $word" 1 "$(printf '%s\n' "$bullet" | grep -c -F -e "$word")"
+  done
+  same "the Seconds bullet gives seconds" 1 "$(printf '%s\n' "$sec" | grep -E '^- Seconds: ' | head -1 | grep -c -E '[0-9]+ s')"
+  same "the Change bullet says none" 1 "$(printf '%s\n' "$sec" | grep -E '^- Change: ' | head -1 | grep -c -F 'none')"
+  same "tools/workflow.sh says a verdict is keyed by the commit" 1 "$(grep -c -F 'keyed by the commit' "$repo/tools/workflow.sh" | awk '{ print ($1 > 0) ? 1 : 0 }')"
+  same "the memo rows of tools/workflow_test.sh pass" 0 "$(sh "$repo/tools/workflow_test.sh" tdd-memo-hit tdd-memo-key > /dev/null 2>&1; echo $?)"
+}
+
+groups=${*:-measured fresh subsets tdd}
 for g in $groups; do
   case $g in
     fresh) group_fresh ;;
     subsets) group_subsets ;;
+    tdd) group_tdd ;;
     measured) group_measured ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
