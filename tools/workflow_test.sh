@@ -522,7 +522,7 @@ async function agent(prompt, opts) {
     // noplan: the change has no plan.md, so the preflight refuses it
     if (scenario === 'noplan' && label === 'runner: preflight') return { exit: 0, output: 'refused: no plan.md for change c\nrun-exit=1' }
     if (label === 'runner: head') { out = scenario === 'badhead' ? 'x; touch y' : (heads++).toString(16).padStart(40, 'a'); lastHead = out }
-    if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|outcome|push|merge gates|reviewer clean|contributor clean)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
+    if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|plan-check|outcome|push|merge gates|reviewer clean|contributor clean)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
     if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
     // conflictverify, redverify: the first verify after the first merge
     // fails; conflictverifyfail, redverifyfail: every verify after it fails
@@ -3108,10 +3108,46 @@ group_plan_args() {
   expect "plan-args: the ceiling message says to split the plan" 0 '"stopped":"2 task[(]s[)] still open after 1 starts, the ceiling; raise it or split the plan' flow2 happy '{"change":"c","branch":"chore/c","ceiling":1}'
 }
 
+# cmdlacks SCENARIO ARGS LABEL REGEX: none when that runner command matches no REGEX.
+cmdlacks() { c=$(flowcmd "$1" "$2" "$3") || { echo "$c"; return 1; }; if printf '%s\n' "$c" | grep -q -E -- "$4"; then echo found; else echo none; fi; }
+# plan_loop_fixture DIR [bad]: a worktree tmp/.deliver-p under DIR with main's
+# tools copy, a good plan.md, an archived plan.md that fails plan-check, and
+# with bad a second plan.md that fails it too.
+plan_loop_fixture() {
+  rm -rf "$1" && mkdir -p "$1/tmp/.deliver-p/openspec/changes/good" "$1/tmp/.deliver-p/openspec/changes/archive/2026-12-01-old" "$1/.git/workflow/p" || return 1
+  cp -R "$here" "$1/.git/workflow/p/tools"
+  sprint "$1/tmp/.deliver-p/openspec/changes/good/plan.md"
+  echo 'not a plan' > "$1/tmp/.deliver-p/openspec/changes/archive/2026-12-01-old/plan.md"
+  if [ "${2:-}" = bad ]; then mkdir -p "$1/tmp/.deliver-p/openspec/changes/worse" && echo 'not a plan' > "$1/tmp/.deliver-p/openspec/changes/worse/plan.md"; fi
+}
+# plan_loop DIR [bad]: the plan verify command of a plan run, run in that fixture.
+plan_loop() {
+  plan_loop_fixture "$1" "${2:-}" || return 1
+  cmd=$(flowcmd happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}' 'runner: plan-check') || return 1
+  (cd "$1" && sh -c "$cmd") | tr '\n' ' '
+}
+# plan_loop_guarded: ok when the plan verify command passes the runner guard.
+plan_loop_guarded() {
+  cmd=$(flowcmd happy '{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}' 'runner: plan-check') && runnerguard "$cmd" && echo ok
+}
+
+group_plan_planner() {
+  p='{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
+  expect "plan-planner: the planner prompt names openspec/changes/NAME/plan.md" 0 'openspec/changes/NAME/plan[.]md' promptof happy "$p" plannerPrompts 0
+  expect "plan-planner: the planner prompt names no docs/sprints path" 0 '^none$' promptlacks happy "$p" plannerPrompts 0 'docs/sprints'
+  expect "plan-planner: the planner prompt keeps the user's request" 0 'plan the run_state backlog' promptof happy "$p" plannerPrompts 0
+  expect "plan-planner: the plan verify is a runner start after the gates" 0 '"runner: gates","runner: plan-check"' flow2 happy "$p"
+  expect "plan-planner: the plan verify loops plan-check over openspec/changes/*/plan.md" 0 'for f in openspec/changes/[*]/plan[.]md; do .*workflow[.]sh plan-check ' flowcmd happy "$p" 'runner: plan-check'
+  expect "plan-planner: the plan verify names no docs/sprints path and no sprint-check" 0 '^none$' cmdlacks happy "$p" 'runner: plan-check' 'docs/sprints|sprint-check'
+  expect "plan-planner: the plan verify command passes the runner guard" 0 '^ok$' plan_loop_guarded
+  expect "plan-planner: the plan verify checks a change's plan.md and skips the archive's" 0 'plan: ok, 2 tasks.*run-exit=0' plan_loop "$work/pl"
+  expect "plan-planner: the plan verify fails on a plan.md that fails plan-check" 0 'run-exit=1' plan_loop "$work/pl" bad
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
