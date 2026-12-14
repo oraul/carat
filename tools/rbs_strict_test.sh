@@ -118,7 +118,7 @@ chmod +x "$tc/bin/spinel" "$tc/bin/spin" "$tc/bin/spinel-doctor"
 
 # reset: no output of a previous case is left.
 reset() {
-  rm -f "$tc/out/stderr.txt" "$tc/out/strict.txt" "$tc/out/status.txt" "$tc/out/args.log" "$tc/out/carat" "$tc/out/gen-config"
+  rm -f "$tc/out/stderr.txt" "$tc/out/strict.txt" "$tc/out/status.txt" "$tc/out/args.log" "$tc/out/carat" "$tc/out/gen-config" "$tc/out/run_all.timing"
 }
 
 # stub_make TARGET [VAR=VALUE...]: the repository's make TARGET on the stubs.

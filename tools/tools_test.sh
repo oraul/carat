@@ -1910,6 +1910,7 @@ expect "spinel warnings: a warning fails make test-build" 2 "test-build: Spinel 
 expect "spinel warnings: a warning fails make build" 2 "build: Spinel printed 1 warning" stub_make build
 expect "spinel warnings: a failed make build removes the binary, so the next one compiles again" 1 "^$" test -e "$tc/out/carat"
 expect "spinel warnings: a warning fails make diagnose, each line once" 2 "^diagnose: Spinel printed 1 warning" stub_make diagnose
+rm -f "$tc/out/run_all.timing"
 expect "spinel warnings: make diagnose passes without a warning" 0 "^spinel-doctor: clean$" stub_make diagnose STUB_CLEAN=1
 expect "spinel warnings: make build passes without a warning" 0 "^Built " stub_make build STUB_CLEAN=1
 expect "spinel warnings: a warning fails make test-one, before any test runs" 2 "^test-one: Spinel printed 1 warning" stub_make test-one T=test/lint.rb
