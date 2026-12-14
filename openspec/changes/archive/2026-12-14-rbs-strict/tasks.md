@@ -33,3 +33,7 @@
 - [x] 4.9 A comment of classify still says a slot is left out of the scope (finding: A comment of classify still says a slot is left out of the scope) [review] (test: sh tools/rbs_strict_test.sh classify-note)
 - [x] 4.10 Notes still speak of a scope the guard no longer has (finding: Notes still speak of a scope the guard no longer has) [review] (test: sh tools/rbs_strict_test.sh notes-scope)
 - [x] 4.11 The notes still say a slot or a strict-rbs error fails a build only inside scopes (finding: The notes still say a slot or a strict-rbs error fails a build only inside scopes) [review] (test: sh tools/rbs_strict_test.sh notes-wherever)
+
+## 5. CI
+
+- [x] 5.1 A worktree add that fails once is tried again, so a proof run beside another is never refused for it [sprint 1] (test: sh tools/workflow_test.sh tdd-worktree-retry)
