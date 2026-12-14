@@ -78,4 +78,4 @@
 
 ## 11. Review round 4
 
-- [ ] 11.1 make test row still says every test is compiled into the one test runner (finding: make test row still says every test is compiled into the one test runner) [review] (test: sh tools/compile_review_test.sh make-test-row)
+- [x] 11.1 make test row still says every test is compiled into the one test runner (finding: make test row still says every test is compiled into the one test runner) [review] (test: sh tools/compile_review_test.sh make-test-row)
