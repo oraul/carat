@@ -4,7 +4,7 @@
 # gain of make test-build beats the noise band, and the design records the
 # figures either way; when it is split, every test is in exactly one shard.
 # Usage: sh tools/runner_shards_test.sh [GROUP...]   with no group, every group runs;
-# groups: decision
+# groups: decision typed
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -79,10 +79,31 @@ group_decision() {
   fi
 }
 
-groups=${*:-decision}
+# group_typed: the four tests that hand ProgramRead#read an empty hash
+# literal give it a typed environment (an instance variable pinned
+# Hash[String, String]), so a program that holds them, as a shard does,
+# compiles under --strict-rbs: an empty literal with no typed caller beside
+# it reaches begin_capture untyped and Spinel refuses the compile, which the
+# whole runner hid because other tests hand it a typed hash.
+group_typed() {
+  root="$work/typed.rb"
+  : > "$root"
+  for t in drivers_program_task drivers_program_task_cancel plugins_program_task plugins_program_task_limit; do
+    echo "require_relative \"$repo/test/$t\"" >> "$root"
+  done
+  (cd "$repo" && spinel $(spin flags) "$root" -c -O 0 --warn-widen --strict-rbs -o "$work/typed.c") > "$work/typed.out" 2>&1
+  same "the four tests compile together under --strict-rbs" 0 "$(grep -c -- '--strict-rbs' "$work/typed.out")"
+  same "the compile wrote its C" 1 "$([ -s "$work/typed.c" ] && echo 1 || echo 0)"
+  if [ "$(grep -c -- '--strict-rbs' "$work/typed.out")" != 0 ]; then
+    grep -- '--strict-rbs' "$work/typed.out" | head -n 3
+  fi
+}
+
+groups=${*:-decision typed}
 for g in $groups; do
   case $g in
     decision) group_decision ;;
+    typed) group_typed ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
