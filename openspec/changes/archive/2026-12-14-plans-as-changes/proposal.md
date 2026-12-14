@@ -12,6 +12,7 @@ The user asked on 2026-12-14 "why do we need the sprint if we already have the o
 - docs/sprints/deferred.md moves to docs/deferred.md with `git mv`, and every reader is repointed (tasks 4.x).
 - The 35 finished sprint files, the one-shot tests that pin them, and their rows in tools/tools_test.sh and docs/codebase-map.md are deleted (tasks 5.x).
 - The citations of the deleted sprint files in docs/deferred.md (17 From lines) and docs/spinel-notes.md (line 122) lose their backticks and stay as plain text, as the user decided; no check is loosened (task 5.39).
+- The four findings of review round 3.2 (tasks 9.2 to 9.5): the review bullet of pr.md counts the review tasks, the history row of plan-deferred-move asks a shallow checkout only where the move is cut off, the CI repairs carry the tags of the plan tasks that own their rows, and the design list has no split.
 - The prose: exactly the three approved lines of CLAUDE.md, docs/workflow.md, the planner, contributor, and reviewer agents, docs/conventions.md, docs/codebase-map.md, and README.md (tasks 6.x).
 
 ## Capabilities
