@@ -1543,7 +1543,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 
 ### Lint smoke and runner
 
-Belongs: the lint test and the programs that pin its rules, the smoke test that runs the built binary, and the runner that runs every test in one program.
+Belongs: the lint test and the programs that pin its rules, the smoke test that runs the built binary, and the runner: the shards that each run a quarter of the tests and the program that requires them all.
 
 Stays out: tests of one feature.
 
@@ -1565,6 +1565,10 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint_untyped_reasons.rb`
 - `test/lint_uses.rb`
 - `test/runner/run_all.rb`
+- `test/runner/shard_1.rb`
+- `test/runner/shard_2.rb`
+- `test/runner/shard_3.rb`
+- `test/runner/shard_4.rb`
 - `test/smoke_editor.rb`
 - `test/testing_nested_table.rb`
 
@@ -1594,6 +1598,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/probes/widen.rb`
 - `tools/rbs_probes.sh`
 - `tools/run_tests.sh`
+- `tools/shards.sh`
 - `tools/spinel/gen_respond_to_tables.rb`
 - `tools/spinel/spinel_rt_responds_generated.h`
 - `tools/spinel_checkout.sh`
