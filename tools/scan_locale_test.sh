@@ -8,7 +8,7 @@
 # throwaway repository, and its URL is written split, so this file holds no
 # byte above 0x7F and no URL.
 # Usage: sh tools/scan_locale_test.sh [GROUP...]   with no group, every group runs;
-# groups: bytes, steps, pr-failure
+# groups: bytes, steps, pr-failure, pr-locale
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -292,13 +292,47 @@ group_pr_failure() {
   lacks "the real scanner failing: not the line of forbidden text" 'holds text' "$work/pr.out"
 }
 
-all_groups="bytes steps pr-failure"
+# group_pr_locale: pr_scan runs its tr, sort, and grep in the C locale,
+# whatever locale it is called in.
+group_pr_locale() {
+  prsetup
+  rec="$work/prlocale"
+  mkdir -p "$rec"
+  for tool in tr sort grep; do
+    real=$(command -v "$tool")
+    {
+      echo '#!/bin/sh'
+      echo "echo \"\${LC_ALL-unset}\" >> \"$rec/$tool\""
+      echo "exec $real \"\$@\""
+    } > "$rec/$tool.sh"
+    mkdir -p "$rec/bin"
+    cp "$rec/$tool.sh" "$rec/bin/$tool"
+    chmod +x "$rec/bin/$tool"
+  done
+  for called in C.UTF-8 en_US.UTF-8 POSIX; do
+    rm -f "$rec/tr" "$rec/sort" "$rec/grep"
+    prscan PATH="$rec/bin:$PATH" LC_ALL="$called" LANG="$called" STUB_ON="--log" STUB_STATUS=1 STUB_OUT="a.txt:1: url: found"
+    for tool in tr sort grep; do
+      if [ ! -s "$rec/$tool" ]; then
+        echo "fail: pr_scan called from $called runs $tool at least once"
+        fail=1
+      elif [ "$(LC_ALL=C sort -u "$rec/$tool")" != C ]; then
+        echo "fail: pr_scan called from $called runs every $tool in the C locale"
+        printf 'got: %s\n' "$(LC_ALL=C sort -u "$rec/$tool" | tr '\n' ' ')"
+        fail=1
+      fi
+    done
+  done
+}
+
+all_groups="bytes steps pr-failure pr-locale"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
     bytes) group_bytes ;;
     steps) group_steps ;;
     pr-failure) group_pr_failure ;;
+    pr-locale) group_pr_locale ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
