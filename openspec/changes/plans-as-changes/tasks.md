@@ -77,6 +77,6 @@
 
 - [x] 6.1 CLAUDE.md differs from main by exactly the three approved lines [sprint 6] (test: sh tools/workflow_test.sh plan-claude)
 - [x] 6.2 docs/workflow.md describes the plan as a change's plan.md, and its format example passes plan-check [sprint 6] (test: sh tools/workflow_test.sh plan-workflow-doc)
-- [ ] 6.3 planner.md, contributor.md, and reviewer.md read the change's plan.md where they read the sprint file [sprint 6] (test: sh tools/workflow_test.sh plan-agents)
+- [x] 6.3 planner.md, contributor.md, and reviewer.md read the change's plan.md where they read the sprint file [sprint 6] (test: sh tools/workflow_test.sh plan-agents)
 - [ ] 6.4 docs/conventions.md and docs/codebase-map.md name plans as changes and list docs/deferred.md [sprint 6] (test: sh tools/workflow_test.sh plan-map)
 - [ ] 6.5 README.md says the planner writes plans and the deferred node reads docs/deferred.md, within its budget [sprint 6] (test: sh tools/workflow_test.sh plan-readme)
