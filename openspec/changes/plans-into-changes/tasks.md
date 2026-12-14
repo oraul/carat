@@ -26,4 +26,4 @@
 
 ## 4. Review findings
 
-- [ ] 4.1 The guard misses a path in a fenced code block or in a nested docs file (finding: The guard misses a path in a fenced code block or in a nested docs file) [review] (test: sh tools/workflow_test.sh sprints-guard-fence)
+- [x] 4.1 The guard misses a path in a fenced code block or in a nested docs file (finding: The guard misses a path in a fenced code block or in a nested docs file) [review] (test: sh tools/workflow_test.sh sprints-guard-fence)
