@@ -12,9 +12,11 @@
 # the threshold is fixed at 30000, not 45000; and the make test row of
 # docs/conventions.md says the runner is compiled in four shards; and the
 # design of the change fixes the squash title as a lowercase conventional
-# commit subject, since two subjects of the branch begin with a capital word.
+# commit subject, since two subjects of the branch begin with a capital word;
+# and the quiet_expect stub of tools/workflow_test.sh defines pool_quiet beside
+# pool_fits, so a case prints no not-found error on stderr.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title
+# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -127,7 +129,19 @@ group_pr_title() {
   fi
 }
 
-groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title}
+# group_quiet_stub: quiet_expect of tools/workflow_test.sh, cut out of that
+# file and run on its own, writes nothing to stderr for a passing case or a
+# failing one: the stub it makes defines every function expect() calls.
+group_quiet_stub() {
+  fn=$(sed -n '/^quiet_expect() {$/,/^}$/p' "$here/workflow_test.sh")
+  same "quiet_expect is found in workflow_test.sh" 1 "$(printf '%s\n' "$fn" | grep -c -x -F -e 'quiet_expect() {')"
+  err=$(sh -c "here='$here'; $fn
+quiet_expect TOOLS_TEST_VERBOSE=1 > /dev/null" 2>&1 > /dev/null)
+  same "quiet_expect writes nothing to stderr" "" "$err"
+  same "the stub defines pool_quiet beside pool_fits" 1 "$(grep -c -F -e 'pool_quiet() { :; }' "$here/workflow_test.sh")"
+}
+
+groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub}
 for g in $groups; do
   case $g in
     header) group_header ;;
@@ -138,6 +152,7 @@ for g in $groups; do
     backlog) group_backlog ;;
     make-test-row) group_make_test_row ;;
     pr-title) group_pr_title ;;
+    quiet-stub) group_quiet_stub ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
