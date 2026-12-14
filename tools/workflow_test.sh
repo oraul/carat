@@ -155,22 +155,6 @@ group_tdd_red() {
   expect "tdd-red: confirms a task whose red fails to load a file its fix adds" 1 '^confirmed 1\.3$' run_red
 }
 
-group_outcome() {
-  mkdir -p "$work/oc/docs/sprints" "$work/oc/openspec/changes/c" "$work/oc-state"
-  sprint "$work/oc/docs/sprints/sprint.20261129T120000Z.md"
-  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' '- [x] 1.2 parser part two [sprint 1] (test: sh b.sh)' '- [x] 2.1 count command [sprint 2] (test: sh c.sh)' > "$work/oc/openspec/changes/c/tasks.md"
-  printf '1.1\n1.2\n' > "$work/oc-state/confirmed"
-  run_oc() { (cd "$work/oc" && WORKFLOW_STATE="$work/oc-state" sh "$wsh" outcome c docs/sprints/sprint.20261129T120000Z.md); }
-  expect "outcome: a sprint task whose tasks are all confirmed is done" 0 '^done 1: The parser drops a trailing comma$' run_oc
-  expect "outcome: a sprint task with a task not confirmed is deferred" 0 '^deferred 2: Add the count command \(2\.1 not confirmed\)$' sh -c "cd '$work/oc' && rm -f docs/sprints/deferred.md && WORKFLOW_STATE='$work/oc-state' sh '$wsh' outcome c docs/sprints/sprint.20261129T120000Z.md"
-  expect "outcome: a deferred task's whole entry goes to docs/sprints/deferred.md" 0 '^## Task 2: Add the count command$' cat "$work/oc/docs/sprints/deferred.md"
-  expect "outcome: the deferred entry names the sprint it came from" 0 '^- From: docs/sprints/sprint\.20261129T120000Z\.md$' cat "$work/oc/docs/sprints/deferred.md"
-  expect "outcome: the done task is not deferred" 0 '^not deferred$' sh -c "grep -q 'Task 1:' '$work/oc/docs/sprints/deferred.md' || echo 'not deferred'"
-  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' > "$work/oc/openspec/changes/c/tasks.md"
-  expect "outcome: a sprint task no task serves is deferred" 0 '^deferred 2: Add the count command \(no task serves it\)$' run_oc
-  expect "outcome: refuses a missing sprint file" 1 'refused: no sprint file' sh -c "cd '$work/oc' && sh '$wsh' outcome c docs/sprints/none.md"
-}
-
 # body FILE: a pull request body the gates accept.
 body() {
   printf '%s\n' '## Summary' '' 'Adds a thing so users can do it. It was missing.' '' '---' '' '## Changes' '' '- Add the thing' '' '---' '' '## Testing' '' '- Run the tests, all pass' '- Run the security review of the committed diff, no findings' '' '---' '' '## Notes' '' 'None' > "$1"
@@ -406,13 +390,6 @@ group_checks2() {
   sprint "$work/dup.md"
   sed 's/^## Task 2: /## Task 1: /' "$work/dup.md" > "$work/dup2.md"
   expect "checks2: sprint-check refuses a repeated task number" 1 'refused: task 1 appears twice' wsh sprint-check "$work/dup2.md"
-  mkdir -p "$work/oc2/docs/sprints" "$work/oc2/openspec/changes/c" "$work/oc2-state"
-  sprint "$work/oc2/docs/sprints/sprint.20261129T120000Z.md"
-  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser [sprint 1] (test: sh a.sh)' > "$work/oc2/openspec/changes/c/tasks.md"
-  : > "$work/oc2-state/confirmed"
-  oc2() { (cd "$work/oc2" && WORKFLOW_STATE="$work/oc2-state" sh "$wsh" outcome c docs/sprints/sprint.20261129T120000Z.md); }
-  oc2 > /dev/null; oc2 > /dev/null
-  expect "checks2: outcome appends a deferred task once however often it runs" 0 '^1$' sh -c "grep -c '^## Task 2: ' '$work/oc2/docs/sprints/deferred.md'"
 }
 
 group_open2() {
@@ -3094,7 +3071,7 @@ group_plan_outcome() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-plan-check plan-outcome sprint-check open tdd outcome pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
+for g in ${*:-plan-check plan-outcome sprint-check open tdd pr message preflight loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

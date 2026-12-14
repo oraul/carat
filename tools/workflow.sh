@@ -44,12 +44,13 @@
 #       verdict instead of running the pair again; a refusal is never
 #       stored. It runs at most 2 proofs at once, their lines printed in
 #       the order of the tasks.
-#   sh tools/workflow.sh outcome CHANGE SPRINT   reports each task of the
-#       sprint file "done N: TITLE" when every tasks.md line marked
-#       "[sprint N]" is in $WORKFLOW_STATE/confirmed, else "deferred N: TITLE
-#       (why)", and appends each deferred task's whole section, with a
-#       "- From: SPRINT" line, to docs/sprints/deferred.md, so nothing
-#       planning moved out of the backlog is lost
+#   sh tools/workflow.sh outcome CHANGE   reports each task of the change's
+#       plan.md (openspec/changes/CHANGE/plan.md) "done N: TITLE" when every
+#       tasks.md line marked "[sprint N]" is in $WORKFLOW_STATE/confirmed,
+#       else "deferred N: TITLE (why)", and appends each deferred task's
+#       whole section, with a "- From: openspec/changes/CHANGE/plan.md"
+#       line, to docs/deferred.md, so nothing planning moved out of the
+#       backlog is lost
 #   sh tools/workflow.sh pr CHANGE [TITLE]   gates TITLE (else $WORKFLOW_STATE/title) (a conventional commit
 #       subject of at most 72 characters, scanned for forbidden text),
 #       the subjects of the commits from BASE (none over 72 characters),
@@ -391,14 +392,14 @@ DUPS
 
 outcome() {
   change=${1:-}
-  sprint=${2:-}
   [ -n "$change" ] || usage
-  [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
+  sprint=openspec/changes/$change/plan.md
+  [ -f "$sprint" ] || refuse "no plan.md for change $change"
   file=$(tasks_file "$change") || refuse "no tasks.md for change $change"
   state=${WORKFLOW_STATE:-build/workflow/$change}
   confirmed="$state/confirmed"
   [ -f "$confirmed" ] || : > "$confirmed" 2> /dev/null || confirmed=/dev/null
-  deferred=docs/sprints/deferred.md
+  deferred=docs/deferred.md
   for n in $(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$sprint"); do
     title=$(sed -n -E "s/^## Task $n: (.*)/\\1/p" "$sprint" | head -n 1)
     ids=$(grep -E "^- \[[ x]\] [0-9][0-9.]* .*\[sprint $n\]" "$file" | sed -E 's/^- \[[ x]\] ([0-9][0-9.]*) .*/\1/')
@@ -420,7 +421,7 @@ outcome() {
       continue
     fi
     mkdir -p "$(dirname "$deferred")"
-    [ -f "$deferred" ] || printf '# Deferred\n\nSprint tasks a delivery did not finish, each with its whole entry.\n' > "$deferred"
+    [ -f "$deferred" ] || printf '# Deferred\n\nPlan tasks a delivery did not finish, each with its whole entry.\n' > "$deferred"
     {
       echo
       awk -v n="$n" '
