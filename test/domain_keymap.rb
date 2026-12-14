@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/keymap"
+require_relative "../carat/domain/default_config"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name

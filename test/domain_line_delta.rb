@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/json"
+require_relative "../carat/domain/line_delta"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name

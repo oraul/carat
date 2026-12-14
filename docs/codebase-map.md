@@ -1046,7 +1046,7 @@ Belongs: tests of the configuration records, the gateway, and the assembly.
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Hello plugin
+Uses: Configuration records, Editor harness, Entry points, Grammar and keymap, Hello plugin, Port doubles
 
 Rules: docs/conventions.md Testing.
 
@@ -1074,7 +1074,7 @@ Belongs: tests of keys, the grammar, the keymap, motions, text objects, search, 
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Hello plugin
+Uses: Async and JSON, Configuration records, Editor harness, Entry points, Ex grammar and substitution, Grammar and keymap, Hello plugin, Motions and search
 
 Rules: docs/conventions.md Testing.
 
@@ -1118,7 +1118,7 @@ Belongs: tests of the buffer and its edits, transactions, insert mode, completio
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Editor state and messages, Frame and display, Undo history, Windows and layout
 
 Rules: docs/conventions.md Testing.
 
@@ -1148,7 +1148,7 @@ Belongs: tests of layouts, tabs, buffers, floats, folds, scrolling, and slots.
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Buffer and edits, Editor harness, Grammar and keymap, Motions and search, Plugin records, Windows and layout
 
 Rules: docs/conventions.md Testing.
 
@@ -1179,7 +1179,7 @@ Belongs: tests of the ex grammar, command-line mode, the ex handlers, substitute
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Editor state and messages, Ex grammar and substitution
 
 Rules: docs/conventions.md Testing.
 
@@ -1211,7 +1211,7 @@ Belongs: tests of the frame, the presenters, the start screen, filetypes, themes
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor harness, Entry points, Frame and display, Language service records, Motions and search, Plugin contract, Plugin records, Presenters, Ruby plugin, Syntax and themes
 
 Rules: docs/conventions.md Testing.
 
@@ -1285,7 +1285,7 @@ Belongs: tests of the plugin host, its tasks and hardening, and the finder, git 
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Explorer plugin, Hello plugin
+Uses: Configuration records, Editor harness, Explorer plugin, Frame and display, Hello plugin, Plugin records
 
 Rules: docs/conventions.md Testing.
 
@@ -1410,7 +1410,7 @@ Belongs: tests of the language gateway, definitions, hover, signatures, the jump
 
 Stays out: production code.
 
-Uses: Async and JSON, Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Language service records, Syntax and themes
 
 Rules: docs/conventions.md Testing.
 
@@ -1484,7 +1484,7 @@ Belongs: tests of the drivers, the fiber and process runners, the program jobs, 
 
 Stays out: production code.
 
-Uses: Editor harness
+Uses: Async and JSON, Editor harness
 
 Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 

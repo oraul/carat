@@ -1,4 +1,7 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/last_substitute"
+require_relative "../carat/domain/register_count"
+require_relative "../carat/domain/substitute_args"
+require_relative "../carat/domain/substitution"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name

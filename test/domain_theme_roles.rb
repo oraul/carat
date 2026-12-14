@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/themes"
 require_relative "../carat/testing"
 require_relative "domain_theme"
 
