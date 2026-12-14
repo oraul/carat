@@ -3418,7 +3418,8 @@ group_plan_agents() {
   expect "plan-agents: the record task of planner.md runs plan-check NAME" 0 '^yes$' sh -c 'grep -q -F "(test: sh tools/workflow.sh plan-check NAME)" "$1" && echo yes' _ "$ag/planner.md"
   expect "plan-agents: planner.md still reads docs/deferred.md" 0 '^ok$' has "$ag/planner.md" 'docs/deferred.md'
   expect "plan-agents: contributor.md delivers one planned change and reads the change's plan.md" 0 '^yes$' sh -c 'grep -q -F "You deliver one planned change" "$1" && grep -q -F "Read the change'"'"'s plan.md and the code every task touches" "$1" && echo yes' _ "$ag/contributor.md"
-  expect "plan-agents: contributor.md keeps a finding inside the plan's tasks and one task per plan task" 0 '^2$' sh -c 'grep -c -F -e "outside the plan'"'"'s tasks" -e "One task per plan task" "$1"' _ "$ag/contributor.md"
+  expect "plan-agents: contributor.md keeps a finding inside the plan's tasks and one task per plan task" 0 '^3$' sh -c 'grep -c -F -e "outside the plan'"'"'s tasks" -e "One task per plan task" "$1"' _ "$ag/contributor.md"
+  expect "plan-agents: contributor.md says the plan.md is frozen" 0 '^ok$' has "$ag/contributor.md" "plan.md is frozen: never edit or delete it"
   expect "plan-agents: contributor.md keeps the [sprint N] tag of tasks.md" 0 '^ok$' has "$ag/contributor.md" '[sprint N]'
   expect "plan-agents: reviewer.md reads the change's plan.md" 0 '^ok$' has "$ag/reviewer.md" "and the change's plan.md"
   expect "plan-agents: the agents stay within 8 KiB" 0 '^ok$' sh -c 'for f in "$1"/*.md; do test "$(wc -c < "$f")" -le 8192 || exit 1; done; echo ok' _ "$ag"
