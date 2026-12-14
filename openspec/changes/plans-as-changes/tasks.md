@@ -85,5 +85,5 @@
 
 - [x] 7.1 Any branch can lift the plan.md freeze by adding a plan.md of its own (finding: Any branch can lift the plan.md freeze by adding a plan.md of its own) [review] (test: sh tools/workflow_test.sh plan-freeze-lane)
 - [x] 7.2 outcome CHANGE refuses at Ship because the archive has already moved plan.md (finding: outcome CHANGE refuses at Ship because the archive has already moved plan.md) [review] (test: sh tools/workflow_test.sh plan-file)
-- [ ] 7.3 The plan.md freeze lets a type change of a plan.md pass (finding: The plan.md freeze lets a type change of a plan.md pass) [review] (test: sh tools/workflow_test.sh plan-freeze-type)
+- [x] 7.3 The plan.md freeze lets a type change of a plan.md pass (finding: The plan.md freeze lets a type change of a plan.md pass) [review] (test: sh tools/workflow_test.sh plan-freeze-type)
 - [ ] 7.4 The freeze reads only non-merge first-parent commits, so a merge commit can edit a plan.md unseen (finding: The freeze reads only non-merge first-parent commits, so a merge commit can edit a plan.md unseen) [review] (test: sh tools/workflow_test.sh plan-freeze-merge)
