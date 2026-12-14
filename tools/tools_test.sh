@@ -9,6 +9,8 @@
 # tools/spec_validate.sh (the archive preview, with a stub openspec),
 # tools/spinel_warnings.sh (the build targets on a stub toolchain), every
 # gate of tools/gates.sh, each passing and refusing, and tools/workflow_test.sh.
+# The cases that run a test script of tools/ alone run side by side, at most
+# TOOLS_TEST_JOBS at once (4), through tools/job_pool.sh, and settle in order.
 # Prints "FAIL NAME" and the output of each failing case, then "P/T passed";
 # with TOOLS_TEST_VERBOSE=1 it also prints "ok   NAME" for each passing case
 # (a green run is otherwise a single line, small enough for the workflow's
@@ -28,22 +30,54 @@ MAIL="someone""@""example.org"
 TIER="son""net"
 passed=0
 total=0
+. "$here/job_pool.sh"
+pool=$work/pool
+pool_init "$pool" "${TOOLS_TEST_JOBS:-4}"
+pool_home=$(cd "$here/.." && pwd)
 
 # expect NAME STATUS PATTERN COMMAND...: COMMAND exits with STATUS and its
-# output matches the extended regular expression PATTERN.
+# output matches the extended regular expression PATTERN. A command that
+# tools/job_pool.sh says is self-contained (a test script of tools/ alone or
+# with a group name) starts in the background, up to TOOLS_TEST_JOBS at once
+# (4), and settles in order at the end (settle_pool), so a run takes the time
+# of its serial cases and the longest jobs, not the sum of them all.
 expect() {
   name=$1 want=$2 pattern=$3
   shift 3
   total=$((total + 1))
+  if pool_fits "$@"; then
+    pool_start "$@"
+    printf '%s\n' "$name" > "$pool/$pool_n.name"
+    printf '%s\n' "$want" > "$pool/$pool_n.want"
+    printf '%s\n' "$pattern" > "$pool/$pool_n.pattern"
+    return
+  fi
   out=$("$@" 2>&1)
   got=$?
-  if [ "$got" = "$want" ] && printf '%s\n' "$out" | grep -q -E -- "$pattern"; then
+  verdict "$name" "$want" "$pattern" "$got" "$out"
+}
+
+# verdict NAME WANT PATTERN GOT OUT: count the case as passed or print it as
+# failed with its output.
+verdict() {
+  if [ "$4" = "$2" ] && printf '%s\n' "$5" | grep -q -E -- "$3"; then
     passed=$((passed + 1))
-    if [ "${TOOLS_TEST_VERBOSE:-}" = 1 ]; then echo "ok   $name"; fi
+    if [ "${TOOLS_TEST_VERBOSE:-}" = 1 ]; then echo "ok   $1"; fi
   else
-    echo "FAIL $name (exit $got, wanted $want and /$pattern/)"
-    printf '%s\n' "$out" | sed 's/^/  | /'
+    echo "FAIL $1 (exit $4, wanted $2 and /$3/)"
+    printf '%s\n' "$5" | sed 's/^/  | /'
   fi
+}
+
+# settle_pool: wait for the cases that run in the background and settle each
+# one in the order it started.
+settle_pool() {
+  pool_wait
+  i=1
+  while [ "$i" -le "$pool_n" ]; do
+    verdict "$(cat "$pool/$i.name")" "$(cat "$pool/$i.want")" "$(cat "$pool/$i.pattern")" "$(pool_status "$i")" "$(pool_out "$i")"
+    i=$((i + 1))
+  done
 }
 
 git_q() {
@@ -2845,5 +2879,15 @@ expect "rbs tests: the deferred group passes" 0 "^ok   rbs tests: deferred$" sh 
 expect "rbs tests: the figures group passes" 0 "^ok   rbs tests: figures$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh figures' _ "$here/.."
 expect "rbs tests: the generated group passes" 0 "^ok   rbs tests: generated$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh generated' _ "$here/.."
 
+# The job pool (tools/job_pool.sh) the self-contained cases run through, so
+# make tools-test finishes within the ten minutes a verify may take: an unknown
+# group is refused, and each group passes.
+expect "job pool: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/job_pool_test.sh" nope
+expect "job pool: the fits group passes" 0 "^ok   job pool: fits$" sh "$here/job_pool_test.sh" fits
+expect "job pool: the order group passes" 0 "^ok   job pool: order$" sh "$here/job_pool_test.sh" order
+expect "job pool: the bounded group passes" 0 "^ok   job pool: bounded$" sh "$here/job_pool_test.sh" bounded
+expect "job pool: the status group passes" 0 "^ok   job pool: status$" sh "$here/job_pool_test.sh" status
+
+settle_pool
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

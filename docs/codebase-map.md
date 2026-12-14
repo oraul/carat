@@ -1589,6 +1589,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `spin.toml`
 - `tools/analysis_budget.sh`
 - `tools/load_budget.sh`
+- `tools/job_pool.sh`
 - `tools/load_budget.txt`
 - `tools/build_baseline.sh`
 - `tools/metrics.sh`
@@ -1720,6 +1721,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/job_pool_test.sh`
 - `tools/narrow_loads_test.sh`
 - `tools/plugins_out_test.sh`
 - `tools/preview_thirds_review_test.sh`

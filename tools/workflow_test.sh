@@ -2267,12 +2267,13 @@ group_proposal_round9() {
   expect "proposal-round9: the bullet says the user raised the review limit to 10 rounds (16.4)" 0 '^ok$' has "$p" "MAX_REVIEWS to 10 (16.4)"
 }
 
-# quiet_expect [ENV=VALUE] ...: the expect function of tools/tools_test.sh,
-# cut out of that file and run on one passing and one failing case, so the
-# whole file (minutes of work) does not run.
+# quiet_expect [ENV=VALUE] ...: the expect and verdict functions of
+# tools/tools_test.sh, cut out of that file and run on one passing and one
+# failing case with no pool (pool_fits refuses every command), so the whole
+# file (minutes of work) does not run.
 quiet_expect() {
-  fn=$(sed -n '/^expect() {$/,/^}$/p' "$here/tools_test.sh")
-  env "$@" sh -c "passed=0 total=0; $fn
+  fn=$(sed -n -e '/^expect() {$/,/^}$/p' -e '/^verdict() {$/,/^}$/p' "$here/tools_test.sh")
+  env "$@" sh -c "passed=0 total=0; pool_fits() { return 1; }; $fn
 expect 'a passing case' 0 '^a\$' echo a
 expect 'a failing case' 0 '^b\$' echo a" _
 }
