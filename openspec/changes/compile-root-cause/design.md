@@ -12,6 +12,41 @@ The sprint file `docs/sprints/sprint.20261211T110417Z.md` has nine tasks: the ro
 - Measures are taken through `make analysis-budget` (which compiles a root to C with `--warn-widen --strict-rbs`, through the guard), in a scratch copy of the tree under the session's scratchpad, never in the worktree, interleaved in one session, three repeats each, with peak memory read from `/proc` (VmHWM of the Spinel process) as `tools/build_baseline.sh` reads it. The machine has four cores and 15 GB; its noise floor is recorded with the figures.
 - The probes are programs written into a temporary directory by the test script itself, compiled through `tools/spinel_warnings.sh run` with the flags `spin flags` gives and `-I` at the worktree, so no probe file lives in the repository. A probe asserts a ratio of two measures of one session, never an absolute second, because the time depends on the machine.
 
-## Evidence
+## Measures at d6d4a5f0
 
-(filled in by the tasks of theme 1)
+The measures of the amendment of 2026-12-13, taken at the pin d6d4a5f0 through `make analysis-budget` in a scratch copy of the tree (the runner variants are the runner with lines removed, kept outside the worktree), interleaved in one session, three repeats each, with the peak memory of the Spinel process read from /proc. Seconds are the compile to C with `--warn-widen --strict-rbs` (no C compiler), the analysis column Spinel's `analysis` phase, the fixpoint column its `analysis_fixpoint` phase with the sweeps it ran in `rounds`.
+
+- main merged in: 2d472b65a44113d934dd8df4dff7fe1a7b12f437
+
+| variant | repeat | wall s | analysis s | an_cls_facts s | fixpoint s | rounds | peak MB |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| runner | 1 | 81.5 | 69.8 | 15.7 | 29.6 | 9 | 1440 |
+| runner | 2 | 81.2 | 69.0 | 15.4 | 29.5 | 9 | 1440 |
+| runner | 3 | 85.6 | 72.9 | 16.0 | 30.4 | 9 | 1450 |
+| runner-noplug | 1 | 81.1 | 69.4 | 15.6 | 29.2 | 9 | 1352 |
+| runner-noplug | 2 | 77.4 | 66.0 | 14.6 | 27.1 | 9 | 1349 |
+| runner-noplug | 3 | 78.0 | 66.2 | 14.8 | 27.6 | 9 | 1349 |
+| runner-domadp | 1 | 46.3 | 39.0 | 9.6 | 15.3 | 9 | 921 |
+| runner-domadp | 2 | 47.4 | 40.3 | 9.4 | 16.6 | 9 | 927 |
+| runner-domadp | 3 | 48.9 | 41.3 | 9.5 | 16.5 | 9 | 921 |
+| json | 1 | 0.5 | 0.1 | 0.0 | 0.0 | 4 | 0 |
+| json | 2 | 0.5 | 0.1 | 0.0 | 0.0 | 4 | 0 |
+| json | 3 | 0.5 | 0.1 | 0.0 | 0.0 | 4 | 0 |
+| domain-buffer | 1 | 23.4 | 21.8 | 6.4 | 7.4 | 7 | 525 |
+| domain-buffer | 2 | 24.5 | 22.8 | 6.8 | 7.7 | 7 | 528 |
+| domain-buffer | 3 | 26.5 | 24.6 | 7.3 | 8.0 | 7 | 534 |
+| editor-motions | 1 | 28.1 | 23.9 | 6.5 | 9.2 | 7 | 647 |
+| editor-motions | 2 | 31.6 | 27.0 | 6.6 | 10.6 | 7 | 680 |
+| editor-motions | 3 | 33.7 | 29.4 | 7.7 | 11.5 | 7 | 647 |
+| editor-motions-imemo-tree | 1 | 35.7 | 31.6 | 6.4 | 10.4 | 7 | 646 |
+| editor-motions-imemo-tree | 2 | 38.2 | 33.9 | 6.8 | 11.8 | 7 | 659 |
+| editor-motions-imemo-tree | 3 | 37.7 | 33.5 | 7.0 | 11.5 | 7 | 646 |
+
+- Machine and noise: four cores and 15 GB shared with the session's own short compiles; the three repeats of a root differ by 5 percent for the runner (69.0 to 72.9 s of analysis) and 5 to 6 percent for its two variants, 12 percent for test/domain_buffer.rb (21.8 to 24.6 s) and test/editor_motions.rb (23.9 to 29.4 s, the rows of the memo's tree mode 31.6 to 33.9 s), so a gain under about 4 s of the runner is noise, and the sprint's band of about 15 s is far above it. test/json.rb is under the poll of the memory reading (0.5 s), which shows 0 MB; its compile took 0.5 s.
+- Reading runner: the analysis is 70.5 s on average (wall 82.8 s), 15.7 s of it an_cls_facts and 29.8 s the fixpoint in 9 sweeps, with a peak of 1.44 GB; `an_settle_seed_boxes` ran once and changed nothing (calls=1 changed=0), so the runner re-runs no pass at the pin; it writes 63 MB of C for 9,322 methods and `an_elab_points` rebuilt 20 times.
+- Reading runner-noplug: without the 30 tests that define a Plugin subclass (test/use_cases_plugins.rb and the 29 others that `grep` finds) the analysis is 67.2 s on average, 3.3 s (4.7 percent) less than the runner's 70.5 s, 476 methods fewer in the C: the test-only subclasses are not a lever, the gain is inside the noise.
+- Reading runner-domadp: the runner of the 153 tests of domain and adapters only (no use case, plugin, or editor test) analyzes in 40.2 s on average, 57 percent of the runner's, so the other 263 tests add 30.3 s, 0.115 s a test, and the library and the doubles, with 153 tests, are the floor of about 40 s.
+- Reading json: test/json.rb requires only carat/domain/json and analyzes in 0.06 s; test/domain_buffer.rb, which requires the whole library as 401 of the 416 tests do, analyzes in 23.1 s on average (1,194 methods and 5.1 MB of C, `an_elab_points` 17 builds): the 23 s is the load, not the test.
+- Reading domain-buffer: 23.1 s on average over 21.8, 22.8, and 24.6 s, 7 sweeps, 7.3 s of an_cls_facts, 535 MB at the peak; the council's 38.9 s at 3f2edb3f is not this pin's figure, and its 9.0 s with domain-only requires is measured as the load probe of the root-cause note (4.8 s of analysis for the 150 requires of version, plugin_api, and the domain layer against 19 s for the library, `Probe load`).
+- Reading editor-motions: 26.8 s of analysis on average, 7 sweeps, 18 builds of `an_elab_points`, 18.8 MB of C for 5,623 methods; `bin/carat.rb`, the editor, analyzes in 22.7, 23.5, and 23.0 s with 7 sweeps and `an_settle_seed_boxes` calls=1 changed=0 (three repeats made after the others, in the same session).
+- Reading editor-motions-imemo-tree: `SPINEL_IMEMO=tree` (diagnosis only, never a build setting) keeps an answer for its own tree only instead of the memo's: the analysis is 33.0 s on average against 26.8 s, slower in each of the three pairs (+7.7, +6.9, +4.1 s), so at the pin the memo wins and the memo is not the cost; the same run at 5d4a2888 is in the bisect section.
