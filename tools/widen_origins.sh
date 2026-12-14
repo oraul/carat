@@ -133,9 +133,10 @@ run() {
   echo "widen-origins: $root" >&2
   # shellcheck disable=SC2086
   if ! SP_TIMING=1 spinel $flags "$root" "$@" -o "$dir/$name.c" 2> "$log"; then
-    # the guard names a refusal (--strict-rbs); the tail is what else it said
+    # the guard names a refusal (--strict-rbs); the tail is what else it said,
+    # without the lines the guard printed
     sh "$here/spinel_warnings.sh" check "widen-origins: $root" "$log" || true
-    grep -v '^spinel-timing' "$log" | tail -n 20 >&2
+    grep -v -E '^spinel-timing|^spinel: (.*: )?(warning|note): |^spinel: ([^ ]+: )?--strict-rbs: ' "$log" | tail -n 20 >&2
     echo "widen-origins: $root did not compile" >&2
     exit 1
   fi
