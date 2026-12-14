@@ -98,4 +98,4 @@
 
 ## 9. Review round 3
 
-- [ ] 9.1 The pull request text counts 70 tasks and does not mention the CI repairs (finding: The pull request text counts 70 tasks and does not mention the CI repairs) [review] (test: sh tools/workflow_test.sh plan-pr-text)
+- [x] 9.1 The pull request text counts 70 tasks and does not mention the CI repairs (finding: The pull request text counts 70 tasks and does not mention the CI repairs) [review] (test: sh tools/workflow_test.sh plan-pr-text)
