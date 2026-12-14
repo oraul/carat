@@ -11,6 +11,8 @@
 - Test rows live in tools/workflow_test.sh, one group per task, each run by `sh tools/workflow_test.sh GROUP`; the groups that read prose of a migration are run only by name, as the file's other one-time groups are. The old groups of sprint-check, outcome, and preflight are rewritten for plan-check and the change, every assertion carried over.
 - The 35 finished sprint files are deleted. docs/sprints/sprint.20261214T075947Z.md, the scan-text-locale sprint, merged after the sprint file of this change was written and is in neither the 35 nor the 17 pending; this change leaves it untouched for D2, and says so in the report.
 
+- The citations of a deleted sprint file stay as text and lose their backticks. 17 "- From:" lines of docs/deferred.md name the finished sprints 20261211T110410Z to 110417Z, and line 122 of docs/spinel-notes.md names 20261204T002453Z, each in backticks; the paths check of tools/docs_lint.sh refuses a backticked path that does not exist. The user decided (a): the citations name deleted files as plain text, keeping their words, because they record where an entry came from and that file is gone, while no gate is loosened and docs_lint gets no exemption; the archived OpenSpec changes and git history still hold the files. The md5 of the From lines pinned by the plan-deferred-move rows is repinned for the backtick-free lines, and a plan-citations row pins the 17 citations, the plain text of the notes line, and the passing paths check (task 5.39).
+
 ## Order
 
 Theme 1 (workflow.sh) comes first because the others call it, then deliver.js, the freeze, the move of deferred.md, the deletions, and the prose last, since the prose and the map describe the finished state.
