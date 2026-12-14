@@ -37,11 +37,13 @@ fi
   rm -rf "$dest"
   refuse "the repository holds no file"
 }
-for d in "$dest"/.[!.]*; do
-  if [ -d "$d" ]; then
-    rm -rf "$d"
-  fi
-done
+# Every directory whose name starts with a dot, at any depth (git is not
+# there yet; the repository is made below).
+find "$dest" -mindepth 1 -type d -name '.*' -prune -exec rm -rf {} + ||
+  {
+    rm -rf "$dest"
+    refuse "cannot leave out the dot directories"
+  }
 (
   cd "$dest" &&
     export GIT_AUTHOR_NAME=carat GIT_AUTHOR_EMAIL= GIT_COMMITTER_NAME=carat GIT_COMMITTER_EMAIL= &&
