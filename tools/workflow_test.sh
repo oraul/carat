@@ -3298,9 +3298,37 @@ group_plan_deferred_comments() {
   expect "plan-deferred-comments: the deferred-links group passes" 0 '^ok   guard lows: deferred-links$' sh "$here/guard_lows_test.sh" deferred-links
 }
 
+# readers FILE GROUP...: the groups of a test file that read the list, which
+# run with the toolchain on the PATH as the tests of tools/ run.
+readers() {
+  f=$1
+  shift
+  (cd "$root" && PATH="${PREFIX:-$root/tmp/.toolchain}/bin:$PATH" sh "tools/$f" "$@")
+}
+
+group_plan_deferred_readers() {
+  expect "plan-deferred-readers: no script of tools/ names the old list" 0 '^0$' sh -c 'cd "$1" && grep -l -F -e "$2" tools/*.sh | wc -l | tr -d " "' _ "$root" "$old_deferred"
+  expect "plan-deferred-readers: rbs_domain reads docs/deferred.md" 0 '^ok   rbs domain: deferred$' readers rbs_domain_test.sh deferred
+  expect "plan-deferred-readers: rbs_guard reads docs/deferred.md" 0 '^ok   rbs guard: ' readers rbs_guard_test.sh
+  expect "plan-deferred-readers: rbs_helpers reads docs/deferred.md" 0 '^ok   rbs helpers: deferred$' readers rbs_helpers_test.sh deferred
+  expect "plan-deferred-readers: rbs_plugins reads docs/deferred.md" 0 '^ok   rbs plugins: deferred deferred-comma$' readers rbs_plugins_test.sh deferred deferred-comma
+  expect "plan-deferred-readers: rbs_strict reads docs/deferred.md" 0 '^ok   rbs strict: docs-rule deferred deferred-where$' readers rbs_strict_test.sh docs-rule deferred deferred-where
+  expect "plan-deferred-readers: rbs_tests reads docs/deferred.md" 0 '^ok   rbs tests: deferred$' readers rbs_tests_test.sh deferred
+  expect "plan-deferred-readers: rbs_use_cases reads docs/deferred.md" 0 '^ok   rbs use cases: deferred$' readers rbs_use_cases_test.sh deferred
+  expect "plan-deferred-readers: rbs_adapters reads docs/deferred.md" 0 '^ok   rbs adapters: deferred wired-publish-open$' readers rbs_adapters_test.sh deferred wired-publish-open
+  expect "plan-deferred-readers: backlog_sweep reads docs/deferred.md" 0 '^ok   backlog sweep: state-file-moved cmdline-budget$' readers backlog_sweep_test.sh state-file-moved cmdline-budget
+  expect "plan-deferred-readers: plugins_out reads docs/deferred.md" 0 '^ok   plugins out: decision$' readers plugins_out_test.sh decision
+  expect "plan-deferred-readers: runner_shards reads docs/deferred.md" 0 '^ok   runner shards: decision$' readers runner_shards_test.sh decision
+  expect "plan-deferred-readers: spinel_pin reads docs/deferred.md" 0 '^ok   spinel pin: concurrency sprint-tags notes-clash$' readers spinel_pin_test.sh concurrency sprint-tags notes-clash
+  expect "plan-deferred-readers: upstream_requests reads docs/deferred.md" 0 '^ok   upstream requests: entries$' readers upstream_requests_test.sh entries
+  expect "plan-deferred-readers: glass_warm_plan reads docs/deferred.md" 0 '^ok   glass warm plan: ' readers glass_warm_plan_test.sh
+  expect "plan-deferred-readers: the backlog sweeps sprint test still pins the sprint's wording of the list" 0 '^0$' sh -c 'cd "$1" && sh tools/backlog_sweeps_sprint_test.sh path capture 2>&1 | grep -c "of the sprint"' _ "$root"
+  expect "plan-deferred-readers: the planner reads docs/deferred.md" 0 '^ok$' has "$root/.claude/agents/planner.md" 'docs/deferred.md'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-meta plan-lane plan-freeze plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
