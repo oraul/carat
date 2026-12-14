@@ -12,8 +12,11 @@
 # Usage: sh tools/compile_root_cause_test.sh [GROUP...]   with no group, every group runs;
 # groups: load required rerun figures bisect wired note
 # Run from the repository root. The groups that compile use the toolchain of
-# PATH, as the Makefile does (tmp/.toolchain/bin).
+# PREFIX (tmp/.toolchain when it is not set), which this script puts on its
+# own PATH, so it passes run alone as well as under make.
 set -u
+PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH"
+export PATH
 fail=0
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-root-cause-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
