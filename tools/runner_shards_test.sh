@@ -4,7 +4,7 @@
 # gain of make test-build beats the noise band, and the design records the
 # figures either way; when it is split, every test is in exactly one shard.
 # Usage: sh tools/runner_shards_test.sh [GROUP...]   with no group, every group runs;
-# groups: decision typed coverage
+# groups: decision typed coverage build
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -153,12 +153,108 @@ status 1" "$(checked "$d")"
   same "the list has a line for each test" "$tests" "$(sh "$here/shards.sh" list | wc -l | tr -d ' ')"
 }
 
-groups=${*:-decision typed coverage}
+# stub_shards: a stub spin, spinel, and spinel-doctor under $work/tc, which
+# make's PATH puts first. The stub spinel records each root it compiles, with
+# the seconds it started and ended (it takes two), writes a binary that
+# prints its own path and arguments, and prints the timing lines of a report
+# when SP_TIMING is set: an_cls_facts 1000 ms, analysis 1000 ms (3000 for the
+# binary named run_all_3, 9000 when STUB_RATIO_BAD names that binary's number),
+# and refuses a compile of the binary STUB_FAIL names.
+stub_shards() {
+  tc="$work/tc"
+  mkdir -p "$tc/bin" "$tc/out"
+  cat > "$tc/bin/spinel" <<'STUB'
+#!/bin/sh
+out=
+root=
+while [ $# -gt 0 ]; do
+  case $1 in
+    -o) out=$2; shift ;;
+    *.rb) root=$1 ;;
+  esac
+  shift
+done
+case $out in
+  *.repeat*) exit 0 ;;
+esac
+k=${out##*_}
+echo "$root" >> "$STUB_OUT/compiled"
+echo "start $(date +%s)" >> "$STUB_OUT/stamps"
+sleep 2
+echo "end $(date +%s)" >> "$STUB_OUT/stamps"
+if [ "${STUB_FAIL:-}" = "$k" ]; then
+  echo "spinel: $root: a stub error" >&2
+  exit 1
+fi
+printf '#!/bin/sh\necho "ran $0 $*"\n' > "$out"
+chmod +x "$out"
+analysis=1000
+[ "$k" = 3 ] && analysis=3000
+[ "${STUB_RATIO_BAD:-}" = "$k" ] && analysis=9000
+[ -n "${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1000\nspinel-timing: phase=analysis ms=%s\nspinel-timing: phase=analysis_renarrow rounds=0\n' "$analysis" >&2
+exit 0
+STUB
+  printf '#!/bin/sh\nexit 0\n' > "$tc/bin/spin"
+  printf '#!/bin/sh\necho "spinel-doctor: clean"\n' > "$tc/bin/spinel-doctor"
+  chmod +x "$tc/bin/spinel" "$tc/bin/spin" "$tc/bin/spinel-doctor"
+}
+
+# shards_make [VAR=VALUE...]: make test-build of the repository on the stubs,
+# in a fresh output directory, its output in $work/out.
+shards_make() {
+  rm -rf "$tc/out"
+  mkdir -p "$tc/out"
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_OUT="$tc/out" "$@" make -s --no-print-directory -C "$repo" \
+    PREFIX="$tc" TEST_BIN="$tc/out/run_all" SPINEL_CACHE_DIR="$tc/cache" test-build > "$work/out" 2>&1
+}
+
+# group_build: make test-build compiles the shards side by side (each
+# compile starts before another ends), checks each shard's analysis against
+# the budget with its own report (a shard over the ratio fails the build, one
+# that does not compile fails it naming its root and writes no runner), writes
+# the runner build/test/run_all that runs a test from the binary of the shard
+# that holds it (an unknown name exits 2), and copies the report of the
+# slowest shard to run_all.timing for make metrics and make diagnose.
+group_build() {
+  stub_shards
+  shards_make
+  same "make test-build passes on the stubs" 0 "$?"
+  same "it compiled four roots" 4 "$(wc -l < "$tc/out/compiled" | tr -d ' ')"
+  for k in 1 2 3 4; do
+    same "it compiled shard $k" 1 "$(grep -c -x "test/runner/shard_$k.rb" "$tc/out/compiled")"
+    same "it wrote the binary of shard $k" 1 "$([ -x "$tc/out/run_all_$k" ] && echo 1 || echo 0)"
+    same "it wrote the report of shard $k" 1 "$([ -f "$tc/out/run_all_$k.timing" ] && echo 1 || echo 0)"
+  done
+  same "it never compiled the whole runner" 0 "$(grep -c -x 'test/runner/run_all.rb' "$tc/out/compiled")"
+  last_start=$(sed -n 's/^start //p' "$tc/out/stamps" | sort -n | tail -n 1)
+  first_end=$(sed -n 's/^end //p' "$tc/out/stamps" | sort -n | head -n 1)
+  same "every shard started before one ended" 1 "$([ "$last_start" -le "$first_end" ] && echo 1 || echo 0)"
+  same "the runner is a script" 1 "$([ -x "$tc/out/run_all" ] && head -n 1 "$tc/out/run_all" | grep -c '^#!/bin/sh$')"
+  for name in adapters_assembly drivers_main_loop use_cases_toggle_reading; do
+    k=$(sh "$here/shards.sh" list | awk -v n="$name" '$2 == n { print $1 }')
+    same "the runner runs $name from shard $k" "ran $tc/out/run_all_$k $name" "$("$tc/out/run_all" "$name" | sed "s|^ran [^ ]*/out/|ran $tc/out/|")"
+  done
+  "$tc/out/run_all" no_such_test > "$work/unknown" 2>&1
+  same "an unknown name exits 2" 2 "$?"
+  same "it says the name" 1 "$(grep -c '^run_all: unknown test "no_such_test"' "$work/unknown")"
+  same "the report is the slowest shard's" "$(grep 'phase=analysis ms=' "$tc/out/run_all_3.timing")" "$(grep 'phase=analysis ms=' "$tc/out/run_all.timing")"
+
+  shards_make STUB_RATIO_BAD=2
+  same "a shard over the ratio fails the build" 2 "$?"
+  same "it names the shard" 1 "$(grep -c 'test/runner/shard_2.rb' "$work/out")"
+  shards_make STUB_FAIL=4
+  same "a shard that does not compile fails the build" 2 "$?"
+  same "it names its root" 1 "$(grep -c 'test/runner/shard_4.rb did not compile; no test ran' "$work/out")"
+  same "it writes no runner" 0 "$([ -e "$tc/out/run_all" ] && echo 1 || echo 0)"
+}
+
+groups=${*:-decision typed coverage build}
 for g in $groups; do
   case $g in
     decision) group_decision ;;
     typed) group_typed ;;
     coverage) group_coverage ;;
+    build) group_build ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
