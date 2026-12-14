@@ -3512,7 +3512,8 @@ group_plan_delete_files() {
 # tools/, so tools/tools_test.sh adds an expect case. It reads the branch against
 # origin/main, so it runs only by name.
 group_plan_cases() {
-  expect "plan-cases: the cases gate passes for this branch" 0 '^ok   cases' sh -c 'cd "$1" && sh tools/gates.sh cases' _ "$root"
+  # CI checks out the merge commit of the pull request and holds no origin/main: the base is then the merge commit's first parent, main's tip.
+  expect "plan-cases: the cases gate passes for this branch" 0 '^ok   cases' sh -c 'cd "$1" && b=origin/main; git rev-parse --verify -q origin/main > /dev/null || ! git rev-parse --verify -q HEAD^2 > /dev/null || b=HEAD^1; BASE=$b sh tools/gates.sh cases' _ "$root"
 }
 
 # The five one-shot tests of finished sprints, the sprint-tags groups of the
