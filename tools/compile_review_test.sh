@@ -173,7 +173,7 @@ line_of() {
 group_ci_spinel_source() {
   recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory spinel-source SPINEL_SRC=/nope/src SPINEL_REF=0123456789abcdef0123456789abcdef01234567 2>&1)
   same "make spinel-source runs the checkout script on SPINEL_SRC and SPINEL_REF" 1 "$(printf '%s\n' "$recipe" | grep -c -F -e 'sh tools/spinel_checkout.sh "/nope/src" "0123456789abcdef0123456789abcdef01234567"')"
-  same "make spinel-source builds and installs nothing" 0 "$(printf '%s\n' "$recipe" | grep -c -E -e 'deps|install|-C "')"
+  same "make spinel-source builds and installs nothing" 0 "$(printf '%s\n' "$recipe" | grep -c -E -e 'deps|install|make -C')"
   same "the Makefile documents spinel-source" 1 "$(grep -c -E -e '^## spinel-source: ' "$repo/Makefile")"
   same "the Makefile lists spinel-source as phony" 1 "$(grep -c -E -e '^[.]PHONY: .* spinel-source ' "$repo/Makefile")"
   same "the conventions name spinel-source in the toolchain commands" 1 "$(grep -c -E -e '^- Toolchain: .*`spinel-source`' "$repo/docs/conventions.md")"

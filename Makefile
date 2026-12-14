@@ -312,6 +312,10 @@ toolchain:
 	@echo "Installed spinel, spin, and spinel-doctor ($(SPINEL_REF)) under $(PREFIX)/bin."
 	@echo "The make targets find them there automatically; no PATH change is needed."
 
+## spinel-source: fetch SPINEL_REF into SPINEL_SRC and check it out, and build nothing: CI runs it before make tools-test, since its cache holds the installed toolchain alone and the upstream probes of tools/spinel_pin_test.sh read Spinel's sources at the pin
+spinel-source:
+	$(spinel_checkout)
+
 ## spinel-header: regenerate the vendored tools/spinel/spinel_rt_responds_generated.h for SPINEL_REF without Ruby: fetch SPINEL_REF into SPINEL_SRC, compile tools/spinel/gen_respond_to_tables.rb with the installed spinel, and run it on the checkout; a bump runs it after changing SPINEL_REF and before make toolchain
 spinel-header:
 	@command -v spinel >/dev/null 2>&1 || { echo "spinel-header: no spinel installed; run make toolchain at the current pin first" >&2; exit 1; }
@@ -647,4 +651,4 @@ help:
 	@echo
 	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
