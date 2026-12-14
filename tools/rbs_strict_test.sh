@@ -9,7 +9,8 @@
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
 # deferred, tighten, figures, anchor, ignore, strict-var, profile, no-spinel,
-# once-report, deferred-where, design-groups, classify-note, notes-scope
+# once-report, deferred-where, design-groups, classify-note, notes-scope,
+# notes-wherever
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -895,7 +896,16 @@ group_notes_scope() {
   lacks "the notes name no two scopes of the directories" 'Both scopes name' "$(cat "$notes")"
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report deferred-where design-groups classify-note notes-scope"
+# group_notes_wherever: the notes say a widened slot and a strict-rbs error fail
+# a build wherever they start or are located, and never that they fail it only
+# inside some scopes.
+group_notes_wherever() {
+  notes="$here/../docs/spinel-notes.md"
+  lacks "the notes say no slot fails only inside scopes" 'only inside the scopes' "$(cat "$notes")"
+  lacks "the notes name no scopes the guard bullet names" 'scopes the guard bullet' "$(cat "$notes")"
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report deferred-where design-groups classify-note notes-scope notes-wherever"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -920,6 +930,7 @@ for g in $groups; do
     design-groups) group_design_groups ;;
     classify-note) group_classify_note ;;
     notes-scope) group_notes_scope ;;
+    notes-wherever) group_notes_wherever ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

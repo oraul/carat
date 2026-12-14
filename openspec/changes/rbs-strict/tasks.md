@@ -32,3 +32,4 @@
 - [x] 4.8 The design's list of test groups leaves out deferred-where (finding: The design's list of test groups leaves out deferred-where) [review] (test: sh tools/rbs_strict_test.sh design-groups)
 - [x] 4.9 A comment of classify still says a slot is left out of the scope (finding: A comment of classify still says a slot is left out of the scope) [review] (test: sh tools/rbs_strict_test.sh classify-note)
 - [x] 4.10 Notes still speak of a scope the guard no longer has (finding: Notes still speak of a scope the guard no longer has) [review] (test: sh tools/rbs_strict_test.sh notes-scope)
+- [ ] 4.11 The notes still say a slot or a strict-rbs error fails a build only inside scopes (finding: The notes still say a slot or a strict-rbs error fails a build only inside scopes) [review] (test: sh tools/rbs_strict_test.sh notes-wherever)

@@ -2143,6 +2143,7 @@ expect "rbs strict: the deferred-where group passes" 0 "^ok   rbs strict: deferr
 expect "rbs strict: the design-groups group passes" 0 "^ok   rbs strict: design-groups$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh design-groups' _ "$here/.."
 expect "rbs strict: the classify-note group passes" 0 "^ok   rbs strict: classify-note$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh classify-note' _ "$here/.."
 expect "rbs strict: the notes-scope group passes" 0 "^ok   rbs strict: notes-scope$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh notes-scope' _ "$here/.."
+expect "rbs strict: the notes-wherever group passes" 0 "^ok   rbs strict: notes-wherever$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh notes-wherever' _ "$here/.."
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.
