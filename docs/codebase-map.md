@@ -1723,7 +1723,6 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/guard_lows_test.sh`
 - `tools/job_pool_test.sh`
 - `tools/narrow_loads_test.sh`
-- `tools/plans_as_changes_sprint_test.sh`
 - `tools/plugins_out_test.sh`
 - `tools/preview_thirds_review_test.sh`
 - `tools/rbs_adapters_test.sh`
