@@ -248,9 +248,9 @@ group_docs() {
   for a in planner contributor runner merger; do
     expect "docs: workflow.md names the agent $a" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '$a' '$doc' && echo ok"
   done
-  expect "docs: workflow.md gives the sprint file format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '## Task N: TITLE' '$doc' && echo ok"
+  expect "docs: workflow.md gives the plan format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '## Task N: TITLE' '$doc' && echo ok"
   expect "docs: workflow.md gives the tasks.md line format" 0 "^ok$" sh -c "test -f '$doc' && grep -q -F '[sprint N] (test: COMMAND)' '$doc' && echo ok"
-  expect "docs: the example sprint file in workflow.md passes plan-check" 0 '^plan: ok, 1 tasks$' sh -c "test -f '$doc' && mkdir -p '$work/example/openspec/changes/ex' && awk '/^\`\`\`sprint\$/ { on = 1; next } on && /^\`\`\`\$/ { exit } on' '$doc' > '$work/example/openspec/changes/ex/plan.md' && cd '$work/example' && sh '$wsh' plan-check ex"
+  expect "docs: the example plan in workflow.md passes plan-check" 0 '^plan: ok, 1 tasks$' sh -c "test -f '$doc' && mkdir -p '$work/example/openspec/changes/ex' && awk '/^\`\`\`plan\$/ { on = 1; next } on && /^\`\`\`\$/ { exit } on' '$doc' > '$work/example/openspec/changes/ex/plan.md' && cd '$work/example' && sh '$wsh' plan-check ex"
   expect "docs: docs/sprints/ exists for the sprint files" 0 "^ok$" sh -c "test -d '$root/docs/sprints' && echo ok"
 }
 
