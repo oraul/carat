@@ -10,7 +10,7 @@
 # times", and the group of NAME measures the ratio and fails when it is
 # lower.
 # Usage: sh tools/compile_root_cause_test.sh [GROUP...]   with no group, every group runs;
-# groups: load required rerun figures bisect
+# groups: load required rerun figures bisect wired
 # Run from the repository root. The groups that compile use the toolchain of
 # PATH, as the Makefile does (tmp/.toolchain/bin).
 set -u
@@ -269,7 +269,20 @@ group_bisect() {
   same "the table has the six passes the sprint names" 6 "$rows"
 }
 
-groups=${*:-load required rerun figures bisect}
+# group_wired: the script is in the code map, and tools/tools_test.sh holds a
+# row for each group named in this file's header, and one that refuses an
+# unknown group, so make tools-test (which make check runs) runs every probe.
+group_wired() {
+  same "the code map lists the script" 1 "$(grep -c -x -F -- '- `tools/compile_root_cause_test.sh`' docs/codebase-map.md)"
+  names=$(sed -n 's/^# groups: //p' tools/compile_root_cause_test.sh | head -n 1)
+  same "the header names the groups" 1 "$([ -n "$names" ] && echo 1 || echo 0)"
+  for g in $names; do
+    same "tools/tools_test.sh runs the group $g" 1 "$(grep -c -F -- "sh tools/compile_root_cause_test.sh $g' _ " tools/tools_test.sh)"
+  done
+  same "tools/tools_test.sh refuses an unknown group" 1 "$(grep -c -F -- 'expect "compile root cause: an unknown group is refused" 2' tools/tools_test.sh)"
+}
+
+groups=${*:-load required rerun figures bisect wired}
 for g in $groups; do
   case $g in
     load) group_load ;;
@@ -277,6 +290,7 @@ for g in $groups; do
     rerun) group_rerun ;;
     figures) group_figures ;;
     bisect) group_bisect ;;
+    wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
