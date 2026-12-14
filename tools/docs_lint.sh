@@ -423,11 +423,12 @@ $hits"
 }
 
 # frozen_plans: the plan.md paths that the commits of the branch from BASE,
-# and its staged changes, modify or delete, one "STATUS<tab>PATH" per line.
+# and its staged changes, change (modify, delete, or swap for a symlink:
+# every status but an add), one "STATUS<tab>PATH" per line.
 frozen_plans() {
   { git log --first-parent --no-merges --no-renames --name-status --format= "${BASE:-origin/main}..HEAD" -- 'openspec/changes/*/plan.md' 2>/dev/null
     git diff --cached --no-renames --name-status -- 'openspec/changes/*/plan.md' 2>/dev/null; } |
-    awk -F'\t' '($1 == "M" || $1 == "D") && $2 ~ /^openspec\/changes\/[^\/]+\/plan[.]md$/ && $2 !~ /^openspec\/changes\/archive\// { print }' | sort -u
+    awk -F'\t' '$1 != "A" && $2 ~ /^openspec\/changes\/[^\/]+\/plan[.]md$/ && $2 !~ /^openspec\/changes\/archive\// { print }' | sort -u
 }
 
 # archived_plan NAME PATH: the index holds, under
