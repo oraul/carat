@@ -3,6 +3,12 @@
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
 # groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# upstream groups: upstream-cache upstream-regression
+# The upstream groups run the reduced probe of an entry of docs/sprints/deferred.md (the
+# change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
+# fail when the entry is missing, or when the ratio they measure is outside the band the
+# entry records at d6d4a5f0, which is how a Spinel that fixed the cost, or made it worse, shows
+# at a bump; UPSTREAM_DEFERRED names another list, for the tools tests.
 # Run from the repository root.
 set -u
 NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
@@ -342,9 +348,124 @@ group_notes_clash() {
   done
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash}
+UPSTREAM=${UPSTREAM_DEFERRED:-docs/sprints/deferred.md}
+
+# up_entry CODE: the lines of the entry of the deferred list whose heading ends in (CODE).
+up_entry() {
+  awk -v c="($1)" '
+    /^## / { on = (substr($0, length($0) - length(c) + 1) == c) }
+    on { print }' "$UPSTREAM" 2> /dev/null
+}
+
+# up_band CODE: read the ratio and the band of the entry's Probe bullet into
+# UP_RATIO, UP_LOW, UP_HIGH; fail when the entry or the numbers are missing.
+up_band() {
+  text=$(up_entry "$1")
+  if [ -z "$text" ]; then
+    echo "fail: $UPSTREAM holds no entry whose heading ends in ($1)"
+    fail=1
+    return 1
+  fi
+  nums=$(printf '%s\n' "$text" | grep -E '^- Probe: ' | head -n 1 |
+    sed -n 's/.*ratio \([0-9][0-9.]*\) at d6d4a5f0 (band \([0-9][0-9.]*\) to \([0-9][0-9.]*\)).*/\1 \2 \3/p')
+  if [ -z "$nums" ]; then
+    echo "fail: the entry ($1) has no Probe bullet with its ratio at d6d4a5f0 and its band"
+    fail=1
+    return 1
+  fi
+  set -- $nums
+  UP_RATIO=$1 UP_LOW=$2 UP_HIGH=$3
+}
+
+# up_compile NAME FILE [FLAG...]: compile the probe to C with the flags of every
+# compile through the guard, Spinel's phase report kept in $upwork/NAME.log.
+up_compile() {
+  name=$1
+  file=$2
+  shift 2
+  SP_TIMING=1 sh tools/spinel_warnings.sh run "$name" "$upwork/$name.log" "$name did not compile" -- \
+    spinel $(spin flags) "$file" -c -O 0 --warn-widen --strict-rbs "$@" -o "$upwork/$name.c" > "$upwork/$name.out" 2>&1
+}
+
+# up_phase LOG PHASE KEY: the value of KEY on the line of a phase or a pass of the report.
+up_phase() {
+  awk -v phase="$2" -v key="$3" '
+    index($0, "phase=" phase " ") || index($0, "pass=" phase " ") {
+      for (i = 1; i <= NF; i++) if (index($i, key "=") == 1) { print substr($i, length(key) + 2); exit }
+    }' "$1"
+}
+
+# up_ratio A B: A over B to two places, 0 when B is empty or zero.
+up_ratio() {
+  awk -v a="$1" -v b="$2" 'BEGIN { if (b + 0 > 0) printf "%.2f", a / b; else print 0 }'
+}
+
+# up_judge CODE GROUP RATIO WHAT: fail unless the ratio is in the entry's band.
+up_judge() {
+  if ! awk -v r="$3" -v lo="$UP_LOW" -v hi="$UP_HIGH" 'BEGIN { exit !(r != "" && r + 0 >= lo + 0 && r + 0 <= hi + 0) }'; then
+    echo "fail: $2 measured $3 ($4), outside the band $UP_LOW to $UP_HIGH the entry ($1) records at d6d4a5f0 (ratio $UP_RATIO): Spinel changed the cost it describes, a fix or a regression; measure the reproducer again and update the entry"
+    fail=1
+  fi
+}
+
+# unreached_probe N: a program of N+1 classes of five methods each, whose
+# method names the one class it calls holds: the other N classes are never
+# instantiated and no method of theirs is called.
+unreached_probe() {
+  awk -v n="$1" 'BEGIN {
+    for (i = 0; i <= n; i++) {
+      printf "class Box%d\n  def initialize\n    @a = []\n    @n = %d\n  end\n", i, i
+      for (m = 0; m < 5; m++) {
+        printf "  def m%d(x)\n    s = x.to_s\n    t = s + \"%d\"\n    @a << t\n    @n = @n + t.size\n", m, i
+        printf "    if @n > 100\n      @a = []\n    end\n    @n\n  end\n"
+      }
+      printf "end\n"
+    }
+    printf "b = Box0.new\n"
+    for (m = 0; m < 5; m++) printf "puts b.m%d(%d)\n", m, m
+  }'
+}
+
+# group_upstream_cache: Spinel keeps no analysis between runs (U1): a program
+# compiled twice with --incremental and one cache directory analyzes as long
+# the second time as the first.
+group_upstream_cache() {
+  up_band U1 || return
+  unreached_probe 450 > "$upwork/cache.rb"
+  mkdir -p "$upwork/cachedir"
+  if ! (SPINEL_CACHE_DIR="$upwork/cachedir"; export SPINEL_CACHE_DIR; up_compile cache_a "$upwork/cache.rb" --incremental && up_compile cache_b "$upwork/cache.rb" --incremental); then
+    cat "$upwork/cache_a.out" "$upwork/cache_b.out" 2> /dev/null
+    echo "fail: the probe of the cache did not compile"
+    fail=1
+    return
+  fi
+  first=$(up_phase "$upwork/cache_a.log" analysis ms)
+  second=$(up_phase "$upwork/cache_b.log" analysis ms)
+  up_judge U1 upstream-cache "$(up_ratio "$second" "$first")" "the analysis of the second run, $second ms, over the first's, $first ms"
+}
+
+# group_upstream_regression: the passes of the fixpoint cost several times more
+# at 5d4a2888 than at the pin (U2): the pass analysis_fixpoint over an_cls_facts,
+# which the regression multiplies and nothing else moves, for the program that
+# requires the whole library.
+group_upstream_regression() {
+  up_band U2 || return
+  echo 'require "carat"' > "$upwork/regression.rb"
+  if ! up_compile regression "$upwork/regression.rb"; then
+    cat "$upwork/regression.out"
+    echo "fail: the probe of the regression did not compile"
+    fail=1
+    return
+  fi
+  fix=$(up_phase "$upwork/regression.log" analysis_fixpoint ms)
+  facts=$(up_phase "$upwork/regression.log" an_cls_facts ms)
+  up_judge U2 upstream-regression "$(up_ratio "$fix" "$facts")" "the fixpoint, $fix ms, over an_cls_facts, $facts ms"
+}
+
+groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression}
 cites_marker=$(mktemp)
-trap 'rm -f "$cites_marker"' EXIT
+upwork=$(mktemp -d)
+trap 'rm -rf "$cites_marker" "$upwork"' EXIT
 for g in $groups; do
   case $g in
     pin) group_pin ;;
@@ -362,6 +483,8 @@ for g in $groups; do
     pr-text) group_pr_text ;;
     pr-text-whole) group_pr_text_whole ;;
     notes-clash) group_notes_clash ;;
+    upstream-cache) group_upstream_cache ;;
+    upstream-regression) group_upstream_regression ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

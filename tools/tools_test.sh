@@ -2189,10 +2189,19 @@ if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
 fi
 
+# The upstream probes of the pin test (tools/spinel_pin_test.sh, upstream-*):
+# each runs the reduced probe of an entry of the deferred list when the
+# toolchain is installed.
+if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+  expect "spinel pin: the upstream-cache probe passes" 0 "^ok   spinel pin: upstream-cache$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-cache' _ "$here/.."
+  expect "spinel pin: the upstream-regression probe passes" 0 "^ok   spinel pin: upstream-regression$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-regression' _ "$here/.."
+fi
+
 # The upstream requests (tools/upstream_requests_test.sh): an unknown group is
 # refused, and the groups read the deferred list.
 expect "upstream requests: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/upstream_requests_test.sh" nope
 expect "upstream requests: the entries group passes" 0 "^ok   upstream requests: entries$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh entries' _ "$here/.."
+expect "upstream requests: the probes group passes" 0 "^ok   upstream requests: probes$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh probes' _ "$here/.."
 
 # The constructs that balloon the analysis (tools/balloon_fixes_test.sh): an
 # unknown group is refused, and the groups that compile a program run when
