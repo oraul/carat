@@ -419,7 +419,7 @@ group_privacy() {
   privacy_run "no cast" 1
 }
 
-groups=${*:-refusals readme docs copy gif gif-clean}
+groups=${*:-refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own privacy}
 for g in $groups; do
   case $g in
     refusals) group_refusals ;;
