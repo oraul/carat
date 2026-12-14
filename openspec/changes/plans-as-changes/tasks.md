@@ -10,7 +10,7 @@
 ## 2. deliver.js takes { change, branch }
 
 - [x] 2.1 A run with { change, branch } and a plan.md delivers, its preflight and contributor prompt naming the plan [sprint 2] (test: sh tools/workflow_test.sh plan-deliver)
-- [ ] 2.2 A run whose change has no plan.md stops before any agent, and a run given a sprint arg is refused as invalid args [sprint 2] (test: sh tools/workflow_test.sh plan-args)
+- [x] 2.2 A run whose change has no plan.md stops before any agent, and a run given a sprint arg is refused as invalid args [sprint 2] (test: sh tools/workflow_test.sh plan-args)
 - [ ] 2.3 Plan mode names openspec/changes/NAME/plan.md, and the plan verify loops plan-check over openspec/changes/*/plan.md [sprint 2] (test: sh tools/workflow_test.sh plan-planner)
 - [ ] 2.4 The Ship step runs outcome CHANGE and commits docs/deferred.md as "docs(deferred): defer the unfinished tasks" [sprint 2] (test: sh tools/workflow_test.sh plan-ship)
 - [ ] 2.5 The description and whenToUse of deliver.js name { change, branch } and no sprint file [sprint 2] (test: sh tools/workflow_test.sh plan-meta)
