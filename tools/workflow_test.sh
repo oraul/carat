@@ -3348,6 +3348,22 @@ group_plan_delete_tests() {
   expect "plan-delete-tests: the two deferred-source groups still pass" 0 '^ok   backlog sweep: image-viewer-deferred openspec-deferred$' sh "$here/backlog_sweep_test.sh" image-viewer-deferred openspec-deferred
 }
 
+# Two tests that read a finished sprint no more: the Glass warm plan test keeps
+# its group on docs/deferred.md, and the Spinel pin test's sprint-tags group no
+# longer looks for an entry of a deleted sprint in docs/deferred.md.
+group_plan_delete_reads() {
+  gw="$work/delete-reads"
+  mkdir -p "$gw/docs"
+  cp "$root/docs/deferred.md" "$gw/docs/deferred.md"
+  expect "plan-delete-reads: the Glass warm plan test passes with docs/deferred.md alone" 0 '^ok   glass warm plan: title$' sh -c 'cd "$1" && sh "$2"' _ "$gw" "$here/glass_warm_plan_test.sh"
+  expect "plan-delete-reads: the Glass warm plan test has no planned group" 2 '^unknown group: planned$' sh "$here/glass_warm_plan_test.sh" planned
+  expect "plan-delete-reads: the Glass warm plan test has no lines group" 2 '^unknown group: lines$' sh "$here/glass_warm_plan_test.sh" lines
+  expect "plan-delete-reads: tools_test.sh has no row of the planned or lines group" 1 '^$' grep -E "glass warm plan: a directory without the sprint fails the (planned|lines) group" "$here/tools_test.sh"
+  expect "plan-delete-reads: the title group still passes in the repository" 0 '^ok   glass warm plan: title$' sh -c 'cd "$1" && sh "$2" title' _ "$root" "$here/glass_warm_plan_test.sh"
+  expect "plan-delete-reads: the Spinel pin test reads no sprint file" 1 '^$' grep -F -e "docs/sprints/" "$here/spinel_pin_test.sh"
+  expect "plan-delete-reads: the sprint-tags group still passes in the repository" 0 '^ok   spinel pin: sprint-tags$' readers spinel_pin_test.sh sprint-tags
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
