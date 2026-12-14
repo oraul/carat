@@ -64,3 +64,9 @@
 
 - [x] 8.1 Header comment still says run_all.rb runs the test with every other test in one program (finding: Header comment still says run_all.rb runs the test with every other test in one program) [review] (test: sh tools/compile_review_test.sh header)
 - [x] 8.2 Host#move_cursor and Host#set_segment now answer a failure and no test covers either (finding: Host#move_cursor and Host#set_segment now answer a failure and no test covers either) [review] (test: sh tools/compile_review_test.sh stubs)
+
+## 9. Review round 2
+
+- [ ] 9.1 make build freshness stamp ignores carat.rb, so an edit to the require graph leaves a stale binary (finding: make build freshness stamp ignores carat.rb, so an edit to the require graph leaves a stale binary) [review] (test: sh tools/build_wiring_test.sh inputs)
+- [ ] 9.2 Test-writing rule still says a test gets its require and when lines in test/runner/run_all.rb (finding: Test-writing rule still says a test gets its require and when lines in test/runner/run_all.rb) [review] (test: sh tools/compile_review_test.sh conventions)
+- [ ] 9.3 run_tests.sh header still describes the runner as compiled from run_all.rb, which holds every test (finding: run_tests.sh header still describes the runner as compiled from run_all.rb, which holds every test) [review] (test: sh tools/compile_review_test.sh run-tests)

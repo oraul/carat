@@ -6,7 +6,7 @@
 # gives it already or leaves it; each part left is then changed, and a row
 # fails before its change.
 # Usage: sh tools/build_wiring_test.sh [GROUP...]   with no group, every group runs;
-# groups: measured fresh subsets tdd diagnose
+# groups: measured fresh inputs subsets tdd diagnose
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -155,6 +155,28 @@ group_fresh() {
   before=$(calls "$t")
   stub_build "$t" > /dev/null
   same "the build after a failed one builds again" $((before + 1)) "$(calls "$t")"
+}
+
+# group_inputs: bin/carat.rb requires the top-level carat.rb, the require graph
+# and the plugin list, which lies beside the carat directory and not under it,
+# so a change to carat.rb alone builds again, and a build with nothing changed
+# does not.
+group_inputs() {
+  t="$work/inputs"
+  stub_tree "$t"
+  echo 'require_relative "carat/a"' > "$t/carat.rb"
+  stub_build "$t" > /dev/null
+  same "the first make build invokes spinel once" 1 "$(calls "$t")"
+  stub_build "$t" > /dev/null
+  same "a second make build with unchanged sources does not invoke spinel" 1 "$(calls "$t")"
+  # every input and directory older than the stamp, so only carat.rb is newer
+  touch -d '3 days ago' "$t/bin" "$t/bin/carat.rb" "$t/carat" "$t/carat/a.rb" "$t/carat.rb" "$t/spin.toml" "$t/tc/bin/spinel"
+  touch -d '2 days ago' "$t/out/build.stamp"
+  touch "$t/carat.rb"
+  stub_build "$t" > /dev/null
+  same "a changed carat.rb builds again" 2 "$(calls "$t")"
+  stub_build "$t" > /dev/null
+  same "an unchanged tree after that build does not build" 2 "$(calls "$t")"
 }
 
 # group_subsets: make tools-test runs tools/workflow_test.sh once with no
@@ -311,10 +333,11 @@ group_diagnose() {
   same "a warning in the reused report makes make diagnose exit nonzero" 1 "$([ "$status" -ne 0 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-measured fresh subsets tdd diagnose}
+groups=${*:-measured fresh inputs subsets tdd diagnose}
 for g in $groups; do
   case $g in
     fresh) group_fresh ;;
+    inputs) group_inputs ;;
     subsets) group_subsets ;;
     tdd) group_tdd ;;
     diagnose) group_diagnose ;;
