@@ -21,7 +21,7 @@ The first recording stopped at its own check: a frame of the finder showed `.cla
 
 The reviewer found four things; each is a task with its own red test.
 
-- [ ] 4.1 The privacy check skips any user name or host name under 6 characters (finding: The privacy check skips any user name or host name under 6 characters) [review] (test: sh tools/readme_demo_test.sh privacy)
+- [x] 4.1 The privacy check skips any user name or host name under 6 characters (finding: The privacy check skips any user name or host name under 6 characters) [review] (test: sh tools/readme_demo_test.sh privacy)
 - [x] 4.2 The docs group fails every later branch that changes the Makefile (finding: The docs group fails every later branch that changes the Makefile) [review] (test: sh tools/readme_demo_test.sh docs-branch)
 - [x] 4.3 The gif-clean group re-runs the whole-branch content gate on every branch (finding: The gif-clean group re-runs the whole-branch content gate on every branch) [review] (test: sh tools/readme_demo_test.sh gif-clean-own)
 - [x] 4.4 Only top-level dot directories are removed, though the header and test promise none (finding: Only top-level dot directories are removed, though the header and test promise none) [review] (test: sh tools/readme_demo_test.sh copy-nested)
