@@ -31,7 +31,7 @@
 
 ## 4. The constructs that balloon the analysis
 
-- [ ] 4.1 Each remaining carat construct the root-cause note names is rewritten with a row that fails while it stands [sprint 5] (test: sh tools/balloon_fixes_test.sh constructs)
+- [x] 4.1 Each remaining carat construct the root-cause note names is rewritten with a row that fails while it stands [sprint 5] (test: sh tools/balloon_fixes_test.sh constructs)
 - [ ] 4.2 ANALYSIS_MS and ANALYSIS_ROUNDS are tightened to the new figures where they allow, each by a row that fails at the old value [sprint 5] (test: sh tools/balloon_fixes_test.sh tighten)
 - [ ] 4.3 The design and the notes record the rows before and after each fix [sprint 5] (test: sh tools/balloon_fixes_test.sh figures)
 
