@@ -9,6 +9,11 @@
 # Spinel, and the design records the figures.
 # Usage: sh tools/seed_reruns_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard typed figures host
+#   sh tools/seed_reruns_test.sh named [REPORT...]   is a search, not a group: it prints each
+#   root whose report shows an_settle_seed_boxes changing a slot, the roots being bin/carat.rb,
+#   the test runner, and a program that requires the library (compiled here, or the reports
+#   given), and exits 0 when it names one, 1 when it names none (the task of the raisers is
+#   gone when the search finds none), 2 when a root did not compile
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -227,6 +232,44 @@ group_host() {
   same "no return is refused for the overrides disagreeing" 0 "$(grep -c 'return type of read_buffer is not applied' "$work/host_read.log")"
   same "the program settled no slot" 0 "$(settled host_read)"
 }
+
+# named [REPORT...]: the search of the raisers without a return signature
+# whose void drops a seed: the roots whose report shows an_settle_seed_boxes
+# changing a slot, one line each, the status 0 when there is one and 1 when
+# there is none. The reports given are read as they are, named by their path;
+# with none, the three roots of the analysis are compiled through the guard.
+named() {
+  found=0
+  if [ "$#" -gt 0 ]; then
+    for r in "$@"; do
+      n=$(sh "$here/analysis_budget.sh" --counts "$r" | awk '{ print $2 }')
+      case $n in '' | '?' | 0) ;; *) echo "named: $r: an_settle_seed_boxes changed $n slot(s)"; found=1 ;; esac
+    done
+  else
+    echo 'require "carat"' > "$work/library.rb"
+    compile named_carat bin/carat.rb &
+    compile named_runner test/runner/run_all.rb &
+    compile named_library "$work/library.rb" &
+    wait
+    for name in named_carat named_runner named_library; do
+      if [ "$(cat "$work/$name.status" 2> /dev/null)" != 0 ]; then
+        cat "$work/$name.out" 2> /dev/null
+        echo "named: $name did not compile"
+        return 2
+      fi
+      n=$(settled "$name")
+      case $n in '' | '?' | 0) ;; *) echo "named: $name: an_settle_seed_boxes changed $n slot(s)"; found=1 ;; esac
+    done
+  fi
+  if [ "$found" -eq 1 ]; then return 0; fi
+  return 1
+}
+
+if [ "${1:-}" = named ]; then
+  shift
+  named "$@"
+  exit $?
+fi
 
 groups=${*:-guard typed figures host}
 for g in $groups; do
