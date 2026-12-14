@@ -86,6 +86,16 @@ T          ?=
 # gen-config; the compile itself fails on an unsupported construct), and the
 # inference and advice legs report at info severity and never fail.
 DIAGNOSE_SKIP ?= behavior
+# The legs make diagnose also skips on the test runner, which holds every
+# test program and analyzes in about 70 s, three times in the doctor: the build,
+# the unsupported constructs, the unresolved calls, and the requires are what
+# make test-build's compile carries and checks (the same flags, and
+# SPINEL_WARN_UNRESOLVED), so diagnose reads the report test-build wrote
+# ($(TEST_BIN).timing, through the guard) when no file of DIAGNOSE_INPUTS is
+# newer than it, and runs make test-build to write it otherwise. What the
+# doctor still runs on the runner are its inference and advice legs.
+DIAGNOSE_RUNNER_SKIP ?= build,unsupported,unresolved,requires
+DIAGNOSE_INPUTS ?= carat.rb carat test
 # A Spinel warning fails every target that compiles with Spinel
 # (tools/spinel_warnings.sh): dev-build, test-build, and bench-budget
 # check the report they write; test-one, bench, and types run the compile
@@ -442,16 +452,24 @@ snapshots: build test-build
 	exit $$status
 	@echo "Snapshots come from the Spinel binaries, never from CRuby. Review the diff before committing."
 
-## diagnose: run spinel-doctor on every compile root, bin/*.rb and the test runner, which holds every test program: unsupported constructs, unresolved calls, widened slots, boxing advice, and a build at -O TEST_OPT. The behavior leg is skipped: it compares against a CRuby on the path, which this project never uses and which differs from Ruby 4 output
+## diagnose: run spinel-doctor on every compile root, bin/*.rb and the test runner, which holds every test program: unsupported constructs, unresolved calls, widened slots, boxing advice, and a build at -O TEST_OPT; on the runner the doctor keeps its inference and advice legs and the rest is read from the report of make test-build (run when that report is missing or older than a source). The behavior leg is skipped: it compares against a CRuby on the path, which this project never uses and which differs from Ruby 4 output
 diagnose:
 	@mkdir -p $(dir $(DIAGNOSE_LOG))
 	@: > $(DIAGNOSE_LOG); status=0; \
 	for root in bin/*.rb $(TEST_RUNNER); do \
-	  echo "== $$root"; \
+	  echo "== $$root"; skip=$(DIAGNOSE_SKIP); \
+	  if [ "$$root" = "$(TEST_RUNNER)" ]; then \
+	    skip="$$skip,$(DIAGNOSE_RUNNER_SKIP)"; \
+	    if [ -f "$(TEST_BIN).timing" ] && [ -z "$$(find $(DIAGNOSE_INPUTS) -newer "$(TEST_BIN).timing" 2> /dev/null | head -n 1)" ]; then \
+	      echo "the report of make test-build is current: $(TEST_BIN).timing"; \
+	    else \
+	      $(MAKE) --no-print-directory test-build || status=1; \
+	    fi; \
+	  fi; \
 	  SPINEL=$(CURDIR)/tools/spinel_warnings.sh SPINEL_WARNINGS_LOG=$(abspath $(DIAGNOSE_LOG)) \
-	    spinel-doctor --quiet --skip $(DIAGNOSE_SKIP) "$$root" -- $$(spin flags) -O $(TEST_OPT) $(RBS_FLAGS) || status=1; \
+	    spinel-doctor --quiet --skip "$$skip" "$$root" -- $$(spin flags) -O $(TEST_OPT) $(RBS_FLAGS) || status=1; \
 	done; \
-	$(SPINEL_WARNINGS) diagnose $(DIAGNOSE_LOG) || status=1; \
+	$(SPINEL_WARNINGS) diagnose $(DIAGNOSE_LOG) $(TEST_BIN).timing || status=1; \
 	exit $$status
 
 ## diagnose-one: run spinel-doctor on one file as make diagnose does, e.g. make diagnose-one T=test/domain_buffer.rb
