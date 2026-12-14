@@ -1778,18 +1778,18 @@ Rules: a spec change touches `docs/compatibility.md` and `docs/architecture.md`;
 
 ### Planning records
 
-Belongs: the lane queues, the backlog files, the sprint files, and the OpenSpec specs and changes.
+Belongs: the lane queues, the backlog files, the plans of the changes, the deferred list, and the OpenSpec specs and changes.
 
 Stays out: guides that state a rule.
 
 Uses: none
 
-Rules: OpenSpec specs are the source of truth for behavior; the planner writes every sprint into `docs/sprints/`.
+Rules: OpenSpec specs are the source of truth for behavior; the planner writes every plan into `openspec/changes/NAME/plan.md`.
 
 - `docs/backlog/`
+- `docs/deferred.md`
 - `docs/queue-backlog.md`
 - `docs/queue-feature.md`
-- `docs/sprints/`
 - `openspec/`
 
 ## Delivered changes
@@ -1836,4 +1836,4 @@ In merge order, by pull request number, with the roadmap item of `docs/architect
 
 - `definitions`, item 10, its last part: `gd` and the `<leader>dd` peek through `textDocument/definition`, the pick list, the read-only view of a target outside the project, and the jump list with Ctrl-O and Ctrl-I.
 
-Next: the sprint files the planner writes from `docs/queue-feature.md`, `docs/queue-backlog.md`, and `docs/backlog/`.
+Next: the plans the planner writes from `docs/queue-feature.md`, `docs/queue-backlog.md`, and `docs/backlog/`.
