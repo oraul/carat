@@ -367,6 +367,58 @@ group_gif_clean_own() {
   fi
 }
 
+# privacy_run NAME WANT CAST [WORD...]: runs tools/demo_privacy.sh on CAST
+# with the stubs of id and uname first on the PATH (the user name "ann" and
+# the host name "box", both under 6 characters); WANT is 0 (it passes) or 1
+# (it exits 1 and says "refused: ").
+privacy_run() {
+  name=$1
+  want=$2
+  shift 2
+  PATH="$work/pstubs:$PATH" sh tools/demo_privacy.sh "$@" > "$work/priv.out" 2>&1
+  status=$?
+  if [ "$status" -ne "$want" ]; then
+    echo "fail: $name exits $status, not $want"
+    fail=1
+  fi
+  if [ "$want" -eq 1 ] && ! grep -q -E '^refused: ' "$work/priv.out"; then
+    echo "fail: $name does not say \"refused: ...\""
+    fail=1
+  fi
+}
+
+# group_privacy: tools/demo_privacy.sh CAST [PATHWORD...] refuses a cast that
+# shows the user name or the host name as a whole word, whatever its length
+# (a user ann, a host box), or a path word of 6 characters or more (the
+# home, the root, the work directory); a longer word that only holds a short
+# name (annual, boxes) and a path word under 6 characters pass; the recording
+# script calls it and docs/codebase-map.md lists it.
+group_privacy() {
+  if ! grep -q -x -F -e '- `tools/demo_privacy.sh`' docs/codebase-map.md; then
+    echo "fail: docs/codebase-map.md does not list tools/demo_privacy.sh"
+    fail=1
+  fi
+  if ! grep -q -F 'demo_privacy.sh' tools/record_demo.sh; then
+    echo "fail: tools/record_demo.sh does not call tools/demo_privacy.sh"
+    fail=1
+  fi
+  mkdir -p "$work/pstubs"
+  printf '#!/bin/sh\necho ann\n' > "$work/pstubs/id"
+  printf '#!/bin/sh\necho box\n' > "$work/pstubs/uname"
+  chmod +x "$work/pstubs/id" "$work/pstubs/uname"
+  printf '[1.0, "o", "error in /home/ann/src/x.rb"]\n' > "$work/c-user"
+  printf '[1.0, "o", "connected to box now"]\n' > "$work/c-host"
+  printf '[1.0, "o", "an annual banner of boxes"]\n' > "$work/c-whole"
+  printf '[1.0, "o", "see /srv/longpathword/x and /abcd/y"]\n' > "$work/c-path"
+  privacy_run "a cast that shows a 3-character user name" 1 "$work/c-user"
+  privacy_run "a cast that shows a 3-character host name" 1 "$work/c-host"
+  privacy_run "a cast with only words that hold a short name" 0 "$work/c-whole"
+  privacy_run "a cast that shows a path word of 6 characters or more" 1 "$work/c-path" /srv/longpathword
+  privacy_run "a cast that shows a path word under 6 characters" 0 "$work/c-path" /abcd
+  privacy_run "a cast with no name or path of this machine" 0 "$work/c-path" /elsewhere
+  privacy_run "no cast" 1
+}
+
 groups=${*:-refusals readme docs copy gif gif-clean}
 for g in $groups; do
   case $g in
@@ -379,6 +431,7 @@ for g in $groups; do
     gif) group_gif ;;
     gif-clean) group_gif_clean ;;
     gif-clean-own) group_gif_clean_own ;;
+    privacy) group_privacy ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
