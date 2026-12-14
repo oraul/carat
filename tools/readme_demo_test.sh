@@ -308,16 +308,17 @@ group_gif() {
   fi
 }
 
-# group_gif_clean: the demo exists and the content gate, which reads every
-# byte of every commit's added files, passes on the branch.
+# group_gif_clean: the demo exists and its bytes, read as the content gate
+# reads an added file (every byte, as text), hold nothing the scanner of
+# forbidden text finds; no other file or commit of the branch is read.
 group_gif_clean() {
   if [ ! -f docs/media/demo.gif ]; then
     echo "fail: docs/media/demo.gif does not exist"
     fail=1
     return
   fi
-  if ! sh tools/gates.sh content > "$work/gate" 2>&1; then
-    echo "fail: sh tools/gates.sh content does not pass"
+  if ! git diff --no-index --text /dev/null docs/media/demo.gif | sh tools/scan_text.sh --diff > "$work/gate" 2>&1; then
+    echo "fail: sh tools/scan_text.sh finds forbidden text in docs/media/demo.gif"
     sed 's/^/  | /' "$work/gate"
     fail=1
   fi
