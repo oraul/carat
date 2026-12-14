@@ -40,7 +40,8 @@ pool_home=$(cd "$here/.." && pwd)
 # tools/job_pool.sh says is self-contained (a test script of tools/ alone or
 # with a group name) starts in the background, up to TOOLS_TEST_JOBS at once
 # (4), and settles in order at the end (settle_pool), so a run takes the time
-# of its serial cases and the longest jobs, not the sum of them all.
+# of its serial cases and the longest jobs, not the sum of them all. A probe
+# judged by a measured time (pool_timed) runs alone, after the jobs finish.
 expect() {
   name=$1 want=$2 pattern=$3
   shift 3
@@ -52,6 +53,7 @@ expect() {
     printf '%s\n' "$pattern" > "$pool/$pool_n.pattern"
     return
   fi
+  pool_quiet "$@"
   out=$("$@" 2>&1)
   got=$?
   verdict "$name" "$want" "$pattern" "$got" "$out"
@@ -2887,6 +2889,7 @@ expect "job pool: the fits group passes" 0 "^ok   job pool: fits$" sh "$here/job
 expect "job pool: the order group passes" 0 "^ok   job pool: order$" sh "$here/job_pool_test.sh" order
 expect "job pool: the bounded group passes" 0 "^ok   job pool: bounded$" sh "$here/job_pool_test.sh" bounded
 expect "job pool: the status group passes" 0 "^ok   job pool: status$" sh "$here/job_pool_test.sh" status
+expect "job pool: the timed group passes" 0 "^ok   job pool: timed$" sh "$here/job_pool_test.sh" timed
 
 # The toolchain on the PATH of the test scripts of the change
 # compile-root-cause (tools/toolchain_path_test.sh): each runs alone, as the

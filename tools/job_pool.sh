@@ -25,6 +25,9 @@ pool_finished() {
 # case wrote, so it runs in turn, and so does the group spinel-trap, which
 # sends INT: a job in the background ignores INT, so a trap would never run.
 pool_fits() {
+  if pool_timed "$@"; then
+    return 1
+  fi
   case "$#:${1:-}:${2:-}" in
     2:sh:*_test.sh) return 0 ;;
     3:sh:*_test.sh)
@@ -38,6 +41,32 @@ pool_fits() {
       esac ;;
   esac
   return 1
+}
+
+# pool_timed COMMAND...: succeeds when COMMAND is a probe of the pin test
+# judged by a measured time (a group upstream-* of tools/spinel_pin_test.sh,
+# run by path or with sh -c): the other compiles of a loaded machine move its
+# ratio out of its band, so it never runs beside a job.
+pool_timed() {
+  case "$#:${1:-}" in
+    3:sh)
+      case "$2:$3" in
+        */spinel_pin_test.sh:upstream-* | spinel_pin_test.sh:upstream-*) return 0 ;;
+      esac ;;
+    5:sh)
+      case "$2:$3" in
+        -c:*'sh tools/spinel_pin_test.sh upstream-'*) return 0 ;;
+      esac ;;
+  esac
+  return 1
+}
+
+# pool_quiet COMMAND...: wait for the running jobs when COMMAND is a timed
+# probe (pool_timed), so it runs alone; any other command leaves them be.
+pool_quiet() {
+  if pool_timed "$@"; then
+    pool_wait
+  fi
 }
 
 # pool_start COMMAND...: run COMMAND in the background, its output and status
