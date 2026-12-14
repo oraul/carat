@@ -2771,6 +2771,12 @@ expect "compile root cause sprint: an unknown group is refused" 2 "^unknown grou
 mkdir -p "$work/compile_root_cause"
 expect "compile root cause sprint: a directory without the sprint fails the keyof group" 1 "^fail: task 3 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" keyof' _ "$work/compile_root_cause" "$here/compile_root_cause_sprint_test.sh"
 
+# The plans-as-changes sprint's wording test (tools/plans_as_changes_sprint_test.sh): an
+# unknown group is refused, and a directory without the sprint fails the ship group's cited text.
+expect "plans as changes sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/plans_as_changes_sprint_test.sh" nope
+mkdir -p "$work/plans_as_changes"
+expect "plans as changes sprint: a directory without the sprint fails the ship group" 1 "^fail: task 1 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" ship' _ "$work/plans_as_changes" "$here/plans_as_changes_sprint_test.sh"
+
 # The reading-look change's document test (tools/reading_look_test.sh): an
 # unknown group is refused, and a directory without the design or the
 # compatibility page fails each group's cited text.
@@ -2902,6 +2908,36 @@ expect "toolchain path: the balloon-fixes group passes" 0 "^ok   toolchain path:
 expect "toolchain path: the runner-shards group passes" 0 "^ok   toolchain path: runner-shards$" sh "$here/toolchain_path_test.sh" runner-shards
 expect "toolchain path: the seed-reruns group passes" 0 "^ok   toolchain path: seed-reruns$" sh "$here/toolchain_path_test.sh" seed-reruns
 expect "toolchain path: the commands group passes" 0 "^ok   toolchain path: commands$" sh "$here/toolchain_path_test.sh" commands
+
+# The readme-demo test (tools/readme_demo_test.sh): an unknown group is
+# refused, and the recording script refuses to record, running no ruby-lsp,
+# without ruby-lsp, the renderer, or a built carat.
+expect "readme demo: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_demo_test.sh" nope
+expect "readme demo: the refusals group passes" 0 '^ok   readme demo: refusals$' sh "$here/readme_demo_test.sh" refusals
+expect "readme demo: the readme group passes" 0 '^ok   readme demo: readme$' sh "$here/readme_demo_test.sh" readme
+expect "readme demo: the docs group passes" 0 '^ok   readme demo: docs$' sh "$here/readme_demo_test.sh" docs
+expect "readme demo: the copy group passes" 0 '^ok   readme demo: copy$' sh "$here/readme_demo_test.sh" copy
+expect "readme demo: the gif group passes" 0 '^ok   readme demo: gif$' sh "$here/readme_demo_test.sh" gif
+expect "readme demo: the gif-clean group passes" 0 '^ok   readme demo: gif-clean$' sh "$here/readme_demo_test.sh" gif-clean
+expect "readme demo: the copy-nested group passes" 0 '^ok   readme demo: copy-nested$' sh "$here/readme_demo_test.sh" copy-nested
+expect "readme demo: the docs-branch group passes" 0 '^ok   readme demo: docs-branch$' sh "$here/readme_demo_test.sh" docs-branch
+expect "readme demo: the gif-clean-own group passes" 0 '^ok   readme demo: gif-clean-own$' sh "$here/readme_demo_test.sh" gif-clean-own
+expect "readme demo: the privacy group passes" 0 '^ok   readme demo: privacy$' sh "$here/readme_demo_test.sh" privacy
+expect "readme demo: the gif-clean-utf8 group passes" 0 '^ok   readme demo: gif-clean-utf8$' sh "$here/readme_demo_test.sh" gif-clean-utf8
+expect "readme demo: the pr-groups group passes" 0 '^ok   readme demo: pr-groups$' sh "$here/readme_demo_test.sh" pr-groups
+expect "readme demo: the pr-claims group passes" 0 '^ok   readme demo: pr-claims$' sh "$here/readme_demo_test.sh" pr-claims
+expect "readme demo: the design-gif group passes" 0 '^ok   readme demo: design-gif$' sh "$here/readme_demo_test.sh" design-gif
+expect "readme demo: the pr-tdd group passes" 0 '^ok   readme demo: pr-tdd$' sh "$here/readme_demo_test.sh" pr-tdd
+
+# The scanner reads bytes in the C locale (tools/scan_locale_test.sh): a
+# range of invalid UTF-8 bytes, a failing step, and the pull request scan.
+expect "scan locale: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/scan_locale_test.sh" nope
+expect "scan locale: the bytes group passes" 0 "^ok   scan locale: bytes$" sh "$here/scan_locale_test.sh" bytes
+expect "scan locale: the steps group passes" 0 "^ok   scan locale: steps$" sh "$here/scan_locale_test.sh" steps
+expect "scan locale: the pr-failure group passes" 0 "^ok   scan locale: pr-failure$" sh "$here/scan_locale_test.sh" pr-failure
+expect "scan locale: the pr-locale group passes" 0 "^ok   scan locale: pr-locale$" sh "$here/scan_locale_test.sh" pr-locale
+expect "scan locale: the docs group passes" 0 "^ok   scan locale: docs$" sh "$here/scan_locale_test.sh" docs
+expect "scan locale: the backlog group passes" 0 "^ok   scan locale: backlog$" sh "$here/scan_locale_test.sh" backlog
 
 settle_pool
 echo "$passed/$total passed"

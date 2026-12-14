@@ -26,13 +26,14 @@ Every command is a Makefile target; `make help` prints each one's description an
 - Checks: `make check` runs `CHECK_STAGES` in order, `make stages` prints `FAST_STAGES`, run before every push, CI running the rest, and `make check-stage S=NAME` runs one; the Makefile records why CI leaves out the gates. `make docs-lint`, `tools-test`, `gates` (`tools/gates.sh static`).
 - `sh tools/workflow.sh STEP`: the workflow's mechanical steps (`docs/workflow.md`), every step in its header; `sh tools/workflow_test.sh [GROUP]` tests them and the workflow's helpers.
 - `sh tools/workflow.sh pr CHANGE` writes the pull request's `pr.md`; `sh tools/open_pr.sh` holds the open-pr Action's `rule`, `read`, `gate`, and `open`, every command in its header.
+- `sh tools/record_demo.sh [OUT]` records the README's demo GIF, by hand only, never in a test, a make target, a stage, or CI: it needs the user's own `ruby-lsp`, `agg`, `tmux`, and a built `build/bin/carat`, and refuses with `refused:` when one is missing; it copies the repository through `sh tools/demo_copy.sh SRC DEST`, without its dot directories, and checks the cast with `sh tools/demo_privacy.sh CAST`; `sh tools/readme_demo_test.sh [GROUP]` tests all three.
 - OpenSpec: `make spec-list`, `spec-validate`, `spec-update`.
 
 
 From the hard rules, kept here when CLAUDE.md was made short:
 
 - Run tests, snapshots, and benchmarks only through `make` (`make test`, `make test-one`, `make lint`, `make snapshots`, `make bench`, `make check`), never `spin test` or `spin test --regen` directly: they compare or write a test with no `.expected` snapshot against the `ruby` on the `PATH`, and every `make` target puts the refusing stub `tools/noruby/ruby` first on it, so a missing snapshot fails instead of reaching a CRuby.
-- `tools/gates.sh` checks these rules before the push (`make gates` runs those that need only git, as the workflow does with `tools/gates.sh origin` and `static`), `tools/scan_text.sh` being the one scanner of forbidden text it and the `scan` check of each pull request's title, body, commits, and added lines (with the base commit's scanner) run; no local commit hook is installed and the gates refuse any `core.hooksPath`; rely on it, not on memory.
+- `tools/gates.sh` checks these rules before the push (`make gates` runs those that need only git, as the workflow does with `tools/gates.sh origin` and `static`), `tools/scan_text.sh` being the one scanner of forbidden text (it reads bytes in the C locale, so a binary file's bytes never crash it, and a failed step of it is a failed scan, exit 2, never a hit) it and the `scan` check of each pull request's title, body, commits, and added lines (with the base commit's scanner) run; no local commit hook is installed and the gates refuse any `core.hooksPath`; rely on it, not on memory.
 
 ### Building from source
 

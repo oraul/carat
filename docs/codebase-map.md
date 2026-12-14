@@ -1592,12 +1592,15 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/job_pool.sh`
 - `tools/load_budget.txt`
 - `tools/build_baseline.sh`
+- `tools/demo_copy.sh`
+- `tools/demo_privacy.sh`
 - `tools/metrics.sh`
 - `tools/noruby/ruby`
 - `tools/probes/clean.rb`
 - `tools/probes/contradict.rb`
 - `tools/probes/widen.rb`
 - `tools/rbs_probes.sh`
+- `tools/record_demo.sh`
 - `tools/run_tests.sh`
 - `tools/shards.sh`
 - `tools/spinel/gen_respond_to_tables.rb`
@@ -1623,7 +1626,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 
 ### Rule gates
 
-Belongs: the gates and scanners of forbidden text, the documentation lint, the archive preview validation, and the pull request scan.
+Belongs: the gates and scanners of forbidden text (the scanner reads bytes in the C locale, whatever the caller's locale), the documentation lint, the archive preview validation, and the pull request scan.
 
 Stays out: the workflow steps and the guards.
 
@@ -1723,6 +1726,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/guard_lows_test.sh`
 - `tools/job_pool_test.sh`
 - `tools/narrow_loads_test.sh`
+- `tools/plans_as_changes_sprint_test.sh`
 - `tools/plugins_out_test.sh`
 - `tools/preview_thirds_review_test.sh`
 - `tools/rbs_adapters_test.sh`
@@ -1736,8 +1740,10 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/rbs_use_cases_test.sh`
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
+- `tools/readme_demo_test.sh`
 - `tools/readme_rewrite_test.sh`
 - `tools/runner_shards_test.sh`
+- `tools/scan_locale_test.sh`
 - `tools/seed_reruns_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`

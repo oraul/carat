@@ -2139,12 +2139,12 @@ group_header_wrap_76() {
   check "header-wrap-76: no header line of gates.sh runs past 76 columns" 0 '^none$' long_in "$here/gates.sh" 1 '^[^#]' 76
   check "header-wrap-76: no line of the comment above SKILLS runs past 76 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^SKILLS=' 76
   check "header-wrap-76: no line of the comment above field() runs past 76 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^field[(][)]' 76
-  check "header-wrap-76: usage still prints the files and the exits" 2 'bad range, else 0[.]$' sh "$here/scan_text.sh" --nope
+  check "header-wrap-76: usage still prints the files and the exits" 2 'else 0[.]$' sh "$here/scan_text.sh" --nope
 }
 
 group_scan_header_wrap() {
   check "scan-header-wrap: no header line of scan_text.sh runs past 76 columns" 0 '^none$' long_in "$here/scan_text.sh" 1 '^set -u'
-  check "scan-header-wrap: usage prints the whole Exits sentence" 2 'bad range, else 0[.]$' sh "$here/scan_text.sh" --nope
+  check "scan-header-wrap: usage prints the whole Exits sentence" 2 'else 0[.]$' sh "$here/scan_text.sh" --nope
   check "scan-header-wrap: usage prints no set line" 0 '^0$' sh -c 'sh "$1/scan_text.sh" --nope 2>&1 | grep -c "^set -u"; true' _ "$here"
   check "scan-header-wrap: the header's Exits line names a missing file" 0 'missing file' sed -n '/^# Exits/p' "$here/scan_text.sh"
 }
