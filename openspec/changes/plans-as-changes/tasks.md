@@ -33,7 +33,7 @@
 
 - [ ] 5.1 The 35 finished sprint files are deleted, and the 17 pending ones and this change's own stay [sprint 5] (test: sh tools/workflow_test.sh plan-delete-files)
 - [x] 5.2 The five one-shot tests, the sprint-tags groups, and the accounted groups are deleted with their rows and map lines [sprint 5] (test: sh tools/workflow_test.sh plan-delete-tests)
-- [ ] 5.3 spinel_pin_test.sh and glass_warm_plan_test.sh no longer read a deleted sprint file [sprint 5] (test: sh tools/workflow_test.sh plan-delete-reads)
+- [x] 5.3 spinel_pin_test.sh and glass_warm_plan_test.sh no longer read a deleted sprint file [sprint 5] (test: sh tools/workflow_test.sh plan-delete-reads)
 - [ ] 5.4 Nothing in tools, test, .claude, or carat names the deleted sprint 20261202T093540Z [sprint 5] (gone: grep -rq 20261202T093540Z tools test .claude carat)
 - [ ] 5.5 Nothing in tools, test, .claude, or carat names the deleted sprint 20261202T094742Z [sprint 5] (gone: grep -rq 20261202T094742Z tools test .claude carat)
 - [ ] 5.6 Nothing in tools, test, .claude, or carat names the deleted sprint 20261202T105008Z [sprint 5] (gone: grep -rq 20261202T105008Z tools test .claude carat)
