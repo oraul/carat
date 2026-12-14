@@ -4,7 +4,7 @@
 # gain of make test-build beats the noise band, and the design records the
 # figures either way; when it is split, every test is in exactly one shard.
 # Usage: sh tools/runner_shards_test.sh [GROUP...]   with no group, every group runs;
-# groups: decision typed coverage build
+# groups: decision typed coverage build generator
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -249,13 +249,57 @@ group_build() {
   same "it writes no runner" 0 "$([ -e "$tc/out/run_all" ] && echo 1 || echo 0)"
 }
 
-groups=${*:-decision typed coverage build}
+# group_generator: tools/new.sh test (make new-test) wires the test into the
+# shard with the fewest tests, the lowest number on a tie, in sorted order,
+# its require and its when line, and leaves the other shards and
+# test/runner/run_all.rb as they were; the tree it leaves passes
+# sh tools/shards.sh check.
+group_generator() {
+  g="$work/gen"
+  rm -rf "$g"
+  mkdir -p "$g/docs" "$g/tools" "$g/carat" "$g/test/runner"
+  cp "$repo/docs/codebase-map.md" "$g/docs/"
+  cp "$repo/tools/load_budget.txt" "$g/tools/"
+  cp "$repo/carat/testing.rb" "$g/carat/"
+  for t in a b c; do
+    echo "module ${t}Test; end" > "$g/test/$t.rb"
+  done
+  printf 'require_relative "../a"\nrequire_relative "../c"\n\nmodule RunnerShard1\n  def self.run(name)\n    case name\n    when "a" then aTest.main\n    when "c" then cTest.main\n    else\n      return false\n    end\n    true\n  end\nend\n' > "$g/test/runner/shard_1.rb"
+  printf 'require_relative "../b"\n\nmodule RunnerShard2\n  def self.run(name)\n    case name\n    when "b" then bTest.main\n    else\n      return false\n    end\n    true\n  end\nend\n' > "$g/test/runner/shard_2.rb"
+  printf 'require_relative "shard_1"\nrequire_relative "shard_2"\n' > "$g/test/runner/run_all.rb"
+  cp "$g/test/runner/shard_1.rb" "$work/gen.shard_1"
+  cp "$g/test/runner/run_all.rb" "$work/gen.run_all"
+  same "the shard with the fewest tests is the second" "test/runner/shard_2.rb" "$(SHARDS_ROOT="$g" sh "$here/shards.sh" pick)"
+  out=$(NEW_ROOT="$g" sh "$here/new.sh" test domain_probe "Window tests" 2>&1)
+  same "new test writes a test in a tree of shards" 0 "$?"
+  same "it says the shard it wired the test into" 1 "$(printf '%s\n' "$out" | grep -c 'shard_2[.]rb')"
+  same "the require is in the shard with the fewest tests, in order" 'require_relative "../b"
+require_relative "../domain_probe"' "$(grep '^require_relative' "$g/test/runner/shard_2.rb")"
+  same "the when line is in that shard, in order" '    when "b" then bTest.main
+    when "domain_probe" then DomainProbeTest.main' "$(grep '^    when' "$g/test/runner/shard_2.rb")"
+  same "the other shard is as it was" "$(cat "$work/gen.shard_1")" "$(cat "$g/test/runner/shard_1.rb")"
+  same "the whole runner is as it was" "$(cat "$work/gen.run_all")" "$(cat "$g/test/runner/run_all.rb")"
+  same "the tree it leaves passes the check" "shards: 4 tests in 2 shards, each in one" "$(SHARDS_ROOT="$g" sh "$here/shards.sh" check 2>&1)"
+  out=$(NEW_ROOT="$g" sh "$here/new.sh" test zebra "Window tests" 2>&1)
+  same "a second test is written" 0 "$?"
+  same "the second goes to the first shard, the tie going to the lowest number" 'require_relative "../a"
+require_relative "../c"
+require_relative "../zebra"' "$(grep '^require_relative' "$g/test/runner/shard_1.rb")"
+  same "and its when line is there" '    when "a" then aTest.main
+    when "c" then cTest.main
+    when "zebra" then ZebraTest.main' "$(grep '^    when' "$g/test/runner/shard_1.rb")"
+  out=$(NEW_ROOT="$g" sh "$here/new.sh" test zebra "Window tests" 2>&1)
+  same "a test that a shard runs is refused" 2 "$?"
+}
+
+groups=${*:-decision typed coverage build generator}
 for g in $groups; do
   case $g in
     decision) group_decision ;;
     typed) group_typed ;;
     coverage) group_coverage ;;
     build) group_build ;;
+    generator) group_generator ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
