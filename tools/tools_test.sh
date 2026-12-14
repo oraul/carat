@@ -2740,6 +2740,7 @@ expect "rbs tests: the generated group passes" 0 "^ok   rbs tests: generated$" s
 # range of invalid UTF-8 bytes, a failing step, and the pull request scan.
 expect "scan locale: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/scan_locale_test.sh" nope
 expect "scan locale: the bytes group passes" 0 "^ok   scan locale: bytes$" sh "$here/scan_locale_test.sh" bytes
+expect "scan locale: the steps group passes" 0 "^ok   scan locale: steps$" sh "$here/scan_locale_test.sh" steps
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

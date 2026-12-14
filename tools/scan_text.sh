@@ -58,7 +58,14 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-work=$(mktemp -d "${TMPDIR:-/tmp}/carat-scan.XXXXXX") || exit 2
+# die STEP: a step failed, so the text was not fully read: the scanner's own
+# message and exit 2, never a clean scan, nor a hit.
+die() {
+  echo "scan_text: $1 failed, so the text was not fully read" >&2
+  exit 2
+}
+
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-scan.XXXXXX") || die mktemp
 trap 'rm -rf "$work"' EXIT
 : > "$work/rows"
 : > "$work/notes"
@@ -93,34 +100,38 @@ header { next }
 
 if [ "$diff" -eq 1 ]; then
   if [ -n "$range" ]; then
-    git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || exit 2
+    git log -p -m -U0 --no-color --no-renames --no-ext-diff --no-textconv --text --format= "$range" -- > "$work/log" || die "git log"
     set -- "$work/log"
   fi
   for f in "$@"; do
     [ -f "$f" ] || { echo "scan_text: no file $f" >&2; exit 2; }
   done
-  cat "$@" | awk -v mode=diff -v notes="$work/notes" "$ROWS" > "$work/rows" || exit 2
+  cat "$@" > "$work/in" || die cat
+  awk -v mode=diff -v notes="$work/notes" "$ROWS" "$work/in" > "$work/rows" || die awk
 else
   if [ $# -eq 0 ]; then
-    cat > "$work/stdin"
+    cat > "$work/stdin" || die cat
     set -- "$work/stdin"
     where=${where:-stdin}
   fi
   for f in "$@"; do
     [ -f "$f" ] || { echo "scan_text: no file $f" >&2; exit 2; }
     name=${where:-$f}
-    if [ "$(tr -d '\000' < "$f" | wc -c)" -ne "$(wc -c < "$f")" ]; then
+    tr -d '\000' < "$f" > "$work/nonul" || die tr
+    size=$(wc -c < "$f") || die wc
+    kept=$(wc -c < "$work/nonul") || die wc
+    if [ "$kept" -ne "$size" ]; then
       echo "note: $name: a binary file, not scanned" >> "$work/notes"
       continue
     fi
-    awk -v mode=text -v base="$name" -v notes="$work/notes" "$ROWS" "$f" >> "$work/rows" || exit 2
+    awk -v mode=text -v base="$name" -v notes="$work/notes" "$ROWS" "$f" >> "$work/rows" || die awk
   done
 fi
 
 # One text per check: the clone line has no URL, a join row only a URL, a
 # URL's user and password no address, an agent's frontmatter tier alias no
 # model name, and a line outside a configuration file no bare assignment.
-cut -f2 "$work/rows" > "$work/labels"
+cut -f2 "$work/rows" > "$work/labels" || die cut
 awk -v dir="$work" '
   BEGIN { FS = "\t"; line = ENVIRON["MODEL_LINE_RE"]; agents = ENVIRON["MODEL_PATH_RE"]; config = ENVIRON["CONFIG_PATH_RE"] }
   {
@@ -132,12 +143,14 @@ awk -v dir="$work" '
     if ($3 ~ agents && text ~ line) m = ""
     c = ($3 ~ config) ? t : ""
     print u > (dir "/url"); print t > (dir "/text"); print a > (dir "/addr"); print m > (dir "/model"); print c > (dir "/config")
-  }' "$work/rows"
+  }' "$work/rows" || die awk
 
 # found KIND FILE PATTERN [GREP-OPTION]: each match as WHERE:LINE: KIND: TEXT.
 found() {
   [ -s "$work/$2" ] || return 0
-  grep -a -n -o ${4:+"$4"} -E -e "$3" "$work/$2" | awk -v kind="$1" -v address="$ADDRESS" '
+  grep -a -n -o ${4:+"$4"} -E -e "$3" "$work/$2" > "$work/matches"
+  [ $? -le 1 ] || die grep
+  awk -v kind="$1" -v address="$ADDRESS" '
     NR == FNR { label[NR] = $0; next }
     {
       n = $0; sub(/:.*/, "", n); m = $0; sub(/^[0-9]+:/, "", m)
@@ -145,22 +158,32 @@ found() {
       if (kind == "model name") { sub(/^[^A-Za-z0-9]+/, "", m); sub(/[^A-Za-z0-9]+$/, "", m) }
       if (kind == "email" && m == address) next
       print label[n] ": " kind ": " m
-    }' "$work/labels" -
+    }' "$work/labels" "$work/matches" || die awk
 }
 
-{
-  found url url "($URL_RE)[^][:space:]\"'<>()\`[]*" -i
-  found email addr "$EMAIL_RE"
-  found "session id" addr "$SESSION_RE"
-} | sed -E -e "s/$KEY_RE/[secret]/g" -e "s/$TOKEN_RE/\\1[secret]/g" -e 's#(://)[^/@[:space:]]*@#\1[hidden]@#g' > "$work/hits"
+# found reads a file and its text, so it runs in this shell, never in a
+# pipeline, where a failing step would pass unseen.
+: > "$work/raw"
+found url url "($URL_RE)[^][:space:]\"'<>()\`[]*" -i >> "$work/raw"
+found email addr "$EMAIL_RE" >> "$work/raw"
+found "session id" addr "$SESSION_RE" >> "$work/raw"
+sed -E -e "s/$KEY_RE/[secret]/g" -e "s/$TOKEN_RE/\\1[secret]/g" -e 's#(://)[^/@[:space:]]*@#\1[hidden]@#g' "$work/raw" > "$work/hits" || die sed
 found "model name" model "$MODEL_RE" -i >> "$work/hits"
 # Only the label: a log, which CI may print, never repeats a secret.
 if [ -s "$work/text" ]; then
-  { grep -a -n -E -e "$KEY_RE|$TOKEN_RE" "$work/text"; grep -a -n -i -E -e "$ASSIGN_RE" "$work/text"; grep -a -n -i -E -e "$BARE_ASSIGN_RE" "$work/config"; } |
-    cut -d: -f1 | sort -n -u | awk '
+  : > "$work/secret"
+  grep -a -n -E -e "$KEY_RE|$TOKEN_RE" "$work/text" >> "$work/secret"
+  [ $? -le 1 ] || die grep
+  grep -a -n -i -E -e "$ASSIGN_RE" "$work/text" >> "$work/secret"
+  [ $? -le 1 ] || die grep
+  grep -a -n -i -E -e "$BARE_ASSIGN_RE" "$work/config" >> "$work/secret"
+  [ $? -le 1 ] || die grep
+  cut -d: -f1 "$work/secret" > "$work/numbers" || die cut
+  sort -n -u "$work/numbers" > "$work/sorted" || die sort
+  awk '
       NR == FNR { label[NR] = $0; next }
-      { print label[$0] ": secret: [not shown]" }' "$work/labels" - >> "$work/hits"
+      { print label[$0] ": secret: [not shown]" }' "$work/labels" "$work/sorted" >> "$work/hits" || die awk
 fi
 
-cat "$work/notes" "$work/hits"
+cat "$work/notes" "$work/hits" || die cat
 [ ! -s "$work/hits" ]
