@@ -23,7 +23,7 @@
 
 ## 4. docs/deferred.md
 
-- [ ] 4.1 docs/sprints/deferred.md moves to docs/deferred.md with its 21 entries unchanged [sprint 4] (test: sh tools/workflow_test.sh plan-deferred-move)
+- [ ] 4.1 docs/sprints/deferred.md moves to docs/deferred.md with its 30 entries unchanged [sprint 4] (test: sh tools/workflow_test.sh plan-deferred-move)
 - [ ] 4.2 TOOLS_RE, outcome, and the ci_scope case read docs/deferred.md [sprint 4] (test: sh tools/workflow_test.sh plan-deferred-rules)
 - [ ] 4.3 The two use-case comments and the guard_lows deferred-links group read docs/deferred.md [sprint 4] (test: sh tools/workflow_test.sh plan-deferred-comments)
 - [ ] 4.4 Every test that read the old deferred path reads docs/deferred.md [sprint 4] (test: sh tools/workflow_test.sh plan-deferred-readers)
