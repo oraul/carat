@@ -2361,7 +2361,7 @@ wrapguard() { c=$(WRAP_CMD=$2 jsstr "wrap" "wrap(process.env.WRAP_CMD, $1)") && 
 
 group_runner_brace_retry() {
   a='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
-  expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] cd tmp/\.deliver-c && sh [^"]*preflight contributor docs/sprints/sprint\.20261129T120000Z\.md; [}]; echo \\"run-exit=\$\?\\"","[(] cd tmp/\.deliver-c && sh [^"]*preflight contributor docs/sprints/sprint\.20261129T120000Z\.md; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
+  expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [}]; echo \\"run-exit=\$\?\\"","[(] cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
   expect "runner-brace-retry: the run goes on with the second attempt's result" 0 '"merged: abc"' flow2 braceerr "$a"
   expect "runner-brace-retry: the first attempt keeps the brace form" 0 '"commands":\["[{] git fetch' flow2 braceerr "$a"
   expect "runner-brace-retry: the subshell form keeps the command's exit code" 0 '^run-exit=3$' wrapped 2 'true && (exit 3)'

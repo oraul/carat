@@ -195,7 +195,7 @@ function stop(why) {
   return { change, branch, stopped: why, report }
 }
 
-if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (!sprint && !plan) || (sprint && plan)
+if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (sprint && plan)
   || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS
   || !Array.isArray(decided) || !decided.every((x) => typeof x === 'string' && norm(x).length >= MIN_TITLE)
   || !Number.isInteger(maxReviews) || maxReviews < MAX_REVIEWS || maxReviews > MAX_GRANTED_REVIEWS) {
@@ -253,7 +253,7 @@ async function start(prompt, opts) {
 // counts the open tasks again and goes on or stops as for any partial start;
 // a failure, which no further start repairs, is a stopped start.
 async function contributor(task, label) {
-  const w = await start(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${sprint ? `Sprint file: ${sprint}.` : ''} Follow .claude/agents/contributor.md.`,
+  const w = await start(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${plan ? '' : `Plan: openspec/changes/${change}/plan.md.`} Follow .claude/agents/contributor.md.`,
     { agentType: 'contributor', schema: WORK, label })
   if (w && w.failed) return { status: 'stopped', summary: w.why, question: w.why }
   return w && w.missed ? { status: 'partial', summary: w.why } : w
@@ -418,7 +418,7 @@ phase('Prepare')
 const links = 'tmp/.spinel tmp/.toolchain build/spinel-cache'
 const made = await shell(`git fetch -q origin main && rm -rf .git/workflow/${change} && mkdir -p .git/workflow/${change} && git archive FETCH_HEAD tools | tar -x -C .git/workflow/${change} && { test -d ${tree} || if git show-ref -q --verify refs/heads/${branch}; then git worktree add -q ${tree} ${branch}; else git worktree add -q -b ${branch} ${tree} origin/main; fi; } && test "$(git -C ${tree} rev-parse --abbrev-ref HEAD)" = ${branch} && mkdir -p ${tree}/${state} && for p in ${links}; do test -e "$p" || continue; mkdir -p "${tree}/$(dirname "$p")"; test -e "${tree}/$p" || ln -s "$PWD/$p" "${tree}/$p" || exit 1; done`, 'runner: worktree')
 if (!made.ok) return stop(`the worktree could not be made: ${made.output}`)
-const pre = await run(sprint ? `${TOOL} preflight contributor ${sprint}` : `${TOOL} preflight check`, 'runner: preflight')
+const pre = await run(plan ? `${TOOL} preflight check` : `${TOOL} preflight contributor ${change}`, 'runner: preflight')
 if (!pre.ok) return stop(`preflight: ${pre.output}`)
 
 phase('Build')
@@ -558,8 +558,8 @@ for (let attempt = 1; ; attempt++) {
 }
 
 phase('Ship')
-if (sprint) {
-  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
+if (!plan) {
+  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
   if (!o.ok) return stop(`outcome: ${o.output}`)
   say(o.output.trim())
 }
