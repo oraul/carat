@@ -2,9 +2,9 @@
 
 ## 1. The 17 pending sprint files become plan.md
 
-- [ ] 1.1 The 17 pending sprint files are moved with git mv to openspec/changes/NAME/plan.md, each passing plan-check with its task count [sprint 1] (test: sh tools/workflow_test.sh plans-into-moved)
-- [ ] 1.2 Each of the 17 changes has a .openspec.yaml with skip_specs: true and a short proposal.md naming the change, its plan, and its branch [sprint 1] (test: sh tools/workflow_test.sh plans-into-proposals)
-- [ ] 1.3 Each plan.md equals its sprint file at c9bab128 once its citations of the pending files are mapped to plan.md paths and docs/sprints/deferred.md to docs/deferred.md [sprint 1] (test: sh tools/workflow_test.sh plans-into-mapped)
+- [x] 1.1 The 17 pending sprint files are moved with git mv to openspec/changes/NAME/plan.md, each passing plan-check with its task count [sprint 1] (test: sh tools/workflow_test.sh plans-into-moved)
+- [x] 1.2 Each of the 17 changes has a .openspec.yaml with skip_specs: true and a short proposal.md naming the change, its plan, and its branch [sprint 1] (test: sh tools/workflow_test.sh plans-into-proposals)
+- [x] 1.3 Each plan.md equals its sprint file at c9bab128 once its citations of the pending files are mapped to plan.md paths and docs/sprints/deferred.md to docs/deferred.md [sprint 1] (test: sh tools/workflow_test.sh plans-into-mapped)
 
 ## 2. docs/sprints/ is deleted
 
