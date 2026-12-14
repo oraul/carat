@@ -97,3 +97,7 @@
 ## 14. Review round 2.1
 
 - [x] 14.1 quiet_expect stub leaves pool_quiet undefined, so each case prints a not-found error (finding: quiet_expect stub leaves pool_quiet undefined, so each case prints a not-found error) [review] (test: sh tools/compile_review_test.sh quiet-stub)
+
+## 15. CI holds the Spinel source at the pin
+
+- [ ] 15.1 CI runs tools-test with no Spinel source checkout, since the toolchain cache holds tmp/.toolchain alone, so the five upstream probes cannot read the sites they cite [sprint 20261211T110417Z] (test: sh tools/compile_review_test.sh ci-spinel-source)

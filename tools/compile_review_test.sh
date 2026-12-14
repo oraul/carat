@@ -14,9 +14,13 @@
 # design of the change fixes the squash title as a lowercase conventional
 # commit subject, since two subjects of the branch begin with a capital word;
 # and the quiet_expect stub of tools/workflow_test.sh defines pool_quiet beside
-# pool_fits, so a case prints no not-found error on stderr.
+# pool_fits, so a case prints no not-found error on stderr; and CI holds the
+# Spinel source at the pin whenever tools-test runs: the cache restores the
+# installed toolchain alone, and the upstream probes of tools/spinel_pin_test.sh
+# read Spinel's sources, so make spinel-source fetches them and both workflows
+# run it before the step that runs tools-test.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub
+# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -141,7 +145,55 @@ quiet_expect TOOLS_TEST_VERBOSE=1 > /dev/null" 2>&1 > /dev/null)
   same "the stub defines pool_quiet beside pool_fits" 1 "$(grep -c -F -e 'pool_quiet() { :; }' "$here/workflow_test.sh")"
 }
 
-groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub}
+# job_lines FILE JOB: the lines of the job JOB of a workflow, from its
+# "  JOB:" line to the next job.
+job_lines() {
+  awk -v h="  $2:" '$0 == h { on = 1; print; next } /^  [a-z][-a-z]*:$/ { on = 0 } /^[a-z]/ { on = 0 } on' "$1"
+}
+
+# step_lines TEXT NAME: the lines of the step NAME of TEXT, up to the next step.
+step_lines() {
+  printf '%s\n' "$1" | awk -v h="      - name: $2" '
+    $0 == h { on = 1; print; next }
+    on && /^      - name:/ { on = 0 }
+    on'
+}
+
+# line_of TEXT NAME: the number of the line that opens the step NAME in TEXT.
+line_of() {
+  printf '%s\n' "$1" | grep -n -x -F -e "      - name: $2" | head -n 1 | cut -d: -f1
+}
+
+# group_ci_spinel_source: make spinel-source runs the Makefile's own checkout
+# of SPINEL_REF into SPINEL_SRC and builds nothing; the job checks of ci.yml
+# and the job of main.yml run it in a step of its own, after the toolchain
+# came from the cache and before the step that runs make tools-test, when the
+# scope says the tools tests run; and the step needs the checkout at the pin,
+# which the cache of tmp/.toolchain does not hold.
+group_ci_spinel_source() {
+  recipe=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory spinel-source SPINEL_SRC=/nope/src SPINEL_REF=0123456789abcdef0123456789abcdef01234567 2>&1)
+  same "make spinel-source runs the checkout script on SPINEL_SRC and SPINEL_REF" 1 "$(printf '%s\n' "$recipe" | grep -c -F -e 'sh tools/spinel_checkout.sh "/nope/src" "0123456789abcdef0123456789abcdef01234567"')"
+  same "make spinel-source builds and installs nothing" 0 "$(printf '%s\n' "$recipe" | grep -c -E -e 'deps|install|-C "')"
+  same "the Makefile documents spinel-source" 1 "$(grep -c -E -e '^## spinel-source: ' "$repo/Makefile")"
+  same "the Makefile lists spinel-source as phony" 1 "$(grep -c -E -e '^[.]PHONY: .* spinel-source ' "$repo/Makefile")"
+  same "the conventions name spinel-source in the toolchain commands" 1 "$(grep -c -E -e '^- Toolchain: .*`spinel-source`' "$repo/docs/conventions.md")"
+  ci=$(job_lines "$repo/.github/workflows/ci.yml" checks)
+  main=$(cat "$repo/.github/workflows/main.yml")
+  for wf in ci main; do
+    if [ "$wf" = ci ]; then text=$ci; gate="steps.scope.outputs.run == 'true' && steps.scope.outputs.tools == 'true'"; else text=$main; gate="steps.scope.outputs.compile == 'true' && steps.scope.outputs.tools == 'true'"; fi
+    name='Fetch the Spinel source at the pin'
+    step=$(step_lines "$text" "$name")
+    same "$wf: one step fetches the Spinel source" 1 "$(printf '%s\n' "$text" | grep -c -x -F -e "      - name: $name")"
+    same "$wf: the step runs make spinel-source" 1 "$(printf '%s\n' "$step" | grep -c -x -F -e '        run: make spinel-source')"
+    same "$wf: the step runs when the toolchain is installed and the tools tests run" 1 "$(printf '%s\n' "$step" | grep -c -x -F -e "        if: $gate")"
+    fetch=$(line_of "$text" "$name")
+    toolchain=$(line_of "$text" 'Restore the toolchain from cache')
+    tools=$(line_of "$text" 'Tools')
+    same "$wf: the step comes after the toolchain restore and before the Tools step" 1 "$(awk -v a="${toolchain:-0}" -v f="${fetch:-0}" -v t="${tools:-0}" 'BEGIN { print (a > 0 && f > a && t > f) ? 1 : 0 }')"
+  done
+}
+
+groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source}
 for g in $groups; do
   case $g in
     header) group_header ;;
@@ -153,6 +205,7 @@ for g in $groups; do
     make-test-row) group_make_test_row ;;
     pr-title) group_pr_title ;;
     quiet-stub) group_quiet_stub ;;
+    ci-spinel-source) group_ci_spinel_source ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

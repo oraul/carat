@@ -2192,6 +2192,7 @@ expect "compile review: the run-tests group passes" 0 "^ok   compile review: run
 expect "compile review: the tools-re group passes" 0 "^ok   compile review: tools-re$" sh -c 'cd "$1" && sh tools/compile_review_test.sh tools-re' _ "$here/.."
 expect "compile review: the backlog group passes" 0 "^ok   compile review: backlog$" sh -c 'cd "$1" && sh tools/compile_review_test.sh backlog' _ "$here/.."
 expect "compile review: the pr-title group passes" 0 "^ok   compile review: pr-title$" sh -c 'cd "$1" && sh tools/compile_review_test.sh pr-title' _ "$here/.."
+expect "compile review: the ci-spinel-source group passes" 0 "^ok   compile review: ci-spinel-source$" sh -c 'cd "$1" && sh tools/compile_review_test.sh ci-spinel-source' _ "$here/.."
 
 # The probes of the compile root cause (tools/compile_root_cause_test.sh): the
 # groups that read the design and the notes run everywhere; the ones that
