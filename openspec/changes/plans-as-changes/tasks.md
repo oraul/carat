@@ -17,7 +17,7 @@
 
 ## 3. The planner lane and the freeze
 
-- [ ] 3.1 A branch that adds openspec/changes/NAME/plan.md is the planner's lane, and an archive move of a plan.md is not [sprint 3] (test: sh tools/workflow_test.sh plan-lane)
+- [x] 3.1 A branch that adds openspec/changes/NAME/plan.md is the planner's lane, and an archive move of a plan.md is not [sprint 3] (test: sh tools/workflow_test.sh plan-lane)
 - [ ] 3.2 A branch other than a planner's that modifies or deletes a plan.md fails docs_lint, and its own change's archive move passes [sprint 3] (test: sh tools/workflow_test.sh plan-freeze)
 - [ ] 3.3 A planned change's proposal.md does not satisfy the unchanged-REASON check of gates.sh for a process change, the delivering change's own does [sprint 3] (test: sh tools/workflow_test.sh plan-stays)
 
