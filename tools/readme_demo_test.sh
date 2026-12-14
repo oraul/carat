@@ -6,7 +6,8 @@
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
 # group runs; groups: refusals, readme, docs, copy, gif, gif-clean, and
 # the review round's privacy, docs-branch, gif-clean-own, copy-nested,
-# the CI fix's gif-clean-utf8, and the review's pr-groups
+# the CI fix's gif-clean-utf8, the review's pr-groups, and the second
+# review's pr-claims and design-gif
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -460,7 +461,28 @@ group_pr_groups() {
   done
 }
 
-default_groups='refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy pr-groups'
+# group_pr_claims: the Changes bullet of pr.md for tools/demo_privacy.sh
+# claims no more than the script checks. The script reads the user name, the
+# host name, and the path words; an email address or a URL is the scanner's
+# check, so the bullet may name either only beside the scanner.
+group_pr_claims() {
+  pr=$(ls openspec/changes/archive/????-??-??-readme-demo/pr.md openspec/changes/readme-demo/pr.md 2> /dev/null | sed -n 1p)
+  if [ -z "$pr" ]; then
+    echo "fail: the readme-demo change has no pr.md"
+    fail=1
+    return
+  fi
+  grep -E '^- Add tools/demo_privacy\.sh' "$pr" > "$work/pr.bullet"
+  if [ ! -s "$work/pr.bullet" ]; then
+    echo "fail: $pr has no bullet for tools/demo_privacy.sh"
+    fail=1
+  elif grep -q -i -E 'email|url' "$work/pr.bullet" && ! grep -q -i -E 'scan_text|scanner' "$work/pr.bullet"; then
+    echo "fail: the $pr bullet for tools/demo_privacy.sh names an email address or a URL, which it does not check, and does not name the scanner"
+    fail=1
+  fi
+}
+
+default_groups='refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy pr-groups pr-claims'
 groups=${*:-$default_groups}
 for g in $groups; do
   case $g in
@@ -476,6 +498,7 @@ for g in $groups; do
     gif-clean-utf8) group_gif_clean_utf8 ;;
     privacy) group_privacy ;;
     pr-groups) group_pr_groups ;;
+    pr-claims) group_pr_claims ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
