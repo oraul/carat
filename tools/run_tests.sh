@@ -5,9 +5,10 @@
 #
 #   tools/run_tests.sh RUNNER [test/NAME.rb ...]
 #
-# RUNNER is a binary that takes a test name and runs that test: the runner
-# compiled from test/runner/run_all.rb, which holds every test, or a single
-# test compiled on its own, which ignores the name. With no test files, every
+# RUNNER is a program that takes a test name and runs that test: the
+# dispatcher written by tools/shards.sh (build/test/run_all), which runs the
+# test from the shard binary that holds it, or a single test compiled on its
+# own, which ignores the name. With no test files, every
 # test/*.rb is run. Each test runs in a process of its own; its standard
 # output and standard error, merged, must equal test/NAME.rb.expected byte
 # for byte, and it must exit 0. A test without a snapshot fails: nothing here
