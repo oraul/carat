@@ -1,4 +1,4 @@
-perf(build): narrow test loads, fix dropped seeds, shard the runner
+chore(compile-root-cause): find why a compile is slow and cut the load
 
 ## Summary
 
@@ -16,16 +16,17 @@ Cuts the time Spinel spends analyzing carat test programs by loading only what e
 - Tighten the analysis warning time to 30 s and hold the other analysis budgets.
 - Add the probe scripts and the root-cause note in docs/spinel-notes.md with each cause, its figures, and its probe group, and add the upstream requests S1 to S5 to docs/sprints/deferred.md with their reduced reproducers and figures.
 - Add a small job pool for the slow tools tests, run the timed pin probes alone after the pool drains, and put the toolchain on the PATH of each root-cause test script so it passes run alone.
+- Fetch the Spinel source at the pin in a CI step of ci.yml and main.yml (make spinel-source, run before the Tools step), since the toolchain cache holds the installed toolchain alone and the five upstream probes of the pin test read Spinel's sources.
 - Document the shape of the runner in docs/conventions.md, docs/examples.md, and the code map.
 
 ---
 
 ## Testing
 
-- Run the tdd proof over the change, which confirms all 56 tasks, a red test before each fix, a pass after it, and the two gone tasks, with exit 0.
+- Run the tdd proof over the change, which confirms all 59 tasks, a red test before each fix, a pass after it, and the two gone tasks, with exit 0.
 - Run sh tools/gates.sh static against origin/main, which passes its trailer, content, snapshots, docs, scenarios, cases, and attribution checks.
 - Run the security review of the diff, which raised no security finding in any round.
-- Run the code review of the diff in several rounds, which raised ten findings in stale docs, comments, a stamp, a squash title, and a stub; each is closed by a review task with its own red test, tasks 8.1 to 12.1 and 14.1.
+- Run the code review of the diff in several rounds, which raised twelve findings in stale docs, comments, a stamp, squash titles, a stub, and the pull request text; each is closed by a review task with its own red test, tasks 8.1 to 12.1, 14.1, 16.1, and 16.2.
 
 ---
 
