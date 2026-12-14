@@ -96,4 +96,4 @@
 
 ## 14. Review round 2.1
 
-- [ ] 14.1 quiet_expect stub leaves pool_quiet undefined, so each case prints a not-found error (finding: quiet_expect stub leaves pool_quiet undefined, so each case prints a not-found error) [review] (test: sh tools/compile_review_test.sh quiet-stub)
+- [x] 14.1 quiet_expect stub leaves pool_quiet undefined, so each case prints a not-found error (finding: quiet_expect stub leaves pool_quiet undefined, so each case prints a not-found error) [review] (test: sh tools/compile_review_test.sh quiet-stub)
