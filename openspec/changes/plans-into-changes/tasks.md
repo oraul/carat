@@ -23,3 +23,7 @@
 - [x] 3.6 readme_rewrite_test.sh reads the plan.md of sweeps six to eight [sprint 3] (test: sh tools/workflow_test.sh plans-into-rewrite)
 - [x] 3.7 The five groups of workflow_test.sh that grepped docs/sprints for an entry read docs/deferred.md or a plan.md [sprint 3] (test: sh tools/workflow_test.sh plans-into-groups)
 - [x] 3.8 The rows and fixtures of workflow_test.sh that named docs/sprints write the pattern split [sprint 3] (test: sh tools/workflow_test.sh plans-into-rows)
+
+## 4. Review findings
+
+- [ ] 4.1 The guard misses a path in a fenced code block or in a nested docs file (finding: The guard misses a path in a fenced code block or in a nested docs file) [review] (test: sh tools/workflow_test.sh sprints-guard-fence)
