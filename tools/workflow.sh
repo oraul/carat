@@ -61,12 +61,12 @@
 #       of the archived pr.md (after its title and blank line), its
 #       trailing blank lines dropped, a blank line, and exactly the
 #       co-author trailer
-#   sh tools/workflow.sh preflight STEP [SPRINT]   checks a step's
+#   sh tools/workflow.sh preflight STEP [CHANGE]   checks a step's
 #       preconditions in the current worktree, repairing what it can
 #       (a shallow clone fetches its full history, a missing BASE is
 #       fetched), and prints "preflight STEP: ok": every step needs a
-#       clean worktree and the history back to BASE; contributor also a
-#       sprint file that passes sprint-check; push also a branch named
+#       clean worktree and the history back to BASE; contributor also the
+#       change's plan.md, which passes plan-check; push also a branch named
 #       type/kebab-case that is not main
 #   sh tools/workflow.sh stages   prints the check steps the diff from BASE
 #       needs, in order: when it touches carat code (carat/, bin/, test/,
@@ -514,9 +514,7 @@ preflight() {
   [ -z "$dirty" ] || refuse "uncommitted changes: ${dirty% }"
   case "$step" in
     contributor)
-      sprint=${2:-}
-      [ -n "$sprint" ] && [ -f "$sprint" ] || refuse "no sprint file ${sprint:-given}"
-      checked=$(sprint_check "$sprint") || { echo "$checked"; exit 1; }
+      checked=$(plan_check "${2:-}") || { echo "$checked"; exit 1; }
       ;;
     push)
       branch=$(git rev-parse --abbrev-ref HEAD)
