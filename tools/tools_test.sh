@@ -2136,6 +2136,7 @@ expect "rbs strict: the figures group passes" 0 "^ok   rbs strict: figures$" sh 
 expect "rbs strict: the anchor group passes" 0 "^ok   rbs strict: anchor$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh anchor' _ "$here/.."
 expect "rbs strict: the ignore group passes" 0 "^ok   rbs strict: ignore$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh ignore' _ "$here/.."
 expect "rbs strict: the strict-var group passes" 0 "^ok   rbs strict: strict-var$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh strict-var' _ "$here/.."
+expect "rbs strict: the profile group passes" 0 "^ok   rbs strict: profile$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh profile' _ "$here/.."
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
 # group is refused, and each group passes.

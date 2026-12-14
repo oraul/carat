@@ -88,3 +88,4 @@ The phases the bump regressed, of the runner compiled cold (the rows above), in 
 ## Tests
 
 `tools/rbs_strict_test.sh` holds the groups of this change: `guard`, `once`, `runner-once`, `header`, `measures`, `probes`, `wired`, `docs-rule`, `deferred`, `figures`, and `tighten`. The groups that need no compile have a case in `tools/tools_test.sh`. A group that compiles uses the toolchain of `PREFIX`, as the Makefile does.
+- `make profile` (task 4.4, a review finding): the profiling build of `bench/keys.rb` is a compile of carat's like `make bench`, so it goes through the guard with `$(RBS_FLAGS)` and its output is the variable `PROFILE_BIN` (default `build/profile/keys`, which the tests point away from the tree); only `spin install` and `spin pack`, which take no compiler flags, stay outside, and the docs list `profile` among the compiles that carry both flags.

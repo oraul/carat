@@ -8,7 +8,7 @@
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
-# deferred, tighten, figures, anchor, ignore, strict-var
+# deferred, tighten, figures, anchor, ignore, strict-var, profile
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -152,12 +152,13 @@ compiles() {
 # The kinds of build, each with its label: the report-checked ones, the
 # run-mode ones, build and gen-config, which keep a log and remove their
 # binary, and diagnose, which runs the compiler through the wrapper.
-TARGETS='dev-build test-build bench-budget test-one bench build types gen-config diagnose diagnose-one'
+TARGETS='dev-build test-build bench-budget test-one bench profile build types gen-config diagnose diagnose-one'
 
 # target_args LABEL: the make arguments of a kind of build.
 target_args() {
   case $1 in
     test-one|diagnose-one) echo "$1 T=test/lint.rb" ;;
+    profile) echo "profile PROFILE_BIN=$tc/out/profile/keys PERF=false" ;;
     *) echo "$1" ;;
   esac
 }
@@ -759,7 +760,29 @@ group_strict_var() {
   done
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var"
+# group_profile: make profile compiles the benchmark the way make bench does,
+# through the guard with both flags, so a widened slot or a strict-rbs error
+# fails it, the docs name it among the compiles that carry them, and its
+# output is a variable the tests point away from the tree.
+group_profile() {
+  reset
+  rm -rf "$tc/out/profile"
+  build profile PROFILE_BIN="$tc/out/profile/keys" PERF=false
+  same "profile: a clean compile passes" 0 "$st"
+  same "profile: it compiled once" 1 "$(compiles)"
+  same "profile: the compile carries both flags" 1 "$(grep -c -e '--warn-widen --strict-rbs' "$tc/out/args.log")"
+  same "profile: the compile profiles" 1 "$(grep -c -e ' --profile ' "$tc/out/args.log")"
+  same "profile: it writes where PROFILE_BIN says" 1 "$([ -f "$tc/out/profile/keys" ] && echo 1 || echo 0)"
+  profile_line=$(grep -F -e 'bench/keys.rb' "$here/../Makefile" | grep -F -e '--profile')
+  has "the profile target compiles through the guard" '$(SPINEL_RUN) profile ' "$profile_line"
+  has "the profile target carries RBS_FLAGS" '$(RBS_FLAGS)' "$profile_line"
+  row=$(grep -F -e '| `RBS_FLAGS` |' "$here/../docs/conventions.md")
+  has "the RBS_FLAGS row names profile among the compiles" '`bench-budget`, `profile`' "$row"
+  notes=$(grep -F -e '- Every Spinel compile carat runs (' "$here/../docs/spinel-notes.md")
+  has "the compile rule of the notes names profile" '`bench-budget`, `profile`' "$notes"
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -777,6 +800,7 @@ for g in $groups; do
     anchor) group_anchor ;;
     ignore) group_ignore ;;
     strict-var) group_strict_var ;;
+    profile) group_profile ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
