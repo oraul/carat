@@ -2736,6 +2736,26 @@ expect "rbs tests: the deferred group passes" 0 "^ok   rbs tests: deferred$" sh 
 expect "rbs tests: the figures group passes" 0 "^ok   rbs tests: figures$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh figures' _ "$here/.."
 expect "rbs tests: the generated group passes" 0 "^ok   rbs tests: generated$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh generated' _ "$here/.."
 
+# The readme-demo test (tools/readme_demo_test.sh): an unknown group is
+# refused, and the recording script refuses to record, running no ruby-lsp,
+# without ruby-lsp, the renderer, or a built carat.
+expect "readme demo: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_demo_test.sh" nope
+expect "readme demo: the refusals group passes" 0 '^ok   readme demo: refusals$' sh "$here/readme_demo_test.sh" refusals
+expect "readme demo: the readme group passes" 0 '^ok   readme demo: readme$' sh "$here/readme_demo_test.sh" readme
+expect "readme demo: the docs group passes" 0 '^ok   readme demo: docs$' sh "$here/readme_demo_test.sh" docs
+expect "readme demo: the copy group passes" 0 '^ok   readme demo: copy$' sh "$here/readme_demo_test.sh" copy
+expect "readme demo: the gif group passes" 0 '^ok   readme demo: gif$' sh "$here/readme_demo_test.sh" gif
+expect "readme demo: the gif-clean group passes" 0 '^ok   readme demo: gif-clean$' sh "$here/readme_demo_test.sh" gif-clean
+expect "readme demo: the copy-nested group passes" 0 '^ok   readme demo: copy-nested$' sh "$here/readme_demo_test.sh" copy-nested
+expect "readme demo: the docs-branch group passes" 0 '^ok   readme demo: docs-branch$' sh "$here/readme_demo_test.sh" docs-branch
+expect "readme demo: the gif-clean-own group passes" 0 '^ok   readme demo: gif-clean-own$' sh "$here/readme_demo_test.sh" gif-clean-own
+expect "readme demo: the privacy group passes" 0 '^ok   readme demo: privacy$' sh "$here/readme_demo_test.sh" privacy
+expect "readme demo: the gif-clean-utf8 group passes" 0 '^ok   readme demo: gif-clean-utf8$' sh "$here/readme_demo_test.sh" gif-clean-utf8
+expect "readme demo: the pr-groups group passes" 0 '^ok   readme demo: pr-groups$' sh "$here/readme_demo_test.sh" pr-groups
+expect "readme demo: the pr-claims group passes" 0 '^ok   readme demo: pr-claims$' sh "$here/readme_demo_test.sh" pr-claims
+expect "readme demo: the design-gif group passes" 0 '^ok   readme demo: design-gif$' sh "$here/readme_demo_test.sh" design-gif
+expect "readme demo: the pr-tdd group passes" 0 '^ok   readme demo: pr-tdd$' sh "$here/readme_demo_test.sh" pr-tdd
+
 # The scanner reads bytes in the C locale (tools/scan_locale_test.sh): a
 # range of invalid UTF-8 bytes, a failing step, and the pull request scan.
 expect "scan locale: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/scan_locale_test.sh" nope

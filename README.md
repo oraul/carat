@@ -2,6 +2,10 @@
 
 carat is a terminal IDE written in Ruby 4 and built only with Spinel, which compiles Ruby to a native binary. It brings Neovim's modal editing, language servers, and a plugin system to the terminal, and it needs no Ruby interpreter to build or to run.
 
+![carat opening, the file explorer, a Ruby file with a language server popup, and the file finder](docs/media/demo.gif)
+
+The demo opens carat on its own repository, opens the file explorer and a Ruby file, shows a popup of the language server, and finds a file with the file finder; the language server in the demo is the user's own ruby-lsp, recorded once, and carat itself runs no Ruby interpreter.
+
 ## Quick start
 
 You need a C compiler, `make`, `git`, `curl`, and `node`, which runs OpenSpec.
