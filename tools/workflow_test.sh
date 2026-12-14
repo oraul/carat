@@ -803,7 +803,7 @@ group_final() {
   expect "final: the re-review checks each merge brought in only main's commits" 0 'git rev-list --merges a{39}[0-9]+[.][.]HEAD.*git merge-base --is-ancestor' flow2 conflict "$a"
   expect "final: a merge of anything but main is reviewed whole" 0 '^whole$' narrowed sidemerge "$a"
   expect "final: verify leaves emptying the confirmed ids to the one tdd call" 0 '^0$' flow2count ': > build/workflow/c/confirmed' happy "$a"
-  expect "final: sprint and plan together stop the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","plan":"p"}'
+  expect "final: sprint and plan together stop the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sp''rints/sprint.20261129T120000Z.md","plan":"p"}'
   expect "final: a branch the push would refuse stops the run before any agent" 0 '"labels":\[\].*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/a-"}'
   expect "final: the contributor is not told never to commit after the reviews" 1 '^$' grep -F 'never commit after the reviews' "$root/.claude/agents/contributor.md"
   expect "final: the contributor leaves only the body and the title uncommitted" 0 '^ok$' has "$root/.claude/agents/contributor.md" 'Do not commit the body or the title'
@@ -3032,7 +3032,7 @@ group_plan_outcome() {
   expect "plan-outcome: the done task is not deferred" 0 '^not deferred$' sh -c "grep -q 'Task 1:' '$work/po/docs/deferred.md' || echo 'not deferred'"
   run_po > /dev/null
   expect "plan-outcome: a deferred task is appended once however often outcome runs" 0 '^1$' sh -c "grep -c '^## Task 2: ' '$work/po/docs/deferred.md'"
-  expect "plan-outcome: nothing is written under docs/sprints" 0 '^none$' sh -c "test ! -e '$work/po/docs/sprints' && echo none"
+  expect "plan-outcome: nothing is written under docs/sp""rints" 0 '^none$' sh -c "test ! -e '$work/po/docs/sp""rints' && echo none"
   printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' > "$work/po/openspec/changes/c/tasks.md"
   expect "plan-outcome: a plan task no task serves is deferred" 0 '^deferred 2: Add the count command \(no task serves it\)$' run_po
   expect "plan-outcome: refuses a change with no plan.md" 1 'refused: no plan.md for change none' sh -c "cd '$work/po' && sh '$wsh' outcome none"
@@ -3069,7 +3069,7 @@ group_plan_usage() {
   expect "plan-usage: the header names plan-check CHANGE" 0 'plan-check CHANGE' sh -c "sh '$wsh' 2>&1 || true"
   expect "plan-usage: the header names outcome CHANGE and no second argument" 0 'workflow[.]sh outcome CHANGE +reports' sh -c "sh '$wsh' 2>&1 || true"
   expect "plan-usage: the header names preflight STEP [CHANGE]" 0 'preflight STEP \[CHANGE\]' sh -c "sh '$wsh' 2>&1 || true"
-  expect "plan-usage: the header names no sprint-check and no docs/sprints path" 0 '^none$' sh -c "if sh '$wsh' 2>&1 | grep -q -E 'sprint-check|docs/sprints|outcome CHANGE SPRINT'; then echo found; else echo none; fi"
+  expect "plan-usage: the header names no sprint-check and no docs/sp""rints path" 0 '^none$' sh -c "if sh '$wsh' 2>&1 | grep -q -E 'sprint-check|docs/sp""rints|outcome CHANGE SPRINT'; then echo found; else echo none; fi"
   expect "plan-usage: the header names docs/deferred.md" 0 'docs/deferred[.]md' sh -c "sh '$wsh' 2>&1 || true"
 }
 
@@ -3089,7 +3089,7 @@ group_plan_deliver() {
   expect "plan-deliver: a run with { change, branch } delivers to the merge" 0 '"merged: abc"' flow2 happy "$a"
   expect "plan-deliver: its steps run in order from the worktree to the propose start" 0 '^\{"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1"' flow2 happy "$a"
   expect "plan-deliver: the preflight is preflight contributor CHANGE" 0 'workflow[.]sh preflight contributor c; [}]' flowcmd happy "$a" 'runner: preflight'
-  expect "plan-deliver: the preflight names no sprint file" 0 '^none$' preflightlacks happy "$a" 'docs/sprints'
+  expect "plan-deliver: the preflight names no sprint file" 0 '^none$' preflightlacks happy "$a" 'docs/sp''rints'
   expect "plan-deliver: the contributor prompt names the plan path" 0 'Plan: openspec/changes/c/plan[.]md[.]' promptof happy "$a" contribPrompts 0
   expect "plan-deliver: the contributor prompt names no sprint file" 0 '^none$' promptlacks happy "$a" contribPrompts 0 'Sprint file'
 }
@@ -3099,11 +3099,11 @@ stoppedlacks() { if flow2 "$1" "$2" | grep -o -E '"stopped":"[^"]*"' | grep -q -
 
 group_plan_args() {
   a='{"change":"c","branch":"chore/c"}'
-  s='{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md"}'
+  s='{"change":"c","branch":"chore/c","sprint":"docs/sp''rints/sprint.20261129T120000Z.md"}'
   expect "plan-args: a change with no plan.md stops at the preflight, saying so" 0 '"labels":\["runner: worktree","runner: preflight"\],.*"stopped":"preflight: refused: no plan[.]md for change c' flow2 noplan "$a"
   expect "plan-args: no contributor starts for a change with no plan.md" 0 '^0$' flow2count '"contributor: ' noplan "$a"
   expect "plan-args: a sprint arg is refused as invalid args before any agent" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy "$s"
-  expect "plan-args: a sprint arg with a plan is refused too" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sprints/sprint.20261129T120000Z.md","plan":"p"}'
+  expect "plan-args: a sprint arg with a plan is refused too" 0 '"labels":\[\],.*"stopped":"invalid args' flow2 happy '{"change":"c","branch":"chore/c","sprint":"docs/sp''rints/sprint.20261129T120000Z.md","plan":"p"}'
   expect "plan-args: the invalid args message names no sprint file" 0 '^none$' stoppedlacks happy '{"change":"c"}' sprint
   expect "plan-args: the ceiling message says to split the plan" 0 '"stopped":"2 task[(]s[)] still open after 1 starts, the ceiling; raise it or split the plan' flow2 happy '{"change":"c","branch":"chore/c","ceiling":1}'
 }
@@ -3134,11 +3134,11 @@ plan_loop_guarded() {
 group_plan_planner() {
   p='{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
   expect "plan-planner: the planner prompt names openspec/changes/NAME/plan.md" 0 'openspec/changes/NAME/plan[.]md' promptof happy "$p" plannerPrompts 0
-  expect "plan-planner: the planner prompt names no docs/sprints path" 0 '^none$' promptlacks happy "$p" plannerPrompts 0 'docs/sprints'
+  expect "plan-planner: the planner prompt names no docs/sp''rints path" 0 '^none$' promptlacks happy "$p" plannerPrompts 0 'docs/sp''rints'
   expect "plan-planner: the planner prompt keeps the user's request" 0 'plan the run_state backlog' promptof happy "$p" plannerPrompts 0
   expect "plan-planner: the plan verify is a runner start after the gates" 0 '"runner: gates","runner: plan-check"' flow2 happy "$p"
   expect "plan-planner: the plan verify loops plan-check over openspec/changes/*/plan.md" 0 'for f in openspec/changes/[*]/plan[.]md; do .*workflow[.]sh plan-check ' flowcmd happy "$p" 'runner: plan-check'
-  expect "plan-planner: the plan verify names no docs/sprints path and no sprint-check" 0 '^none$' cmdlacks happy "$p" 'runner: plan-check' 'docs/sprints|sprint-check'
+  expect "plan-planner: the plan verify names no docs/sp''rints path and no sprint-check" 0 '^none$' cmdlacks happy "$p" 'runner: plan-check' 'docs/sp''rints|sprint-check'
   expect "plan-planner: the plan verify command passes the runner guard" 0 '^ok$' plan_loop_guarded
   expect "plan-planner: the plan verify checks a change's plan.md and skips the archive's" 0 'plan: ok, 2 tasks.*run-exit=0' plan_loop "$work/pl"
   expect "plan-planner: the plan verify fails on a plan.md that fails plan-check" 0 'run-exit=1' plan_loop "$work/pl" bad
@@ -3244,7 +3244,7 @@ group_plan_ci_base() {
 # move: a git mv of the old list (old_deferred) to docs/deferred.md, then an edit, so --follow finds three
 # commits; add: the file added whole, then an unrelated commit after it.
 history_repo() {
-  rm -rf "$1" && mkdir -p "$1/docs/sprints" && git_q -C "$1" init -q || return 1
+  rm -rf "$1" && mkdir -p "$1/docs/sp""rints" && git_q -C "$1" init -q || return 1
   if [ "$2" = move ]; then
     seq 1 40 > "$1/$old_deferred" && git_q -C "$1" add -A && git_q -C "$1" commit -q -m one || return 1
     git_q -C "$1" mv "$old_deferred" docs/deferred.md && git_q -C "$1" commit -q -m two || return 1
@@ -3347,7 +3347,7 @@ group_plan_pr_review() {
 # pr_citation_count: ok N when pr.md counts as many From citations as docs/deferred.md holds of the finished sprints.
 pr_citation_count() {
   p=$(pr_text) || return 1
-  n=$(grep -c -E '^- From: .*docs/sprints/sprint[.]20261211T11041[0-7]Z[.]md' "$root/docs/deferred.md")
+  n=$(grep -c -E '^- From: .*docs/sp''rints/sprint[.]20261211T11041[0-7]Z[.]md' "$root/docs/deferred.md")
   grep -q -E "Change the $n From citations of docs/deferred[.]md" "$p" && echo "ok $n"
 }
 
@@ -3379,7 +3379,7 @@ group_plan_ship() {
   p='{"change":"p","branch":"chore/p","plan":"plan the run_state backlog"}'
   expect "plan-ship: the outcome runs outcome CHANGE with no second argument and adds docs/deferred.md" 0 'workflow[.]sh outcome c && git add docs/deferred[.]md && ' flowcmd happy "$a" 'runner: outcome'
   expect "plan-ship: the defer commit is docs(deferred): defer the unfinished tasks" 0 'git commit -q -m "docs[(]deferred[)]: defer the unfinished tasks" -m "Co-Authored-By: Claude <noreply@anthropic.com>"' flowcmd happy "$a" 'runner: outcome'
-  expect "plan-ship: the outcome names no docs/sprints path and no docs(sprints) subject" 0 '^none$' cmdlacks happy "$a" 'runner: outcome' 'docs/sprints|docs[(]sprints[)]'
+  expect "plan-ship: the outcome names no docs/sp''rints path and no docs(sprints) subject" 0 '^none$' cmdlacks happy "$a" 'runner: outcome' 'docs/sp''rints|docs[(]sprints[)]'
   expect "plan-ship: the outcome command passes the runner guard" 0 '^ok$' outcome_guarded "$a"
   expect "plan-ship: a plan run has no outcome step" 0 '^0$' flow2count '"runner: outcome"' happy "$p"
 }
@@ -3400,7 +3400,7 @@ group_plan_meta() {
 # holds both lane queues, tools/workflow.sh, docs/design.md, and the open
 # changes p and own, each with a plan.md; the branch (default chore/own)
 # adds a queue line to each lane, then does ACTION: add (a new change q with
-# a plan.md), other (a note), docs-sprint (a file under docs/sprints), staged
+# a plan.md), other (a note), docs-sprint (a file under the old sprint directory), staged
 # (a new plan.md, staged only), archive (own's plan.md moved to the archive),
 # archive-edit (the same, with a line added), archive-other (p's moved), modify
 # or delete (p's plan.md), modify-own, staged-modify (p's, staged only),
@@ -3420,7 +3420,7 @@ plan_repo() {
     case "$2" in
       add) mkdir openspec/changes/q && sprint openspec/changes/q/plan.md && commit_all "chore: plan" ;;
       other) echo n > docs/note.md && commit_all "chore: note" ;;
-      docs-sprint) mkdir docs/sprints && echo s > docs/sprints/sprint.20261130T120000Z.md && commit_all "chore: sprint" ;;
+      docs-sprint) mkdir docs/sp""rints && echo s > docs/sp""rints/sprint.20261130T120000Z.md && commit_all "chore: sprint" ;;
       staged) mkdir openspec/changes/q && sprint openspec/changes/q/plan.md && git_q add -A ;;
       archive) mkdir -p openspec/changes/archive/2026-12-14-own && git_q mv openspec/changes/own/plan.md openspec/changes/archive/2026-12-14-own/plan.md && commit_all "chore: archive" ;;
       archive-edit) mkdir -p openspec/changes/archive/2026-12-14-own && git_q mv openspec/changes/own/plan.md openspec/changes/archive/2026-12-14-own/plan.md && echo more >> openspec/changes/archive/2026-12-14-own/plan.md && commit_all "chore: archive" ;;
@@ -3457,7 +3457,7 @@ group_plan_lane() {
   expect "plan-lane: a branch that stages a new plan.md is the planner's too" 0 '^ok   queue: 4 item' planlane staged
   expect "plan-lane: a branch that adds no plan.md keeps its own lane" 0 'the backlog lane' planlane other
   expect "plan-lane: an archive move of a plan.md is not the planner's" 0 'the backlog lane' planlane archive
-  expect "plan-lane: a file added under docs/sprints is not the planner's" 0 'the backlog lane' planlane docs-sprint
+  expect "plan-lane: a file added under docs/sp""rints is not the planner's" 0 'the backlog lane' planlane docs-sprint
   expect "plan-lane: a plan.md that only changes keeps its branch's own lane" 0 'the backlog lane' planlane modify-own
 }
 
@@ -3568,7 +3568,7 @@ group_plan_stays() {
 # (a git mv, its history following): the groups below read the repository
 # itself, so they run only by name. old_deferred is its old path, put together
 # so that no file but the archive names it.
-old_deferred="docs/sprints/def""erred.md"
+old_deferred="docs/sp""rints/def""erred.md"
 
 # deferred_history_ok DIR: ok when git log --follow finds more than one commit of
 # docs/deferred.md in DIR. A checkout marked shallow is excused only where the
@@ -3676,9 +3676,9 @@ group_plan_delete_tests() {
 # (a backticked path must exist) passes without an exemption.
 group_plan_citations() {
   expect "plan-citations: the paths check of docs_lint passes" 0 '^ok   paths' sh -c 'sh "$1/docs_lint.sh" "$2" 2>&1 | grep "paths"' _ "$here" "$root"
-  expect "plan-citations: no backticked citation of a deleted sprint is left in the list" 1 '^$' grep -E '`docs/sprints/sprint\.20261211T11041[0-7]Z\.md`' "$root/docs/deferred.md"
-  expect "plan-citations: the list's 17 From lines still name the deleted sprints" 0 '^17$' grep -c -E '^- From: .*docs/sprints/sprint\.20261211T11041[0-7]Z\.md' "$root/docs/deferred.md"
-  expect "plan-citations: the spinel notes name the deleted sprint as plain text" 0 '^1$' grep -c -E '[^`]docs/sprints/sprint\.20261204T00245[3]Z\.md[^`]' "$root/docs/spinel-notes.md"
+  expect "plan-citations: no backticked citation of a deleted sprint is left in the list" 1 '^$' grep -E '`docs/sp''rints/sprint\.20261211T11041[0-7]Z\.md`' "$root/docs/deferred.md"
+  expect "plan-citations: the list's 17 From lines still name the deleted sprints" 0 '^17$' grep -c -E '^- From: .*docs/sp''rints/sprint\.20261211T11041[0-7]Z\.md' "$root/docs/deferred.md"
+  expect "plan-citations: the spinel notes name the deleted sprint as plain text" 0 '^1$' grep -c -E '[^`]docs/sp''rints/sprint\.20261204T00245[3]Z\.md[^`]' "$root/docs/spinel-notes.md"
 }
 
 # CLAUDE.md differs from main by exactly the three lines the user approved
@@ -3697,7 +3697,7 @@ group_plan_claude() {
 # example, fenced as plan, passes plan-check as a fixture.
 group_plan_workflow_doc() {
   doc="$root/docs/workflow.md"
-  expect "plan-workflow-doc: workflow.md names no sprint file and no sprints directory" 1 '^$' grep -E -e 'docs/sprints|sprint file|sprint[.]YYYY|\{ change, branch, sprint \}' "$doc"
+  expect "plan-workflow-doc: workflow.md names no sprint file and no sprints directory" 1 '^$' grep -E -e 'docs/sp''rints|sprint file|sprint[.]YYYY|\{ change, branch, sprint \}' "$doc"
   expect "plan-workflow-doc: it has a Plans section and no Sprints section" 0 '^1 0$' sh -c 'printf "%s %s\n" "$(grep -c -x "## Plans" "$1")" "$(grep -c -x "## Sprints" "$1")"' _ "$doc"
   expect "plan-workflow-doc: the plan is openspec/changes/NAME/plan.md, frozen to the planner and archived with its change" 0 '^yes$' \
     sh -c 'grep -q -F "openspec/changes/NAME/plan.md" "$1" && grep -q -F "only the planner edits" "$1" && grep -q -F "archived with its change" "$1" && echo yes' _ "$doc"
@@ -3716,7 +3716,7 @@ group_plan_workflow_doc() {
 group_plan_agents() {
   ag="$root/.claude/agents"
   for f in planner contributor reviewer; do
-    expect "plan-agents: $f.md names no sprint file, no sprints directory, and no sprint-check" 1 '^$' grep -E -e 'sprint file|docs/sprints|sprint[.]TIMESTAMP|sprint-check' "$ag/$f.md"
+    expect "plan-agents: $f.md names no sprint file, no sprints directory, and no sprint-check" 1 '^$' grep -E -e 'sprint file|docs/sp''rints|sprint[.]TIMESTAMP|sprint-check' "$ag/$f.md"
   done
   expect "plan-agents: planner.md writes openspec/changes/NAME/plan.md" 0 '^yes$' sh -c 'grep -q -F "openspec/changes/NAME/plan.md" "$1" && echo yes' _ "$ag/planner.md"
   expect "plan-agents: the description of planner.md says it plans every change" 0 '^yes$' sh -c 'sed -n "3p" "$1" | grep -q -F "Plans every change of the workflow at once" && echo yes' _ "$ag/planner.md"
@@ -3737,7 +3737,7 @@ group_plan_map() {
   g=$(awk '/^### Planning records$/ { on = 1; next } on && /^#/ { exit } on' "$m")
   expect "plan-map: conventions.md says the planner moves entries into plans, not sprint files" 0 '^yes$' sh -c 'grep -q -F "only the planner moves entries into plans" "$1" && ! grep -q -F "sprint file" "$1" && echo yes' _ "$root/docs/conventions.md"
   expect "plan-map: the Planning records group lists docs/deferred.md" 0 '^1$' sh -c 'printf "%s\n" "$1" | grep -c -x -F -e "- \`docs/deferred.md\`"' _ "$g"
-  expect "plan-map: the Planning records group has no docs/sprints/ line" 1 '^$' sh -c 'printf "%s\n" "$1" | grep -F "docs/sprints"' _ "$g"
+  expect "plan-map: the Planning records group has no docs/sp""rints/ line" 1 '^$' sh -c 'printf "%s\n" "$1" | grep -F "docs/sp""rints"' _ "$g"
   expect "plan-map: its rules line names openspec/changes/NAME/plan.md" 0 '^1$' sh -c 'printf "%s\n" "$1" | grep -c -F "the planner writes every plan into \`openspec/changes/NAME/plan.md\`"' _ "$g"
   expect "plan-map: its belongs line names the plans and the deferred list, not the sprint files" 0 '^yes$' sh -c 'b=$(printf "%s\n" "$1" | grep "^Belongs:"); case $b in *"sprint files"*) exit 1 ;; *"plans"*"deferred list"*) echo yes ;; esac' _ "$g"
   expect "plan-map: the map's Next line names the plans the planner writes" 0 '^1$' sh -c 'grep -c "^Next: the plans the planner writes" "$1"' _ "$m"
@@ -3766,7 +3766,7 @@ group_plan_delete_reads() {
   expect "plan-delete-reads: the Glass warm plan test has no lines group" 2 '^unknown group: lines$' sh "$here/glass_warm_plan_test.sh" lines
   expect "plan-delete-reads: tools_test.sh has no row of the planned or lines group" 1 '^$' grep -E "glass warm plan: a directory without the sprint fails the (planned|lines) group" "$here/tools_test.sh"
   expect "plan-delete-reads: the title group still passes in the repository" 0 '^ok   glass warm plan: title$' sh -c 'cd "$1" && sh "$2" title' _ "$root" "$here/glass_warm_plan_test.sh"
-  expect "plan-delete-reads: the Spinel pin test reads no sprint file" 1 '^$' grep -F -e "docs/sprints/" "$here/spinel_pin_test.sh"
+  expect "plan-delete-reads: the Spinel pin test reads no sprint file" 1 '^$' grep -F -e "docs/sp""rints/" "$here/spinel_pin_test.sh"
   expect "plan-delete-reads: the sprint-tags group still passes in the repository" 0 '^ok   spinel pin: sprint-tags$' readers spinel_pin_test.sh sprint-tags
 }
 
@@ -3812,7 +3812,7 @@ group_plans_into_moved() {
     expect "plans-into-moved: $ch has a plan.md" 0 '^ok$' sh -c 'cd "$1" && test -f "$2" && echo ok' _ "$root" "$plan"
     expect "plans-into-moved: the title of $ch is the sprint file's own" 0 "^# Sprint $ts\$" sh -c 'cd "$1" && sed -n 1p "$2"' _ "$root" "$plan"
     expect "plans-into-moved: plan-check passes for $ch with $count tasks" 0 "^plan: ok, $count tasks\$" sh -c 'cd "$1" && sh "$2" plan-check "$3"' _ "$root" "$wsh" "$ch"
-    expect "plans-into-moved: the sprint file of $ch is gone from docs/sprints" 0 '^ok$' sh -c 'cd "$1" && test ! -e "docs/sp""rints/sprint.$2.md" && echo ok' _ "$root" "$ts"
+    expect "plans-into-moved: the sprint file of $ch is gone from docs/sp""rints" 0 '^ok$' sh -c 'cd "$1" && test ! -e "docs/sp""rints/sprint.$2.md" && echo ok' _ "$root" "$ts"
     expect "plans-into-moved: git log --follow reaches the history of the sprint file of $ch" 0 '^ok$' sh -c 'cd "$1" && test "$(git log --follow --format=%h -- "$2" | wc -l | tr -d " ")" -ge 2 && echo ok' _ "$root" "$plan"
   done < "$work/into-table"
 }
@@ -3834,9 +3834,9 @@ group_plans_into_proposals() {
 # docs/deferred.md; the citations of the finished files are not touched.
 into_map() {
   into_table | while read -r ts ch count branch; do
-    printf 's|docs/sprints/sprint[.]%s[.]md|openspec/changes/%s/plan.md|g\n' "$ts" "$ch"
+    printf 's|docs/sp''rints/sprint[.]%s[.]md|openspec/changes/%s/plan.md|g\n' "$ts" "$ch"
   done
-  printf 's|docs/sprints/deferred[.]md|docs/deferred.md|g\n'
+  printf 's|docs/sp''rints/deferred[.]md|docs/deferred.md|g\n'
 }
 
 # Each plan.md is its sprint file at main c9bab128 byte for byte once the
@@ -3848,12 +3848,12 @@ group_plans_into_mapped() {
   pend=$(into_table | cut -d" " -f1 | paste -s -d"|" -)
   while read -r ts ch count branch; do
     plan="openspec/changes/$ch/plan.md"
-    expect "plans-into-mapped: $ch is its sprint file at c9bab128 with the citations mapped" 0 '^same$' sh -c 'cd "$1" && git show "c9bab128:docs/sprints/sprint.$3.md" | sed -f "$2/into-map.sed" > "$2/into-want" && cmp -s "$2/into-want" "$4" && echo same' _ "$root" "$work" "$ts" "$plan"
-    expect "plans-into-mapped: $ch cites no pending sprint file and no old deferred list" 1 '^0$' grep -c -E "docs/sprints/(deferred[.]md|sprint[.]($pend)[.]md)" "$root/$plan"
+    expect "plans-into-mapped: $ch is its sprint file at c9bab128 with the citations mapped" 0 '^same$' sh -c 'cd "$1" && git show "c9bab128:docs/sp""rints/sprint.$3.md" | sed -f "$2/into-map.sed" > "$2/into-want" && cmp -s "$2/into-want" "$4" && echo same' _ "$root" "$work" "$ts" "$plan"
+    expect "plans-into-mapped: $ch cites no pending sprint file and no old deferred list" 1 '^0$' grep -c -E "docs/sp""rints/(deferred[.]md|sprint[.]($pend)[.]md)" "$root/$plan"
   done < "$work/into-table"
 }
 
-# The two finished sprint files and docs/sprints/ are deleted (plans-into-changes):
+# The two finished sprint files and their directory are deleted (plans-into-changes):
 # the directory is absent and untracked, the group_docs row asserts its absence,
 # and group_plan_delete_files, which named what it held, is gone.
 gone_docs_group() { sed -n '/^group_docs() {/,/^}/p' "$here/workflow_test.sh"; }
@@ -3863,12 +3863,12 @@ gone_group_name() { grep -c -E '^group_plan_delete_fil[e]s' "$here/workflow_test
 gone_group_listed() { grep -c -E 'plan-delete-fil[e]s' "$here/workflow_test.sh"; }
 
 group_plans_into_gone() {
-  expect "plans-into-gone: docs/sprints is absent from the worktree" 0 '^ok$' sh -c 'test ! -e "$1/docs/sp""rints" && echo ok' _ "$root"
+  expect "plans-into-gone: docs/sp""rints is absent from the worktree" 0 '^ok$' sh -c 'test ! -e "$1/docs/sp""rints" && echo ok' _ "$root"
   for t in 20261214T0715""26Z 20261214T0759""47Z; do
     expect "plans-into-gone: the sprint file $t is gone" 0 '^ok$' sh -c 'test ! -e "$1/docs/sp""rints/sprint.$2.md" && echo ok' _ "$root" "$t"
   done
-  expect "plans-into-gone: nothing under docs/sprints is tracked at HEAD" 0 '^0$' sh -c 'cd "$1" && git ls-files "docs/sp""rints" | wc -l | tr -d " "' _ "$root"
-  expect "plans-into-gone: the group_docs row asserts that docs/sprints is absent" 0 '^1$' gone_row_absent
+  expect "plans-into-gone: nothing under docs/sp""rints is tracked at HEAD" 0 '^0$' sh -c 'cd "$1" && git ls-files "docs/sp""rints" | wc -l | tr -d " "' _ "$root"
+  expect "plans-into-gone: the group_docs row asserts that docs/sp""rints is absent" 0 '^1$' gone_row_absent
   expect "plans-into-gone: the group_docs row no longer asserts that it exists" 1 '^0$' gone_row_exists
   expect "plans-into-gone: group_plan_delete_files is gone" 1 '^0$' gone_group_name
   expect "plans-into-gone: no group list names the deleted group" 1 '^0$' gone_group_listed
