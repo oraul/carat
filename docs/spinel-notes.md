@@ -87,6 +87,11 @@ Every Spinel pitfall this project has met, once, at the pinned compiler (`SPINEL
 | d6d4a5f0 | after | runner | warm | 96 | 649 | 45947 | 76676 | 16430 | 31530 | 88012 | 0 | 65453671 | 2514 | 1486 |
 | d6d4a5f0 | after | runner | edit | 94 | 652 | 44388 | 73577 | 16805 | 29985 | 84927 | 417 | 65453675 | 2514 | 1483 |
 
+## The compile root cause
+
+- Spinel types and solves every loaded node on every sweep of its fixpoint whether or not anything calls it, and carat's test programs load the whole library, so the analysis, 81 to 84 percent of a warm compile, follows what a program requires, not what it calls. The evidence is in the design of the change compile-root-cause, each cause reproduced by a probe that `sh tools/compile_root_cause_test.sh` runs through Spinel and fails when it does not show the claimed cost; every figure names its pin, d6d4a5f0.
+- Load: Probe load claims at least 2.5 times: a program that requires the whole library (`require "carat"`, 397 files) and calls nothing analyzes that many times longer than one that requires only the version, the plugin API, and the 148 files of the domain layer and calls nothing (about 4 times at d6d4a5f0, 19 s against 5 s).
+
 ## Known miscompilations
 
 - Open: some string returns answer the method's argument: a `case` of string-literal branches called with a literal, a ternary of `""` and an indexed `to_s` in a two-parameter method, a guard return of the argument before a `byteslice(...).to_s` result, and a constant array's `include?` of a reader on a `Data` value. Rewrite as guard returns or through a local, and let a table test catch it (backlog: "Spinel answers a method's argument for some string returns"). Rechecked at d6d4a5f0: a probe of the four reduced shapes (a `case` of string literals, a ternary of `""` and an indexed `to_s`, a guard return before a `byteslice(...).to_s`, a constant array's `include?` of a `Data` reader) still answered each correctly, as at 13ec4862, 2f6c2486 and f34005bf, so only reverting the rewritten places decides it.
