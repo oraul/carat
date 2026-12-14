@@ -1626,7 +1626,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 
 ### Rule gates
 
-Belongs: the gates and scanners of forbidden text (the scanner reads bytes in the C locale, whatever the caller's locale), the documentation lint, the archive preview validation, and the pull request scan.
+Belongs: the gates and scanners of forbidden text (the scanner reads bytes in the C locale, whatever the caller's locale), the documentation lint, the archive preview validation, the pull request scan, and the guard against a returning sprint directory.
 
 Stays out: the workflow steps and the guards.
 
@@ -1639,6 +1639,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/pr_scan.sh`
 - `tools/rules.sh`
 - `tools/scan_text.sh`
+- `tools/sprints_guard.sh`
 - `tools/spec_validate.sh`
 
 ### CI
