@@ -8,7 +8,7 @@
 # a slot, the typing and the answers that remove the re-runs are read through
 # Spinel, and the design records the figures.
 # Usage: sh tools/seed_reruns_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard typed figures host
+# groups: guard typed figures host library
 #   sh tools/seed_reruns_test.sh named [REPORT...]   is a search, not a group: it prints each
 #   root whose report shows an_settle_seed_boxes changing a slot, the roots being bin/carat.rb,
 #   the test runner, and a program that requires the library (compiled here, or the reports
@@ -233,6 +233,33 @@ group_host() {
   same "the program settled no slot" 0 "$(settled host_read)"
 }
 
+# group_library: the design records, in the section "The library root's
+# dropped seeds, before and after", the fixpoint and re-narrowing seconds,
+# the rounds, the calls of infer_write_types, and the slots an_settle_seed_boxes
+# changed for a program that requires the library, before and after the
+# answer of Host#read_buffer, at d6d4a5f0 and at 3f2edb3f (diagnosis only,
+# never a pin), and what the search of the roots found.
+LIB_HEAD='| variant | pin | fixpoint s | renarrow s | renarrow rounds | infer_write_types calls | settle calls | settle changed |'
+group_library() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(section "$design" "The library root's dropped seeds, before and after")
+  same "the design has the section" 1 "$(count "$sec" "^## The library root's dropped seeds, before and after$")"
+  same "the table's head" 1 "$(count "$sec" "^$(printf '%s' "$LIB_HEAD" | sed 's/[|]/[|]/g')\$")"
+  num='[0-9][0-9]*([.][0-9]+)?'
+  int='[0-9]+'
+  for variant in library-before library-after; do
+    for pin in d6d4a5f0 3f2edb3f; do
+      same "the row of $variant at $pin" 1 "$(count "$sec" "^[|] $variant [|] $pin [|] $num [|] $num [|] $int [|] $int [|] $int [|] $int [|]\$")"
+    done
+  done
+  same "no row of after has a slot settled" 0 "$(printf '%s\n' "$sec" | awk -F'|' '/^[|] library-after / { gsub(/ /, "", $9); if ($9 != "0") n++ } END { print n + 0 }')"
+  same "the before row at 3f2edb3f has the re-runs" 1 "$(printf '%s\n' "$sec" | awk -F'|' '/^[|] library-before [|] 3f2edb3f / { gsub(/ /, "", $9); if ($9 + 0 > 0) n++ } END { print n + 0 }')"
+  for label in 'Roots' 'Reading'; do
+    same "the section has the bullet $label" 1 "$(count "$sec" "^- $label: .{30,}")"
+  done
+}
+
 # named [REPORT...]: the search of the raisers without a return signature
 # whose void drops a seed: the roots whose report shows an_settle_seed_boxes
 # changing a slot, one line each, the status 0 when there is one and 1 when
@@ -271,13 +298,14 @@ if [ "${1:-}" = named ]; then
   exit $?
 fi
 
-groups=${*:-guard typed figures host}
+groups=${*:-guard typed figures host library}
 for g in $groups; do
   case $g in
     guard) group_guard ;;
     typed) group_typed ;;
     figures) group_figures ;;
     host) group_host ;;
+    library) group_library ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
