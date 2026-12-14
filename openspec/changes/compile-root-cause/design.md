@@ -61,3 +61,43 @@ Each candidate cause of the sprint, measured once before and after removing it w
 - The method families whose overrides disagree: they widen slots, which are inside the widened count above; none that carat's code controls is left.
 - The size of the class and method graph: the probe `required` (450 classes nothing instantiates analyze 4 times as long as 150, with the same six methods in the C); the runner adds 263 tests to the 153 of domain and adapters and 30.3 s, 0.115 s a test.
 - The flags `-O 0` and `--incremental`: they act after the analysis (the analysis runs the same whatever they say), so they cannot be the cause; the baseline rows give one test's analysis as 23.0, 25.5, and 25.3 s cold, warm, and after an edit, and the runner's as 76.0, 76.7, and 73.6 s, while the C compile is 6.5 and 21.4 s cold and 0 s warm.
+
+## Bisect of d6d4a5f0..5d4a2888
+
+A bisect of Spinel's first-parent history between the pin and the bumped commit, in a scratch clone of the Makefile's clone address under the session's scratchpad (diagnosis only, never a pin; the worktree's `tmp/.spinel` was not touched). Each commit was built there (`make deps`, `make`, `make install` into its own prefix, with the vendored `tools/spinel/spinel_rt_responds_generated.h` copied in and the refusing `ruby` stub first on the path) and compiled `test/domain_buffer.rb` of the scratch tree (the program of the measures above) with `--strict-require -c -O 0` and `SP_TIMING=1`, no RBS flag. The rule: good under 45 s of analysis, bad over (the pin takes 21.4 and 24.0 s, the bumped commit 76.4 and 77.5 s). The range holds 212 first-parent commits; 17 builds found the first bad commit. The four cores were shared with another session's compiles, which moves a run by some seconds and never changes a good or a bad.
+
+- First bad commit: 6e15c4cfa02ffa28c77515213c99264bd09c5648 Dispatch singleton accessors on boxed Class values in poly calls, the first of the eight commits of the merge a7f861ea9f1bf6e8cdc94c5a43c2c002ee69e0d2 (PR #14597). Its parent dc623ec71523a83fcec97adc2a1963c9f7294f89 (PR #14631) analyzes in 27.6 s and it analyzes in 49.0 s.
+
+| commit | analysis s | verdict |
+| --- | --- | --- |
+| d6d4a5f0 (pin, two runs) | 21.4, 24.0 | good |
+| 342867cc8 (PR #14564) | 32.1 | good |
+| 3f643952f (PR #14640) | 75.6 | bad |
+| c430506e9 (PR #14633) | 28.5 | good |
+| 3281807f2 (PR #14307) | 26.0 | good |
+| 78a87d9d3 (PR #14645) | 76.9 | bad |
+| a83e5fc5e (PR #14485) | 27.8 | good |
+| a7f861ea9 (PR #14597, the merge) | 76.2 | bad |
+| dc623ec71 (parent of the branch) | 27.6 | good |
+| 6e15c4cfa (first commit of the branch) | 49.0 | bad |
+| 55134b288 (honor block-pass and visibility) | 49.8 | bad |
+| 40a31d171 (fix the Regexp fallback and the arity) | 73.8 | bad |
+| 61e4a2862 (point-sensitive undef and remove) | 77.2 | bad |
+| d62d0dba4 (the branch's tip) | 81.5 | bad |
+| 5d4a28885 (the bumped commit, two runs) | 76.4, 77.5 | bad |
+| 3f2edb3f1 (the newest, two runs) | 32.4, 32.1 | good |
+
+The passes of the pin and of the bumped commit (the mean of two runs of the same program through the same probe), and the same passes at the first bad commit and its parent:
+
+| pass | d6d4a5f0 ms | 5d4a2888 ms | times |
+| --- | --- | --- | --- |
+| an_cls_facts | 7122.4 | 7175.4 | 1.0 |
+| analysis_fixpoint | 7081.3 | 48602.9 | 6.9 |
+| infer_write_types | 2161.6 | 20037.5 | 9.3 |
+| infer_param_types_settle | 1076.5 | 11758.3 | 10.9 |
+| an_method_backstops | 1059.8 | 5001.9 | 4.7 |
+| an_late_widen | 1156.6 | 6684.0 | 5.8 |
+
+- Reading the bisect: two steps make the bump's cost. The first is carat's: from the first commit measured after the pin (342867cc8, not narrowed further) `an_settle_seed_boxes` shows calls=7 changed=3 for this program where the pin shows calls=1 changed=0, so `infer_write_types` is called 29 times against 14 and the analysis takes 26.0 to 32.1 s against 21.4 to 24.0 s: the three re-runs of the fixpoint of a dropped seed (the raising `Host#read_buffer` without a return signature, task 4). The second is Spinel's: the first commit of PR #14597 multiplies the cost of each pass for the same calls, `infer_write_types` 3.6 s to 10.8 s of 29 calls, `infer_param_types_settle` 2.9 s to 7.8 s, `analysis_fixpoint` 13.4 s to 30.3 s, and the later commits of the branch double it again (40a31d171: 19.4, 11.5, and 47.6 s; the tip 81.5 s of analysis). `an_cls_facts` does not move (5.7 to 7.2 s at every commit). The merge a7f861ea9 is the first first-parent commit that shows it.
+- Reading 3f2edb3f: the newest Spinel analyzes the same program in 32.4 and 32.1 s, so upstream undid most of the bumped commit's cost (PR #14704 as the council read it) and left about 10 s over the pin, of which the dropped seed's re-runs are the part carat can remove.
+- The memo's tree mode at 5d4a28885, `SPINEL_IMEMO=tree` on `test/editor_motions.rb`, three pairs interleaved through the same probe (diagnosis only, never a build setting): the analysis takes 60.9, 58.7, and 61.3 s with the memo and 159.4, 160.1, and 162.2 s with the tree mode, the fixpoint 28.5, 28.3, and 28.9 s against 53.8, 52.9, and 54.7 s. At the pin the memo wins by 6 s; at the bumped commit it wins by 100 s: the memo is not a cost, it is what keeps the bumped commit's analysis from being worse.
