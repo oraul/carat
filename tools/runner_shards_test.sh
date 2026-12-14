@@ -4,7 +4,7 @@
 # gain of make test-build beats the noise band, and the design records the
 # figures either way; when it is split, every test is in exactly one shard.
 # Usage: sh tools/runner_shards_test.sh [GROUP...]   with no group, every group runs;
-# groups: decision typed
+# groups: decision typed coverage
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -99,11 +99,66 @@ group_typed() {
   fi
 }
 
-groups=${*:-decision typed}
+# fixture DIR: a tree of two tests, a and b, one in each of two shards,
+# which the whole runner requires.
+fixture() {
+  mkdir -p "$1/test/runner"
+  for t in a b; do
+    echo "module ${t}Test; end" > "$1/test/$t.rb"
+  done
+  printf 'require_relative "../a"\n\nmodule RunnerShard1\n  def self.run(name)\n    case name\n    when "a" then aTest.main\n    else\n      return false\n    end\n    true\n  end\nend\n' > "$1/test/runner/shard_1.rb"
+  printf 'require_relative "../b"\n\nmodule RunnerShard2\n  def self.run(name)\n    case name\n    when "b" then bTest.main\n    else\n      return false\n    end\n    true\n  end\nend\n' > "$1/test/runner/shard_2.rb"
+  printf 'require_relative "shard_1"\nrequire_relative "shard_2"\n' > "$1/test/runner/run_all.rb"
+}
+
+# checked DIR: what tools/shards.sh check says of the tree DIR, and its status.
+checked() {
+  SHARDS_ROOT="$1" sh "$here/shards.sh" check 2>&1
+  echo "status $?"
+}
+
+# group_coverage: sh tools/shards.sh check holds every test in exactly one
+# shard, each shard requiring what it runs and the whole runner requiring
+# every shard, against a known good tree and a known bad one for each fault,
+# and the repository itself passes.
+group_coverage() {
+  d="$work/cov"
+  fixture "$d"
+  same "a tree of two tests in two shards passes" "shards: 2 tests in 2 shards, each in one
+status 0" "$(checked "$d")"
+  echo "module cTest; end" > "$d/test/c.rb"
+  same "a test in no shard fails" "shards: c is in no shard
+status 1" "$(checked "$d")"
+  rm "$d/test/c.rb"
+  cp "$d/test/runner/shard_2.rb" "$work/shard_2.keep"
+  printf 'require_relative "../a"\n' | cat - "$work/shard_2.keep" | sed 's/^    when "b" then bTest.main$/    when "b" then bTest.main\n    when "a" then aTest.main/' > "$d/test/runner/shard_2.rb"
+  same "a test in two shards fails" "shards: a is in two shards (1 and 2)
+status 1" "$(checked "$d")"
+  cp "$work/shard_2.keep" "$d/test/runner/shard_2.rb"
+  sed 's/^    when "b" then bTest.main$/    when "b" then bTest.main\n    when "ghost" then ghostTest.main/' "$work/shard_2.keep" > "$d/test/runner/shard_2.rb"
+  same "a name with no test file fails" "shards: shard 2 names ghost, which has no test/ghost.rb
+shards: shard 2 has a when line for ghost but does not require it
+status 1" "$(checked "$d")"
+  grep -v 'when "b"' "$work/shard_2.keep" > "$d/test/runner/shard_2.rb"
+  same "a required test that no when line runs fails" "shards: b is in no shard
+shards: shard 2 requires b but has no when line for it
+status 1" "$(checked "$d")"
+  cp "$work/shard_2.keep" "$d/test/runner/shard_2.rb"
+  printf 'require_relative "shard_1"\n' > "$d/test/runner/run_all.rb"
+  same "a shard the whole runner leaves out fails" "shards: run_all.rb does not require shard_2
+status 1" "$(checked "$d")"
+  tests=$(ls "$repo"/test/*.rb | wc -l | tr -d ' ')
+  want=$(sh "$here/shards.sh" check 2>&1 | head -n 1)
+  same "the repository holds each of its tests in one shard" "shards: $tests tests in 4 shards, each in one" "$want"
+  same "the list has a line for each test" "$tests" "$(sh "$here/shards.sh" list | wc -l | tr -d ' ')"
+}
+
+groups=${*:-decision typed coverage}
 for g in $groups; do
   case $g in
     decision) group_decision ;;
     typed) group_typed ;;
+    coverage) group_coverage ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
