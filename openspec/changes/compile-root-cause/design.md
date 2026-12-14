@@ -179,3 +179,25 @@ The budgets of the analysis against the figures at d6d4a5f0 after tasks 2 and 3,
 - ANALYSIS_RATIO: stays 4.4: bin/carat.rb measures 3.5 to 4.1 here and in the build-repeats design (3.9 to 4.2 under load), and the ratio moves by a fifth with the load of the machine, so 3.5 plus a fifth is 4.2 and any lower bound would fail a busy machine's first compile (the second compile of the guard holds only against a slow one); the row holds it at or under 4.4.
 - ANALYSIS_RATIO_RUNNER: stays 6.2: the runner measures 4.5 to 4.8 here (4.8 to 6.1 under load in the design of build-repeats), and 6.2 is already within a fifth of the loaded figure; the row holds it at or under 6.2.
 - The memo: the bisect did not implicate the memo (the analysis is faster with it at both pins), so the Array[untyped] ivars and constants read with [i] are not typed for it; no row is added.
+
+## The constructs left, before and after
+
+The roots of the compile at d6d4a5f0 after tasks 2 and 3, compiled to C with `--warn-widen --strict-rbs` and `SP_TIMING=1` (no C compiler), two repeats interleaved in one session; the ratio is analysis over an_cls_facts, the figure the guard of the Makefile bounds.
+
+| root | repeat | analysis s | an_cls_facts s | fixpoint s | sweeps | ratio |
+| --- | --- | --- | --- | --- | --- | --- |
+| bin/carat.rb | 1 | 24.5 | 6.1 | 10.1 | 7 | 4.03 |
+| test/editor_key_hints.rb | 1 | 24.7 | 6.6 | 9.3 | 7 | 3.74 |
+| test/editor_hint_columns.rb | 1 | 25.1 | 6.6 | 9.7 | 7 | 3.80 |
+| test/editor_motions.rb | 1 | 24.9 | 6.8 | 9.6 | 7 | 3.65 |
+| test/runner/run_all.rb | 1 | 77.5 | 16.9 | 33.3 | 9 | 4.60 |
+| bin/carat.rb | 2 | 24.5 | 6.7 | 9.2 | 7 | 3.66 |
+| test/editor_key_hints.rb | 2 | 25.7 | 6.7 | 9.9 | 7 | 3.87 |
+| test/editor_hint_columns.rb | 2 | 24.0 | 6.1 | 9.3 | 7 | 3.95 |
+| test/editor_motions.rb | 2 | 24.8 | 6.7 | 9.7 | 7 | 3.70 |
+| test/runner/run_all.rb | 2 | 69.6 | 15.3 | 29.0 | 9 | 4.56 |
+
+- Premise: the construct hunt of task 1 named no construct of carat's code beyond the three the earlier themes removed (the whole-library load by the narrower loads of task 3, the dropped seeds and the raisers without a return signature by tasks 2 and 4), so there is no fix left to rewrite and the rows before and after a fix are the one set above, which the narrower loads did not touch (the roots here are the editor, its tests, and the runner, which all load what they loaded). The use case ShowKeyHints, whose four-line public method ran the analysis past 280 s at an older pin, analyzes no longer than the editor test it resembles most: 24.7 and 25.7 s against 24.9 and 24.8 s, and its column-layout sibling 25.1 and 24.0 s.
+- Reading: the hint tests and test/editor_motions.rb differ by 1 s, inside the noise of the repeats (24.0 to 25.7 s); the editor, its tests, and the runner carry the same 7 and 9 sweeps as in the measures of the sprint, and no ratio moved by more than the noise; what costs is the size of the program that remains (an_cls_facts 6 to 7 s for the editor, 15 to 17 s for the runner) and Spinel's own passes, which no rewrite of carat's code changes at this pin.
+- Totals: the editor 24.0 to 25.7 s (bin/carat.rb 24.5 s), the runner 69.6 and 77.5 s against 69.0 to 72.9 s in the measures at the start of the change and 70.5 to 77.2 s after tasks 2 and 3, the same within about 5 percent and a fifth under the machine's other work; the group `constructs` of `tools/balloon_fixes_test.sh` fails when the hint test takes more than 1.5 times the motions test.
+
