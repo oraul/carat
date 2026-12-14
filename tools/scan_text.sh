@@ -11,13 +11,15 @@
 #
 # Usage: sh tools/scan_text.sh [--diff] [--log RANGE] [--where NAME]
 #   [FILE...]
-#   Reads each FILE, or standard input, and prints every hit as
-#   "WHERE:LINE: KIND: TEXT", KIND one of url, email, session id, model
-#   name, and secret, whose text is never shown (a secret shape inside a
-#   shown URL or address is masked too). WHERE is NAME, else the file, else
-#   stdin. A URL split where a line wraps is reported at its first line. A
-#   file with a NUL byte is not read: "note: WHERE: a binary file, not
-#   scanned".
+#   Reads each FILE, or standard input, as bytes in the C locale (LC_ALL=C,
+#   whatever the caller's locale, so no byte is decoded as a character and
+#   an invalid one never changes a hit or crashes awk), and prints every
+#   hit as "WHERE:LINE: KIND: TEXT", KIND one of url, email, session id,
+#   model name, and secret, whose text is never shown (a secret shape
+#   inside a shown URL or address is masked too). WHERE is NAME, else the
+#   file, else stdin. A URL split where a line wraps is reported at its
+#   first line. A file with a NUL byte is not read: "note: WHERE: a binary
+#   file, not scanned".
 #   --diff: the input is a unified diff (git diff, or git log -p of several
 #   commits); only its added lines are scanned, each at its path and new
 #   line number, a +++ line read as a path header only before the first
@@ -27,8 +29,9 @@
 #   resolution too), every file read as text whatever its bytes or its
 #   attributes (--text), so no file hides its lines; implies --diff, exits
 #   2 when git cannot read RANGE
-# Exits 1 when anything matched, 2 on a usage error, a missing file, or a
-#   bad range, else 0.
+# Exits 1 when anything matched, 2 on a usage error, a missing file, a bad
+#   range, or a step of the scan that failed (with a "scan_text:" message),
+#   else 0.
 set -u
 LC_ALL=C
 export LC_ALL
