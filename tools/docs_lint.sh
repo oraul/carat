@@ -45,10 +45,11 @@
 #             config/, holds "TODO: ", and no comment line of a file under
 #             test/ does: the text the generators of tools/new.sh write
 #             for an author to replace, so none reaches a merge
-#   freeze    only a planner's branch (one adding a plan.md) edits or
-#             deletes an existing openspec/changes/NAME/plan.md, committed
-#             or staged from BASE; any other branch fails, but for the
-#             archive move of its own change's plan.md, byte for byte, into
+#   freeze    only the plan.md a branch adds is edited or deleted by it:
+#             a branch, a planner's too, that edits or deletes an
+#             openspec/changes/NAME/plan.md which stood at the merge base
+#             of BASE, committed or staged, fails, but for the archive
+#             move of its own change's plan.md, byte for byte, into
 #             openspec/changes/archive/DATE-NAME/plan.md
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
 set -u
@@ -296,7 +297,8 @@ $hits"
 # planner_branch: whether the branch adds a plan.md
 # (openspec/changes/NAME/plan.md, not one under openspec/changes/archive/,
 # which an archive move adds) from BASE, committed or staged, which
-# only the planner does, moving items out of both lane queues.
+# only the planner does, moving items out of both lane queues; it lifts no
+# freeze, which check_freeze holds for every branch.
 planner_branch() {
   [ -n "$({ git log --first-parent --no-merges --no-renames --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'openspec/changes/*/plan.md' 2>/dev/null |
       while IFS= read -r p; do [ -z "$p" ] || ! git cat-file -e "HEAD:$p" 2>/dev/null || echo "$p"; done
@@ -440,13 +442,12 @@ archived_plan() {
 check_freeze() {
   gate=freeze
   start=$failed
-  if planner_branch; then
-    ok "a planner's branch may amend a plan.md"
-    return 0
-  fi
   own=$(own_change) || own=""
   tab=$(printf '\t')
+  mb=$(git merge-base "${BASE:-origin/main}" HEAD 2>/dev/null) || mb=""
   hits=$(frozen_plans | while IFS="$tab" read -r st path; do
+    # a plan.md the branch adds stood nowhere at its base: its own
+    [ -z "$mb" ] || git cat-file -e "$mb:$path" 2>/dev/null || continue
     name=${path#openspec/changes/}
     name=${name%/plan.md}
     [ "$st" = D ] && [ "$name" = "$own" ] && archived_plan "$name" "$path" && continue
