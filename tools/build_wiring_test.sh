@@ -6,7 +6,7 @@
 # gives it already or leaves it; each part left is then changed, and a row
 # fails before its change.
 # Usage: sh tools/build_wiring_test.sh [GROUP...]   with no group, every group runs;
-# groups: measured fresh subsets tdd
+# groups: measured fresh subsets tdd diagnose
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -208,12 +208,113 @@ group_tdd() {
   same "the memo rows of tools/workflow_test.sh pass" 0 "$(sh "$repo/tools/workflow_test.sh" tdd-memo-hit tdd-memo-key > /dev/null 2>&1; echo $?)"
 }
 
-groups=${*:-measured fresh subsets tdd}
+# diag_tree DIR: a tree make diagnose can run in with a stub toolchain: the
+# stub spinel logs its arguments in DIR/out/spinel.log, prints the report lines
+# of a compile and writes its output, spin prints no flags, and the stub
+# spinel-doctor logs the root and the legs it is told to skip in
+# DIR/out/doctor.log and prints clean.
+diag_tree() {
+  d=$1
+  mkdir -p "$d/bin" "$d/carat" "$d/test/runner" "$d/out" "$d/tc/bin"
+  ln -s "$repo/Makefile" "$d/Makefile"
+  ln -s "$repo/tools" "$d/tools"
+  echo 'puts 1' > "$d/bin/carat.rb"
+  echo 'X = 1' > "$d/carat/a.rb"
+  echo 'puts 2' > "$d/test/runner/run_all.rb"
+  : > "$d/carat.rb"
+  cat > "$d/tc/bin/spinel" <<EOF
+#!/bin/sh
+echo "\$*" >> "$d/out/spinel.log"
+out=
+while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
+[ -n "\$out" ] && { : > "\$out"; chmod +x "\$out"; }
+[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1.0\nspinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+exit 0
+EOF
+  cat > "$d/tc/bin/spin" <<EOF
+#!/bin/sh
+exit 0
+EOF
+  cat > "$d/tc/bin/spinel-doctor" <<EOF
+#!/bin/sh
+skip=
+root=
+while [ \$# -gt 0 ]; do
+  case \$1 in
+    --skip) skip=\$2; shift ;;
+    --quiet) ;;
+    --) break ;;
+    *) root=\$1 ;;
+  esac
+  shift
+done
+echo "\$root skip=\$skip" >> "$d/out/doctor.log"
+echo "spinel-doctor: clean"
+EOF
+  chmod +x "$d/tc/bin/spinel" "$d/tc/bin/spin" "$d/tc/bin/spinel-doctor"
+}
+
+# diag DIR: make diagnose in the diag tree.
+diag() {
+  d=$1
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory -C "$d" PREFIX="$d/tc" \
+    TEST_BIN="$d/out/run_all" DIAGNOSE_LOG="$d/out/warnings.log" diagnose 2>&1
+}
+
+# runner_compiles DIR: the compiles of the test runner the stub spinel saw.
+runner_compiles() {
+  if [ -f "$1/out/spinel.log" ]; then grep -c -F 'run_all.rb' "$1/out/spinel.log"; else echo 0; fi
+}
+
+# group_diagnose: make diagnose analyzed the runner again, three times in the
+# doctor (its build, its C, and its signatures), for legs that make test-build
+# already runs on the same root: the build, the unsupported constructs, the
+# unresolved calls (SPINEL_WARN_UNRESOLVED), and the requires. It reads the
+# report test-build wrote instead (the guard fails its warnings), compiles the
+# runner through make test-build only when that report is missing or older
+# than a source, and tells the doctor to skip those legs for the runner, so
+# the doctor's compiles of the runner are the ones its inference and advice
+# legs need. The other roots keep every leg but the behavior one.
+group_diagnose() {
+  t="$work/diagnose"
+  diag_tree "$t"
+  diag "$t" > "$work/diagnose1.out"
+  same "make diagnose passes on clean stubs" 1 "$(count "$(cat "$work/diagnose1.out")" '^spinel-doctor: clean$' | awk '{ print ($1 > 0) ? 1 : 0 }')"
+  same "the doctor ran on bin/carat.rb with every leg but the behavior one" 1 "$(count "$(cat "$t/out/doctor.log")" '^bin/carat[.]rb skip=behavior$')"
+  runner_skip=$(sed -n 's/^test\/runner\/run_all[.]rb skip=//p' "$t/out/doctor.log")
+  for leg in behavior build unsupported unresolved requires; do
+    same "the doctor skips the leg $leg on the runner" 1 "$(printf '%s\n' "$runner_skip" | tr ',' '\n' | grep -c -x "$leg")"
+  done
+  for leg in inference advice; do
+    same "the doctor keeps the leg $leg on the runner" 0 "$(printf '%s\n' "$runner_skip" | tr ',' '\n' | grep -c -x "$leg")"
+  done
+  same "no report: make diagnose compiled the runner once, through make test-build" 1 "$(runner_compiles "$t")"
+  same "make test-build left its report" 1 "$([ -f "$t/out/run_all.timing" ] && echo 1 || echo 0)"
+  # a current report is reused: no compile of the runner
+  touch -d '2 days ago' "$t/carat/a.rb" "$t/carat.rb" "$t/test/runner/run_all.rb"
+  diag "$t" > /dev/null
+  same "a current report is reused: the runner is not compiled again" 1 "$(runner_compiles "$t")"
+  # a source newer than the report: the report is stale, so test-build runs
+  touch "$t/carat/a.rb"
+  diag "$t" > /dev/null
+  same "a stale report is made again by make test-build" 2 "$(runner_compiles "$t")"
+  # a warning in the report fails diagnose with no compile
+  printf 'spinel: x.rb:1:1: warning: a stub warning\n' >> "$t/out/run_all.timing"
+  diag "$t" > "$work/diagnose2.out"
+  status=$?
+  same "a warning in the reused report fails make diagnose, named once" 1 "$(count "$(cat "$work/diagnose2.out")" 'Spinel printed 1 warning')"
+  same "a warning in the reused report does not compile the runner again" 2 "$(runner_compiles "$t")"
+  same "the reused report's warning is the line it holds" 1 "$(count "$(cat "$work/diagnose2.out")" 'a stub warning')"
+  same "a warning in the reused report makes make diagnose exit nonzero" 1 "$([ "$status" -ne 0 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-measured fresh subsets tdd diagnose}
 for g in $groups; do
   case $g in
     fresh) group_fresh ;;
     subsets) group_subsets ;;
     tdd) group_tdd ;;
+    diagnose) group_diagnose ;;
     measured) group_measured ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
