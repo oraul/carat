@@ -1742,17 +1742,17 @@ group_origin5() {
 }
 
 
-# staged_sprint_repo DIR: a chore branch that changes both queues and has
-# a staged new sprint file.
-staged_sprint_repo() {
-  rm -rf "$1" && mkdir -p "$1/docs/sprints" && cd "$1" && git_q init -q && echo d > docs/design.md &&
+# staged_plan_repo DIR: a chore branch that changes both queues and has
+# a staged new plan.md.
+staged_plan_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs" "$1/openspec/changes/c" && cd "$1" && git_q init -q && echo d > docs/design.md &&
     printf '# Queue\n\n1. `a` (T2, estimated small): one.\n' > docs/queue-feature.md && printf '# Queue\n\n1. `b` (T2, estimated small): two.\n' > docs/queue-backlog.md &&
     commit_all "chore: base" && git_q tag base && git_q checkout -q -b chore/both &&
     printf '2. `c` (T2, estimated small): three.\n' >> docs/queue-feature.md && printf '2. `d` (T2, estimated small): four.\n' >> docs/queue-backlog.md &&
-    echo s > docs/sprints/sprint.20261130T120000Z.md && git_q add docs/sprints/sprint.20261130T120000Z.md
+    echo s > openspec/changes/c/plan.md && git_q add openspec/changes/c/plan.md
   status=$?; cd "$root"; return $status
 }
-stagedlanes() { staged_sprint_repo "$work/ss" > /dev/null 2>&1; (cd "$work/ss" && BASE=base sh "$here/docs_lint.sh" "$work/ss" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
+stagedlanes() { staged_plan_repo "$work/ss" > /dev/null 2>&1; (cd "$work/ss" && BASE=base sh "$here/docs_lint.sh" "$work/ss" 2>&1 | grep '^ok   queue\|^FAIL queue'); }
 
 group_tidy4() {
   expect "tidy4: moved3's lasting checks run by default" 0 '^1$' sh -c "printf '%s\n' \$(sed -n 's/^for g in \\\${\\*:-\\(.*\\)}; do\$/\\1/p' '$here/workflow_test.sh') | grep -c -x moved3; true"
