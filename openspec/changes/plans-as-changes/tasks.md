@@ -80,3 +80,8 @@
 - [x] 6.3 planner.md, contributor.md, and reviewer.md read the change's plan.md where they read the sprint file [sprint 6] (test: sh tools/workflow_test.sh plan-agents)
 - [x] 6.4 docs/conventions.md and docs/codebase-map.md name plans as changes and list docs/deferred.md [sprint 6] (test: sh tools/workflow_test.sh plan-map)
 - [x] 6.5 README.md says the planner writes plans and the deferred node reads docs/deferred.md, within its budget [sprint 6] (test: sh tools/workflow_test.sh plan-readme)
+
+## 7. The review findings
+
+- [ ] 7.1 Any branch can lift the plan.md freeze by adding a plan.md of its own (finding: Any branch can lift the plan.md freeze by adding a plan.md of its own) [review] (test: sh tools/workflow_test.sh plan-freeze-lane)
+- [ ] 7.2 outcome CHANGE refuses at Ship because the archive has already moved plan.md (finding: outcome CHANGE refuses at Ship because the archive has already moved plan.md) [review] (test: sh tools/workflow_test.sh plan-file)
