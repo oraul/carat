@@ -27,4 +27,4 @@
 - [x] 4.3 Strict-error measuring groups still set a RBS_STRICT_SCOPE that check ignores (finding: Strict-error measuring groups still set a RBS_STRICT_SCOPE that check ignores) [review] (test: sh tools/rbs_strict_test.sh strict-var)
 - [x] 4.4 make profile compiles bench/keys.rb with no RBS flags and outside the guard (finding: make profile compiles bench/keys.rb with no RBS flags and outside the guard) [review] (test: sh tools/rbs_strict_test.sh profile)
 - [x] 4.5 make tools-test now needs the Spinel toolchain, which CI does not install for a documentation-only change (finding: make tools-test now needs the Spinel toolchain, which CI does not install for a documentation-only change) [review] (test: sh tools/rbs_strict_test.sh no-spinel)
-- [ ] 4.6 A refused compile prints its strict-rbs errors twice (finding: A refused compile prints its strict-rbs errors twice) [review] (test: sh tools/rbs_strict_test.sh once-report)
+- [x] 4.6 A refused compile prints its strict-rbs errors twice (finding: A refused compile prints its strict-rbs errors twice) [review] (test: sh tools/rbs_strict_test.sh once-report)
