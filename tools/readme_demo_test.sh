@@ -323,6 +323,49 @@ group_gif_clean() {
   fi
 }
 
+# gif_clean_repo NAME BADGIF: makes a throwaway repository NAME under the
+# work directory: this repository's tools, a tiny GIF (with a forbidden text
+# inside when BADGIF is 1), origin/main at that commit, and one commit after
+# it that adds a file holding a forbidden text (an email address, put
+# together here so this file holds none).
+gif_clean_repo() {
+  repo=$work/$1
+  mkdir -p "$repo/docs/media"
+  cp -R tools "$repo/tools"
+  printf 'GIF89a\001\000\001\000\000\000\000;' > "$repo/docs/media/demo.gif"
+  if [ "$2" -eq 1 ]; then
+    printf '\041\376\020user%sexample.org\n' '@' >> "$repo/docs/media/demo.gif"
+  fi
+  (
+    cd "$repo" &&
+      export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL= GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL= &&
+      git init -q -b trunk &&
+      git add -A &&
+      git -c commit.gpgsign=false commit -q -m base &&
+      git update-ref refs/remotes/origin/main HEAD &&
+      printf 'write to user%sexample.org\n' '@' > notes.txt &&
+      git add notes.txt &&
+      git -c commit.gpgsign=false commit -q -m other
+  ) > /dev/null 2>&1
+}
+
+# group_gif_clean_own: the gif-clean group reads the demo's own bytes and
+# nothing else of the branch: a forbidden text in another commit does not
+# fail it, and one inside the GIF does, whatever commit holds the GIF.
+group_gif_clean_own() {
+  gif_clean_repo ownok 0
+  if ! (cd "$work/ownok" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 sh tools/readme_demo_test.sh gif-clean) > "$work/ownok.out" 2>&1; then
+    echo "fail: the gif-clean group fails because of a commit that is not the GIF"
+    sed 's/^/  | /' "$work/ownok.out"
+    fail=1
+  fi
+  gif_clean_repo ownbad 1
+  if (cd "$work/ownbad" && GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 sh tools/readme_demo_test.sh gif-clean) > "$work/ownbad.out" 2>&1; then
+    echo "fail: the gif-clean group passes a GIF that holds a forbidden text"
+    fail=1
+  fi
+}
+
 groups=${*:-refusals readme docs copy gif gif-clean}
 for g in $groups; do
   case $g in
@@ -334,6 +377,7 @@ for g in $groups; do
     copy-nested) group_copy_nested ;;
     gif) group_gif ;;
     gif-clean) group_gif_clean ;;
+    gif-clean-own) group_gif_clean_own ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
