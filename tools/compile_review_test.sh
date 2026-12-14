@@ -8,9 +8,10 @@
 # header of tools/run_tests.sh describes the runner as the dispatcher of the
 # shards; TOOLS_RE of tools/rules.sh matches every shard file of test/runner,
 # which the check of tools/shards.sh reads, so tools-test runs on a change to a
-# shard.
+# shard; and the entry of docs/backlog/Makefile.md on the analysis budget says
+# the threshold is fixed at 30000, not 45000.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs conventions run-tests tools-re
+# groups: header stubs conventions run-tests tools-re backlog
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -82,7 +83,18 @@ group_tools_re() {
   done
 }
 
-groups=${*:-header stubs conventions run-tests tools-re}
+# group_backlog: the entry on the analysis budget no longer says ANALYSIS_MS is
+# 45000, and says the threshold half is fixed at 30000.
+group_backlog() {
+  f=$repo/docs/backlog/Makefile.md
+  entry=$(sed -n '/^## The analysis budget warns on every build/,/^## The finder budget/p' "$f")
+  same "the entry is found" 1 "$(printf '%s\n' "$entry" | grep -c -F -e '## The analysis budget warns on every build and passes a non-numeric rounds value')"
+  same "the entry no longer says ANALYSIS_MS is 45000" 0 "$(printf '%s\n' "$entry" | grep -c -E 'ANALYSIS_MS[` ]*(is )?45000')"
+  same "the entry says the threshold half is fixed" 1 "$(printf '%s\n' "$entry" | grep -c -F -e 'the threshold half is fixed')"
+  same "the entry names the figure 30000" 1 "$(printf '%s\n' "$entry" | grep -c -F -e 'ANALYSIS_MS` is 30000')"
+}
+
+groups=${*:-header stubs conventions run-tests tools-re backlog}
 for g in $groups; do
   case $g in
     header) group_header ;;
@@ -90,6 +102,7 @@ for g in $groups; do
     conventions) group_conventions ;;
     run-tests) group_run_tests ;;
     tools-re) group_tools_re ;;
+    backlog) group_backlog ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
