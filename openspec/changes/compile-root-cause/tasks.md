@@ -12,7 +12,7 @@
 
 ## 2. The dropped seeds of the fixpoint
 
-- [ ] 2.1 A check run by make fails a root whose report prints an_settle_seed_boxes changed above 0, red on today's runner first [sprint 3] (test: sh tools/seed_reruns_test.sh guard)
+- [x] 2.1 A check run by make fails a root whose report prints an_settle_seed_boxes changed above 0, red on today's runner first [sprint 3] (test: sh tools/seed_reruns_test.sh guard)
 - [ ] 2.2 The key_of inputs, Manifest's bindings, and the manifest defs are typed and the runner's check passes [sprint 3] (test: sh tools/seed_reruns_test.sh typed)
 - [ ] 2.3 The design records the runner's sweeps, seconds, and refusal before and after the typing [sprint 3] (test: sh tools/seed_reruns_test.sh figures)
 - [ ] 2.4 The base Host answers a missing BufferView from read_buffer instead of raising [sprint 4] (test: make test-one T=test/plugins_host_read_buffer.rb)
