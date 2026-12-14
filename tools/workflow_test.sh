@@ -3240,6 +3240,39 @@ group_plan_ci_base() {
   expect "plan-ci-base: the cases row of plan-cases passes in a merge checkout with no origin/main" 0 '^ok$' in_merge_cut "$work/cut-base" plan-cases
 }
 
+# history_repo DIR KIND: a repository whose docs/deferred.md has the history KIND.
+# move: a git mv of the old list (old_deferred) to docs/deferred.md, then an edit, so --follow finds three
+# commits; add: the file added whole, then an unrelated commit after it.
+history_repo() {
+  rm -rf "$1" && mkdir -p "$1/docs/sprints" && git_q -C "$1" init -q || return 1
+  if [ "$2" = move ]; then
+    seq 1 40 > "$1/$old_deferred" && git_q -C "$1" add -A && git_q -C "$1" commit -q -m one || return 1
+    git_q -C "$1" mv "$old_deferred" docs/deferred.md && git_q -C "$1" commit -q -m two || return 1
+    echo more >> "$1/docs/deferred.md" && git_q -C "$1" commit -q -a -m three || return 1
+  else
+    echo x > "$1/x" && git_q -C "$1" add -A && git_q -C "$1" commit -q -m one || return 1
+    seq 1 40 > "$1/docs/deferred.md" && git_q -C "$1" add -A && git_q -C "$1" commit -q -m two || return 1
+    echo y >> "$1/x" && git_q -C "$1" commit -q -a -m three || return 1
+  fi
+}
+# history_shallow DIR REV: mark REV of DIR a cut-off commit, so its parents are hidden.
+history_shallow() { git -C "$1" rev-parse "$2" > "$1/.git/shallow"; }
+# history_row DIR KIND REV: the history row against a repository of that kind
+# marked shallow at REV, or not shallow when REV is empty.
+history_row() {
+  history_repo "$1" "$2" || return 1
+  test -z "$3" || history_shallow "$1" "$3" || return 1
+  deferred_history_ok "$1"
+}
+
+# One-time check of the history row of plan-deferred-move: it builds repositories.
+group_plan_ci_shallow() {
+  expect "plan-ci-shallow: a shallow checkout that holds the file's first commit is asked, and no move follows" 1 '^$' history_row "$work/hs-deep" add HEAD~2
+  expect "plan-ci-shallow: a shallow checkout cut at the file's first commit cannot say, and is excused" 0 '^ok$' history_row "$work/hs-cut" add HEAD~1
+  expect "plan-ci-shallow: a whole history with the move passes" 0 '^ok$' history_row "$work/hs-move" move ""
+  expect "plan-ci-shallow: a whole history with no move fails" 1 '^$' history_row "$work/hs-none" add ""
+}
+
 # pr_text: the pull request text of the change, open or archived.
 pr_text() {
   for p in "$root"/openspec/changes/plans-as-changes/pr.md "$root"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-plans-as-changes/pr.md; do
@@ -3478,6 +3511,13 @@ group_plan_stays() {
 # so that no file but the archive names it.
 old_deferred="docs/sprints/def""erred.md"
 
+# deferred_history_ok DIR: ok when git log --follow finds more than one commit of
+# docs/deferred.md in DIR. A checkout marked shallow is excused only where the
+# move cannot be asked, a checkout cut short, as CI's of two commits is.
+deferred_history_ok() {
+  { [ "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 ] || [ "$(git -C "$1" rev-parse --is-shallow-repository)" = true ]; } && echo ok
+}
+
 group_plan_deferred_move() {
   d="$root/docs/deferred.md"
   expect "plan-deferred-move: docs/deferred.md exists" 0 '^ok$' sh -c 'test -f "$1" && echo ok' _ "$d"
@@ -3487,7 +3527,7 @@ group_plan_deferred_move() {
   expect "plan-deferred-move: its From lines are unchanged" 0 '^31a251d0f9cae6c2c35ffbd430b72a91$' sh -c 'grep "^- From:" "$1" | md5sum | cut -d" " -f1' _ "$d"
   expect "plan-deferred-move: it keeps its 406 lines" 0 '^406$' sh -c 'wc -l < "$1" | tr -d " "' _ "$d"
   # A checkout cut short, as CI's of two commits is, holds no history of the move to follow, so it cannot say; a checkout with more is asked.
-  expect "plan-deferred-move: its history follows the move" 0 '^ok$' sh -c 'if [ "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 ] || [ "$(git -C "$1" rev-parse --is-shallow-repository)" = true ]; then echo ok; fi' _ "$root"
+  expect "plan-deferred-move: its history follows the move" 0 '^ok$' deferred_history_ok "$root"
 }
 
 group_plan_deferred_rules() {
@@ -3678,7 +3718,7 @@ group_plan_delete_reads() {
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
