@@ -6,7 +6,7 @@
 # gives it already or leaves it; each part left is then changed, and a row
 # fails before its change.
 # Usage: sh tools/build_wiring_test.sh [GROUP...]   with no group, every group runs;
-# groups: measured fresh
+# groups: measured fresh subsets
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -157,10 +157,39 @@ group_fresh() {
   same "the build after a failed one builds again" $((before + 1)) "$(calls "$t")"
 }
 
-groups=${*:-measured fresh}
+# group_subsets: make tools-test runs tools/workflow_test.sh once with no
+# group, which runs every group of its default list, so a row that names
+# groups of that list repeats them. The rows that name groups name only those
+# the default run leaves out (the one-time checks of a migration, run only by
+# name), no group is named in two rows, and the one every-group row stays.
+group_subsets() {
+  wt="$repo/tools/workflow_test.sh"
+  tt="$repo/tools/tools_test.sh"
+  default=$(sed -n 's/^for g in ${\*:-\(.*\)}; do$/\1/p' "$wt" | tr '_' '-')
+  same "the default list of tools/workflow_test.sh is found" 1 "$([ -n "$default" ] && echo 1 || echo 0)"
+  rows=$(grep -F 'sh "$here/workflow_test.sh"' "$tt")
+  same "tools-test runs the workflow tests in one every-group row" 1 "$(printf '%s\n' "$rows" | grep -c -E 'sh "\$here/workflow_test[.]sh"$')"
+  named=$(printf '%s\n' "$rows" | grep -v -E 'sh "\$here/workflow_test[.]sh"$' | sed 's/.*sh "$here\/workflow_test[.]sh" //' | tr ' ' '\n' | tr '_' '-' | grep -v '^$')
+  repeated=
+  for g in $named; do
+    case " $default " in *" $g "*) repeated="$repeated $g" ;; esac
+  done
+  same "no row names a group the every-group row runs" "" "$repeated"
+  twice=$(printf '%s\n' "$named" | sort | uniq -d | tr '\n' ' ')
+  same "no group is named in two rows" "" "$twice"
+  same "the one-time groups stay in a row of their own" 1 "$(printf '%s\n' "$named" | grep -c -x -e 'tidy3' -e 'v1-records' | awk '{ print ($1 == 2) ? 1 : 0 }')"
+  # the default list runs each group once
+  dup=$(printf '%s\n' "$default" | tr ' ' '\n' | sort | uniq -d | tr '\n' ' ')
+  same "the default list names no group twice" "" "$dup"
+  # the registry group reads the every-group row, not a subset
+  same "the tdd-registry group names no subset row" 0 "$(grep -c -F 'workflow_test.sh" tdd-shared' "$wt")"
+}
+
+groups=${*:-measured fresh subsets}
 for g in $groups; do
   case $g in
     fresh) group_fresh ;;
+    subsets) group_subsets ;;
     measured) group_measured ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
