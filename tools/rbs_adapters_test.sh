@@ -5,7 +5,7 @@
 # runner, and of each test program measured, with the flags of the guard; the
 # design records the figures at the pin main names; and what the typing leaves
 # in the two directories, which Spinel makes or an untyped caller elsewhere
-# starts, is one entry of docs/sprints/deferred.md. The strict group holds the
+# starts, is one entry of docs/deferred.md. The strict group holds the
 # same for the guard's strict scope: it names the two directories whole, and no
 # --strict-rbs error is located in them for any root measured; the strict-figures
 # group holds the design to the errors and the reasoned untyped it records.
@@ -155,12 +155,12 @@ group_strict_figures() {
   same "the notes record the fixes of the adapters and the drivers" 1 "$([ "$(grep -c -F -e 'Fixing the signatures of the adapters and the drivers' docs/spinel-notes.md)" -gt 0 ] && echo 1 || echo 0)"
 }
 
-# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+# entry TITLE: the lines of the entry of docs/deferred.md headed TITLE.
 entry() {
-  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/deferred.md
 }
 
-# group_deferred: what the typing leaves is one entry of docs/sprints/deferred.md,
+# group_deferred: what the typing leaves is one entry of docs/deferred.md,
 # for compile-root-cause and for the sprints that own the callers: the slots
 # Spinel makes (the splat parameters __condr and __condk and the other slots no
 # signature can name), the slots of a signature that says untyped, and the
@@ -364,14 +364,14 @@ group_wired_publish_open() {
 
 # group_sprint_tags: the outcome step reads the sprint task a change's task
 # serves from its [sprint N] tag, so each task of the sprint file has a task of
-# the change tagged with its number, and docs/sprints/deferred.md holds no entry
+# the change tagged with its number, and docs/deferred.md holds no entry
 # of this sprint's task that the delivery did.
 group_sprint_tags() {
   sprint=docs/sprints/sprint.20261211T110414Z.md
   tasks=$(change_file tasks.md)
   for n in $(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$sprint"); do
     same "a task of the change serves sprint task $n" yes "$(grep -E '^- \[x\] [0-9][0-9.]* .*\[sprint '"$n"'\]' "$tasks" > /dev/null && echo yes || echo no)"
-    same "deferred.md holds no entry of sprint task $n" 0 "$(awk -v h="## Task $n: " -v f="- From: $sprint" 'index($0, h) == 1 { inside = 1; next } /^## / { inside = 0 } inside && $0 == f { c++ } END { print c + 0 }' docs/sprints/deferred.md)"
+    same "deferred.md holds no entry of sprint task $n" 0 "$(awk -v h="## Task $n: " -v f="- From: $sprint" 'index($0, h) == 1 { inside = 1; next } /^## / { inside = 0 } inside && $0 == f { c++ } END { print c + 0 }' docs/deferred.md)"
   done
 }
 

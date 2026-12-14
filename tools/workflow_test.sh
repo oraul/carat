@@ -1580,7 +1580,7 @@ toolsre() { (. "$here/rules.sh"; printf '%s\n' "$1" | grep -q -E "$TOOLS_RE" && 
 
 group_scope2() {
   expect "scope2: the workflow tests read no path of the open change the archive moves" 0 '^0$' sh -c "grep -c -F 'openspec/changes/claude-md-rewrite/''proposal' '$root/tools/workflow_test.sh'; true"
-  for d in docs/conventions.md docs/pull-requests.md docs/workflow.md docs/sprints/deferred.md; do
+  for d in docs/conventions.md docs/pull-requests.md docs/workflow.md docs/deferred.md; do
     expect "scope2: a change to $d runs the tools tests, which read it" 0 '^tools$' toolsre "$d"
   done
 }
@@ -1605,7 +1605,7 @@ group_gates3() {
 
 group_moved3() {
   expect "moved3: docs/conventions.md keeps the make-only rule and the hooks rule" 0 '^ok$' sh -c "f='$root/docs/conventions.md'; grep -q -F 'tools/noruby/ruby' \"\$f\" && grep -q -F 'core.hooksPath' \"\$f\" && echo ok"
-  expect "moved3: the planner reads the deferred list" 0 '^ok$' has "$root/.claude/agents/planner.md" 'docs/sprints/deferred.md'
+  expect "moved3: the planner reads the deferred list" 0 '^ok$' has "$root/.claude/agents/planner.md" 'docs/deferred.md'
 }
 
 group_v1_process() {
@@ -3322,7 +3322,7 @@ group_plan_deferred_readers() {
   expect "plan-deferred-readers: spinel_pin reads docs/deferred.md" 0 '^ok   spinel pin: concurrency sprint-tags notes-clash$' readers spinel_pin_test.sh concurrency sprint-tags notes-clash
   expect "plan-deferred-readers: upstream_requests reads docs/deferred.md" 0 '^ok   upstream requests: entries$' readers upstream_requests_test.sh entries
   expect "plan-deferred-readers: glass_warm_plan reads docs/deferred.md" 0 '^ok   glass warm plan: ' readers glass_warm_plan_test.sh
-  expect "plan-deferred-readers: the backlog sweeps sprint test still pins the sprint's wording of the list" 0 '^0$' sh -c 'cd "$1" && sh tools/backlog_sweeps_sprint_test.sh path capture 2>&1 | grep -c "of the sprint"' _ "$root"
+  expect "plan-deferred-readers: the backlog sweeps sprint test still pins the sprint's wording of the list" 0 '^0$' sh -c 'cd "$1" && sh tools/backlog_sweeps_sprint_test.sh path capture 2>&1 | grep -c "of the sprint"; true' _ "$root"
   expect "plan-deferred-readers: the planner reads docs/deferred.md" 0 '^ok$' has "$root/.claude/agents/planner.md" 'docs/deferred.md'
 }
 

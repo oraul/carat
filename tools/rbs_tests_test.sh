@@ -358,9 +358,9 @@ group_strict_scope() {
   names_programs RBS_STRICT_SCOPE
 }
 
-# entry TITLE: the lines of the entry of docs/sprints/deferred.md headed TITLE.
+# entry TITLE: the lines of the entry of docs/deferred.md headed TITLE.
 entry() {
-  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/sprints/deferred.md
+  awk -v h="## $1" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' docs/deferred.md
 }
 
 # The roots the deferred entry counts: the editor, the key benchmark, the
@@ -368,7 +368,7 @@ entry() {
 DEFER_ROOTS="bin/carat.rb bench/keys.rb test/runner/run_all.rb test/domain_buffer.rb test/adapters_container_listing_deadline.rb test/plugins_tasks.rb test/editor_finder_groups.rb test/lint.rb"
 
 # group_deferred: what the typing of the programs leaves is one entry of
-# docs/sprints/deferred.md, for compile-root-cause and for the sprints that own
+# docs/deferred.md, for compile-root-cause and for the sprints that own
 # the callers that start the rest: the slots Spinel makes (the splat
 # parameters __condr and __condk and the other slots no signature can name),
 # the slots of a signature that says untyped, and the ones an untyped caller

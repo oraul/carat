@@ -8,6 +8,8 @@
 set -u
 SPRINT=docs/sprints/sprint.20261204T215000Z.md
 DESIGN=openspec/changes/plan-backlog-sweeps/design.md
+# The sprint quotes the old path of the deferred list, which moved to docs/deferred.md.
+OLD_LIST="docs/sprints/def""erred.md"
 fail=0
 design=$(cat "$DESIGN" 2>/dev/null)
 
@@ -40,14 +42,14 @@ designs() {
 }
 
 group_path() {
-  cites 1 "the relative PATH entry's runner fix, program_path in carat/drivers/process_runner.rb, made here if it needs no held file, and only its git_signs part, a change to carat/plugins/git_signs/plugin.rb before Glass warm round 2 merges, recorded in docs/sprints/deferred.md"
-  drops 1 "a fix that needs carat/plugins/git_signs/plugin.rb before Glass warm round 2 merges recorded in docs/sprints/deferred.md"
+  cites 1 "the relative PATH entry's runner fix, program_path in carat/drivers/process_runner.rb, made here if it needs no held file, and only its git_signs part, a change to carat/plugins/git_signs/plugin.rb before Glass warm round 2 merges, recorded in $OLD_LIST"
+  drops 1 "a fix that needs carat/plugins/git_signs/plugin.rb before Glass warm round 2 merges recorded in $OLD_LIST"
   designs "the git_signs part of the PATH entry (its runner fix in carat/drivers/process_runner.rb is made in sweep two)"
 }
 
 group_capture() {
   cites 9 "only file_requests.rb's message made from the runner's deadline (through a domain constant or the process port, as the layer rule allows), keeping the text git_signs matches (\"ran past 2 seconds\" while the deadline is 2 seconds)"
-  cites 9 "the capture-deadline entries' git_signs and plugin_api.rb parts (git_signs reading a TextResponse timed_out flag or a PluginApi constant, a change to carat/plugins/git_signs/plugin.rb or carat/plugin_api.rb), while Glass warm round 2 has not merged, recorded in docs/sprints/deferred.md"
+  cites 9 "the capture-deadline entries' git_signs and plugin_api.rb parts (git_signs reading a TextResponse timed_out flag or a PluginApi constant, a change to carat/plugins/git_signs/plugin.rb or carat/plugin_api.rb), while Glass warm round 2 has not merged, recorded in $OLD_LIST"
   drops 9 "the capture deadline told once from the runner's constant (four headings), the others closed as duplicates"
   designs "the git_signs and plugin_api.rb parts of the capture-deadline entries (file_requests.rb's message is made from the runner's deadline in sweep two)"
 }

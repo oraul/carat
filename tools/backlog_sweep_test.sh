@@ -245,10 +245,10 @@ group_state_file_moved() {
   moved "state-file-moved" docs/sprints/sprint.20261209T055814Z.md "The state file is written through a link and without a lock"
 }
 
-# The image-viewer entry, a question and no defect, moves to docs/sprints/deferred.md
+# The image-viewer entry, a question and no defect, moves to docs/deferred.md
 # with the question named.
 group_image_viewer_deferred() {
-  deferred=docs/sprints/deferred.md
+  deferred=docs/deferred.md
   has "image-viewer-deferred: deferred.md holds the entry" "$deferred" '## An image-viewer plugin is under discussion'
   has "image-viewer-deferred: it names its heading" "$deferred" '- Heading: An image-viewer plugin is under discussion'
   has "image-viewer-deferred: it names its source" "$deferred" '- Source: the general backlog of docs/sprints/sprint.20261204T002453Z.md, task 3'
@@ -636,11 +636,11 @@ group_cmdline_budget() {
 }
 
 # The OpenSpec pin entry, which asks for a lockfile and an installed binary,
-# moves to docs/sprints/deferred.md with the question named: the lockfile
+# moves to docs/deferred.md with the question named: the lockfile
 # holds the registry addresses of its packages, which the no-URL rule forbids,
 # and the change edits the contributor guard's allowlist.
 group_openspec_deferred() {
-  deferred=docs/sprints/deferred.md
+  deferred=docs/deferred.md
   h='The OpenSpec pin leaves its transitive dependencies unpinned (`pr-trust-lows` security Low (5), three passes, and quality advisory)'
   has "openspec-deferred: deferred.md holds the entry" "$deferred" "## $h"
   has "openspec-deferred: it names its heading" "$deferred" "- Heading: $h"

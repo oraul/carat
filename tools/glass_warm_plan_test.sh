@@ -3,13 +3,13 @@
 # tools/tools_test.sh runs only its refusals, in an empty directory, so a sprint edit needs no tools-test run;
 # drop this test once the palette sprint is delivered; its tools_test cases and its docs/codebase-map.md line go with it.
 # It reads reading-nav's Decisions line and the palette sprint's Where lines of tasks 1 and 2,
-# and the Accepted when line of N8 in docs/sprints/deferred.md only.
+# and the Accepted when line of N8 in docs/deferred.md only.
 # It pins the sprint's wording by design, red before each fix; a reworded sprint updates its anchors.
 # Usage: sh tools/glass_warm_plan_test.sh [GROUP...]   with no group, every group runs; groups: planned lines title
 set -u
 NAV=docs/sprints/sprint.20261204T152749Z.md
 PALETTE=docs/sprints/sprint.20261205T113100Z.md
-DEFERRED=docs/sprints/deferred.md
+DEFERRED=docs/deferred.md
 fail=0
 
 # says WHERE TEXT HAYSTACK: HAYSTACK says TEXT.
