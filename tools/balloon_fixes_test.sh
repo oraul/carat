@@ -5,12 +5,15 @@
 # budgets of the analysis are tightened to the figures the pin allows.
 # Usage: sh tools/balloon_fixes_test.sh [GROUP...]   with no group, every group runs;
 # groups: constructs tighten figures
-# The groups that compile use the toolchain of PATH, as the Makefile does
-# (tmp/.toolchain/bin).
+# The groups that compile use the toolchain of PREFIX (tmp/.toolchain when it
+# is not set), which this script puts on its own PATH, so it passes run alone
+# as well as under make.
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
+PATH="${PREFIX:-$repo/tmp/.toolchain}/bin:$PATH"
+export PATH
 fail=0
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-balloon-fixes-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
