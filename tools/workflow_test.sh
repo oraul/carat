@@ -3365,6 +3365,16 @@ group_plan_delete_tests() {
   expect "plan-delete-tests: the two deferred-source groups still pass" 0 '^ok   backlog sweep: image-viewer-deferred openspec-deferred$' sh "$here/backlog_sweep_test.sh" image-viewer-deferred openspec-deferred
 }
 
+# The citations of deleted sprint files in docs/deferred.md and
+# docs/spinel-notes.md name them as plain text, so docs_lint's paths check
+# (a backticked path must exist) passes without an exemption.
+group_plan_citations() {
+  expect "plan-citations: the paths check of docs_lint passes" 0 '^ok   paths' sh -c 'sh "$1/docs_lint.sh" "$2" 2>&1 | grep "paths"' _ "$here" "$root"
+  expect "plan-citations: no backticked citation of a deleted sprint is left in the list" 1 '^$' grep -E '`docs/sprints/sprint\.20261211T11041[0-7]Z\.md`' "$root/docs/deferred.md"
+  expect "plan-citations: the list's 17 From lines still name the deleted sprints" 0 '^17$' grep -c -E '^- From: .*docs/sprints/sprint\.20261211T11041[0-7]Z\.md' "$root/docs/deferred.md"
+  expect "plan-citations: the spinel notes name the deleted sprint as plain text" 0 '^1$' grep -c -E '[^`]docs/sprints/sprint\.20261204T002453Z\.md[^`]' "$root/docs/spinel-notes.md"
+}
+
 # Two tests that read a finished sprint no more: the Glass warm plan test keeps
 # its group on docs/deferred.md, and the Spinel pin test's sprint-tags group no
 # longer looks for an entry of a deleted sprint in docs/deferred.md.
@@ -3383,7 +3393,7 @@ group_plan_delete_reads() {
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-cases tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-cases tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-meta plan-lane plan-freeze plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
