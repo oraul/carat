@@ -765,9 +765,9 @@ entry() {
 # The folder sweeps that moved the README's backlog file (sweep six) and
 # docs/conventions.md's (sweep seven) whole into their sprint files, and the
 # last sweep that moved docs/compatibility.md's (sweep eight).
-SWEEP_SIX=docs/sprints/sprint.20261204T221835Z.md
-SWEEP_SEVEN=docs/sprints/sprint.20261204T221836Z.md
-SWEEP_EIGHT=docs/sprints/sprint.20261209T055814Z.md
+SWEEP_SIX=openspec/changes/backlog-sweep-six/plan.md
+SWEEP_SEVEN=openspec/changes/backlog-sweep-seven/plan.md
+SWEEP_EIGHT=openspec/changes/backlog-sweep-eight/plan.md
 
 # has_entry FILE TITLE: the entry is in FILE.
 has_entry() {
