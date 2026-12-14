@@ -21,6 +21,14 @@ module PluginsHostReadBufferTest
     t.assert_equal([0, "", 0, 0, false], [view.buffer, view.path, view.row, view.col, view.modified], "the missing view is empty")
     t.assert_equal(0, view.lines.length, "the missing view has no lines")
 
+    moved = Carat::PluginApi::Host.new.move_cursor(0, 0)
+    t.assert_equal(false, moved.ok, "the base host answers a failure for move_cursor")
+    t.assert_equal(true, moved.message.include?("Host#move_cursor"), "its message names Host#move_cursor")
+
+    shown = Carat::PluginApi::Host.new.set_segment("x", 0)
+    t.assert_equal(false, shown.ok, "the base host answers a failure for set_segment")
+    t.assert_equal(true, shown.message.include?("Host#set_segment"), "its message names Host#set_segment")
+
     t.finish
   end
 end
