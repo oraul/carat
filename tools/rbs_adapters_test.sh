@@ -12,9 +12,9 @@
 # Usage: sh tools/rbs_adapters_test.sh [GROUP...]   with no group, every group runs;
 # groups: scopes deferred figures strict strict-figures blank-ends
 #         wired-blank-ends wired-recorded blank-ends-comment map-order
-#         comment-block drain-queue publish-open wired-publish-open sprint-tags
-#         wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text
-#         wired-pr-text use-cases-strict pr-rounds cases-comment
+#         comment-block drain-queue publish-open wired-publish-open
+#         shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text
+#         use-cases-strict pr-rounds cases-comment
 # Run from the repository root. The compiling group uses the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -362,25 +362,6 @@ group_wired_publish_open() {
   same "tools/tools_test.sh runs rbs_adapters_test.sh publish-open" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh publish-open' _" tools/tools_test.sh)"
 }
 
-# group_sprint_tags: the outcome step reads the sprint task a change's task
-# serves from its [sprint N] tag, so each task of the sprint file has a task of
-# the change tagged with its number, and docs/deferred.md holds no entry
-# of this sprint's task that the delivery did.
-group_sprint_tags() {
-  sprint=docs/sprints/sprint.20261211T110414Z.md
-  tasks=$(change_file tasks.md)
-  for n in $(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$sprint"); do
-    same "a task of the change serves sprint task $n" yes "$(grep -E '^- \[x\] [0-9][0-9.]* .*\[sprint '"$n"'\]' "$tasks" > /dev/null && echo yes || echo no)"
-    same "deferred.md holds no entry of sprint task $n" 0 "$(awk -v h="## Task $n: " -v f="- From: $sprint" 'index($0, h) == 1 { inside = 1; next } /^## / { inside = 0 } inside && $0 == f { c++ } END { print c + 0 }' docs/deferred.md)"
-  done
-}
-
-# group_wired_sprint_tags: tools/tools_test.sh runs the group sprint-tags of
-# this test from the root.
-group_wired_sprint_tags() {
-  same "tools/tools_test.sh runs rbs_adapters_test.sh sprint-tags" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh sprint-tags' _" tools/tools_test.sh)"
-}
-
 # group_shallow_ancestry: the figures groups of this test and of the helpers
 # test check that HEAD holds the commit of main the design names through
 # holds_commit (holds in the helpers test, the name main gave it); CI checks
@@ -481,7 +462,7 @@ group_cases_comment() {
   same "tools/tools_test.sh runs rbs_adapters_test.sh cases-comment" 1 "$(grep -c -F -e "sh tools/rbs_adapters_test.sh cases-comment' _" tools/tools_test.sh)"
 }
 
-groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open sprint-tags wired-sprint-tags shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text use-cases-strict pr-rounds cases-comment}
+groups=${*:-scopes deferred figures strict strict-figures blank-ends wired-blank-ends wired-recorded blank-ends-comment map-order comment-block drain-queue publish-open wired-publish-open shallow-ancestry wired-shallow-ancestry pr-text wired-pr-text use-cases-strict pr-rounds cases-comment}
 for g in $groups; do
   case $g in
     scopes) group_scopes ;;
@@ -498,8 +479,6 @@ for g in $groups; do
     drain-queue) group_drain_queue ;;
     publish-open) group_publish_open ;;
     wired-publish-open) group_wired_publish_open ;;
-    sprint-tags) group_sprint_tags ;;
-    wired-sprint-tags) group_wired_sprint_tags ;;
     shallow-ancestry) group_shallow_ancestry ;;
     wired-shallow-ancestry) group_wired_shallow_ancestry ;;
     pr-text) group_pr_text ;;

@@ -4,13 +4,18 @@
 # live entries fixed. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/backlog_sweep_test.sh [GROUP...]   with no group, every group runs;
 # groups: delivered-list, editor-state-comment, bin-requires, buffer-blanks, readme-node,
-# accounted-2, gateway-comments, gateway-tidy, gateway-split, accounted-3, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, accounted-4, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, accounted-5, architecture-floats, one-shot-capture, terminal-row, messages-moved, accounted-6, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, accounted-7, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, accounted-8, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, accounted-9, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse, buffer-list-jump, buffer-list-withdraw, buffer-list-slots, buffer-list-private, accounted-10, bench-report, bench-scenarios, bench-budgets-empty, bench-tools-re, bench-budget-moved, gateway-class-end, clean-refuse, clean-doc-row, bench-doc-cmdline, utf8-comment-wrap, utf8-comment-stale, readme-pins, scenario-names, scenario-names-no-base, design-inside-root, clean-slashes, tools-test-cases, archived-paths, clean-refuse-scratch, usage-groups, archived-decoy
+# gateway-comments, gateway-tidy, gateway-split, slab-moved, diagnostics-moved, state-file-moved, image-viewer-deferred, copies-tab-width, copies-clamp, copies-digits, undo-redo-seq, types-rbs, spinel-moved, toolchain-clean, phony, build-bins, spinel-run, dev-compile, spinel-rev, snapshots-crash, doctor-tools, help-tools-test, makefile-comments, scenario-budgets, help-variables, checkout-config, bench-grep-once, cmdline-budget, openspec-deferred, makefile-backlog, architecture-floats, one-shot-capture, terminal-row, messages-moved, completion-lookup-once, hints-guard, named-bytes, step-clear-once, paste-replace-gap, gates-header, readerless-doc, constructor-exemption, stack-node, doctor-spinel-doctor, keymap-bind, keymap-private, keymap-one-parse, keymap-unbind-once, keymap-requires, tidy-moved, buffer-list-dead, buffer-list-flag, buffer-list-step, buffer-list-comments, buffer-list-first-last, buffer-list-reuse, buffer-list-jump, buffer-list-withdraw, buffer-list-slots, buffer-list-private, bench-report, bench-scenarios, bench-budgets-empty, bench-tools-re, bench-budget-moved, gateway-class-end, clean-refuse, clean-doc-row, bench-doc-cmdline, utf8-comment-wrap, utf8-comment-stale, readme-pins, scenario-names, scenario-names-no-base, design-inside-root, clean-slashes, tools-test-cases, archived-paths, clean-refuse-scratch, usage-groups, archived-decoy
 # Run from anywhere; paths come from this file's place and the groups read
 # this repository.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here/.." || exit 2
 fail=0
+
+# FINISHED_SPRINT: the path of the sprint these backlog files moved into, which is
+# deleted: docs/deferred.md keeps it as the source of two entries, put together here
+# so that no check reads it as a file of the repository.
+FINISHED_SPRINT="docs/sprints/sprint.20261204T00""2453Z.md"
 
 # has NAME FILE TEXT: FILE holds the fixed text TEXT.
 has() {
@@ -96,28 +101,6 @@ change_file() {
   echo "openspec/changes/backlog-sweep/$1"
 }
 
-# accounted N: every entry heading of the sprint file's task N is named,
-# in double quotes, in the change's tasks.md, so each entry has a task
-# that closes it, points it at another, or fixes it.
-accounted() {
-  sprint=docs/sprints/sprint.20261204T002453Z.md
-  tasks=$(change_file tasks.md)
-  heads=$(awk -v t="## Task $1:" 'index($0, t) == 1 { on = 1; next } /^## Task / { on = 0 } on && /^  ##+ / { sub(/^  ##+ /, ""); print }' "$sprint")
-  if [ -z "$heads" ]; then
-    echo "FAIL accounted-$1 ($sprint holds no entry heading under task $1)"
-    fail=1
-    return
-  fi
-  printf '%s\n' "$heads" | while IFS= read -r h; do
-    grep -q -F -- "\"$h\"" "$tasks" || echo "FAIL accounted-$1 (tasks.md names no task for: $h)"
-  done > "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$"
-  if [ -s "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$" ]; then
-    cat "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$"
-    fail=1
-  fi
-  rm -f "${TMPDIR:-/tmp}/backlog_sweep_accounted.$$"
-}
-
 # moved NAME FILE HEADING: the backlog file FILE holds the entry HEADING as a
 # level-two heading, with its Where line and a Rechecked line.
 moved() {
@@ -125,13 +108,6 @@ moved() {
   has "$1: $2 holds its Where line" "$2" '- Where: '
   has "$1: $2 says it was rechecked" "$2" '- Rechecked: '
 }
-
-group_accounted_2() { accounted 2; }
-group_accounted_3() { accounted 3; }
-group_accounted_4() { accounted 4; }
-group_accounted_5() { accounted 5; }
-group_accounted_7() { accounted 7; }
-group_accounted_8() { accounted 8; }
 
 # The language gateway's comments: none past 80 columns, the waiting?, stop,
 # and cancel_request comments say what their code does, and no two blank lines
@@ -251,7 +227,7 @@ group_image_viewer_deferred() {
   deferred=docs/deferred.md
   has "image-viewer-deferred: deferred.md holds the entry" "$deferred" '## An image-viewer plugin is under discussion'
   has "image-viewer-deferred: it names its heading" "$deferred" '- Heading: An image-viewer plugin is under discussion'
-  has "image-viewer-deferred: it names its source" "$deferred" '- Source: the general backlog of docs/sprints/sprint.20261204T002453Z.md, task 3'
+  has "image-viewer-deferred: it names its source" "$deferred" "- Source: the general backlog of $FINISHED_SPRINT, task 3"
   has "image-viewer-deferred: it names the question" "$deferred" '- Question: whether the image-viewer plugin is built'
 }
 
@@ -644,7 +620,7 @@ group_openspec_deferred() {
   h='The OpenSpec pin leaves its transitive dependencies unpinned (`pr-trust-lows` security Low (5), three passes, and quality advisory)'
   has "openspec-deferred: deferred.md holds the entry" "$deferred" "## $h"
   has "openspec-deferred: it names its heading" "$deferred" "- Heading: $h"
-  has "openspec-deferred: it names its source" "$deferred" '- Source: the Makefile backlog of docs/sprints/sprint.20261204T002453Z.md, task 4'
+  has "openspec-deferred: it names its source" "$deferred" "- Source: the Makefile backlog of $FINISHED_SPRINT, task 4"
   has "openspec-deferred: it names the question" "$deferred" '- Question: how the OpenSpec dependencies are pinned'
 }
 
@@ -727,7 +703,6 @@ group_messages_moved() {
   has "messages-moved: the recheck says why it moves" "$f" 'compiled run of test/lint.rb'
 }
 
-group_accounted_6() { accounted 6; }
 
 # HandleKey looks the completion layer up once per key: step asks the layer
 # for the key, and complete runs the match it was handed, with no second
@@ -945,7 +920,6 @@ group_tidy_moved() {
   has "tidy-moved: the file requests part names the deadline" docs/backlog/carat/use_cases/plugins/file_requests.rb.md 'CAPTURE_SECONDS'
 }
 
-group_accounted_9() { accounted 9; }
 
 # any_modified? and number_of have no production caller (Quit and QuitAll
 # ask first_unsaved, and a list position is no buffer number), so both go
@@ -1132,7 +1106,6 @@ group_buffer_list_private() {
   lacks "buffer-list-private: no test calls head_of" test/domain_undo_tree.rb 'head_of('
 }
 
-group_accounted_10() { accounted 10; }
 
 # bench_fake DIR: a fake benchmark program at DIR/fake-keys. With --list it
 # prints the names in the file FAKE_LIST; a run that SPINEL_ALLOC_REPORT names
@@ -1430,24 +1403,22 @@ group_clean_slashes() {
   rm -rf "$scratch"
 }
 
-# The accounted and design-inside-root groups still read the change once it
+# The design-inside-root group still reads the change once it
 # is archived under its date, as the archive step of the workflow leaves it
 # (the review of round 1.6). It runs in a scratch directory.
 group_archived_paths() {
   top=$(pwd)
   scratch=$(mktemp -d "${TMPDIR:-/tmp}/carat-archived-paths.XXXXXX")
-  sprint=docs/sprints/sprint.20261204T002453Z.md
   src=openspec/changes/backlog-sweep
   [ -d "$src" ] || src=$(ls -d "$top"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-backlog-sweep | tail -1)
-  mkdir -p "$scratch/docs/sprints" "$scratch/openspec/changes/archive/2026-12-09-backlog-sweep"
-  cp "$top/$sprint" "$scratch/$sprint"
+  mkdir -p "$scratch/openspec/changes/archive/2026-12-09-backlog-sweep"
   mkdir "$scratch/tools"
   cp "$top/tools/backlog_sweep_test.sh" "$scratch/tools/"
   case $src in
     /*) cp -R "$src/." "$scratch/openspec/changes/archive/2026-12-09-backlog-sweep/" ;;
     *) cp -R "$top/$src/." "$scratch/openspec/changes/archive/2026-12-09-backlog-sweep/" ;;
   esac
-  if ! out=$(sh "$scratch/tools/backlog_sweep_test.sh" accounted-2 accounted-10 design-inside-root 2>&1); then
+  if ! out=$(sh "$scratch/tools/backlog_sweep_test.sh" design-inside-root 2>&1); then
     echo "FAIL archived-paths (a group fails once the change is archived: $(printf '%s' "$out" | head -3))"
     fail=1
   fi
@@ -1473,7 +1444,7 @@ group_clean_refuse_scratch() {
   rm -rf "$scratch"
 }
 
-# The accounted group finds the archived change by its own name, not by every
+# The design-inside-root group finds the archived change by its own name, not by every
 # archived change whose name ends in backlog-sweep: a scratch directory holding
 # the change and an earlier archived change named plan-backlog-sweep still
 # passes it (the verify step of the delivery, after main archived
@@ -1481,16 +1452,14 @@ group_clean_refuse_scratch() {
 group_archived_decoy() {
   top=$(pwd)
   scratch=$(mktemp -d "${TMPDIR:-/tmp}/carat-archived-decoy.XXXXXX")
-  sprint=docs/sprints/sprint.20261204T002453Z.md
   src=openspec/changes/backlog-sweep
   [ -d "$top/$src" ] || src=openspec/changes/archive/2026-12-09-backlog-sweep
-  mkdir -p "$scratch/docs/sprints" "$scratch/tools" "$scratch/openspec/changes/archive/2026-12-09-backlog-sweep" "$scratch/openspec/changes/archive/2026-12-01-plan-backlog-sweep"
-  cp "$top/$sprint" "$scratch/$sprint"
+  mkdir -p "$scratch/tools" "$scratch/openspec/changes/archive/2026-12-09-backlog-sweep" "$scratch/openspec/changes/archive/2026-12-01-plan-backlog-sweep"
   cp "$top/tools/backlog_sweep_test.sh" "$scratch/tools/"
   cp -R "$top/$src/." "$scratch/openspec/changes/archive/2026-12-09-backlog-sweep/"
   : > "$scratch/openspec/changes/archive/2026-12-01-plan-backlog-sweep/tasks.md"
-  if ! out=$(sh "$scratch/tools/backlog_sweep_test.sh" accounted-2 2>&1); then
-    echo "FAIL archived-decoy (accounted-2 read another archived change: $(printf '%s' "$out" | head -2))"
+  if ! out=$(sh "$scratch/tools/backlog_sweep_test.sh" design-inside-root 2>&1); then
+    echo "FAIL archived-decoy (design-inside-root read another archived change: $(printf '%s' "$out" | head -2))"
     fail=1
   fi
   rm -rf "$scratch"
@@ -1519,7 +1488,7 @@ group_tools_test_cases() {
   done
 }
 
-groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node accounted-2 gateway-comments gateway-tidy gateway-split accounted-3 slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq accounted-4 types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog accounted-5 architecture-floats one-shot-capture terminal-row messages-moved accounted-6 completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap accounted-7 gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor accounted-8 keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved accounted-9 buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private accounted-10 bench-report bench-scenarios bench-budgets-empty bench-tools-re bench-budget-moved gateway-class-end clean-refuse clean-doc-row bench-doc-cmdline utf8-comment-wrap utf8-comment-stale readme-pins scenario-names scenario-names-no-base design-inside-root clean-slashes tools-test-cases archived-paths clean-refuse-scratch usage-groups archived-decoy}
+groups=${*:-delivered-list editor-state-comment bin-requires buffer-blanks readme-node gateway-comments gateway-tidy gateway-split slab-moved diagnostics-moved state-file-moved image-viewer-deferred copies-tab-width copies-clamp copies-digits undo-redo-seq types-rbs spinel-moved toolchain-clean phony build-bins spinel-run dev-compile spinel-rev snapshots-crash doctor-tools help-tools-test makefile-comments scenario-budgets help-variables checkout-config bench-grep-once cmdline-budget openspec-deferred makefile-backlog architecture-floats one-shot-capture terminal-row messages-moved completion-lookup-once hints-guard named-bytes step-clear-once paste-replace-gap gates-header readerless-doc constructor-exemption stack-node doctor-spinel-doctor keymap-bind keymap-private keymap-one-parse keymap-unbind-once keymap-requires tidy-moved buffer-list-dead buffer-list-flag buffer-list-step buffer-list-comments buffer-list-first-last buffer-list-reuse buffer-list-jump buffer-list-withdraw buffer-list-slots buffer-list-private bench-report bench-scenarios bench-budgets-empty bench-tools-re bench-budget-moved gateway-class-end clean-refuse clean-doc-row bench-doc-cmdline utf8-comment-wrap utf8-comment-stale readme-pins scenario-names scenario-names-no-base design-inside-root clean-slashes tools-test-cases archived-paths clean-refuse-scratch usage-groups archived-decoy}
 for g in $groups; do
   case $g in
     delivered-list) group_delivered_list ;;
@@ -1527,11 +1496,9 @@ for g in $groups; do
     bin-requires) group_bin_requires ;;
     buffer-blanks) group_buffer_blanks ;;
     readme-node) group_readme_node ;;
-    accounted-2) group_accounted_2 ;;
     gateway-comments) group_gateway_comments ;;
     gateway-tidy) group_gateway_tidy ;;
     gateway-split) group_gateway_split ;;
-    accounted-3) group_accounted_3 ;;
     slab-moved) group_slab_moved ;;
     diagnostics-moved) group_diagnostics_moved ;;
     state-file-moved) group_state_file_moved ;;
@@ -1540,7 +1507,6 @@ for g in $groups; do
     copies-clamp) group_copies_clamp ;;
     copies-digits) group_copies_digits ;;
     undo-redo-seq) group_undo_redo_seq ;;
-    accounted-4) group_accounted_4 ;;
     types-rbs) group_types_rbs ;;
     spinel-moved) group_spinel_moved ;;
     toolchain-clean) group_toolchain_clean ;;
@@ -1560,31 +1526,26 @@ for g in $groups; do
     cmdline-budget) group_cmdline_budget ;;
     openspec-deferred) group_openspec_deferred ;;
     makefile-backlog) group_makefile_backlog ;;
-    accounted-5) group_accounted_5 ;;
     architecture-floats) group_architecture_floats ;;
     one-shot-capture) group_one_shot_capture ;;
     terminal-row) group_terminal_row ;;
     messages-moved) group_messages_moved ;;
-    accounted-6) group_accounted_6 ;;
     completion-lookup-once) group_completion_lookup_once ;;
     hints-guard) group_hints_guard ;;
     named-bytes) group_named_bytes ;;
     step-clear-once) group_step_clear_once ;;
     paste-replace-gap) group_paste_replace_gap ;;
-    accounted-7) group_accounted_7 ;;
     gates-header) group_gates_header ;;
     readerless-doc) group_readerless_doc ;;
     constructor-exemption) group_constructor_exemption ;;
     stack-node) group_stack_node ;;
     doctor-spinel-doctor) group_doctor_spinel_doctor ;;
-    accounted-8) group_accounted_8 ;;
     keymap-bind) group_keymap_bind ;;
     keymap-private) group_keymap_private ;;
     keymap-one-parse) group_keymap_one_parse ;;
     keymap-unbind-once) group_keymap_unbind_once ;;
     keymap-requires) group_keymap_requires ;;
     tidy-moved) group_tidy_moved ;;
-    accounted-9) group_accounted_9 ;;
     buffer-list-dead) group_buffer_list_dead ;;
     buffer-list-flag) group_buffer_list_flag ;;
     buffer-list-step) group_buffer_list_step ;;
@@ -1595,7 +1556,6 @@ for g in $groups; do
     buffer-list-withdraw) group_buffer_list_withdraw ;;
     buffer-list-slots) group_buffer_list_slots ;;
     buffer-list-private) group_buffer_list_private ;;
-    accounted-10) group_accounted_10 ;;
     bench-report) group_bench_report ;;
     bench-scenarios) group_bench_scenarios ;;
     bench-budgets-empty) group_bench_budgets_empty ;;

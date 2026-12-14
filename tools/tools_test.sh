@@ -2040,18 +2040,6 @@ expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^
 expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
-# The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
-# group is refused, and a directory without the notes fails the cited lines.
-expect "sprint refs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/sprint_refs_test.sh" nope
-mkdir -p "$work/sprint_refs"
-expect "sprint refs: a directory without the notes fails the cited lines" 1 "^fail: docs/spinel-notes[.]md:12 does not hold Symbol#to_s$" sh -c 'cd "$1" && sh "$2" notes' _ "$work/sprint_refs" "$here/sprint_refs_test.sh"
-
-# The git sprint's review test (tools/git_sprint_test.sh): an unknown group is
-# refused, and a directory without the sprint fails the cited text.
-expect "git sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/git_sprint_test.sh" nope
-mkdir -p "$work/git_sprint"
-expect "git sprint: a directory without the sprint fails the cited text" 1 "^fail: the sprint does not say: " sh -c 'cd "$1" && sh "$2" diff' _ "$work/git_sprint" "$here/git_sprint_test.sh"
-
 # The git-tools docs test (tools/git_tools_docs_test.sh): an unknown group is
 # refused, and a directory without the spec or the plugin API fails the
 # cited text.
@@ -2364,8 +2352,6 @@ expect "rbs adapters: the comment-block group passes" 0 "^ok   rbs adapters: com
 expect "rbs adapters: the drain-queue group passes" 0 "^ok   rbs adapters: drain-queue$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh drain-queue' _ "$here/.."
 expect "rbs adapters: the publish-open group passes" 0 "^ok   rbs adapters: publish-open$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh publish-open' _ "$here/.."
 expect "rbs adapters: the wired-publish-open group passes" 0 "^ok   rbs adapters: wired-publish-open$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-publish-open' _ "$here/.."
-expect "rbs adapters: the sprint-tags group passes" 0 "^ok   rbs adapters: sprint-tags$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh sprint-tags' _ "$here/.."
-expect "rbs adapters: the wired-sprint-tags group passes" 0 "^ok   rbs adapters: wired-sprint-tags$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-sprint-tags' _ "$here/.."
 expect "rbs adapters: the shallow-ancestry group passes" 0 "^ok   rbs adapters: shallow-ancestry$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh shallow-ancestry' _ "$here/.."
 expect "rbs adapters: the wired-shallow-ancestry group passes" 0 "^ok   rbs adapters: wired-shallow-ancestry$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-shallow-ancestry' _ "$here/.."
 expect "rbs adapters: the pr-text group passes" 0 "^ok   rbs adapters: pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-text' _ "$here/.."
@@ -2671,11 +2657,9 @@ expect "backlog sweep: the editor-state-comment group passes" 0 '^ok   backlog s
 expect "backlog sweep: the bin-requires group passes" 0 '^ok   backlog sweep: bin-requires$' sh "$here/backlog_sweep_test.sh" bin-requires
 expect "backlog sweep: the buffer-blanks group passes" 0 '^ok   backlog sweep: buffer-blanks$' sh "$here/backlog_sweep_test.sh" buffer-blanks
 expect "backlog sweep: the readme-node group passes" 0 '^ok   backlog sweep: readme-node$' sh "$here/backlog_sweep_test.sh" readme-node
-expect "backlog sweep: the accounted-2 group passes" 0 '^ok   backlog sweep: accounted-2$' sh "$here/backlog_sweep_test.sh" accounted-2
 expect "backlog sweep: the gateway-comments group passes" 0 '^ok   backlog sweep: gateway-comments$' sh "$here/backlog_sweep_test.sh" gateway-comments
 expect "backlog sweep: the gateway-tidy group passes" 0 '^ok   backlog sweep: gateway-tidy$' sh "$here/backlog_sweep_test.sh" gateway-tidy
 expect "backlog sweep: the gateway-split group passes" 0 '^ok   backlog sweep: gateway-split$' sh "$here/backlog_sweep_test.sh" gateway-split
-expect "backlog sweep: the accounted-3 group passes" 0 '^ok   backlog sweep: accounted-3$' sh "$here/backlog_sweep_test.sh" accounted-3
 expect "backlog sweep: the slab-moved group passes" 0 '^ok   backlog sweep: slab-moved$' sh "$here/backlog_sweep_test.sh" slab-moved
 expect "backlog sweep: the diagnostics-moved group passes" 0 '^ok   backlog sweep: diagnostics-moved$' sh "$here/backlog_sweep_test.sh" diagnostics-moved
 expect "backlog sweep: the state-file-moved group passes" 0 '^ok   backlog sweep: state-file-moved$' sh "$here/backlog_sweep_test.sh" state-file-moved
@@ -2684,7 +2668,6 @@ expect "backlog sweep: the copies-tab-width group passes" 0 '^ok   backlog sweep
 expect "backlog sweep: the copies-clamp group passes" 0 '^ok   backlog sweep: copies-clamp$' sh "$here/backlog_sweep_test.sh" copies-clamp
 expect "backlog sweep: the copies-digits group passes" 0 '^ok   backlog sweep: copies-digits$' sh "$here/backlog_sweep_test.sh" copies-digits
 expect "backlog sweep: the undo-redo-seq group passes" 0 '^ok   backlog sweep: undo-redo-seq$' sh "$here/backlog_sweep_test.sh" undo-redo-seq
-expect "backlog sweep: the accounted-4 group passes" 0 '^ok   backlog sweep: accounted-4$' sh "$here/backlog_sweep_test.sh" accounted-4
 expect "backlog sweep: the types-rbs group passes" 0 '^ok   backlog sweep: types-rbs$' sh "$here/backlog_sweep_test.sh" types-rbs
 expect "backlog sweep: the spinel-moved group passes" 0 '^ok   backlog sweep: spinel-moved$' sh "$here/backlog_sweep_test.sh" spinel-moved
 expect "backlog sweep: the toolchain-clean group passes" 0 '^ok   backlog sweep: toolchain-clean$' sh "$here/backlog_sweep_test.sh" toolchain-clean
@@ -2704,31 +2687,26 @@ expect "backlog sweep: the bench-grep-once group passes" 0 '^ok   backlog sweep:
 expect "backlog sweep: the cmdline-budget group passes" 0 '^ok   backlog sweep: cmdline-budget$' sh "$here/backlog_sweep_test.sh" cmdline-budget
 expect "backlog sweep: the openspec-deferred group passes" 0 '^ok   backlog sweep: openspec-deferred$' sh "$here/backlog_sweep_test.sh" openspec-deferred
 expect "backlog sweep: the makefile-backlog group passes" 0 '^ok   backlog sweep: makefile-backlog$' sh "$here/backlog_sweep_test.sh" makefile-backlog
-expect "backlog sweep: the accounted-5 group passes" 0 '^ok   backlog sweep: accounted-5$' sh "$here/backlog_sweep_test.sh" accounted-5
 expect "backlog sweep: the architecture-floats group passes" 0 '^ok   backlog sweep: architecture-floats$' sh "$here/backlog_sweep_test.sh" architecture-floats
 expect "backlog sweep: the one-shot-capture group passes" 0 '^ok   backlog sweep: one-shot-capture$' sh "$here/backlog_sweep_test.sh" one-shot-capture
 expect "backlog sweep: the terminal-row group passes" 0 '^ok   backlog sweep: terminal-row$' sh "$here/backlog_sweep_test.sh" terminal-row
 expect "backlog sweep: the messages-moved group passes" 0 '^ok   backlog sweep: messages-moved$' sh "$here/backlog_sweep_test.sh" messages-moved
-expect "backlog sweep: the accounted-6 group passes" 0 '^ok   backlog sweep: accounted-6$' sh "$here/backlog_sweep_test.sh" accounted-6
 expect "backlog sweep: the completion-lookup-once group passes" 0 '^ok   backlog sweep: completion-lookup-once$' sh "$here/backlog_sweep_test.sh" completion-lookup-once
 expect "backlog sweep: the hints-guard group passes" 0 '^ok   backlog sweep: hints-guard$' sh "$here/backlog_sweep_test.sh" hints-guard
 expect "backlog sweep: the named-bytes group passes" 0 '^ok   backlog sweep: named-bytes$' sh "$here/backlog_sweep_test.sh" named-bytes
 expect "backlog sweep: the step-clear-once group passes" 0 '^ok   backlog sweep: step-clear-once$' sh "$here/backlog_sweep_test.sh" step-clear-once
 expect "backlog sweep: the paste-replace-gap group passes" 0 '^ok   backlog sweep: paste-replace-gap$' sh "$here/backlog_sweep_test.sh" paste-replace-gap
-expect "backlog sweep: the accounted-7 group passes" 0 '^ok   backlog sweep: accounted-7$' sh "$here/backlog_sweep_test.sh" accounted-7
 expect "backlog sweep: the gates-header group passes" 0 '^ok   backlog sweep: gates-header$' sh "$here/backlog_sweep_test.sh" gates-header
 expect "backlog sweep: the readerless-doc group passes" 0 '^ok   backlog sweep: readerless-doc$' sh "$here/backlog_sweep_test.sh" readerless-doc
 expect "backlog sweep: the constructor-exemption group passes" 0 '^ok   backlog sweep: constructor-exemption$' sh "$here/backlog_sweep_test.sh" constructor-exemption
 expect "backlog sweep: the stack-node group passes" 0 '^ok   backlog sweep: stack-node$' sh "$here/backlog_sweep_test.sh" stack-node
 expect "backlog sweep: the doctor-spinel-doctor group passes" 0 '^ok   backlog sweep: doctor-spinel-doctor$' sh "$here/backlog_sweep_test.sh" doctor-spinel-doctor
-expect "backlog sweep: the accounted-8 group passes" 0 '^ok   backlog sweep: accounted-8$' sh "$here/backlog_sweep_test.sh" accounted-8
 expect "backlog sweep: the keymap-bind group passes" 0 '^ok   backlog sweep: keymap-bind$' sh "$here/backlog_sweep_test.sh" keymap-bind
 expect "backlog sweep: the keymap-private group passes" 0 '^ok   backlog sweep: keymap-private$' sh "$here/backlog_sweep_test.sh" keymap-private
 expect "backlog sweep: the keymap-one-parse group passes" 0 '^ok   backlog sweep: keymap-one-parse$' sh "$here/backlog_sweep_test.sh" keymap-one-parse
 expect "backlog sweep: the keymap-unbind-once group passes" 0 '^ok   backlog sweep: keymap-unbind-once$' sh "$here/backlog_sweep_test.sh" keymap-unbind-once
 expect "backlog sweep: the keymap-requires group passes" 0 '^ok   backlog sweep: keymap-requires$' sh "$here/backlog_sweep_test.sh" keymap-requires
 expect "backlog sweep: the tidy-moved group passes" 0 '^ok   backlog sweep: tidy-moved$' sh "$here/backlog_sweep_test.sh" tidy-moved
-expect "backlog sweep: the accounted-9 group passes" 0 '^ok   backlog sweep: accounted-9$' sh "$here/backlog_sweep_test.sh" accounted-9
 expect "backlog sweep: the buffer-list-dead group passes" 0 '^ok   backlog sweep: buffer-list-dead$' sh "$here/backlog_sweep_test.sh" buffer-list-dead
 expect "backlog sweep: the buffer-list-flag group passes" 0 '^ok   backlog sweep: buffer-list-flag$' sh "$here/backlog_sweep_test.sh" buffer-list-flag
 expect "backlog sweep: the buffer-list-step group passes" 0 '^ok   backlog sweep: buffer-list-step$' sh "$here/backlog_sweep_test.sh" buffer-list-step
@@ -2739,7 +2717,6 @@ expect "backlog sweep: the buffer-list-jump group passes" 0 '^ok   backlog sweep
 expect "backlog sweep: the buffer-list-withdraw group passes" 0 '^ok   backlog sweep: buffer-list-withdraw$' sh "$here/backlog_sweep_test.sh" buffer-list-withdraw
 expect "backlog sweep: the buffer-list-slots group passes" 0 '^ok   backlog sweep: buffer-list-slots$' sh "$here/backlog_sweep_test.sh" buffer-list-slots
 expect "backlog sweep: the buffer-list-private group passes" 0 '^ok   backlog sweep: buffer-list-private$' sh "$here/backlog_sweep_test.sh" buffer-list-private
-expect "backlog sweep: the accounted-10 group passes" 0 '^ok   backlog sweep: accounted-10$' sh "$here/backlog_sweep_test.sh" accounted-10
 expect "backlog sweep: the bench-report group passes" 0 '^ok   backlog sweep: bench-report$' sh "$here/backlog_sweep_test.sh" bench-report
 expect "backlog sweep: the bench-scenarios group passes" 0 '^ok   backlog sweep: bench-scenarios$' sh "$here/backlog_sweep_test.sh" bench-scenarios
 expect "backlog sweep: the bench-budgets-empty group passes" 0 '^ok   backlog sweep: bench-budgets-empty$' sh "$here/backlog_sweep_test.sh" bench-budgets-empty
@@ -2761,18 +2738,6 @@ expect "backlog sweep: the archived-paths group passes" 0 '^ok   backlog sweep: 
 expect "backlog sweep: the clean-refuse-scratch group passes" 0 '^ok   backlog sweep: clean-refuse-scratch$' sh "$here/backlog_sweep_test.sh" clean-refuse-scratch
 expect "backlog sweep: the usage-groups group passes" 0 '^ok   backlog sweep: usage-groups$' sh "$here/backlog_sweep_test.sh" usage-groups
 expect "backlog sweep: the archived-decoy group passes" 0 '^ok   backlog sweep: archived-decoy$' sh "$here/backlog_sweep_test.sh" archived-decoy
-
-# The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
-# unknown group is refused, and a directory without the sprint fails each group's cited text.
-expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/reading_mermaid_sprint_test.sh" nope
-mkdir -p "$work/reading_mermaid"
-expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
-
-# The compile-root-cause sprint's wording test (tools/compile_root_cause_sprint_test.sh): an
-# unknown group is refused, and a directory without the sprint fails each group's cited text.
-expect "compile root cause sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/compile_root_cause_sprint_test.sh" nope
-mkdir -p "$work/compile_root_cause"
-expect "compile root cause sprint: a directory without the sprint fails the keyof group" 1 "^fail: task 3 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" keyof' _ "$work/compile_root_cause" "$here/compile_root_cause_sprint_test.sh"
 
 # The plans-as-changes sprint's wording test (tools/plans_as_changes_sprint_test.sh): an
 # unknown group is refused, and a directory without the sprint fails the ship group's cited text.
@@ -2802,13 +2767,6 @@ mkdir -p "$work/glass_warm_plan"
 expect "glass warm plan: a directory without the sprint fails the planned group" 1 "^fail: reading-nav's Decisions does not say: " sh -c 'cd "$1" && sh "$2" planned' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 expect "glass warm plan: a directory without the sprint fails the lines group" 1 "^fail: the palette sprint's task 1 Where does not say: " sh -c 'cd "$1" && sh "$2" lines' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 expect "glass warm plan: a directory without the deferred list fails the title group" 1 "^fail: N8's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" title' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
-
-# The code band plan's wording test (tools/code_band_plan_test.sh): an
-# unknown group is refused, and a directory without the sprint fails each group's cited text.
-expect "code band plan: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/code_band_plan_test.sh" nope
-mkdir -p "$work/code_band_plan"
-expect "code band plan: a directory without the sprint fails the where group" 1 "^fail: task 3's Where does not say: " sh -c 'cd "$1" && sh "$2" where' _ "$work/code_band_plan" "$here/code_band_plan_test.sh"
-expect "code band plan: a directory without the sprint fails the step group" 1 "^fail: task 4's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" step' _ "$work/code_band_plan" "$here/code_band_plan_test.sh"
 
 # The code band docs test (tools/code_band_docs_test.sh): an
 # unknown group is refused, and a directory without design.md fails the design group, without the sources the comments and layout groups, without the map the map group, without the test the rowcomment group.
