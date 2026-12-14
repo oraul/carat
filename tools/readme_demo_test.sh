@@ -4,7 +4,7 @@
 # never runs the language server in those cases (the stubs of these rows
 # write a marker when run, and no row may find it).
 # Usage: sh tools/readme_demo_test.sh [GROUP...]   with no group, every
-# group runs; groups: refusals, readme
+# group runs; groups: refusals, readme, docs
 # Run from the repository root; the groups read this repository and make
 # their own temporary directory.
 set -u
@@ -96,11 +96,41 @@ group_readme() {
   fi
 }
 
-groups=${*:-refusals readme}
+# group_docs: docs/codebase-map.md lists the recording script and its test,
+# docs/conventions.md names the command as run by hand only, and nothing
+# that runs by itself names the script: the Makefile is unchanged, and no
+# workflow, make target, or test row mentions it.
+group_docs() {
+  for f in tools/record_demo.sh tools/readme_demo_test.sh; do
+    if ! grep -q -x -F -e "- \`$f\`" docs/codebase-map.md; then
+      echo "fail: docs/codebase-map.md does not list $f"
+      fail=1
+    fi
+  done
+  if ! grep -q -F 'sh tools/record_demo.sh' docs/conventions.md; then
+    echo "fail: docs/conventions.md does not name sh tools/record_demo.sh"
+    fail=1
+  fi
+  if ! grep -F 'sh tools/record_demo.sh' docs/conventions.md | grep -q -F 'by hand only'; then
+    echo "fail: docs/conventions.md does not say the recording is by hand only"
+    fail=1
+  fi
+  if base=$(git merge-base origin/main HEAD 2> /dev/null) && ! git diff --quiet "$base" HEAD -- Makefile; then
+    echo "fail: the Makefile differs from the base of this branch"
+    fail=1
+  fi
+  if grep -r -l -F 'record_demo' Makefile .github tools/tools_test.sh tools/ci_scope.sh 2> /dev/null | grep -q .; then
+    echo "fail: the Makefile, a workflow, or a test row names record_demo, which runs by hand only"
+    fail=1
+  fi
+}
+
+groups=${*:-refusals readme docs}
 for g in $groups; do
   case $g in
     refusals) group_refusals ;;
     readme) group_readme ;;
+    docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2736,6 +2736,7 @@ expect "rbs tests: the generated group passes" 0 "^ok   rbs tests: generated$" s
 expect "readme demo: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_demo_test.sh" nope
 expect "readme demo: the refusals group passes" 0 '^ok   readme demo: refusals$' sh "$here/readme_demo_test.sh" refusals
 expect "readme demo: the readme group passes" 0 '^ok   readme demo: readme$' sh "$here/readme_demo_test.sh" readme
+expect "readme demo: the docs group passes" 0 '^ok   readme demo: docs$' sh "$here/readme_demo_test.sh" docs
 
 echo "$passed/$total passed"
 test "$passed" -eq "$total"
