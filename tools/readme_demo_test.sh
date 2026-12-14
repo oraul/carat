@@ -482,7 +482,36 @@ group_pr_claims() {
   fi
 }
 
-default_groups='refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy pr-groups pr-claims'
+# group_design_gif: the design.md of the change describes the gif-clean
+# group as it is: the GIF's bytes read as a text diff (git diff --no-index
+# --text) under the C locale and fed to the scanner, not the printable runs
+# split to lines, which the group no longer does.
+group_design_gif() {
+  design=$(ls openspec/changes/archive/????-??-??-readme-demo/design.md openspec/changes/readme-demo/design.md 2> /dev/null | sed -n 1p)
+  if [ -z "$design" ]; then
+    echo "fail: the readme-demo change has no design.md"
+    fail=1
+    return
+  fi
+  grep -E '^- The `gif-clean` group reads' "$design" > "$work/design.bullet"
+  if [ ! -s "$work/design.bullet" ]; then
+    echo "fail: $design has no bullet for the gif-clean group"
+    fail=1
+    return
+  fi
+  if grep -q -F 'split to lines' "$work/design.bullet"; then
+    echo "fail: the $design bullet for the gif-clean group still says the printable runs are split to lines"
+    fail=1
+  fi
+  for want in '--no-index --text' 'LC_ALL=C' 'gif-clean-utf8'; do
+    if ! grep -q -F -e "$want" "$work/design.bullet"; then
+      echo "fail: the $design bullet for the gif-clean group does not say $want"
+      fail=1
+    fi
+  done
+}
+
+default_groups='refusals readme docs docs-branch copy copy-nested gif gif-clean gif-clean-own gif-clean-utf8 privacy pr-groups pr-claims design-gif'
 groups=${*:-$default_groups}
 for g in $groups; do
   case $g in
@@ -499,6 +528,7 @@ for g in $groups; do
     privacy) group_privacy ;;
     pr-groups) group_pr_groups ;;
     pr-claims) group_pr_claims ;;
+    design-gif) group_design_gif ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
