@@ -3780,9 +3780,56 @@ group_plan_delete_reads() {
   expect "plan-delete-reads: the sprint-tags group still passes in the repository" 0 '^ok   spinel pin: sprint-tags$' readers spinel_pin_test.sh sprint-tags
 }
 
+# The 17 pending sprint files move into their changes as plan.md
+# (plans-into-changes): TIMESTAMP, change, task count, and branch of each, in
+# the order of the sprint files. The change is the one the sprint file names in
+# its own Decisions line, or the user's "Use these names" for the four that
+# name none (features, deferred, mermaid-diagrams, glass-warm-motion).
+into_table() {
+  cat <<'EOT'
+20261203T220601Z features 3 feature/features
+20261203T220602Z deferred 7 chore/deferred
+20261204T152750Z mermaid-diagrams 15 feature/mermaid-diagrams
+20261204T215000Z backlog-sweep-two 10 chore/backlog-sweep-two
+20261204T215001Z backlog-sweep-three 10 chore/backlog-sweep-three
+20261204T215002Z backlog-sweep-four 10 chore/backlog-sweep-four
+20261204T221834Z backlog-sweep-five 15 chore/backlog-sweep-five
+20261204T221835Z backlog-sweep-six 14 chore/backlog-sweep-six
+20261204T221836Z backlog-sweep-seven 8 chore/backlog-sweep-seven
+20261205T113104Z glass-warm-motion 7 feature/glass-warm-motion
+20261209T055814Z backlog-sweep-eight 18 chore/backlog-sweep-eight
+20261209T091140Z containers-log-view 6 feature/containers-log-view
+20261209T091141Z containers-log-grep 5 feature/containers-log-grep
+20261210T134632Z spinel-bump-three 5 chore/spinel-bump-three
+20261211T110418Z make-test-workflow 6 chore/make-test-workflow
+20261214T043844Z grep-speed 2 feature/grep-speed
+20261214T061617Z cf-solve-notes 1 chore/cf-solve-notes
+EOT
+}
+
+into_count() { into_table | wc -l | tr -d " "; }
+into_dups() { into_table | cut -d" " -f2 | sort | uniq -d | wc -l | tr -d " "; }
+
+# Each of the 17 pairs is a plan.md that passes plan-check with the sprint
+# file's own task count, the sprint file is gone from its directory, and
+# git log --follow reaches the sprint file's history.
+group_plans_into_moved() {
+  expect "plans-into-moved: there are 17 pairs" 0 '^17$' into_count
+  expect "plans-into-moved: the 17 change names are distinct" 0 '^0$' into_dups
+  into_table > "$work/into-table"
+  while read -r ts ch count branch; do
+    plan="openspec/changes/$ch/plan.md"
+    expect "plans-into-moved: $ch has a plan.md" 0 '^ok$' sh -c 'cd "$1" && test -f "$2" && echo ok' _ "$root" "$plan"
+    expect "plans-into-moved: the title of $ch is the sprint file's own" 0 "^# Sprint $ts\$" sh -c 'cd "$1" && sed -n 1p "$2"' _ "$root" "$plan"
+    expect "plans-into-moved: plan-check passes for $ch with $count tasks" 0 "^plan: ok, $count tasks\$" sh -c 'cd "$1" && sh "$2" plan-check "$3"' _ "$root" "$wsh" "$ch"
+    expect "plans-into-moved: the sprint file of $ch is gone from docs/sprints" 0 '^ok$' sh -c 'cd "$1" && test ! -e "docs/sp""rints/sprint.$2.md" && echo ok' _ "$root" "$ts"
+    expect "plans-into-moved: git log --follow reaches the history of the sprint file of $ch" 0 '^ok$' sh -c 'cd "$1" && test "$(git log --follow --format=%h -- "$2" | wc -l | tr -d " ")" -ge 2 && echo ok' _ "$root" "$plan"
+  done < "$work/into-table"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
