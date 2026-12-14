@@ -3,7 +3,7 @@
 ## 1. tools/workflow.sh reads a plan.md
 
 - [x] 1.1 plan-check CHANGE checks openspec/changes/CHANGE/plan.md in the sprint format and refuses what sprint-check refused [sprint 1] (test: sh tools/workflow_test.sh plan-check)
-- [ ] 1.2 outcome CHANGE reads the plan.md and appends each deferred task, with its From line, to docs/deferred.md once [sprint 1] (test: sh tools/workflow_test.sh plan-outcome)
+- [x] 1.2 outcome CHANGE reads the plan.md and appends each deferred task, with its From line, to docs/deferred.md once [sprint 1] (test: sh tools/workflow_test.sh plan-outcome)
 - [ ] 1.3 preflight contributor CHANGE refuses a change with no plan.md or a plan.md that fails plan-check [sprint 1] (test: sh tools/workflow_test.sh plan-preflight)
 - [ ] 1.4 sprint-check is no longer a command, and the header names plan-check, outcome CHANGE, and preflight STEP [CHANGE] [sprint 1] (test: sh tools/workflow_test.sh plan-usage)
 
