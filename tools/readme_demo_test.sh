@@ -310,7 +310,8 @@ group_gif() {
 }
 
 # group_gif_clean: the demo exists and its bytes, read as the content gate
-# reads an added file (every byte, as text), hold nothing the scanner of
+# reads an added file (every byte, as text, under the C locale so no
+# multibyte rule reads them), hold nothing the scanner of
 # forbidden text finds; no other file or commit of the branch is read.
 group_gif_clean() {
   if [ ! -f docs/media/demo.gif ]; then
@@ -318,7 +319,7 @@ group_gif_clean() {
     fail=1
     return
   fi
-  if ! git diff --no-index --text /dev/null docs/media/demo.gif | sh tools/scan_text.sh --diff > "$work/gate" 2>&1; then
+  if ! git diff --no-index --text /dev/null docs/media/demo.gif | LC_ALL=C sh tools/scan_text.sh --diff > "$work/gate" 2>&1; then
     echo "fail: sh tools/scan_text.sh finds forbidden text in docs/media/demo.gif"
     sed 's/^/  | /' "$work/gate"
     fail=1
