@@ -83,5 +83,5 @@
 
 ## 7. The review findings
 
-- [ ] 7.1 Any branch can lift the plan.md freeze by adding a plan.md of its own (finding: Any branch can lift the plan.md freeze by adding a plan.md of its own) [review] (test: sh tools/workflow_test.sh plan-freeze-lane)
+- [x] 7.1 Any branch can lift the plan.md freeze by adding a plan.md of its own (finding: Any branch can lift the plan.md freeze by adding a plan.md of its own) [review] (test: sh tools/workflow_test.sh plan-freeze-lane)
 - [ ] 7.2 outcome CHANGE refuses at Ship because the archive has already moved plan.md (finding: outcome CHANGE refuses at Ship because the archive has already moved plan.md) [review] (test: sh tools/workflow_test.sh plan-file)
