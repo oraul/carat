@@ -54,7 +54,7 @@ starts() {
   [ -n "$log" ] && seen=$(grep -c 'widened to untyped' "$log")
   same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] || [ "$root" = bin/carat.rb ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="carat/adapters/ carat/drivers/" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "$name" $log 2>&1)
+  got=$(RBS_WIDEN_SCOPE="carat/adapters/ carat/drivers/" sh "$here/spinel_warnings.sh" check --count-scope "$name" $log 2>&1)
   st=$?
   same "$name: no slot starts in carat/adapters/ or carat/drivers/ ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
@@ -92,8 +92,7 @@ group_scopes() {
 
 # strict_errors NAME ROOT: compile ROOT as the guard does, with --strict-rbs
 # (and -c, so no C is compiled), and read the log with the guard's own rule
-# against the strict scope of the two directories: an error located there
-# fails. Spinel refuses a compile that holds an error anywhere and prints
+# against the guard's rule: an error fails wherever it is located. Spinel refuses a compile that holds an error anywhere and prints
 # only the errors, so the log is what is read; an empty log proves nothing and
 # fails the group.
 strict_errors() {
@@ -106,9 +105,9 @@ strict_errors() {
   [ -n "$log" ] && seen=$(wc -c < "$log" | tr -d ' ')
   same "$name: the compile of $root printed a log" 1 "$([ "$seen" -gt 0 ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="carat/adapters/ carat/drivers/" sh "$here/spinel_warnings.sh" check --count-scope "$name" $log 2>&1)
+  got=$(RBS_WIDEN_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "$name" $log 2>&1)
   st=$?
-  same "$name: no --strict-rbs error is located in carat/adapters/ or carat/drivers/ ($root)" 0 "$st"
+  same "$name: no --strict-rbs error anywhere in the root ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
 }
 

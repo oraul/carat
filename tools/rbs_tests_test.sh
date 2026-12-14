@@ -222,7 +222,7 @@ starts() {
     [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
     same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 20 ] && echo 1 || echo 0)"
     # shellcheck disable=SC2086
-    got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "$name $root" $wlog 2>&1)
+    got=$(RBS_WIDEN_SCOPE="$paths" sh "$here/spinel_warnings.sh" check --count-scope "$name $root" $wlog 2>&1)
     st=$?
     same "$name: no slot starts in the paths of the group ($root)" 0 "$st"
     [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
@@ -312,8 +312,8 @@ group_widen_scope() {
 # strict_roots NAME PATHS ROOT...: compile each ROOT with --strict-rbs as the
 # guard's compile is (Spinel refuses the compile for an error and its log
 # holds them all), side by side, and read each log with the guard's own rule
-# against the scope PATHS as the strict scope, which fails an error located
-# there or with no place; Spinel locates a contradicted call at the root of
+# against the guard's rule, which fails an error wherever it is located,
+# with a place or without; Spinel locates a contradicted call at the root of
 # the compile (line 0), so a line that names a path of the scope as the place
 # a signature was declared fails the group too. A compile that never ran
 # proves nothing, so it fails the group.
@@ -333,9 +333,9 @@ strict_roots() {
     [ -n "$slog" ] && ran=$(grep -c 'phase=frontend' "$slog")
     same "$name: the compile of $root ran" 1 "$([ "$ran" -gt 0 ] && echo 1 || echo 0)"
     # shellcheck disable=SC2086
-    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="$paths" sh "$here/spinel_warnings.sh" check --count-scope "$name $root" $slog 2>&1)
+    got=$(RBS_WIDEN_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "$name $root" $slog 2>&1)
     st=$?
-    same "$name: no error is located in the paths of the group ($root)" 0 "$st"
+    same "$name: no --strict-rbs error anywhere in the root ($root)" 0 "$st"
     [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
     for path in $paths; do
       pat=$(printf '%s' "$path" | sed 's/[.]/[.]/g')

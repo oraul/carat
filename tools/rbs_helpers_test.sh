@@ -78,9 +78,9 @@ starts() {
   [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
   same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="$paths" sh "$here/spinel_warnings.sh" check --count-scope "$name" $wlog $slog 2>&1)
+  got=$(RBS_WIDEN_SCOPE="$paths" sh "$here/spinel_warnings.sh" check --count-scope "$name" $wlog $slog 2>&1)
   st=$?
-  same "$name: no slot starts in $paths and no strict-rbs error is located there ($root)" 0 "$st"
+  same "$name: no slot starts in $paths and no --strict-rbs error anywhere in the root ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
 }
 

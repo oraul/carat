@@ -120,7 +120,7 @@ starts() {
   [ -n "$wlog" ] && seen=$(grep -c 'widened to untyped' "$wlog")
   same "$name: the compile of $root printed its slots" 1 "$([ "$seen" -gt 100 ] && echo 1 || echo 0)"
   # shellcheck disable=SC2086
-  got=$(RBS_WIDEN_SCOPE="$paths" RBS_STRICT_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "$name" $wlog 2>&1)
+  got=$(RBS_WIDEN_SCOPE="$paths" sh "$here/spinel_warnings.sh" check --count-scope "$name" $wlog 2>&1)
   st=$?
   same "$name: no slot starts in $paths ($root)" 0 "$st"
   [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
@@ -277,7 +277,7 @@ group_docs() {
 # runner, and two test programs. Each root is compiled with --strict-rbs as
 # the guard's compile is (Spinel refuses the compile for an error and its log
 # holds them all), and the log is read with the guard's own rule against the
-# layer as the strict scope. An error a call elsewhere raises against a
+# guard's rule, which fails an error wherever it is located. An error a call elsewhere raises against a
 # signature of the layer is located at the call, so it belongs to that
 # layer's sprint and is recorded by the group strict-design. A compile that
 # never ran proves nothing, so it fails the group. The compiles run only when
@@ -297,9 +297,9 @@ group_strict() {
     [ -n "$slog" ] && ran=$(grep -c 'phase=frontend' "$slog")
     same "strict: the compile of $root ran" 1 "$([ "$ran" -gt 0 ] && echo 1 || echo 0)"
     # shellcheck disable=SC2086
-    got=$(RBS_WIDEN_SCOPE="" RBS_STRICT_SCOPE="carat/domain/" sh "$here/spinel_warnings.sh" check --count-scope "strict $root" $slog 2>&1)
+    got=$(RBS_WIDEN_SCOPE="" sh "$here/spinel_warnings.sh" check --count-scope "strict $root" $slog 2>&1)
     st=$?
-    same "strict: no error is located in the layer ($root)" 0 "$st"
+    same "strict: no --strict-rbs error anywhere in the root ($root)" 0 "$st"
     [ "$st" -eq 0 ] || printf '%s\n' "$got" | head -n 40
   done
 }
