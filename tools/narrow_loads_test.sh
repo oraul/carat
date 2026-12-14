@@ -6,7 +6,7 @@
 # alone, and a test requires what it names, each under a budget of loaded
 # files that only ever tightens.
 # Usage: sh tools/narrow_loads_test.sh [GROUP...]   with no group, every group runs;
-# groups: library budget
+# groups: library budget domain
 # The groups that compile use the toolchain of PATH, as the Makefile does
 # (tmp/.toolchain/bin).
 # Run from the repository root or anywhere: it finds the repository from its own path.
@@ -177,11 +177,35 @@ group_budget() {
   if [ "$status" -ne 0 ]; then printf '%s\n' "$out"; fi
 }
 
-groups=${*:-library budget}
+
+# group_domain: the domain tests (test/domain_*.rb) require only what they
+# name, each under its row of tools/load_budget.txt. A test that names the
+# editor harness loads the editor, so under the 480 files of the whole
+# library by a margin only; every other domain test loads at most 100 files
+# (at most 86 when they were measured), against the 466 of test_support.
+group_domain() {
+  for f in "$repo"/test/domain_*.rb; do
+    t=test/$(basename "$f")
+    same "$t has one row in tools/load_budget.txt" 1 "$(grep -c "^$t [0-9][0-9]*\$" "$repo/tools/load_budget.txt")"
+    n=$(sh "$here/load_budget.sh" count "$t")
+    if sh "$here/load_budget.sh" list "$t" | grep -q '^carat/doubles/editor_harness.rb$'; then
+      same "$t, which names the editor harness, loads under the whole library (at most 450 files, it loads $n)" 1 "$([ "$n" -le 450 ] && echo 1 || echo 0)"
+    else
+      same "$t loads at most 100 files, it loads $n" 1 "$([ "$n" -le 100 ] && echo 1 || echo 0)"
+    fi
+  done
+  out=$(sh "$here/load_budget.sh" check 2>&1)
+  status=$?
+  same "every program of tools/load_budget.txt loads its budget of files" 0 "$status"
+  if [ "$status" -ne 0 ]; then printf '%s\n' "$out" | head -5; fi
+}
+
+groups=${*:-library budget domain}
 for g in $groups; do
   case $g in
     library) group_library ;;
     budget) group_budget ;;
+    domain) group_domain ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
