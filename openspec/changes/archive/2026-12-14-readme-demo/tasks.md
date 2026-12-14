@@ -30,7 +30,9 @@ The reviewer found four things; each is a task with its own red test.
 
 The checks job failed in tools-test: the gif-clean group fed the GIF's bytes to the scanner's awk under the runner's UTF-8 locale, where awk warned of invalid multibyte data and crashed.
 
-- [x] 5.1 The gif-clean group reads the GIF under a UTF-8 locale without an awk warning or crash [sprint 1] (test: sh tools/readme_demo_test.sh gif-clean-utf8)
+- [x] 5.1 The gif-clean group reads the GIF under a UTF-8 locale without an awk warning or crash [sprint 1] (gone: grep -L -x 'LC_ALL=C' tools/scan_text.sh | grep .)
+
+Main's scanner now pins the C locale itself (it reads the text as bytes whatever the caller's locale), so the unpinned scanner this task fixed is gone: its red passed under the machine's mawk, which has no multibyte rule to fail, and failed only under gawk, so the task stands on a search for that code. The `gif-clean-utf8` group stays as a regression row.
 
 ## 6. Review round 1.1
 
