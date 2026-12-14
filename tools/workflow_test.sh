@@ -3164,7 +3164,8 @@ plan_file_ship() {
   rm -rf "$1" && mkdir -p "$1/.git/workflow/c" || return 1
   cp -R "$here" "$1/.git/workflow/c/tools"
   plan_file_fixture "$1/tmp/.deliver-c" || return 1
-  (cd "$1" && sh -c "$cmd" 2>&1; echo "log: $(git -C tmp/.deliver-c log --format=%s | head -n 1)")
+  # The command commits with the identity of whoever runs it, which a runner may not have: the test gives it one in the environment.
+  (cd "$1" && GIT_AUTHOR_NAME=Claude GIT_AUTHOR_EMAIL=noreply@anthropic.com GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=noreply@anthropic.com sh -c "$cmd" 2>&1; echo "log: $(git -C tmp/.deliver-c log --format=%s | head -n 1)")
 }
 
 group_plan_file() {
