@@ -6,7 +6,7 @@
 # gives it already or leaves it; each part left is then changed, and a row
 # fails before its change.
 # Usage: sh tools/build_wiring_test.sh [GROUP...]   with no group, every group runs;
-# groups: measured
+# groups: measured fresh
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -63,9 +63,104 @@ group_measured() {
   same "tools/workflow.sh memoizes the tdd verdicts under build/workflow/memo" 1 "$(grep -c -F 'build/workflow/memo/' "$repo/tools/workflow.sh" | awk '{ print ($1 > 0) ? 1 : 0 }')"
 }
 
-groups=${*:-measured}
+# stub_tree DIR: a tree make build can run in with a stub toolchain: the
+# Makefile and tools of the repository (linked), a program, a library file, and
+# spin.toml, and a toolchain whose spinel counts its calls in DIR/out/calls and
+# writes the binary it is asked for.
+stub_tree() {
+  d=$1
+  mkdir -p "$d/bin" "$d/carat" "$d/out" "$d/tc/bin"
+  ln -s "$repo/Makefile" "$d/Makefile"
+  ln -s "$repo/tools" "$d/tools"
+  echo 'puts 1' > "$d/bin/carat.rb"
+  echo 'X = 1' > "$d/carat/a.rb"
+  printf '[package]\nname = "carat"\n' > "$d/spin.toml"
+  cat > "$d/tc/bin/spinel" <<EOF
+#!/bin/sh
+out=
+while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
+echo call >> "$d/out/calls"
+[ -n "\$out" ] && { : > "\$out"; chmod +x "\$out"; }
+exit 0
+EOF
+  cat > "$d/tc/bin/spin" <<EOF
+#!/bin/sh
+[ "\$1" = build ] && exec spinel bin/carat.rb -o "$d/out/carat"
+exit 0
+EOF
+  chmod +x "$d/tc/bin/spinel" "$d/tc/bin/spin"
+}
+
+# stub_build DIR [VAR=VALUE...]: make build in the stub tree.
+stub_build() {
+  d=$1
+  shift
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s --no-print-directory -C "$d" PREFIX="$d/tc" "$@" \
+    BUILD_LOG="$d/out/release.log" BUILD_BINS="$d/out/carat" BUILD_STAMP="$d/out/build.stamp" build 2>&1
+}
+
+# calls DIR: how many times the stub spinel ran.
+calls() {
+  if [ -f "$1/out/calls" ]; then wc -l < "$1/out/calls" | tr -d ' '; else echo 0; fi
+}
+
+# group_fresh: make build compiles again only when something it compiles
+# changed. spin build with flags never takes a binary for up to date (spin
+# skips a build only when it is given no flags, and every compile of carat
+# carries RBS_FLAGS), so the Makefile keeps its own stamp, written after a
+# build that passed and removed before one starts. A second make build with
+# unchanged sources does not invoke spinel; a changed source, a changed flag,
+# a newer toolchain, a missing binary, and a failed build each build again.
+group_fresh() {
+  t="$work/fresh"
+  stub_tree "$t"
+  stub_build "$t" > "$work/fresh1.out"
+  same "the first make build invokes spinel once" 1 "$(calls "$t")"
+  same "the first make build prints where the binary is" 1 "$(count "$(cat "$work/fresh1.out")" '^Built ')"
+  stub_build "$t" > "$work/fresh2.out"
+  same "a second make build with unchanged sources does not invoke spinel" 1 "$(calls "$t")"
+  same "a second make build still prints where the binary is" 1 "$(count "$(cat "$work/fresh2.out")" '^Built ')"
+  same "a second make build says it is up to date" 1 "$(count "$(cat "$work/fresh2.out")" 'up to date')"
+  # a source newer than the stamp builds again
+  touch -d '2 days ago' "$t/out/build.stamp"
+  touch "$t/carat/a.rb"
+  stub_build "$t" > /dev/null
+  same "a changed library file builds again" 2 "$(calls "$t")"
+  touch -d '2 days ago' "$t/out/build.stamp"
+  touch "$t/bin/carat.rb"
+  stub_build "$t" > /dev/null
+  same "a changed program builds again" 3 "$(calls "$t")"
+  stub_build "$t" > /dev/null
+  same "an unchanged tree after a build does not build" 3 "$(calls "$t")"
+  # a changed flag builds again, and the flag is kept for the next run
+  stub_build "$t" RBS_FLAGS=--warn-widen > /dev/null
+  same "a changed flag builds again" 4 "$(calls "$t")"
+  stub_build "$t" RBS_FLAGS=--warn-widen > /dev/null
+  same "the same changed flag does not build again" 4 "$(calls "$t")"
+  # a newer toolchain builds again
+  touch -d '2 days ago' "$t/out/build.stamp"
+  touch "$t/tc/bin/spinel"
+  stub_build "$t" > /dev/null
+  same "a newer spinel builds again" 5 "$(calls "$t")"
+  # a missing binary builds again
+  rm -f "$t/out/carat"
+  stub_build "$t" > /dev/null
+  same "a missing binary builds again" 6 "$(calls "$t")"
+  # a build that warns leaves no stamp and no binary, so the next one builds
+  rm -f "$t/out/carat" "$t/out/build.stamp"
+  printf '#!/bin/sh\necho call >> "%s/out/calls"\necho "spinel: x.rb:1:1: warning: a stub warning" >&2\nexit 0\n' "$t" > "$t/tc/bin/spinel"
+  stub_build "$t" > /dev/null
+  same "a build that warns leaves no stamp" 0 "$([ -f "$t/out/build.stamp" ] && echo 1 || echo 0)"
+  same "a build that warns leaves no binary" 0 "$([ -e "$t/out/carat" ] && echo 1 || echo 0)"
+  before=$(calls "$t")
+  stub_build "$t" > /dev/null
+  same "the build after a failed one builds again" $((before + 1)) "$(calls "$t")"
+}
+
+groups=${*:-measured fresh}
 for g in $groups; do
   case $g in
+    fresh) group_fresh ;;
     measured) group_measured ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
