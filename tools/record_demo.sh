@@ -22,7 +22,8 @@
 # starts no other process than carat, its language server, and a tmux
 # server of its own, which it ends.
 #
-# How: the repository's HEAD is copied to a directory named carat, in a
+# How: the repository's HEAD, without its dot directories (tools/demo_copy.sh),
+# is copied to a directory named carat, in a
 # home directory of its own, on a branch named main, so no frame shows a
 # user name, a host name, or a path but the repository's own. carat runs
 # in a tmux pane of 110 by 32 cells with the default theme; the script
@@ -102,20 +103,13 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# The copy of the repository: HEAD only, on a branch named main, in a
-# directory named carat, with a user file that trusts it, so carat starts
-# the language server on its own.
-mkdir -p "$proj" "$home/.config/carat" || refuse "cannot make the demo directory"
-git -C "$root" archive HEAD | tar -x -C "$proj"
+# The copy of the repository: HEAD only, without its dot directories, on a
+# branch named main, in a directory named carat (tools/demo_copy.sh), with a
+# user file that trusts it, so carat starts the language server on its own.
+mkdir -p "$home/.config/carat" || refuse "cannot make the demo directory"
+sh "$root/tools/demo_copy.sh" "$root" "$proj" > /dev/null || refuse "cannot make the demo copy"
 [ -f "$proj/Makefile" ] || refuse "cannot copy the repository"
 printf 'language.trusted_roots ~/carat\n' > "$home/.config/carat/caratrc"
-(
-  cd "$proj" &&
-    export HOME="$home" GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=carat GIT_AUTHOR_EMAIL= GIT_COMMITTER_NAME=carat GIT_COMMITTER_EMAIL= &&
-    git init -q -b main &&
-    git add -A &&
-    git -c commit.gpgsign=false commit -q -m demo
-) > /dev/null 2>&1 || refuse "cannot make the demo repository"
 
 cat > "$work/tmux.conf" << CONF
 set -g status off
@@ -244,7 +238,7 @@ hold 6
 press Escape
 hold 1
 press o
-typed Root
+typed RootW
 hold 4
 press Escape
 press Escape
@@ -253,7 +247,7 @@ hold 1
 # 5. The file finder, and a file found by typing part of its name.
 press C-p
 hold 2
-typed explorer
+typed explorer/plugin
 hold 3
 press Enter
 hold 4

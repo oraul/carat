@@ -15,4 +15,4 @@
 
 The first recording stopped at its own check: a frame of the finder showed `.claude/agents/contributor.md`, whose front matter holds a model name. The cast also showed the hover works (a float from 28.0 to 34.2 s), and the finder landing on a test file, which carat's own code would improve.
 
-- [ ] 3.1 The demo copy of the repository leaves out its dot directories, so no frame shows .claude or .github, and is listed in the map [sprint 1] (test: sh tools/readme_demo_test.sh copy)
+- [x] 3.1 The demo copy of the repository leaves out its dot directories, so no frame shows .claude or .github, and is listed in the map [sprint 1] (test: sh tools/readme_demo_test.sh copy)
