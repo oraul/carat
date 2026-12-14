@@ -3016,7 +3016,7 @@ group_plan_check() {
   expect "plan-check: refuses a call naming no change" 1 'refused: no plan.md for change given' pcheck
   mkdir -p "$work/pc/openspec/changes/archive/2026-11-29-old"
   sprint "$work/pc/openspec/changes/archive/2026-11-29-old/plan.md"
-  expect "plan-check: reads an open change's plan.md, not an archived one" 1 'refused: no plan.md for change old' pcheck old
+  expect "plan-check: reads an archived change's plan.md when no open one stands" 0 '^plan: ok, 2 tasks$' pcheck old
 }
 
 group_plan_outcome() {
@@ -3142,6 +3142,51 @@ group_plan_planner() {
   expect "plan-planner: the plan verify command passes the runner guard" 0 '^ok$' plan_loop_guarded
   expect "plan-planner: the plan verify checks a change's plan.md and skips the archive's" 0 'plan: ok, 2 tasks.*run-exit=0' plan_loop "$work/pl"
   expect "plan-planner: the plan verify fails on a plan.md that fails plan-check" 0 'run-exit=1' plan_loop "$work/pl" bad
+}
+
+# plan_file_fixture DIR [bad]: DIR is a worktree holding the archived change c,
+# its plan.md (with bad, one that fails plan-check), its tasks.md, and its
+# confirmed state (1.1 and 1.2); a git repository with a base commit.
+plan_file_fixture() {
+  rm -rf "$1" && mkdir -p "$1/openspec/changes/archive/2026-12-14-c" "$1/build/workflow/c" || return 1
+  sprint "$1/openspec/changes/archive/2026-12-14-c/plan.md"
+  [ "${2:-}" != bad ] || sed -i '1d' "$1/openspec/changes/archive/2026-12-14-c/plan.md"
+  printf '%s\n' '# Tasks' '' '- [x] 1.1 parser part one [sprint 1] (test: sh a.sh)' '- [x] 1.2 parser part two [sprint 1] (test: sh b.sh)' '- [x] 2.1 count command [sprint 2] (test: sh c.sh)' > "$1/openspec/changes/archive/2026-12-14-c/tasks.md"
+  printf '1.1\n1.2\n' > "$1/build/workflow/c/confirmed"
+  (cd "$1" && git_q init -q && commit_all "chore: base" && git_q checkout -q -b chore/c)
+}
+# plan_file_outcome DIR: outcome c, as the workflow runs it after the archive.
+plan_file_outcome() { (cd "$1" && sh "$wsh" outcome c 2>&1); }
+# plan_file_ship DIR: the outcome command of a happy run, run in the worktree
+# tmp/.deliver-c of DIR (the archived fixture), main's tools copy beside it.
+plan_file_ship() {
+  cmd=$(flowcmd happy '{"change":"c","branch":"chore/c"}' 'runner: outcome') || return 1
+  rm -rf "$1" && mkdir -p "$1/.git/workflow/c" || return 1
+  cp -R "$here" "$1/.git/workflow/c/tools"
+  plan_file_fixture "$1/tmp/.deliver-c" || return 1
+  (cd "$1" && sh -c "$cmd" 2>&1; echo "log: $(git -C tmp/.deliver-c log --format=%s | head -n 1)")
+}
+
+group_plan_file() {
+  plan_file_fixture "$work/pfl"
+  expect "plan-file: outcome reads the plan.md of an archived change, a plan task all confirmed is done" 0 '^done 1: The parser drops a trailing comma$' plan_file_outcome "$work/pfl"
+  expect "plan-file: outcome of an archived change defers the unconfirmed task" 0 '^deferred 2: Add the count command \(2\.1 not confirmed\)$' plan_file_outcome "$work/pfl"
+  expect "plan-file: the deferred entry keeps the From line wording of the open plan" 0 '^- From: openspec/changes/c/plan\.md$' cat "$work/pfl/docs/deferred.md"
+  plan_file_outcome "$work/pfl" > /dev/null
+  expect "plan-file: the deferred task of an archived change is appended once" 0 '^1$' sh -c "grep -c '^## Task 2: ' '$work/pfl/docs/deferred.md'"
+  expect "plan-file: outcome of an archived change still refuses one with no plan.md at all" 1 'refused: no plan.md for change none' sh -c "cd '$work/pfl' && sh '$wsh' outcome none"
+  plan_file_fixture "$work/pfp"
+  expect "plan-file: plan-check reads the archived plan.md of the change" 0 '^plan: ok, 2 tasks$' sh -c "cd '$work/pfp' && sh '$wsh' plan-check c"
+  expect "plan-file: preflight contributor passes for an archived change, as a resumed run replays it" 0 '^preflight contributor: ok$' sh -c "cd '$work/pfp' && BASE=HEAD sh '$wsh' preflight contributor c"
+  plan_file_fixture "$work/pfb" bad
+  expect "plan-file: an archived plan.md that fails plan-check is refused with its reason" 1 'refused: no "# Sprint TIMESTAMP" title' sh -c "cd '$work/pfb' && sh '$wsh' plan-check c"
+  mkdir -p "$work/pfl/openspec/changes/archive/2026-12-15-c" && sed '1d' "$work/pfl/openspec/changes/archive/2026-12-14-c/plan.md" > "$work/pfl/openspec/changes/archive/2026-12-15-c/plan.md"
+  expect "plan-file: two archived plan.md files of one change are no single plan" 1 'refused: no plan.md for change c' sh -c "cd '$work/pfl' && sh '$wsh' plan-check c"
+  mkdir -p "$work/pfb/openspec/changes/c"
+  sprint "$work/pfb/openspec/changes/c/plan.md"
+  expect "plan-file: an open plan.md is read before an archived one" 0 '^plan: ok, 2 tasks$' sh -c "cd '$work/pfb' && sh '$wsh' plan-check c"
+  expect "plan-file: the Ship step's outcome command works on a change only the archive holds" 0 'done 1: The parser drops a trailing comma' plan_file_ship "$work/pfs"
+  expect "plan-file: the Ship step commits the deferred task of an archived change" 0 '^log: docs[(]deferred[)]: defer the unfinished tasks$' plan_file_ship "$work/pfs"
 }
 
 # outcome_guarded ARGS: ok when the outcome command of a happy run passes the runner guard.
@@ -3486,7 +3531,7 @@ group_plan_delete_reads() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-meta plan-lane plan-freeze plan-freeze-lane plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-meta plan-lane plan-freeze plan-freeze-lane plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
