@@ -56,7 +56,7 @@ module EditorSyntaxTest
   # A tokenizer that raises disables its plugin and leaves the buffer plain.
   class Boom < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "boom", version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["ruby"])
     end

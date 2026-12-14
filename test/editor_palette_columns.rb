@@ -20,7 +20,7 @@ module EditorPaletteColumnsTest
   # 130, and no key.
   class Pair < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "pair", version: "1.0.0", api_version: Carat::PluginApi::VERSION, actions: { "plugin.pair.medium" => MEDIUM, "plugin.pair.long" => LONG }, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: [])
     end

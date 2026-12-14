@@ -189,7 +189,7 @@ module Carat
         end
 
         # Returns the manifest.
-        # @rbs skip
+        #: () -> Carat::PluginApi::Manifest
         def manifest
           Carat::PluginApi::Manifest.new(
             name: NAME,

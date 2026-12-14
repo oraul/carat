@@ -41,7 +41,7 @@ module UseCasesPluginsTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: @name, version: "1.0.0", api_version: @api, actions: @actions, commands: @commands, bindings: @bindings, events: @events, options: ["plugin.#{@name}.depth 3", "plugin.#{@name}.deep false", "plugin.#{@name}.names a b"], option_types: { "depth" => "integer", "deep" => "bool", "names" => "list" }, filetypes: [])
     end

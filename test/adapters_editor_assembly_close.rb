@@ -19,7 +19,7 @@ module AdaptersEditorAssemblyCloseTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "sleeper", version: "1.0.0", api_version: "2.18",

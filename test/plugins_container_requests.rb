@@ -41,7 +41,7 @@ module PluginsContainerRequestsTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       names = ["list", "start", "stop", "restart", "verb", "option", "cancel", "many", "both"]
       keys = ["l", "s", "t", "r", "v", "o", "c", "m", "b"]

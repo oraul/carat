@@ -56,7 +56,7 @@ module Carat
       # @rbs @name: String
       # @rbs @version: String
       # @rbs @api_version: String
-      # @rbs @bindings: untyped # a plugin's table, whose empty literal a pinned type refuses
+      # @rbs @bindings: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
       # @rbs @events: untyped # a plugin's table, whose empty literal a pinned type refuses
       # @rbs @filetypes: untyped # a plugin's table, whose empty literal a pinned type refuses
       #
@@ -1233,7 +1233,7 @@ module Carat
     # NotImplementedError and a stack overflow included, is disabled.
     class Plugin
       # Returns the plugin's Manifest.
-      # @rbs skip
+      #: () -> Carat::PluginApi::Manifest
       def manifest
         raise NotImplementedError, "Plugin#manifest"
       end

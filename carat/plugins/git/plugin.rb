@@ -158,7 +158,7 @@ module Carat
 
         # Returns the manifest: default bindings and options are
         # configuration lines here, so the user's configuration wins.
-        # @rbs skip
+        #: () -> Carat::PluginApi::Manifest
         def manifest
           Carat::PluginApi::Manifest.new(
             name: NAME,

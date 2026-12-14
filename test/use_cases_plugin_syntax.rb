@@ -30,7 +30,7 @@ module UseCasesPluginSyntaxTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: @name, version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: @types)
     end
@@ -88,7 +88,7 @@ module UseCasesPluginSyntaxTest
   # A plugin that declares a filetype and does not implement tokenize.
   class Lazy < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "lazy", version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["lazy"])
     end
@@ -98,7 +98,7 @@ module UseCasesPluginSyntaxTest
   # over it to the next plugin declaring the syntax.
   class Broken < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "broken", version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["toy"])
     end
