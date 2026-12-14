@@ -82,4 +82,4 @@
 
 ## 12. Review round 5
 
-- [ ] 12.1 Two commit subjects start with an uppercase word (finding: Two commit subjects start with an uppercase word) [review] (test: sh tools/compile_review_test.sh pr-title)
+- [x] 12.1 Two commit subjects start with an uppercase word (finding: Two commit subjects start with an uppercase word) [review] (test: sh tools/compile_review_test.sh pr-title)
