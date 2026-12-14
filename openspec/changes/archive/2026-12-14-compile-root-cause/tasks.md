@@ -101,3 +101,8 @@
 ## 15. CI holds the Spinel source at the pin
 
 - [x] 15.1 CI runs tools-test with no Spinel source checkout, since the toolchain cache holds tmp/.toolchain alone, so the five upstream probes cannot read the sites they cite [sprint 1] (test: sh tools/compile_review_test.sh ci-spinel-source)
+
+## 16. Review round 1.1
+
+- [ ] 16.1 A third commit subject starts with a capital word, and the design and its test name only two (finding: A third commit subject starts with a capital word, and the design and its test name only two) [review] (test: sh tools/compile_review_test.sh pr-title-third)
+- [ ] 16.2 pr.md is stale after task 15.1 and its title differs from the one the design records (finding: pr.md is stale after task 15.1 and its title differs from the one the design records) [review] (test: sh tools/compile_review_test.sh pr-body)
