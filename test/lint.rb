@@ -997,6 +997,161 @@ module LintTest
     found
   end
 
+  # The names that open a namespace: many files declare them, and none is
+  # the constant of a file.
+  NAMESPACE_WORDS = ["Carat", "Domain", "PluginApi", "Ports", "UseCases", "Adapters", "Doubles", "Drivers", "Plugins"]
+
+  # The scope each layer namespace names in code (scope_of).
+  QUALIFIER_SCOPE = {
+    "Domain" => "domain",
+    "PluginApi" => "plugin_api",
+    "Ports" => "ports",
+    "UseCases" => "use_cases",
+    "Adapters" => "adapters",
+    "Doubles" => "doubles",
+    "Drivers" => "drivers"
+  }
+
+  # The scope of a file of the library, the place its bare constants are
+  # looked up from: its layer, and a plugin's own directory for a plugin;
+  # "" for a file at the top of carat/.
+  #: (String) -> String
+  def self.scope_of(path)
+    return "plugin_api" if path == "carat/plugin_api.rb"
+    parts = path.split("/")
+    return "" unless parts[0] == "carat" && parts.length > 2
+    return parts[1].to_s + "/" + parts[2].to_s if parts[1] == "plugins" && parts.length > 3
+    parts[1].to_s
+  end
+
+  # The constants the files declare, as a flat list of a name and the path
+  # of the file that declares it: every class and module line but the
+  # namespace words and a plugin's own module, which each of its files opens.
+  #: (Array[String], Array[String]) -> Array[String]
+  def self.declaration_pairs(paths, sources)
+    pairs = []
+    paths.each_with_index do |path, at|
+      parts = path.split("/")
+      own_module = parts[1] == "plugins" && parts.length > 3 ? camel(parts[2].to_s) : ""
+      sources[at].to_s.each_line do |raw|
+        name = declared_name(raw.to_s.strip).split("::").last.to_s
+        next unless name.match?(/\A[A-Z]/)
+        next if NAMESPACE_WORDS.include?(name) || name == own_module
+        pairs << name << path
+      end
+    end
+    pairs
+  end
+
+  # The constants a source names, as a flat list of a qualifier and a name:
+  # in its code lines, with strings and comments dropped, and in its
+  # signature comments (the #: and # @rbs lines, without their reason),
+  # where Spinel pins a type only when its file is loaded. The qualifier is
+  # the layer namespace before the name, "" for none or for Carat; a name
+  # after any other qualifier is nested in a constant and is left out.
+  #: (String) -> Array[String]
+  def self.mentions(text)
+    found = []
+    text.each_line do |raw|
+      stripped = raw.to_s.strip
+      code = ""
+      if stripped.start_with?("#:") || stripped.start_with?("# @rbs ")
+        code = stripped.split(" # ")[0].to_s
+      elsif !stripped.start_with?("#")
+        code = code_of(stripped)
+      end
+      code.split(/[^A-Za-z0-9_:]+/).each do |token|
+        parts = token.split("::")
+        parts.each_with_index do |name, at|
+          next unless name.match?(/\A[A-Z]/) && name.match?(/[a-z]/)
+          qualifier = at > 0 ? parts[at - 1].to_s : ""
+          qualifier = "" if qualifier == "Carat"
+          next unless qualifier.empty? || QUALIFIER_SCOPE.key?(qualifier)
+          found << qualifier << name
+        end
+      end
+    end
+    found
+  end
+
+  # The files a name resolves to from a file: those declaring it in the
+  # scope the qualifier names, for a bare name those declaring it in the
+  # file's own scope, or the only file that declares it; none when the file
+  # declares the name itself.
+  #: (Array[String], String, String, String, String) -> Array[String]
+  def self.homes_of(pairs, name, qualifier, scope, path)
+    declared = []
+    i = 0
+    while i < pairs.length
+      declared << pairs[i + 1].to_s if pairs[i] == name && !declared.include?(pairs[i + 1].to_s)
+      i += 2
+    end
+    return [] if declared.include?(path)
+    homes = []
+    if qualifier.empty?
+      declared.each { |home| homes << home if scope_of(home) == scope }
+      homes = declared if homes.empty? && declared.length == 1
+    else
+      declared.each { |home| homes << home if scope_of(home) == QUALIFIER_SCOPE[qualifier] }
+    end
+    homes
+  end
+
+  # The files a file loads: itself and every file it requires, directly or
+  # through another.
+  #: (String, Hash[String, Array[String]]) -> Array[String]
+  def self.reach_of(start, requires)
+    reach = { start => 1 }
+    queue = [start]
+    i = 0
+    while i < queue.length
+      from = queue[i].to_s
+      if requires.key?(from)
+        requires[from].each do |link|
+          target = link.to_s
+          next if reach.key?(target)
+          reach[target] = 1
+          queue << target
+        end
+      end
+      i += 1
+    end
+    queue
+  end
+
+  # One line per name a file of the library uses whose file it does not
+  # require, directly or through a file it requires: it loads only because
+  # carat.rb happens to put the two in order, and a program that requires
+  # the file alone cannot compile it. carat.rb is the graph and names none.
+  #: (Array[String], Array[String]) -> Array[String]
+  def self.unrequired_problems(paths, sources)
+    pairs = declaration_pairs(paths, sources)
+    requires = {}
+    paths.each_with_index { |path, at| requires[path] = required_paths(path, sources[at].to_s) }
+    problems = []
+    paths.each_with_index do |path, at|
+      next if path == "carat.rb"
+      reach = reach_of(path, requires)
+      scope = scope_of(path)
+      seen = []
+      found = mentions(sources[at].to_s)
+      j = 0
+      while j < found.length
+        qualifier = found[j].to_s
+        name = found[j + 1].to_s
+        j += 2
+        key = qualifier + "::" + name
+        next if seen.include?(key)
+        seen << key
+        homes = homes_of(pairs, name, qualifier, scope, path)
+        next if homes.empty?
+        next if homes.any? { |home| reach.include?(home) }
+        problems << "#{path}: names #{name}, declared in #{homes[0]}, which it does not require (directly or through a file it requires)"
+      end
+    end
+    problems
+  end
+
   # The names a "Uses:" text lists, "none" listing none.
   #: (String) -> Array[String]
   def self.map_uses_names(text)

@@ -33,6 +33,8 @@ ok   the repeated message rule
 ok   the reader shadow rule
 ok   the hard-coded binding rule
 ok   the container tool name rule
+ok   a name whose file a file does not require, in code or in a signature, is a problem; a require, one through another file, a comment, a string, another namespace's name, and a constant of the file itself are not
+ok   a layer name picks the file of that layer, and a bare name the file of the scope it is read in
 ok   the one-call rule leaves out handlers, records, the plugin host, and Outcome
 ok   the one-call rule
 ok   the private constant rule
@@ -43,4 +45,4 @@ ok   the untyped parameter rule
 ok   the shared list rule
 ok   no lint violations
 ok   every method and attribute has an inline RBS signature
-lint: 45 passed, 0 failed
+lint: 47 passed, 0 failed
