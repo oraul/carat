@@ -18,11 +18,13 @@
 # Spinel source at the pin whenever tools-test runs: the cache restores the
 # installed toolchain alone, and the upstream probes of tools/spinel_pin_test.sh
 # read Spinel's sources, so make spinel-source fetches them and both workflows
-# run it before the step that runs tools-test.
+# run it before the step that runs tools-test;
 # and the design names the third subject of the branch that begins with a capital
 # word, test(t15-1), beside the two of task 10.1;
+# and pr.md of the change opens with that title, counts the tasks of tasks.md,
+# and names the CI step that fetches the Spinel source.
 # Usage: sh tools/compile_review_test.sh [GROUP...]   with no group, every group runs;
-# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source pr-title-third
+# groups: header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source pr-title-third pr-body
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -207,7 +209,25 @@ group_pr_title_third() {
   same "the section no longer says the review found two" 0 "$(printf '%s\n' "$section" | grep -c -F -e 'found two commit subjects')"
 }
 
-groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source pr-title-third}
+# group_pr_body: pr.md of the change opens with the title the design records,
+# its testing section counts the tasks that tasks.md holds, and its changes
+# list names the CI step that fetches the Spinel source; the title file of the
+# workflow, when present, is that same title.
+group_pr_body() {
+  dir=$repo/openspec/changes/archive/2026-12-14-compile-root-cause
+  title=$(awk '/^## The pull request title$/ { on = 1; next } /^## / { on = 0 } on' "$dir/design.md" |
+    sed -n 's/^- Title: `\(.*\)`$/\1/p' | head -n 1)
+  same "pr.md opens with the title of the design" "$title" "$(head -n 1 "$dir/pr.md")"
+  count=$(grep -c -E -e '^- \[[ x]\] ' "$dir/tasks.md")
+  same "pr.md counts every task of tasks.md in the tdd proof" 1 "$(grep -c -F -e "confirms all $count tasks" "$dir/pr.md")"
+  same "pr.md names the CI step that fetches the Spinel source" 1 "$(grep -c -F -e 'make spinel-source' "$dir/pr.md")"
+  file=$repo/build/workflow/compile-root-cause/title
+  if [ -f "$file" ]; then
+    same "the title file of the workflow is the title of the design" "$title" "$(head -n 1 "$file")"
+  fi
+}
+
+groups=${*:-header stubs conventions run-tests tools-re backlog make-test-row pr-title quiet-stub ci-spinel-source pr-title-third pr-body}
 for g in $groups; do
   case $g in
     header) group_header ;;
@@ -221,6 +241,7 @@ for g in $groups; do
     quiet-stub) group_quiet_stub ;;
     ci-spinel-source) group_ci_spinel_source ;;
     pr-title-third) group_pr_title_third ;;
+    pr-body) group_pr_body ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
