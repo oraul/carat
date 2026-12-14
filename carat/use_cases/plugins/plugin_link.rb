@@ -46,7 +46,7 @@ module Carat
       end
 
       # Returns a BufferView.
-      # @rbs buffer: Integer
+      #: (Integer) -> PluginApi::BufferView
       def read_buffer(buffer)
         why = refusal
         return PluginApi::BufferView.missing(why) unless why.empty?

@@ -557,7 +557,7 @@ module Carat
       # base joins its nil into the return of every override, and the
       # plugins that read the view make Spinel drop the seeds of their
       # signed methods and run the passes of its fixpoint again.
-      # @rbs buffer: Integer
+      #: (Integer) -> BufferView
       def read_buffer(buffer)
         BufferView.missing("Host#read_buffer: not implemented")
       end

@@ -2165,8 +2165,10 @@ fi
 # that compile a program run when the toolchain is installed.
 expect "seed reruns: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/seed_reruns_test.sh" nope
 expect "seed reruns: the guard group passes" 0 "^ok   seed reruns: guard$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh guard' _ "$here/.."
+expect "seed reruns: the figures group passes" 0 "^ok   seed reruns: figures$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh figures' _ "$here/.."
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "seed reruns: the typed group passes" 0 "^ok   seed reruns: typed$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh typed' _ "$here/.."
+  expect "seed reruns: the host group passes" 0 "^ok   seed reruns: host$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh host' _ "$here/.."
 fi
 
 # The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
