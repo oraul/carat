@@ -3356,6 +3356,21 @@ group_plan_pr_citations() {
   expect "plan-pr-citations: pr.md counts the From citations that docs/deferred.md holds" 0 '^ok 17$' pr_citation_count
 }
 
+# proposal_range: ok FIRST LAST when the What Changes bullet of proposal.md that names review round 3
+# names the tasks of theme 9 of tasks.md from its first to its last, as "tasks 9.F to 9.L".
+proposal_range() {
+  p=$(pr_text) || return 1
+  d=$(dirname "$p")
+  f=$(sed -n '/^## 9[.]/,$ s/^- \[[ x]\] \(9[.][0-9]*\) .*/\1/p' "$d/tasks.md" | sed -n 1p)
+  l=$(sed -n '/^## 9[.]/,$ s/^- \[[ x]\] \(9[.][0-9]*\) .*/\1/p' "$d/tasks.md" | tail -n 1)
+  sed -n '/^## What Changes/,/^## Capabilities/p' "$d/proposal.md" | grep -E 'review round 3' | grep -q -F "tasks $f to $l" && echo "ok $f $l"
+}
+
+# One-time check of the review bullet of proposal.md: it reads the change's proposal.md and tasks.md.
+group_plan_proposal_range() {
+  expect "plan-proposal-range: the proposal names the tasks of review round 3 from the first to the last" 0 '^ok 9[.]1 9[.][0-9]+$' proposal_range
+}
+
 # outcome_guarded ARGS: ok when the outcome command of a happy run passes the runner guard.
 outcome_guarded() { c=$(flowcmd happy "$1" 'runner: outcome') && runnerguard "$c" && echo ok; }
 
@@ -3767,7 +3782,7 @@ group_plan_delete_reads() {
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
