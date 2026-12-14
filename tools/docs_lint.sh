@@ -45,6 +45,11 @@
 #             config/, holds "TODO: ", and no comment line of a file under
 #             test/ does: the text the generators of tools/new.sh write
 #             for an author to replace, so none reaches a merge
+#   freeze    only a planner's branch (one adding a plan.md) edits or
+#             deletes an existing openspec/changes/NAME/plan.md, committed
+#             or staged from BASE; any other branch fails, but for the
+#             archive move of its own change's plan.md, byte for byte, into
+#             openspec/changes/archive/DATE-NAME/plan.md
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
 set -u
 
@@ -415,6 +420,42 @@ $hits"
   [ $failed -ne $start ] || ok "no TODO: placeholder in the files the generators write"
 }
 
+# frozen_plans: the plan.md paths that the commits of the branch from BASE,
+# and its staged changes, modify or delete, one "STATUS<tab>PATH" per line.
+frozen_plans() {
+  { git log --first-parent --no-merges --no-renames --name-status --format= "${BASE:-origin/main}..HEAD" -- 'openspec/changes/*/plan.md' 2>/dev/null
+    git diff --cached --no-renames --name-status -- 'openspec/changes/*/plan.md' 2>/dev/null; } |
+    awk -F'\t' '($1 == "M" || $1 == "D") && $2 ~ /^openspec\/changes\/[^\/]+\/plan[.]md$/ && $2 !~ /^openspec\/changes\/archive\// { print }' | sort -u
+}
+
+# archived_plan NAME PATH: the index holds, under
+# openspec/changes/archive/DATE-NAME/plan.md, the very bytes PATH had
+# where the branch began (an archive move of the change's plan.md).
+archived_plan() {
+  old=$(git rev-parse "$(git merge-base "${BASE:-origin/main}" HEAD 2>/dev/null)":"$2" 2>/dev/null) || return 1
+  git ls-files -s -- 'openspec/changes/archive/*/plan.md' |
+    awk -v blob="$old" -v name="$1" '$2 == blob { n = $4; sub(/^openspec\/changes\/archive\/[0-9]+-[0-9]+-[0-9]+-/, "", n); sub(/\/plan[.]md$/, "", n); if (n == name) found = 1 } END { exit !found }'
+}
+
+check_freeze() {
+  gate=freeze
+  start=$failed
+  if planner_branch; then
+    ok "a planner's branch may amend a plan.md"
+    return 0
+  fi
+  own=$(own_change) || own=""
+  tab=$(printf '\t')
+  hits=$(frozen_plans | while IFS="$tab" read -r st path; do
+    name=${path#openspec/changes/}
+    name=${name%/plan.md}
+    [ "$st" = D ] && [ "$name" = "$own" ] && archived_plan "$name" "$path" && continue
+    printf '%s ' "$path"
+  done)
+  [ -z "$hits" ] || bad "a plan.md is the planner's, frozen once written, but this branch edits or deletes: $hits"
+  [ $failed -ne $start ] || ok "no plan.md is edited or deleted but by its own archive move"
+}
+
 check_budgets
 check_required
 check_paragraphs
@@ -424,5 +465,6 @@ check_wraps
 check_paths
 check_refs
 check_queue
+check_freeze
 check_placeholders
 [ "$failed" -eq 0 ]
