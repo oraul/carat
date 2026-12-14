@@ -1728,6 +1728,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/reading_look_test.sh`
 - `tools/reading_mermaid_sprint_test.sh`
 - `tools/readme_rewrite_test.sh`
+- `tools/runner_shards_test.sh`
 - `tools/seed_reruns_test.sh`
 - `tools/spinel_pin_test.sh`
 - `tools/sprint_refs_test.sh`

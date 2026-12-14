@@ -243,3 +243,30 @@ Seven entries of `docs/sprints/deferred.md`, each with its reduced reproducer, i
 - S5 (`upstream-reachable`): 3.91 at the pin, 4.45 at 3f2edb3f; its gain is inferred, since no patch exists.
 
 The runner at the two pins (two compiles at a time on four cores): 82.3 s of analysis at d6d4a5f0 and 98.1 s at 3f2edb3f, the fixpoint 34.5 and 46.1 s, `infer_param_types_settle` 5.6 and 10.7 s, `an_settle_seed_boxes` calls=1 changed=0 at both. Under callgrind, `test/domain_buffer.rb` spends 33.5 and 34.6 billion instructions, 10.8 and 10.6 percent of them in `cf_solve`.
+
+## The runner's shards, measured
+
+The compile `make test-build` does of the runner (`-O 0 --incremental --warn-widen --strict-rbs`, to a binary, so the analysis, the C generation, and the C compiler) against the compile of four shards of it side by side, each shard holding about a quarter of the 417 tests (dealt round-robin by the files each loads, so each shard holds about 75 tests that load the whole library and about 27 that do not), in a copy of this tree under the session's scratchpad, never in the worktree. Cold is an empty cache directory for each variant; warm is the same directory again with the sources unchanged, which is what a one-line edit costs for the C (the analysis runs again, the units are served) and what a developer's tree and CI's restored `build/spinel-cache` give. The four shards share one cache directory, as `make test-build` shares `build/spinel-cache`. Three repeats of each, interleaved in one session (single cold, single warm, shards cold, shards warm, then the next repeat); the analysis column is the runner's `analysis` phase for the single compile and the slowest shard's for the four; the peak is the sum of the resident sizes of the Spinel processes, sampled every second.
+
+- Pin and machine: Spinel d6d4a5f0, four cores and 15 GB, load average 0.2 to 4.4 over the session (the four shards fill the four cores while they run, the rest of the session was idle), one compile at a time of each variant.
+
+| variant | cache | repeat | wall s | analysis s | peak MB |
+| --- | --- | --- | --- | --- | --- |
+| single | cold | 1 | 123.7 | 71.3 | 1892 |
+| single | cold | 2 | 109.7 | 68.1 | 1391 |
+| single | cold | 3 | 111.6 | 71.0 | 1395 |
+| single | warm | 1 | 91.2 | 72.5 | 2481 |
+| single | warm | 2 | 90.0 | 71.8 | 1395 |
+| single | warm | 3 | 87.0 | 68.3 | 1419 |
+| shards4 | cold | 1 | 126.3 | 63.9 | 4024 |
+| shards4 | cold | 2 | 103.5 | 45.2 | 3282 |
+| shards4 | cold | 3 | 104.5 | 43.7 | 3417 |
+| shards4 | warm | 1 | 65.9 | 55.1 | 3338 |
+| shards4 | warm | 2 | 57.8 | 47.6 | 3252 |
+| shards4 | warm | 3 | 59.0 | 47.7 | 3301 |
+
+- Noise: the three repeats of one variant differ by 14 s cold (109.7 to 123.7 s, the first repeat of each variant being the slowest, as the first compile of a session is) and by 4 s warm (87.0 to 91.2 s), so the sprint's band of about 15 s is the cold spread and four times the warm one.
+- Cold: 115.0 s on average for the runner against 111.4 s for the four shards, a gain of 3.6 s, inside the band (the repeats overlap: 103.5 to 126.3 s against 109.7 to 123.7 s). The four shards compile the library's C units at the same time, each missing the cache for the units the others miss, so the C compiler's seconds are paid four times in the same wall seconds, and what the analysis wins (68 to 71 s against 44 to 64 s on the slowest shard) is spent there.
+- Warm: 89.4 s on average for the runner against 60.9 s for the four shards, a gain of 28.5 s, almost twice the band, with no overlap between the variants (87.0 to 91.2 s against 57.8 to 65.9 s): the units are served, so what is left of the wall is the analysis, which four shards run side by side on four cores (44 to 55 s on the slowest, against 68 to 72 s for the runner alone: each shard pays the library's floor of about 40 s and a quarter of the tests' 30 s, and four processes on four cores slow each other by a fifth).
+- Cost: the four Spinel processes peak at 3.3 to 4.0 GB together against 1.4 to 2.5 GB for the one, and keep the four cores busy for the compile, so another stage that runs at the same time (the tests, four at a time) waits; and a runner of a part of the tests is a program of its own for `--strict-rbs`, which the whole runner had hidden: the shards compiled at first refused 9 to 13 errors each ("parameter environment of begin_capture is declared Hash[String, String] but this call passes untyped"), from the four tests that hand `ProgramRead#read` an empty hash literal (`test/drivers_program_task.rb` and `test/drivers_program_task_cancel.rb` refuse alone, `make test-one` of them fails at the pin and at main; the other two refuse beside them), which task 7.5 types.
+- Verdict: split into four shards compiled side by side by `make test-build`: the gain of the compile that the stages, CI, and a developer's tree repeat, warm, is 28.5 s, beyond the noise band; the cold gain is inside the noise, and no run is slower than the runner's within it (the cold means are 115.0 and 111.4 s). The whole runner stays as `test/runner/run_all.rb`, which requires every shard, for `make analysis-budget`, `make diagnose`, and `make build-baseline`, which measure the whole.
