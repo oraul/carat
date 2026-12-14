@@ -8,7 +8,8 @@
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
-# deferred, tighten, figures, anchor, ignore, strict-var, profile, no-spinel
+# deferred, tighten, figures, anchor, ignore, strict-var, profile, no-spinel,
+# once-report
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -831,7 +832,27 @@ group_no_spinel() {
   lacks "make rbs-probes does not skip" 'skip-missing' "$dry"
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel"
+# group_once_report: a compile that --strict-rbs refuses prints each error of
+# the root once in the output of tools/widen_origins.sh run, not again in the
+# tail of the log, and the tail still shows what else the compiler said.
+group_once_report() {
+  reset
+  printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
+  out=$(env PATH="$tc/bin:$PATH" STUB_OUT="$tc/out" PREFIX="$tc" sh "$here/widen_origins.sh" run bin/carat.rb tools/ "$tc/out/widen" --warn-widen --strict-rbs 2>&1)
+  st=$?
+  same "once-report: a refused compile fails" 1 "$st"
+  matches "once-report: it names the refusal" 'did not compile' "$out"
+  same "once-report: the error is printed once" 1 "$(printf '%s\n' "$out" | grep -c -F -e '--strict-rbs: inline RBS annotation contradicted')"
+  # a line the compiler printed that the guard does not print stays in the tail
+  reset
+  printf '%s\n' "$STRICT" > "$tc/out/strict.txt"
+  printf 'spinel: some other failure\n' >> "$tc/out/strict.txt"
+  out=$(env PATH="$tc/bin:$PATH" STUB_OUT="$tc/out" PREFIX="$tc" sh "$here/widen_origins.sh" run bin/carat.rb tools/ "$tc/out/widen" --warn-widen --strict-rbs 2>&1)
+  same "once-report: the error is printed once beside another line" 1 "$(printf '%s\n' "$out" | grep -c -F -e '--strict-rbs: inline RBS annotation contradicted')"
+  matches "once-report: the tail keeps the other line" '^spinel: some other failure$' "$out"
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel once-report"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -851,6 +872,7 @@ for g in $groups; do
     strict-var) group_strict_var ;;
     profile) group_profile ;;
     no-spinel) group_no_spinel ;;
+    once-report) group_once_report ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
