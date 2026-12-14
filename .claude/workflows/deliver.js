@@ -12,7 +12,7 @@ export const meta = {
 }
 
 // The workflow (docs/workflow.md). Agents do judgment work: the planner
-// writes the sprint files, the contributor edits, the reviewer reads. Every
+// writes the plans, the contributor edits, the reviewer reads. Every
 // mechanical step is a command of tools/workflow.sh or git that the runner
 // agent runs and returns as { exit, output }; this script decides from the
 // exit code alone.
@@ -423,13 +423,13 @@ if (!pre.ok) return stop(`preflight: ${pre.output}`)
 
 phase('Build')
 if (plan) {
-  const p = await start(`Plan every sprint at once for this request of the user:\n\n${plan}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Follow .claude/agents/planner.md: write each sprint file under docs/sprints/, move each item out of its backlog file or queue, run the OpenSpec loop for the change, and commit.`,
+  const p = await start(`Plan everything at once for this request of the user:\n\n${plan}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Follow .claude/agents/planner.md: write each plan as openspec/changes/NAME/plan.md, NAME the change that delivers it, with its .openspec.yaml and a short proposal.md beside it, move each item out of its backlog file or queue, run the OpenSpec loop for the change, and commit.`,
     { agentType: 'planner', schema: WORK, label: 'planner' })
   if (p && p.missed) return stop(p.why)
   if (!p || p.status !== 'done') return stop(`planner: ${(p && (p.question || p.summary)) || 'no result'}`)
   say(`planned: ${p.summary}`)
 } else {
-  const why = await loop('Explore the code every task of the sprint file touches, then propose the OpenSpec change: tasks.md with one task per sprint task (more when one needs it), each "- [ ] ID TITLE [sprint N] (test: COMMAND)", grouped into themes; then apply the first theme, test first.',
+  const why = await loop('Explore the code every task of the plan.md of the change touches, then propose the OpenSpec change: tasks.md with one task per plan task (more when one needs it), each "- [ ] ID TITLE [sprint N] (test: COMMAND)", grouped into themes; then apply the first theme, test first.',
     'Apply the next theme of open tasks in tasks.md, test first: for each task a test(tID) commit holding only its failing test, then its fix commit; tick each task when its test passes.',
     (n) => n === 0 ? 'contributor: propose' : `contributor: apply ${n}`)
   if (why) return stop(why)
@@ -479,7 +479,7 @@ async function verify() {
     if (!r.ok) return `${s}: ${r.output.slice(-3000)}`
   }
   if (plan) {
-    const r = await run(at(h, `for f in docs/sprints/sprint.*.md; do ${TOOL} sprint-check "$f" || exit 1; done`), 'runner: sprint-check')
+    const r = await run(at(h, `bad=0; for f in openspec/changes/*/plan.md; do c="\${f#openspec/changes/}"; ${TOOL} plan-check "\${c%/plan.md}" || bad=1; done; test "$bad" = 0`), 'runner: plan-check')
     if (r.missed) return { stop: r.output }
     return r.ok ? null : r.output.slice(-3000)
   }
