@@ -10,7 +10,7 @@
 # times", and the group of NAME measures the ratio and fails when it is
 # lower.
 # Usage: sh tools/compile_root_cause_test.sh [GROUP...]   with no group, every group runs;
-# groups: load
+# groups: load required
 # Run from the repository root. The groups that compile use the toolchain of
 # PATH, as the Makefile does (tmp/.toolchain/bin).
 set -u
@@ -41,6 +41,14 @@ phase() {
     index($0, "phase=" phase " ") || index($0, "pass=" phase " ") {
       for (i = 1; i <= NF; i++) if (index($i, key "=") == 1) { print substr($i, length(key) + 2); exit }
     }' "$1"
+}
+
+# same NAME WANT GOT: fail unless the two texts are equal and not empty.
+same() {
+  if [ -z "$3" ] || [ "$2" != "$3" ]; then
+    echo "fail: $1: wanted $2, got $3"
+    fail=1
+  fi
 }
 
 # at_least NAME GOT WANT WHAT: fail unless GOT is a number of at least WANT.
@@ -80,10 +88,53 @@ group_load() {
   at_least load "$(ratio "$library" "$domain")" "$want" "the analysis of the whole library over the domain layer's ($library ms over $domain ms)"
 }
 
-groups=${*:-load}
+# unreached_probe N: a program of N+1 classes of five methods each, whose
+# method names the one class it calls holds, so Spinel keeps them: the other
+# N classes are never instantiated and no method of theirs is called.
+unreached_probe() {
+  awk -v n="$1" 'BEGIN {
+    for (i = 0; i <= n; i++) {
+      printf "class Box%d\n  def initialize\n    @a = []\n    @n = %d\n  end\n", i, i
+      for (m = 0; m < 5; m++) {
+        printf "  def m%d(x)\n    s = x.to_s\n    t = s + \"%d\"\n    @a << t\n    @n = @n + t.size\n", m, i
+        printf "    if @n > 100\n      @a = []\n    end\n    @n\n  end\n"
+      }
+      printf "end\n"
+    }
+    printf "b = Box0.new\n"
+    for (m = 0; m < 5; m++) printf "puts b.m%d(%d)\n", m, m
+  }'
+}
+
+# group_required: the analysis follows what a program requires, not what it
+# calls: tripling the classes nothing instantiates multiplies the analysis,
+# while the C of both programs holds the same methods.
+group_required() {
+  want=$(claim required)
+  if [ -z "$want" ]; then
+    echo "fail: the root-cause note of $NOTES holds no line \"Probe required claims at least N times\""
+    fail=1
+    return
+  fi
+  unreached_probe 150 > "$work/required_small.rb"
+  unreached_probe 450 > "$work/required_large.rb"
+  if ! compile required_small "$work/required_small.rb" || ! compile required_large "$work/required_large.rb"; then
+    cat "$work/required_small.out" "$work/required_large.out"
+    echo "fail: a probe of the unreached classes did not compile"
+    fail=1
+    return
+  fi
+  small=$(phase "$work/required_small.log" analysis ms)
+  large=$(phase "$work/required_large.log" analysis ms)
+  at_least required "$(ratio "$large" "$small")" "$want" "the analysis of 450 unreached classes over that of 150 ($large ms over $small ms)"
+  same "the C of both programs holds the same methods" "$(phase "$work/required_small.log" cg_methods methods)" "$(phase "$work/required_large.log" cg_methods methods)"
+}
+
+groups=${*:-load required}
 for g in $groups; do
   case $g in
     load) group_load ;;
+    required) group_required ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
