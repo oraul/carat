@@ -3227,11 +3227,11 @@ group_plan_meta() {
 # plan.md amended, both staged only), amend-own (q added, then q's plan.md
 # amended in a later commit), amend-own-delete (q added, then deleted).
 plan_repo() {
-  rm -rf "$1" && mkdir -p "$1/docs" "$1/tools" "$1/openspec/changes/p" "$1/openspec/changes/own" || return 1
+  rm -rf "$1" && mkdir -p "$1/docs" "$1/tools" "$1/openspec/changes/p" "$1/openspec/changes/own" "$1/openspec/changes/archive/2026-12-01-old" || return 1
   (
     cd "$1" && git_q init -q && echo d > docs/design.md && echo w > tools/workflow.sh &&
       printf '# Queue\n\n1. `a` (T2, estimated small): one.\n' > docs/queue-feature.md && printf '# Queue\n\n1. `b` (T2, estimated small): two.\n' > docs/queue-backlog.md &&
-      sprint openspec/changes/p/plan.md && sprint openspec/changes/own/plan.md &&
+      sprint openspec/changes/p/plan.md && sprint openspec/changes/own/plan.md && sprint openspec/changes/archive/2026-12-01-old/plan.md &&
       commit_all "chore: base" && git_q tag base && git_q checkout -q -b "${3:-chore/own}" &&
       printf '2. `c` (T2, estimated small): three.\n' >> docs/queue-feature.md && printf '2. `d` (T2, estimated small): four.\n' >> docs/queue-backlog.md &&
       commit_all "chore: both" || exit 1
@@ -3254,6 +3254,10 @@ plan_repo() {
       amend-own-delete) mkdir openspec/changes/q && sprint openspec/changes/q/plan.md && commit_all "chore: plan" && git_q rm -q openspec/changes/q/plan.md && commit_all "chore: drop" ;;
       type-change) rm openspec/changes/p/plan.md && ln -s ../own/plan.md openspec/changes/p/plan.md && commit_all "chore: link" ;;
       type-change-staged) rm openspec/changes/p/plan.md && ln -s ../own/plan.md openspec/changes/p/plan.md && git_q add -A ;;
+      archived-modify) echo more >> openspec/changes/archive/2026-12-01-old/plan.md && commit_all "chore: amend" ;;
+      archived-delete) git_q rm -q openspec/changes/archive/2026-12-01-old/plan.md && commit_all "chore: drop" ;;
+      archived-type-change) rm openspec/changes/archive/2026-12-01-old/plan.md && ln -s ../../own/plan.md openspec/changes/archive/2026-12-01-old/plan.md && commit_all "chore: link" ;;
+      archived-staged) echo more >> openspec/changes/archive/2026-12-01-old/plan.md && git_q add -A ;;
       merge-clean) me=$(git_q rev-parse --abbrev-ref HEAD) && git_q checkout -q -b side base && echo n > docs/note.md && commit_all "chore: side" && git_q checkout -q "$me" && git_q merge -q --no-ff -m "chore: merge side
 
 Co-Authored-By: Claude <noreply@anthropic.com>" side ;;
@@ -3320,6 +3324,19 @@ group_plan_freeze_merge() {
   expect "plan-freeze-merge: a merge that carries no plan.md edit passes" 0 '^ok   freeze' planfreeze merge-clean
   expect "plan-freeze-merge: the archive move of the branch's own plan.md still passes" 0 '^ok   freeze' planfreeze archive
   expect "plan-freeze-merge: the plan.md a branch adds may still be amended" 0 '^ok   freeze' planfreeze amend-own
+}
+
+# plan-freeze-archived: a delivered change's plan.md, under the archive, is as
+# frozen as an open one; the archive move of the branch's own plan.md is not.
+group_plan_freeze_archived() {
+  expect "plan-freeze-archived: a commit that edits an archived plan.md fails" 0 '^FAIL freeze: .*openspec/changes/archive/2026-12-01-old/plan[.]md' planfreeze archived-modify
+  expect "plan-freeze-archived: a commit that deletes an archived plan.md fails" 0 '^FAIL freeze: .*openspec/changes/archive/2026-12-01-old/plan[.]md' planfreeze archived-delete
+  expect "plan-freeze-archived: a commit that swaps an archived plan.md for a symlink fails" 0 '^FAIL freeze: .*openspec/changes/archive/2026-12-01-old/plan[.]md' planfreeze archived-type-change
+  expect "plan-freeze-archived: a staged edit of an archived plan.md fails" 0 '^FAIL freeze: .*openspec/changes/archive/2026-12-01-old/plan[.]md' planfreeze archived-staged
+  expect "plan-freeze-archived: a branch that touches no plan.md passes beside an archived one" 0 '^ok   freeze' planfreeze other
+  expect "plan-freeze-archived: the archive move of the branch's own plan.md still passes" 0 '^ok   freeze' planfreeze archive
+  expect "plan-freeze-archived: the plan.md a branch adds may still be amended" 0 '^ok   freeze' planfreeze amend-own
+  expect "plan-freeze-archived: the docs lint header says the archived plan.md is frozen" 0 '^ok$' has "$here/docs_lint.sh" 'an archived one too'
 }
 
 # plan_gate_repo DIR ACTION: a repository whose base commit (the tag base)
@@ -3557,7 +3574,7 @@ group_plan_delete_reads() {
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-files plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
