@@ -2194,6 +2194,7 @@ fi
 # unknown group is refused, and the groups that compile a program run when
 # the toolchain is installed.
 expect "balloon fixes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/balloon_fixes_test.sh" nope
+expect "balloon fixes: the tighten group passes" 0 "^ok   balloon fixes: tighten$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh tighten' _ "$here/.."
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
 fi

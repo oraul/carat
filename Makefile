@@ -134,7 +134,7 @@ TYPES_RBS    := tmp/.types/carat.rbs
 # test-build print each root's analysis time, and the check its rounds.
 ANALYSIS_ROOTS  ?= bin/carat.rb $(TEST_RUNNER)
 ANALYSIS_ROUNDS ?= 1
-ANALYSIS_MS     ?= 45000
+ANALYSIS_MS     ?= 30000
 # The regression guard of a Spinel bump: the analysis milliseconds of a
 # root over its an_cls_facts milliseconds, which fails when over the bound
 # (tools/analysis_budget.sh). A pass of the analysis that gets slower leaves
@@ -476,7 +476,7 @@ profile:
 	@$(SPINEL_RUN) profile $(PROFILE_BIN).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb $(RBS_FLAGS) --profile -o $(PROFILE_BIN)
 	sh bench/profile.sh $(PROFILE_BIN)
 
-## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 1); warn when it takes more than ANALYSIS_MS milliseconds (default 45000). make test-build checks the runner's own report
+## analysis-budget: compile ANALYSIS_ROOTS (default bin/carat.rb and the test runner) to C one after another with SP_TIMING=1 and fail when Spinel's analysis of one needs more than ANALYSIS_ROUNDS re-narrowing rounds (default 1); warn when it takes more than ANALYSIS_MS milliseconds (default 30000). make test-build checks the runner's own report
 analysis-budget:
 	SPIN_FLAGS="$$(spin flags) $(RBS_FLAGS)" $(ANALYSIS_BOUNDS) sh tools/analysis_budget.sh $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) $(ANALYSIS_ROOTS)
 
