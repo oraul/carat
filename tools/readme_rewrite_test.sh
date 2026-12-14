@@ -75,9 +75,9 @@ apshot fails instead of being compared against a CRuby |
 | `make dev-build` | Compile the editor with the develop
 t runs on pull requests, and check its analysis budget |
 | `make run FILE=path` | Build and run the editor on a file |
-| `make test` | Build, compile every test into the one test runner, then run each test against its snapshot |
+| `make test` | Build, compile every test into the four shards of the test runner, then run each test against its snapshot |
 | `make test-build`, `make test-run` | The two halves of
-e test step: compile the runner, run the tests from it |
+e test step: compile the four shards of the runner side by side, run the tests from them |
 | `make test-one T=test/NAME.rb` | Compile one test program on its own and run it against its snapshot |
 | `make lint` | Run the lint test program only |
 | `make types` | Print the signatures Spinel inferred |
