@@ -6,8 +6,8 @@
 - [x] 1.2 The analysis follows what a program requires, not what it calls: unreached methods cost as much as reached ones [sprint 1] (test: sh tools/compile_root_cause_test.sh required)
 - [x] 1.3 A dropped seed re-runs the whole fixpoint: a raising base with no return signature makes an_settle_seed_boxes change slots and the sweeps grow, a signature brings both back [sprint 1] (test: sh tools/compile_root_cause_test.sh rerun)
 - [x] 1.4 The design holds the measures of the amendment at d6d4a5f0: the runner without the Plugin subclasses of tests, domain plus adapters only, json against domain_buffer, the memo's tree mode [sprint 1] (test: sh tools/compile_root_cause_test.sh figures)
-- [ ] 1.5 The design and the note name the first bad commit of d6d4a5f0..5d4a2888 and the per-pass table, or say why the bisect could not run [sprint 1] (test: sh tools/compile_root_cause_test.sh bisect)
-- [ ] 1.6 docs/spinel-notes.md holds the root-cause note: each cause with its figures and its probe group, and the open questions with what was tried [sprint 1] (test: sh tools/compile_root_cause_test.sh note)
+- [x] 1.5 The design and the note name the first bad commit of d6d4a5f0..5d4a2888 and the per-pass table, or say why the bisect could not run [sprint 1] (test: sh tools/compile_root_cause_test.sh bisect)
+- [x] 1.6 docs/spinel-notes.md holds the root-cause note: each cause with its figures and its probe group, and the open questions with what was tried [sprint 1] (test: sh tools/compile_root_cause_test.sh note)
 - [x] 1.7 Every group of the probe script has a row of tools/tools_test.sh and the script is in the code map [sprint 1] (test: sh tools/compile_root_cause_test.sh wired)
 
 ## 2. The dropped seeds of the fixpoint
