@@ -89,3 +89,9 @@
 - [x] 7.4 The freeze reads only non-merge first-parent commits, so a merge commit can edit a plan.md unseen (finding: The freeze reads only non-merge first-parent commits, so a merge commit can edit a plan.md unseen) [review] (test: sh tools/workflow_test.sh plan-freeze-merge)
 - [x] 7.5 The freeze does not cover an archived plan.md, so a branch can edit one (finding: The freeze does not cover an archived plan.md, so a branch can edit one) [review] (test: sh tools/workflow_test.sh plan-freeze-archived)
 - [x] 7.6 The archive-move exemption of the freeze keys on the branch name, not the change (finding: The archive-move exemption of the freeze keys on the branch name, not the change) [review] (test: sh tools/workflow_test.sh plan-freeze-branch)
+
+## 8. The CI repairs
+
+- [ ] 8.1 The Ship step's deferred commit has the git identity the test never gave it, so plan-file passes on a runner with none [sprint 3] (test: sh tools/workflow_test.sh plan-ci-identity)
+- [ ] 8.2 The history row of plan-deferred-move passes in a checkout cut at HEAD, as CI's is, and asks the whole history where there is one [sprint 3] (test: sh tools/workflow_test.sh plan-ci-history)
+- [ ] 8.3 The cases row of plan-cases reads the first parent of the merge commit where origin/main is absent, as in CI [sprint 3] (test: sh tools/workflow_test.sh plan-ci-base)
