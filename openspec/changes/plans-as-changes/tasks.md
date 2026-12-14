@@ -20,7 +20,7 @@
 - [x] 3.1 A branch that adds openspec/changes/NAME/plan.md is the planner's lane, and an archive move of a plan.md is not [sprint 3] (test: sh tools/workflow_test.sh plan-lane)
 - [x] 3.2 A branch other than a planner's that modifies or deletes a plan.md fails docs_lint, and its own change's archive move passes [sprint 3] (test: sh tools/workflow_test.sh plan-freeze)
 - [x] 3.3 A planned change's proposal.md does not satisfy the unchanged-REASON check of gates.sh for a process change, the delivering change's own does [sprint 3] (test: sh tools/workflow_test.sh plan-stays)
-- [ ] 3.4 The tidy4 row of the staged lane stages a plan.md, the planner's lane since 3.1, where it staged a sprint file [sprint 3] (test: sh tools/workflow_test.sh tidy4)
+- [x] 3.4 The tidy4 row of the staged lane stages a plan.md, the planner's lane since 3.1, where it staged a sprint file [sprint 3] (test: sh tools/workflow_test.sh tidy4)
 
 ## 4. docs/deferred.md
 
