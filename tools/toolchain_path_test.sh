@@ -11,7 +11,7 @@
 # same PATH, since the proof runs the command of a task as it stands, which
 # history must not rewrite.
 # Usage: sh tools/toolchain_path_test.sh [GROUP...]   with no group, every group runs;
-# groups: compile-root-cause narrow-loads balloon-fixes runner-shards seed-reruns
+# groups: compile-root-cause narrow-loads balloon-fixes runner-shards seed-reruns commands
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -109,7 +109,27 @@ group_seed_reruns() {
   alone seed_reruns_test.sh spinel named
 }
 
-groups=${*:-compile-root-cause narrow-loads balloon-fixes runner-shards seed-reruns}
+# group_commands: each task of the archived tasks.md whose test command or
+# search runs one of the five scripts begins it with the PATH assignment, the
+# script and its group after it, and no such task is left bare.
+group_commands() {
+  tasks=$(ls "$repo"/openspec/changes/archive/*-compile-root-cause/tasks.md 2> /dev/null | head -n 1)
+  if [ -z "$tasks" ]; then
+    echo "fail: no archived tasks.md of the change compile-root-cause"
+    fail=1
+    return
+  fi
+  # the proof runs a gone task's search in the worktree, with no PREFIX set,
+  # so the assignment falls back to PWD
+  want='PATH="${PREFIX:-$PWD/tmp/.toolchain}/bin:$PATH" '
+  bare=$(grep -E '\((test|gone): sh tools/(compile_root_cause|narrow_loads|balloon_fixes|runner_shards|seed_reruns)_test\.sh ' "$tasks" | grep -c -v -F 'PATH=' || true)
+  same "no task runs its script without the toolchain PATH" 0 "$bare"
+  withpath=$(grep -c -E "\\((test|gone): PATH=\"\\\$\\{PREFIX:-\\\$PWD/tmp/\\.toolchain\\}/bin:\\\$PATH\" sh tools/(compile_root_cause|narrow_loads|balloon_fixes|runner_shards|seed_reruns)_test\\.sh [a-z-]+" "$tasks" || true)
+  all=$(grep -c -E '\((test|gone): .*tools/(compile_root_cause|narrow_loads|balloon_fixes|runner_shards|seed_reruns)_test\.sh ' "$tasks" || true)
+  same "every such task begins with $want" "$all" "$withpath"
+}
+
+groups=${*:-compile-root-cause narrow-loads balloon-fixes runner-shards seed-reruns commands}
 for g in $groups; do
   case $g in
     compile-root-cause) group_compile_root_cause ;;
@@ -117,6 +137,7 @@ for g in $groups; do
     balloon-fixes) group_balloon_fixes ;;
     runner-shards) group_runner_shards ;;
     seed-reruns) group_seed_reruns ;;
+    commands) group_commands ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
