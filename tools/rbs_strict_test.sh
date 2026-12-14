@@ -8,7 +8,7 @@
 # directory.
 # Usage: sh tools/rbs_strict_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard, once, runner-once, header, measures, probes, wired, docs-rule,
-# deferred, tighten, figures, anchor, ignore, strict-var, profile
+# deferred, tighten, figures, anchor, ignore, strict-var, profile, no-spinel
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -782,7 +782,56 @@ group_profile() {
   has "the compile rule of the notes names profile" '`bench-budget`, `profile`' "$notes"
 }
 
-all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile"
+# group_no_spinel: the probes need the compiler, which CI installs only when
+# the checks run, and make tools-test also runs on a change of documents
+# alone: with no spinel on the path the probes exit 2 and name the missing
+# compiler (a red check exits 1), make tools-test passes --skip-missing, which
+# skips them and exits 0, and a failing probe does not pass because the
+# compiler died without a report.
+group_no_spinel() {
+  root=$(cd "$here/.." && pwd)
+  sh_bin=$(command -v sh)
+  bare="$work/bare"
+  mkdir -p "$bare"
+  # a path of the system's tools with no spinel among them
+  set --
+  for f in /usr/bin/* /bin/*; do
+    case ${f##*/} in spin | spinel*) ;; *) set -- "$@" "$f" ;; esac
+  done
+  ln -sf "$@" "$bare/"
+  probes() {
+    out=$(cd "$root" && env PATH="$bare" "$@" 2>&1)
+    st=$?
+  }
+  probes "$sh_bin" tools/rbs_probes.sh
+  same "no spinel: the probes exit 2" 2 "$st"
+  matches "no spinel: it names the missing compiler" '^rbs-probes: spinel is not on the PATH' "$out"
+  lacks "no spinel: no probe is said to fail the guard" 'fails the guard' "$out"
+  probes "$sh_bin" tools/rbs_probes.sh --skip-missing
+  same "no spinel: --skip-missing exits 0" 0 "$st"
+  matches "no spinel: --skip-missing says the probes were skipped" '^rbs-probes: skipped: spinel is not on the PATH' "$out"
+  lacks "no spinel: --skip-missing runs no probe" 'fails the guard|passes the guard' "$out"
+  # with the compiler, the flag changes nothing: the stub compiles every probe
+  # and the widening one is let through, which turns the check red (status 1)
+  reset
+  out=$(cd "$root" && env PATH="$tc/bin:$bare" STUB_OUT="$tc/out" "$sh_bin" tools/rbs_probes.sh --skip-missing 2>&1)
+  same "no spinel: --skip-missing with a compiler still runs the probes" 1 "$?"
+  matches "no spinel: the widening probe that compiled is named" 'widen[.]rb compiled' "$out"
+  # a compiler that dies with no report of its own is not a probe that fails
+  # the guard
+  reset
+  echo 1 > "$tc/out/status.txt"
+  out=$(cd "$root" && env PATH="$tc/bin:$bare" STUB_OUT="$tc/out" "$sh_bin" tools/rbs_probes.sh 2>&1)
+  same "no spinel: a compiler that dies with no report turns the check red" 1 "$?"
+  matches "no spinel: it says the widening probe had no report" 'widen[.]rb failed with no report of the guard' "$out"
+  reset
+  dry=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory -C "$root" tools-test 2>&1)
+  matches "make tools-test skips the probes when there is no compiler" 'rbs_probes[.]sh --skip-missing' "$dry"
+  dry=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory -C "$root" rbs-probes 2>&1)
+  lacks "make rbs-probes does not skip" 'skip-missing' "$dry"
+}
+
+all_groups="guard once runner-once header measures probes wired docs-rule deferred tighten figures anchor ignore strict-var profile no-spinel"
 groups=${*:-$all_groups}
 for g in $groups; do
   case $g in
@@ -801,6 +850,7 @@ for g in $groups; do
     ignore) group_ignore ;;
     strict-var) group_strict_var ;;
     profile) group_profile ;;
+    no-spinel) group_no_spinel ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
