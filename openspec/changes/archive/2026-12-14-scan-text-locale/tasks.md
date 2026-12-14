@@ -16,4 +16,4 @@
 
 ## 4. The verify failure
 
-- [ ] 4.1 The backlog groups that read the scanner's usage text expect its new Exits sentence [sprint 1] (test: sh tools/scan_locale_test.sh backlog)
+- [x] 4.1 The backlog groups that read the scanner's usage text expect its new Exits sentence [sprint 1] (test: sh tools/scan_locale_test.sh backlog)
