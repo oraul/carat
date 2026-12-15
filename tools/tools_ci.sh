@@ -79,7 +79,33 @@ esac
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-ci.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
-trap 'exit 1' HUP INT TERM
+# the command runs in the background, in a process group of its own where
+# setsid exists, so a TERM, INT, or HUP sent to this script alone ends the wait
+# at once (a shell holds its traps until a foreground child ends) and the trap
+# ends the command's group before the scratch directories go
+child=
+child_group=no
+stop_child() {
+  [ -n "$child" ] || return 0
+  if [ "$child_group" = yes ]; then
+    kill -s TERM -- "-$child" 2> /dev/null
+  else
+    kill -s TERM "$child" 2> /dev/null
+  fi
+  n=0
+  while kill -0 "$child" 2> /dev/null && [ "$n" -lt 10 ]; do
+    sleep 1
+    n=$((n + 1))
+  done
+  if [ "$child_group" = yes ]; then
+    kill -s KILL -- "-$child" 2> /dev/null
+  else
+    kill -s KILL "$child" 2> /dev/null
+  fi
+  wait "$child" 2> /dev/null
+  child=
+}
+trap 'stop_child; exit 1' HUP INT TERM
 start=$(date +%s)
 
 # the clone: the committed head, at the depth CI's checkout has
@@ -110,9 +136,17 @@ fi
 
 echo "tools-test-ci: clone of $head at depth $depth, SPINEL_SRC $source_mode, ready in $(($(date +%s) - start)) s"
 cd "$work/tree" || exit 2
+grp=
+if command -v setsid > /dev/null 2>&1; then
+  grp=setsid
+  child_group=yes
+fi
 env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST -u TOOLS_TEST_TIMES -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
   -u TOOLS_CI_CMD -u TOOLS_CI_SOURCE -u TOOLS_CI_DEPTH -u TOOLS_CI_TREE -u TOOLS_CI_REAL_SPINEL -u TOOLS_CI_REF \
-  PREFIX="$prefix" SPINEL_SRC="$work/spinel" sh -c "$cmd"
+  PREFIX="$prefix" SPINEL_SRC="$work/spinel" $grp sh -c "$cmd" &
+child=$!
+wait "$child"
 status=$?
+child=
 echo "tools-test-ci: exit $status after $(($(date +%s) - start)) s"
 exit "$status"

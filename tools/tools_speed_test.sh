@@ -597,7 +597,7 @@ ci_fixture() {
 group_ci_trap() {
   ci_fixture
   mkdir -p "$work/cit"
-  env TMPDIR="$work/cit" TOOLS_CI_CMD="touch $work/cit.started; sleep 3" TOOLS_CI_REAL_SPINEL="$ci_real" TOOLS_CI_REF="$ci_pin" TOOLS_CI_TREE="$ci_tree" sh "$here/tools_ci.sh" run > "$work/cit.out" 2>&1 &
+  env TMPDIR="$work/cit" TOOLS_CI_CMD="touch $work/cit.started; sleep 60" TOOLS_CI_REAL_SPINEL="$ci_real" TOOLS_CI_REF="$ci_pin" TOOLS_CI_TREE="$ci_tree" sh "$here/tools_ci.sh" run > "$work/cit.out" 2>&1 &
   pid=$!
   n=0
   while [ ! -f "$work/cit.started" ] && [ "$n" -lt 40 ]; do
