@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -597,7 +597,123 @@ group_runner_path() {
   same "the failed comparison compiled nothing" 4 "$(compiles "$d")"
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path}
+# group_single_path: make test-one compiles the test alone when the shard is
+# not up to date for it, naming why: the test, a file it loads, or the shard's
+# program is newer than the shard's stamp, a flag, the pin, or Spinel changed,
+# or the runner or the shard's binary is missing, failed, or warned; and a
+# test the runner does not hold never passes from it.
+group_single_path() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  d=$work/single-path
+  # each file that makes the shard stale compiles the test alone, and the
+  # compile takes the edit: with the file old again the runner is current again
+  built_runner "$d"
+  n=$(compiles "$d")
+  for f in test/one.rb lib/a.rb lib/b.rb test/runner/shard_1.rb; do
+    touch -t 203001010000 "$d/$f"
+    make_run "$d" test-one T=test/one.rb
+    same "a newer $f passes" 0 "$?"
+    # the program of the shard is no file the test loads: the binary of the
+    # test alone from the call before is still current for it
+    case $f in test/runner/*) ;; *) n=$((n + 1)) ;; esac
+    same "a newer $f compiles the test alone, or skips it when its own binary is current" "$n" "$(compiles "$d")"
+    same "a newer $f says it is not from the runner and names the file" 1 "$(grep -c "^test-one: not from the runner: stale: .*$f" "$d/out" | tr -d ' ')"
+    same "a newer $f leaves the binary of the test alone and its stamp" "1 1" "$(bins_of "$d" build/test-one/one)"
+    same "a newer $f compares the snapshot" 1 "$(grep -c '^ok   one.rb$' "$d/out" | tr -d ' ')"
+    touch -t 202001010000 "$d/$f"
+    make_run "$d" test-one T=test/one.rb
+    same "with $f old again the test runs from the runner" "$n" "$(compiles "$d")"
+    same "with $f old again it says so" 1 "$(grep -c '^test-one: test/one.rb runs from the runner' "$d/out" | tr -d ' ')"
+  done
+  # a flag, the pin, and Spinel are part of the shard's key
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1
+  n=$((n + 1))
+  same "a changed flag compiles the test alone" "$n" "$(compiles "$d")"
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1
+  same "the changed flag again skips the compile of the test alone" "$n" "$(compiles "$d")"
+  same "the changed flag again says it skipped" 1 "$(grep -c '^test-one: .*up to date, no compile' "$d/out" | tr -d ' ')"
+  make_run "$d" test-one T=test/one.rb SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  n=$((n + 1))
+  same "a changed pin compiles the test alone" "$n" "$(compiles "$d")"
+  echo "spinel unreleased (cccccccccc) [gcc 13 (cc)]" > "$d/version"
+  make_run "$d" test-one T=test/one.rb
+  n=$((n + 1))
+  same "another Spinel compiles the test alone" "$n" "$(compiles "$d")"
+  same "another Spinel is not from the runner" 1 "$(grep -c '^test-one: not from the runner' "$d/out" | tr -d ' ')"
+
+  # the runner missing, and its shard's binary missing
+  built_runner "$d"
+  n=$(compiles "$d")
+  rm -f "$d/build/test/run_all"
+  make_run "$d" test-one T=test/one.rb
+  n=$((n + 1))
+  same "a missing runner compiles the test alone" "$n" "$(compiles "$d")"
+  same "a missing runner is named" 1 "$(grep -c '^test-one: not from the runner: no runner at build/test/run_all$' "$d/out" | tr -d ' ')"
+  built_runner "$d"
+  n=$(compiles "$d")
+  rm -f "$d/build/test/run_all_1"
+  make_run "$d" test-one T=test/one.rb
+  n=$((n + 1))
+  same "a missing shard binary compiles the test alone" "$n" "$(compiles "$d")"
+
+  # a runner whose build did not finish: a shard compiled again (its stamp is
+  # newer than the dispatcher of the build before), the others did not
+  built_runner "$d"
+  n=$(compiles "$d")
+  touch -t 203001010000 "$d/lib/a.rb"
+  make_run "$d" test-build-shard-1 ANALYSIS_BOUNDS=
+  same "one shard compiled alone passes" 0 "$?"
+  touch -t 202001010000 "$d/lib/a.rb"
+  n=$((n + 1))
+  make_run "$d" test-one T=test/one.rb
+  same "make test-one after an unfinished test-build passes" 0 "$?"
+  same "make test-one after an unfinished test-build compiles the test alone" "$((n + 1))" "$(compiles "$d")"
+  same "make test-one after an unfinished test-build names the dispatcher" 1 "$(grep -c '^test-one: not from the runner: .*build/test/run_all is older than build/test/run_all_1.stamp' "$d/out" | tr -d ' ')"
+  make_run "$d" test-build ANALYSIS_BOUNDS=
+  make_run "$d" test-one T=test/one.rb
+  same "make test-one after the test-build finished runs from the runner" 1 "$(grep -c '^test-one: test/one.rb runs from the runner' "$d/out" | tr -d ' ')"
+
+  # a runner whose build warned or failed left no shard binary: the test alone
+  built_runner "$d"
+  touch -t 203001010000 "$d/lib/a.rb"
+  echo warn > "$d/mode"
+  make_run "$d" test-build ANALYSIS_BOUNDS=
+  same "a test-build that warns fails" 2 "$?"
+  same "a test-build that warns leaves no shard binary" "0 0" "$(bins_of "$d" build/test/run_all_1 build/test/run_all_2 build/test/run_all_3 build/test/run_all_4)"
+  make_run "$d" test-one T=test/one.rb
+  same "make test-one after a warned runner fails on the warning" 2 "$?"
+  same "make test-one after a warned runner runs no test" 0 "$(grep -c '^ok ' "$d/out" | tr -d ' ')"
+  same "make test-one after a warned runner leaves no binary and no stamp" "0 0" "$(bins_of "$d" build/test-one/one)"
+  echo fail > "$d/mode"
+  make_run "$d" test-build ANALYSIS_BOUNDS=
+  make_run "$d" test-one T=test/one.rb
+  same "make test-one after a failed runner fails" 2 "$?"
+  same "make test-one after a failed runner runs no test" 0 "$(grep -c '^ok ' "$d/out" | tr -d ' ')"
+  echo ok > "$d/mode"
+  make_run "$d" test-one T=test/one.rb
+  same "make test-one after the failures passes, from its own compile" 0 "$?"
+  same "that run compares the snapshot" 1 "$(grep -c '^ok   one.rb$' "$d/out" | tr -d ' ')"
+
+  # a test the runner does not hold never passes from it
+  built_runner "$d"
+  printf '#!/bin/sh\necho "run_all: unknown test \\"$1\\"" >&2\nexit 2\n' > "$d/build/test/run_all"
+  chmod +x "$d/build/test/run_all"
+  make_run "$d" test-one T=test/one.rb
+  same "a runner that does not hold the test fails" 2 "$?"
+  same "the runner that does not hold the test is named as a failure" 1 "$(grep -c '^FAIL one.rb (exit 2)' "$d/out" | tr -d ' ')"
+  same "no test passed from the runner that does not hold it" 0 "$(grep -c '^ok ' "$d/out" | tr -d ' ')"
+  # a test in no shard is compiled alone, and says why
+  : > "$d/test/two.rb"
+  : > "$d/test/two.rb.expected"
+  touch -t 202001010000 "$d/test/two.rb" "$d/test/two.rb.expected"
+  n=$(compiles "$d")
+  make_run "$d" test-one T=test/two.rb
+  same "a test in no shard passes from its own compile" 0 "$?"
+  same "a test in no shard compiles alone" "$((n + 1))" "$(compiles "$d")"
+  same "a test in no shard says so" 1 "$(grep -c '^test-one: not from the runner: test/two.rb is in no shard$' "$d/out" | tr -d ' ')"
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -611,6 +727,7 @@ for g in $groups; do
     docs-makefile) group_docs_makefile ;;
     figures-makefile) group_figures_makefile ;;
     runner-path) group_runner_path ;;
+    single-path) group_single_path ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
