@@ -6,7 +6,7 @@
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices
-# ci-source ci-real-spinel ci-fixture ci-shallow ci-docs
+# ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -596,7 +596,21 @@ group_ci_docs() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture ci-shallow ci-docs}
+# group_ci_make_env: the check's command sees no variable of the make that
+# started it (MAKELEVEL, MAKEFLAGS, MFLAGS), as in CI, where nothing wraps the
+# step: a nested make there would print "Entering directory" lines and run
+# silent, and a test that reads a make's output fails on that alone.
+group_ci_make_env() {
+  ci_fixture
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL TOOLS_CI_CMD='echo "level=${MAKELEVEL:-none} flags=${MAKEFLAGS:-none} mflags=${MFLAGS:-none}"' TOOLS_CI_SOURCE=none TOOLS_CI_REAL_SPINEL="$ci_real" TOOLS_CI_REF="$ci_pin" TOOLS_CI_TREE="$ci_tree" make -s -C "$root" tools-test-ci > "$work/ci.out" 2>&1
+  same "the check started by make passes" 0 "$?"
+  matches "its command sees no make variable" '^level=none flags=none mflags=none$' "$(cat "$work/ci.out")"
+  ci_run 'echo "level=${MAKELEVEL:-none} flags=${MAKEFLAGS:-none}"' MAKELEVEL=2 MAKEFLAGS=ks
+  matches "the script takes them out whoever set them" '^level=none flags=none$' "$out"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -619,6 +633,7 @@ for g in $groups; do
     ci-fixture) group_ci_fixture ;;
     ci-shallow) group_ci_shallow ;;
     ci-docs) group_ci_docs ;;
+    ci-make-env) group_ci_make_env ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
