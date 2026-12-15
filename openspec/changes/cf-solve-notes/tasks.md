@@ -6,3 +6,7 @@
 - [x] 1.2 The note gives the four ideas, each with what it changes, its figures or "not measured", and what is unknown [sprint 1] (test: sh tools/cf_solve_notes_test.sh ideas)
 - [x] 1.3 The note says it is local only and never sent, that carat never pins a patched or forked Spinel, names S5 for idea 1 and the narrow loading as carat's lever, and leaves the baseline table alone [sprint 1] (test: sh tools/cf_solve_notes_test.sh links)
 - [x] 1.4 The test script is in the code map and tools/tools_test.sh runs each group of it [sprint 1] (test: sh tools/cf_solve_notes_test.sh wired)
+
+## 2. Review findings
+
+- [ ] 2.1 Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3 (finding: Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3) [review] (test: sh tools/cf_solve_notes_test.sh pointer)

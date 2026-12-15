@@ -5,7 +5,7 @@
 # at the pin, each with what it changes, its figures or "not measured", and
 # what is unknown. It reads documents only, so it needs no toolchain.
 # Usage: sh tools/cf_solve_notes_test.sh [GROUP...]   with no group, every group runs;
-# groups: note ideas links wired
+# groups: note ideas links wired pointer
 # Run from the repository root.
 set -u
 fail=0
@@ -105,13 +105,26 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group" 1 "$(grep -c -F -- 'expect "cf solve notes: an unknown group is refused" 2' tools/tools_test.sh)"
 }
 
-groups=${*:-note ideas links wired}
+# group_pointer: the note points at the narrow loads of the archived change
+# compile-root-cause by their real task, task 3 (narrower loads), not task 2
+# (the dropped seeds), in the note and in the design of this change.
+group_pointer() {
+  note=$(note_lines)
+  same "the note names task 3 of compile-root-cause for the narrow loading" 1 "$(count "$note" 'narrow loading of task 3 of the change compile-root-cause [(]narrower loads[)]')"
+  same "the note does not name task 2 of compile-root-cause" 0 "$(count "$note" 'compile-root-cause task 2')"
+  design=$(cat openspec/changes/cf-solve-notes/design.md openspec/changes/archive/20??-??-??-cf-solve-notes/design.md 2>/dev/null)
+  same "the design names task 3 of compile-root-cause" 1 "$(count "$design" 'task 3 of the change compile-root-cause [(]narrower loads[)]')"
+  same "the design does not name task 2 of compile-root-cause" 0 "$(count "$design" 'compile-root-cause task 2')"
+}
+
+groups=${*:-note ideas links wired pointer}
 for g in $groups; do
   case $g in
     note) group_note ;;
     ideas) group_ideas ;;
     links) group_links ;;
     wired) group_wired ;;
+    pointer) group_pointer ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

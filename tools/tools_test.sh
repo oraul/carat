@@ -2208,6 +2208,7 @@ expect "cf solve notes: the note group passes" 0 "^ok   cf solve notes: note$" s
 expect "cf solve notes: the ideas group passes" 0 "^ok   cf solve notes: ideas$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh ideas' _ "$here/.."
 expect "cf solve notes: the links group passes" 0 "^ok   cf solve notes: links$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh links' _ "$here/.."
 expect "cf solve notes: the wired group passes" 0 "^ok   cf solve notes: wired$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh wired' _ "$here/.."
+expect "cf solve notes: the pointer group passes" 0 "^ok   cf solve notes: pointer$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh pointer' _ "$here/.."
 
 # The dropped seeds of the fixpoint (tools/seed_reruns_test.sh): the groups
 # that read the check, the design, and the sources run everywhere; the ones
