@@ -2484,6 +2484,7 @@ expect "rbs plugins: the pr-findings group passes" 0 "^ok   rbs plugins: pr-find
 expect "rbs plugins: the notes-strict group passes" 0 "^ok   rbs plugins: notes-strict$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh notes-strict' _ "$here/.."
 expect "rbs plugins: the deferred-comma group passes" 0 "^ok   rbs plugins: deferred-comma$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred-comma' _ "$here/.."
 expect "rbs plugins: the pr-groups group passes" 0 "^ok   rbs plugins: pr-groups$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-groups' _ "$here/.."
+expect "rbs plugins: the archived group passes" 0 "^ok   rbs plugins: archived$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh archived' _ "$here/.."
 
 # The typed adapters and drivers (tools/rbs_adapters_test.sh): the groups that
 # need no compile. The groups scopes, strict, and use-cases-strict compile

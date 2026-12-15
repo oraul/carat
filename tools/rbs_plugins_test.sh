@@ -11,7 +11,7 @@
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
 #         shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict
-#         deferred-comma pr-groups
+#         deferred-comma pr-groups archived
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -392,6 +392,18 @@ group_wired() {
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
 }
 
+# group_archived: once the plan of a change and the change are both archived,
+# their directories end in the same name (2026-01-01-plan-rbs-escapes and
+# 2026-01-02-rbs-escapes): escapes_file reads the one of the change, never the
+# one of its plan.
+group_archived() {
+  tree="$work/archived"
+  mkdir -p "$tree/openspec/changes/archive/2026-01-01-plan-rbs-escapes" "$tree/openspec/changes/archive/2026-01-02-rbs-escapes"
+  : > "$tree/openspec/changes/archive/2026-01-01-plan-rbs-escapes/design.md"
+  : > "$tree/openspec/changes/archive/2026-01-02-rbs-escapes/design.md"
+  same "escapes_file picks the archive of the change, not of its plan" "openspec/changes/archive/2026-01-02-rbs-escapes/design.md" "$(cd "$tree" && escapes_file design.md)"
+}
+
 # group_shallow: CI checks out two commits, so a commit of main that the design
 # names can be absent from a checkout whose history is cut; its figures check
 # then cannot say whether HEAD holds the commit and does not fail on it, while
@@ -531,7 +543,7 @@ group_pr_groups() {
   done
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict deferred-comma pr-groups}
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict deferred-comma pr-groups archived}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -550,6 +562,7 @@ for g in $groups; do
     docs) group_docs ;;
     deferred) group_deferred ;;
     wired) group_wired ;;
+    archived) group_archived ;;
     figures) group_figures ;;
     shallow) group_shallow ;;
     pr-text) group_pr_text ;;
