@@ -5,7 +5,7 @@
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
-# scoped-docs times
+# scoped-docs times workflow-shards
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -294,7 +294,43 @@ group_times() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times}
+# alive PATTERN: whether a process whose command line holds PATTERN runs.
+alive() {
+  pgrep -f -- "$1" > /dev/null 2>&1
+}
+
+# group_workflow_shards: a run of tools/workflow_test.sh with no group runs its
+# default list in shares side by side, each share a process of its own named
+# after its groups: the first three groups of the default list start three
+# processes that run at the same time, so the slowest group, not the sum of
+# them all, bounds the run (270 s in one process, the figure of the design).
+group_workflow_shards() {
+  list=$(sed -n 's/^for g in \${\*:-\(.*\)}; do$/\1/p' "$here/workflow_test.sh")
+  # shellcheck disable=SC2086
+  set -- $list
+  a=$1 b=$2 c=$3
+  grp=
+  command -v setsid > /dev/null 2>&1 && grp=setsid
+  $grp env WORKFLOW_TEST_SHARDS=3 sh "$here/workflow_test.sh" > "$work/shards.out" 2>&1 &
+  pid=$!
+  n=0
+  seen=no
+  while [ "$n" -lt 15 ]; do
+    if alive "$here/workflow_test.sh $a " && alive "$here/workflow_test.sh $b " && alive "$here/workflow_test.sh $c "; then
+      seen=yes
+      break
+    fi
+    sleep 1
+    n=$((n + 1))
+  done
+  if [ -n "$grp" ]; then kill -s TERM -- "-$pid" 2> /dev/null; else kill -TERM "$pid" 2> /dev/null; fi
+  sleep 1
+  if [ -n "$grp" ]; then kill -s KILL -- "-$pid" 2> /dev/null; fi
+  same "the first three groups of the default list run at the same time" yes "$seen"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -306,6 +342,7 @@ for g in $groups; do
     contributor) group_contributor ;;
     scoped-docs) group_scoped_docs ;;
     times) group_times ;;
+    workflow-shards) group_workflow_shards ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
