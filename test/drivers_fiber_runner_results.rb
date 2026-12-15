@@ -24,7 +24,7 @@ module DriversFiberRunnerResultsTest
       @pipe = pipe
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @log << "#{@name} start"
       i = 0
@@ -39,7 +39,7 @@ module DriversFiberRunnerResultsTest
       "#{@name} result"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply #{result}"
     end
@@ -56,25 +56,25 @@ module DriversFiberRunnerResultsTest
       @victim = victim
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @tasks.cancel(@victim)
       "cancelled"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
   end
 
   # A task that raises.
   class Broken < Carat::Domain::AsyncTask
-    # @rbs skip
+    #: () -> String
     def run
       raise "broken"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
   end

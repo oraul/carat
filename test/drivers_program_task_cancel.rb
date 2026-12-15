@@ -28,7 +28,7 @@ module DriversProgramTaskCancelTest
       @answers = []
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @read.read(@argv, @environment)
     end
@@ -39,7 +39,7 @@ module DriversProgramTaskCancelTest
       @read.abandon
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @answers << result
     end

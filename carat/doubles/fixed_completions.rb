@@ -48,15 +48,13 @@ module Carat
       end
 
       # Answers whether a candidate was added.
-      # @rbs buffer: Domain::Buffer
+      #: (Domain::Buffer) -> bool
       def ready?(buffer)
         @list.count > 0
       end
 
       # Answers every candidate added, and counts the ask.
-      # @rbs buffer: Domain::Buffer
-      # @rbs row: Integer
-      # @rbs col: Integer
+      #: (Domain::Buffer, Integer, Integer) -> Domain::CompletionList
       def candidates(buffer, row, col)
         @asked += 1
         @list
@@ -64,8 +62,7 @@ module Carat
 
       # Answers the documentation set for the candidate, "" for none, and
       # counts the ask.
-      # @rbs list: Domain::CompletionList
-      # @rbs index: Integer
+      #: (Domain::CompletionList, Integer) -> String
       def documentation(list, index)
         @documented += 1
         return "" if index < 0 || index >= @documents.length

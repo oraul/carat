@@ -30,8 +30,7 @@ module UseCasesExTest
     end
 
     # Raises for RACED and reads the others.
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       raise ArgumentError, "No such file or directory" if path == RACED
       super(path, limit)

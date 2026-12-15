@@ -38,7 +38,7 @@ module Carat
       end
 
       # Returns the Domain::Config of the three files.
-      # @rbs skip
+      #: () -> Domain::Config
       def load
         config = Domain::Config.new
         config.read_defaults(DEFAULTS, Domain::DEFAULT_CARATRC)

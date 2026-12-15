@@ -21,12 +21,12 @@ module DriversFiberRunnerCancelAppliedTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply"
       @tasks.cancel(@id[0])

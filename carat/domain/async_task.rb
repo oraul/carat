@@ -16,13 +16,13 @@ module Carat
     # tasks.
     class AsyncTask
       # Does the work and returns its result, a String.
-      # @rbs skip
+      #: () -> String
       def run
         raise NotImplementedError, "AsyncTask#run"
       end
 
       # Takes the result run answered, on the editor thread.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         raise NotImplementedError, "AsyncTask#apply"
       end

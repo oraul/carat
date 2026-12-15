@@ -40,8 +40,7 @@ module Carat
       end
 
       # Returns the handler's outcome, E492, or E481.
-      # @rbs state: Domain::EditorState
-      # @rbs text: String
+      #: (Domain::EditorState, String) -> Outcome
       def call(state, text)
         command = Domain::ExGrammar.parse(text)
         if searched?(command.range)

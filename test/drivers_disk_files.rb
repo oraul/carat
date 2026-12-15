@@ -91,7 +91,7 @@ module DriversDiskFilesTest
     end
 
     # Plants the link once, then resolves the path.
-    # @rbs path: String
+    #: (String) -> String
     def real_path(path)
       File.symlink(@target, @at) unless @planted
       @planted = true
@@ -115,7 +115,7 @@ module DriversDiskFilesTest
     end
 
     # Resolves the path, and swaps the directory after the second.
-    # @rbs path: String
+    #: (String) -> String
     def real_path(path)
       found = super(path)
       @asked += 1

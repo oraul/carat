@@ -84,7 +84,7 @@ module Carat
       # delayed past the timeout arrives as keys. A read that waited no time
       # is a timeout only once REPLY_SECONDS have passed since the last piece
       # of the held start came.
-      # @rbs timeout: Float
+      #: (Float) -> String?
       def read_key(timeout)
         ask_background if @asking
         bytes = read_bytes(timeout)

@@ -95,12 +95,12 @@ module Carat
         nil
       end
 
-      # @rbs io: IO
+      #: (IO) -> void
       def wait_readable(io)
         nil
       end
 
-      # @rbs io: IO
+      #: (IO) -> String
       def read_all(io)
         ""
       end
@@ -108,9 +108,7 @@ module Carat
       # Reads what the handle holds without waiting, up to its end or more
       # than limit bytes: the text, or nil when it has more to give later,
       # the seconds having passed at once.
-      # @rbs io: IO
-      # @rbs limit: Integer
-      # @rbs seconds: Float
+      #: (IO, Integer, Float) -> String?
       def read_within(io, limit, seconds)
         out = +""
         while out.bytesize <= limit
@@ -127,7 +125,7 @@ module Carat
         nil
       end
 
-      # @rbs timeout: Float
+      #: (Float) -> Float
       def tick(timeout)
         @ticks << timeout
         while @queued.length > 0
@@ -140,14 +138,14 @@ module Carat
         timeout
       end
 
-      # @rbs skip
+      #: () -> bool
       def take_applied
         taken = @applied
         @applied = false
         taken
       end
 
-      # @rbs skip
+      #: () -> Float
       def overrun
         0.0
       end

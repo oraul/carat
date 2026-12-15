@@ -3,7 +3,7 @@ module Carat
     # A monotonic clock in seconds.
     class ClockPort
       # Returns the current time as a Float of seconds.
-      # @rbs skip
+      #: () -> Float
       def now
         raise NotImplementedError, "ClockPort#now"
       end

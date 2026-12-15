@@ -15,7 +15,7 @@ module Carat
 
       # Returns the bytes of one read, or nil when timeout seconds pass
       # with nothing to read.
-      # @rbs timeout: Float
+      #: (Float) -> String?
       def read_key(timeout)
         raise NotImplementedError, "TerminalPort#read_key"
       end

@@ -23,21 +23,19 @@ module DriversProgramJobContinuationTest
       @ended = []
     end
 
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_job(argv, environment)
       path = "#{DIR}/out.txt"
       File.write(path, @text)
       File.open(path, "r")
     end
 
-    # @rbs output: IO
+    #: (IO) -> Integer
     def job_status(output)
       0
     end
 
-    # @rbs output: IO
-    # @rbs cancel: bool
+    #: (IO, bool) -> void
     def end_job(output, cancel)
       output.close
       @ended << cancel

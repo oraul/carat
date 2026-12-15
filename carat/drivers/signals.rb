@@ -26,13 +26,13 @@ module Carat
       end
 
       # Returns the terminate flag.
-      # @rbs skip
+      #: () -> bool
       def terminated?
         @terminated
       end
 
       # Returns the resize flag.
-      # @rbs skip
+      #: () -> bool
       def resized?
         @resized
       end

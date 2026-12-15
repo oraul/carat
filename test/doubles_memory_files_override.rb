@@ -13,8 +13,7 @@ module DoublesMemoryFilesOverrideTest
 
   # A file system whose read raises, and whose other methods are the double's.
   class Failing < Carat::Doubles::MemoryFiles
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       raise ArgumentError, "Permission denied"
     end

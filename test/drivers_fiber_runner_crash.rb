@@ -18,13 +18,13 @@ module DriversFiberRunnerCrashTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @log << "run"
       raise "crashed on purpose"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply #{result.length}"
     end
@@ -42,7 +42,7 @@ module DriversFiberRunnerCrashTest
 
   # Language services whose poll raises.
   class Failing < Carat::Doubles::FakeLanguageServices
-    # @rbs state: Carat::Domain::EditorState
+    #: (Carat::Domain::EditorState) -> bool
     def poll(state)
       raise "poll failed"
     end

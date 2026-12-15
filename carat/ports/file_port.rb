@@ -10,8 +10,7 @@ module Carat
       # a regular file" for a FIFO, a device, or a socket, and "File too
       # large" for a longer file; it never waits for a writer and never
       # reads more than limit and one bytes.
-      # @rbs path: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> String
       def read(path, limit)
         raise NotImplementedError, "FilePort#read"
       end
@@ -61,13 +60,13 @@ module Carat
       end
 
       # Returns whether a file or directory exists at path.
-      # @rbs path: String
+      #: (String) -> bool
       def exist?(path)
         raise NotImplementedError, "FilePort#exist?"
       end
 
       # Returns the sorted names of the entries in the directory.
-      # @rbs dir: String
+      #: (String) -> Array[String]
       def list(dir)
         raise NotImplementedError, "FilePort#list"
       end
@@ -75,8 +74,7 @@ module Carat
       # Returns the sorted names of at most limit entries of the directory,
       # the first limit the system gives, so a huge directory costs limit
       # reads; raises when the path is not a directory.
-      # @rbs dir: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> Array[String]
       def list_first(dir, limit)
         raise NotImplementedError, "FilePort#list_first"
       end
@@ -96,7 +94,7 @@ module Carat
 
       # Returns the absolute path with every symbolic link resolved; raises
       # when nothing is there.
-      # @rbs path: String
+      #: (String) -> String
       def real_path(path)
         raise NotImplementedError, "FilePort#real_path"
       end
@@ -129,14 +127,14 @@ module Carat
       end
 
       # Returns the absolute path of the working directory.
-      # @rbs skip
+      #: () -> String
       def cwd
         raise NotImplementedError, "FilePort#cwd"
       end
 
       # Returns the absolute path of the user's home directory, "" when
       # there is none.
-      # @rbs skip
+      #: () -> String
       def home
         raise NotImplementedError, "FilePort#home"
       end

@@ -16,13 +16,13 @@ module PortsAsyncTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @log << "run #{@name}"
       @name
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply #{result}"
     end

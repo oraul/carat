@@ -46,14 +46,14 @@ module Carat
       end
 
       # Parks the task until the handle can be read.
-      # @rbs io: IO
+      #: (IO) -> void
       def wait_readable(io)
         raise NotImplementedError, "AsyncPort#wait_readable"
       end
 
       # Reads the handle to its end without blocking, parking while nothing
       # can be read, and returns what it read, a String.
-      # @rbs io: IO
+      #: (IO) -> String
       def read_all(io)
         raise NotImplementedError, "AsyncPort#read_all"
       end
@@ -62,9 +62,7 @@ module Carat
       # answering what it read, a String that may run past limit by a chunk,
       # or nil when the seconds pass before the end of file with the handle
       # still open.
-      # @rbs io: IO
-      # @rbs limit: Integer
-      # @rbs seconds: Float
+      #: (IO, Integer, Float) -> String?
       def read_within(io, limit, seconds)
         raise NotImplementedError, "AsyncPort#read_within"
       end
@@ -80,14 +78,14 @@ module Carat
       # most timeout seconds, ending early when a handle or a timer is ready.
       # Returns the part of timeout it did not wait, a Float the caller
       # waits itself (0.0 for an adapter that waited the whole of it).
-      # @rbs timeout: Float
+      #: (Float) -> Float
       def tick(timeout)
         raise NotImplementedError, "AsyncPort#tick"
       end
 
       # Returns whether a result was applied since the last call, and clears
       # the flag, so the loop draws what the result changed.
-      # @rbs skip
+      #: () -> bool
       def take_applied
         raise NotImplementedError, "AsyncPort#take_applied"
       end
@@ -95,7 +93,7 @@ module Carat
       # Returns the seconds the longest step of the last tick ran without
       # parking, a Float, 0.0 when none ran past its limit: a task that never
       # parks stalls the editor thread, and this is how it is found.
-      # @rbs skip
+      #: () -> Float
       def overrun
         raise NotImplementedError, "AsyncPort#overrun"
       end

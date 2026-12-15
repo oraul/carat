@@ -42,8 +42,7 @@ module EditorFinderPageTest
       @last = ""
     end
 
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       if path.include?("/lib/f")
         @reads += 1

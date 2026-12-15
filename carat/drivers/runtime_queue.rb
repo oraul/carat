@@ -21,7 +21,7 @@ module Carat
       end
 
       # The oldest message, or nil when there is none.
-      # @rbs skip
+      #: () -> Domain::ServiceMessage?
       def pop
         return nil if @queue.empty?
         message = @queue.pop

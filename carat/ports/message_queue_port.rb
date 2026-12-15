@@ -11,7 +11,7 @@ module Carat
       end
 
       # The oldest message, or nil at once when there is none.
-      # @rbs skip
+      #: () -> Domain::ServiceMessage?
       def pop
         raise NotImplementedError, "MessageQueuePort#pop"
       end

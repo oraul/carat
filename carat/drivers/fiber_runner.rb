@@ -104,12 +104,12 @@ module Carat
         end
       end
 
-      # @rbs skip
+      #: () -> Float
       def overrun
         @overrun
       end
 
-      # @rbs skip
+      #: () -> bool
       def take_applied
         taken = @applied
         @applied = false
@@ -153,7 +153,7 @@ module Carat
         nil
       end
 
-      # @rbs io: IO
+      #: (IO) -> void
       def wait_readable(io)
         return if @current == 0
         @tasks[@at].park(io)
@@ -163,7 +163,7 @@ module Carat
 
       # Reads READ_CHUNK bytes at a time and passes after each, so a source
       # that is always readable still lets the loop turn.
-      # @rbs io: IO
+      #: (IO) -> String
       def read_all(io)
         out = +""
         while true
@@ -183,9 +183,7 @@ module Carat
       # Reads like read_all, but stops once more than limit bytes were read
       # and answers what it read (a chunk past the limit may be in it), or
       # nil when the seconds pass first with the handle still open.
-      # @rbs io: IO
-      # @rbs limit: Integer
-      # @rbs seconds: Float
+      #: (IO, Integer, Float) -> String?
       def read_within(io, limit, seconds)
         out = +""
         deadline = @clock.now + seconds
@@ -212,7 +210,7 @@ module Carat
         nil
       end
 
-      # @rbs timeout: Float
+      #: (Float) -> Float
       def tick(timeout)
         @overrun = 0.0
         wake_due

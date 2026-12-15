@@ -149,8 +149,7 @@ module Carat
       end
 
       # Records the body of the frame, without its header.
-      # @rbs handle: Integer
-      # @rbs bytes: String
+      #: (Integer, String) -> bool
       def write(handle, bytes)
         return false if @broken.include?(handle) || @stopped.include?(handle)
         at = bytes.byteindex("\r\n\r\n").to_i
@@ -167,8 +166,7 @@ module Carat
       # Records the command and the variables added to its environment, as
       # NAME=value words in the order given, and answers its scripted
       # output.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> String?
       def capture(argv, environment)
         @timed_out = false
         return nil if argv.empty? || !@installed.include?(argv[0])
@@ -188,15 +186,13 @@ module Carat
       # Records the command as capture does and answers a pipe: with the
       # scripted output and at its end, or, for a command made to time out,
       # open and silent. Nil for a command not installed.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> IO?
       def begin_capture(argv, environment)
         start_pipe(argv, environment)
       end
 
       # Closes the output and records whether the child was killed.
-      # @rbs output: IO
-      # @rbs kill: bool
+      #: (IO, bool) -> void
       def end_capture(output, kill)
         at = 0
         at += 1 while at < @begun.length && !@begun[at].equal?(output)
@@ -224,8 +220,7 @@ module Carat
       # Starts the job as begin_capture starts a capture, with the scripted
       # output on a pipe at its end, or open and silent for a command made
       # to time out.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> IO?
       def begin_job(argv, environment)
         output = start_pipe(argv, environment)
         return nil if output.nil?
@@ -236,7 +231,7 @@ module Carat
 
       # The status given with exit_with, 0 for a command with none; -1 for
       # an output that is not an open job's.
-      # @rbs output: IO
+      #: (IO) -> Integer
       def job_status(output)
         at = job_at(output)
         return -1 if at < 0
@@ -245,8 +240,7 @@ module Carat
       end
 
       # Closes the output and records whether the job was cancelled.
-      # @rbs output: IO
-      # @rbs cancel: bool
+      #: (IO, bool) -> void
       def end_job(output, cancel)
         at = job_at(output)
         return if at < 0

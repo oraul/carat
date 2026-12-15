@@ -62,7 +62,7 @@ module Carat
 
       # Starts the program and reads it to its end, line by line, then its
       # exit status; answers no text.
-      # @rbs skip
+      #: () -> String
       def run
         @output = @processes.begin_job(@argv, @environment)
         output = @output
@@ -90,7 +90,7 @@ module Carat
       end
 
       # Tells the listener how the job ended, on the editor thread.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @listener.ended(@status, @failure)
         nil

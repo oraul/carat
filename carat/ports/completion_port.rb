@@ -11,16 +11,14 @@ module Carat
     class CompletionPort
       # Answers whether the source can give candidates for the buffer;
       # false lets a typed key cost nothing more.
-      # @rbs buffer: Domain::Buffer
+      #: (Domain::Buffer) -> bool
       def ready?(buffer)
         raise NotImplementedError, "CompletionPort#ready?"
       end
 
       # Answers the Domain::CompletionList of candidates the source holds
       # for the word that starts at col on row of the buffer.
-      # @rbs buffer: Domain::Buffer
-      # @rbs row: Integer
-      # @rbs col: Integer
+      #: (Domain::Buffer, Integer, Integer) -> Domain::CompletionList
       def candidates(buffer, row, col)
         raise NotImplementedError, "CompletionPort#candidates"
       end
@@ -30,8 +28,7 @@ module Carat
       # holds none yet; a source that asks a server records the candidate
       # as picked, for the services to resolve once the pick settles. The
       # text is untrusted markdown.
-      # @rbs list: Domain::CompletionList
-      # @rbs index: Integer
+      #: (Domain::CompletionList, Integer) -> String
       def documentation(list, index)
         raise NotImplementedError, "CompletionPort#documentation"
       end

@@ -12,7 +12,7 @@ module Carat
       end
 
       # Returns the current time in seconds.
-      # @rbs skip
+      #: () -> Float
       def now
         @now
       end

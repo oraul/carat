@@ -57,14 +57,14 @@ module Carat
 
       # Waits the milliseconds, parked, and answers no text; or reads the
       # program's output.
-      # @rbs skip
+      #: () -> String
       def run
         return program if @kind == "program"
         @tasks.sleep(@milliseconds / 1000.0)
         ""
       end
 
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @requests.deliver(self, result)
       end

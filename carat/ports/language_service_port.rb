@@ -10,7 +10,7 @@ module Carat
     class LanguageServicePort
       # Reads what the servers sent and tells them about the documents;
       # answers whether the state changed and the screen should be redrawn.
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> bool
       def poll(state)
         raise NotImplementedError, "LanguageServicePort#poll"
       end
@@ -18,14 +18,14 @@ module Carat
       # Starts the current buffer's server if none runs for its language,
       # whether or not the directory is trusted; answers the message to
       # show, "" when a server starts or runs.
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> String
       def start(state)
         raise NotImplementedError, "LanguageServicePort#start"
       end
 
       # Stops every server and starts the current buffer's again; answers
       # the message to show, "" when a server starts.
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> String
       def restart(state)
         raise NotImplementedError, "LanguageServicePort#restart"
       end
@@ -39,7 +39,7 @@ module Carat
 
       # Answers whether the services owe a tick soon: a wanted completion
       # not yet sent or a request in flight, so the input waits less.
-      # @rbs skip
+      #: () -> bool
       def waiting?
         raise NotImplementedError, "LanguageServicePort#waiting?"
       end

@@ -23,12 +23,12 @@ module Carat
         @listener = listener
       end
 
-      # @rbs skip
+      #: () -> String
       def run
         ""
       end
 
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @containers.arrive(self)
       end

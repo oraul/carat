@@ -28,25 +28,25 @@ module DriversFiberRunnerNamesTest
       @what
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @tasks.sleep(1.0)
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
   end
 
   # A task that names nothing.
   class Quiet < Carat::Domain::AsyncTask
-    # @rbs skip
+    #: () -> String
     def run
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
   end

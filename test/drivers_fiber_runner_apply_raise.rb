@@ -10,12 +10,12 @@ require_relative "../carat/testing"
 module DriversFiberRunnerApplyRaiseTest
   # A task whose apply raises.
   class Halfway < Carat::Domain::AsyncTask
-    # @rbs skip
+    #: () -> String
     def run
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       raise "apply failed"
     end

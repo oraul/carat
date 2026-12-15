@@ -18,13 +18,13 @@ module PortsAsyncAbandonTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @log << "run"
       "answer"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply"
     end

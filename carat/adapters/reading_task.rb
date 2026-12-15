@@ -70,7 +70,7 @@ module Carat
       # now: a text over MarkdownText::REBUILD_INLINE_BYTES in slices, the
       # task parking at the port's pass every so many source lines, rows
       # wrapped, and rows tokenized, a smaller one in one step.
-      # @rbs skip
+      #: () -> String
       def run
         @tasks.sleep(@delay) if @delay > 0.0
         @saved = @source.saved_change
@@ -85,7 +85,7 @@ module Carat
       end
 
       # Swaps the rows into the view when a window still shows it.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @done = true
         docs = @docs

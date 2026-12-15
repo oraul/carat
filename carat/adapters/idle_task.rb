@@ -106,7 +106,7 @@ module Carat
       # the plugins that declare no trigger of their own (git_signs), so
       # none of their work, git included, runs before the editor is on
       # screen.
-      # @rbs skip
+      #: () -> String
       def run
         serve(@services.poll(@state) == true)
         rest
@@ -139,7 +139,7 @@ module Carat
 
       # The task ended without a cancel: nothing to take from the result, its
       # changes were made as the slices ran.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @done = true
       end
