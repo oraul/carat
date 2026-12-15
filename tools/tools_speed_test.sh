@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative stamp-trap scope-empty
+# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -613,6 +613,47 @@ group_ci_trap() {
 }
 
 
+# group_ci_trap_fg: a TERM sent to the script alone (its pid, not its process
+# group) while a long command runs ends the check at once, the command's
+# process with it, and removes the scratch directories: a shell holds a trap
+# until its foreground child ends, so the command runs in the background and
+# the trap ends its group.
+group_ci_trap_fg() {
+  ci_fixture
+  mkdir -p "$work/citf"
+  env TMPDIR="$work/citf" TOOLS_CI_CMD="echo \$\$ > $work/citf.pid; touch $work/citf.started; exec sleep 60" TOOLS_CI_REAL_SPINEL="$ci_real" TOOLS_CI_REF="$ci_pin" TOOLS_CI_TREE="$ci_tree" sh "$here/tools_ci.sh" run > "$work/citf.out" 2>&1 &
+  pid=$!
+  n=0
+  while [ ! -f "$work/citf.started" ] && [ "$n" -lt 40 ]; do
+    sleep 0.5
+    n=$((n + 1))
+  done
+  same "the long command of the check started" yes "$([ -f "$work/citf.started" ] && echo yes || echo no)"
+  kill -s TERM "$pid" 2> /dev/null
+  n=0
+  while kill -0 "$pid" 2> /dev/null && [ "$n" -lt 20 ]; do
+    sleep 0.5
+    n=$((n + 1))
+  done
+  alive=no
+  kill -0 "$pid" 2> /dev/null && alive=yes
+  same "the check ends within 10 seconds of a TERM sent to its pid alone" no "$alive"
+  sleeper=$(cat "$work/citf.pid" 2> /dev/null)
+  if [ "$alive" = yes ]; then
+    kill -s KILL "$pid" 2> /dev/null
+  fi
+  wait "$pid" 2> /dev/null
+  sleep 1
+  sl=no
+  [ -n "$sleeper" ] && kill -0 "$sleeper" 2> /dev/null && sl=yes
+  same "the command's process is ended with the check" no "$sl"
+  if [ "$sl" = yes ]; then
+    kill -s KILL "$sleeper" 2> /dev/null
+  fi
+  same "no scratch directory is left in TMPDIR" "" "$(ls "$work/citf")"
+}
+
+
 # group_scope_deleted: a tools test script the branch deletes or renames is no
 # group any more: its path maps to none, so make tools-test-changed never
 # hands tools_test.sh a group it refuses as unknown; one that still exists
@@ -803,7 +844,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -831,6 +872,7 @@ for g in $groups; do
     ci-make-env) group_ci_make_env ;;
     ci-env) group_ci_env ;;
     ci-trap) group_ci_trap ;;
+    ci-trap-fg) group_ci_trap_fg ;;
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
     stamp-trap) group_stamp_trap ;;
