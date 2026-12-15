@@ -59,4 +59,4 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 ## 8. Findings of review round 1.2
 
 - [x] 8.1 eval of GIT_CONFIG_COUNT from the environment runs any text it holds (finding: eval of GIT_CONFIG_COUNT from the environment runs any text it holds) [review] (test: sh tools/suite_faster_test.sh gitconfig-count)
-- [ ] 8.2 Stamps ignore the warning guard, so a tightened guard is skipped as up to date (finding: Stamps ignore the warning guard, so a tightened guard is skipped as up to date) [review] (test: sh tools/up_to_date_test.sh guard-key)
+- [x] 8.2 Stamps ignore the warning guard, so a tightened guard is skipped as up to date (finding: Stamps ignore the warning guard, so a tightened guard is skipped as up to date) [review] (test: sh tools/up_to_date_test.sh guard-key)
