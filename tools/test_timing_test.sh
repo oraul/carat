@@ -5,7 +5,7 @@
 # the assertions of every test), make test-timing, and the figures the design
 # records.
 # Usage: sh tools/test_timing_test.sh [GROUP...]   with no group, every group runs;
-# groups: run-times one-report report slowest target counts
+# groups: run-times one-report report slowest target counts design
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -298,7 +298,32 @@ total: 8 assertions in 2 tests" "$(cd "$d" && sh "$script" counts 2>&1)"
   same "and says so" 1 "$(grep -c '^counts: no-such-commit is no commit, nothing compared$' "$d/out")"
 }
 
-groups=${*:-run-times one-report report slowest target counts}
+# group_design: openspec/changes/make-test-workflow/design.md records, in its
+# section Figures at the start, the figures of the pin the delivery started
+# from (the pin, the seconds of make test-one, of the runner's compile, of the
+# tests, of the generators check, and of the tools tests, the slowest tests to
+# run and to compile, the assertions of the suite, the setups the tests
+# repeat), and, in Candidate gains, each gain for the contributor's inner loop
+# and for CI with its measured seconds.
+group_design() {
+  design=$root/openspec/changes/make-test-workflow/design.md
+  [ -f "$design" ] || { echo "fail: the change has no design.md"; fail=1; return; }
+  figures=$(sed -n '/^## Figures at the start$/,/^## /p' "$design")
+  gains=$(sed -n '/^## Candidate gains$/,/^## /p' "$design")
+  [ -n "$figures" ] || { echo "fail: design.md has no section Figures at the start"; fail=1; return; }
+  [ -n "$gains" ] || { echo "fail: design.md has no section Candidate gains"; fail=1; return; }
+  for key in 'pin: Spinel d6d4a5f0' 'make test-one' 'make test-build' 'make test-run' 'make generators-check' 'make tools-test' \
+    'slowest to run' 'slowest to compile' 'assertions: 13,344 in 417 tests' 'repeated setup'; do
+    same "Figures at the start holds a line for: $key" yes "$([ "$(printf '%s\n' "$figures" | grep -c -e "^- .*$key")" -ge 1 ] && echo yes || echo no)"
+  done
+  same "every figure line of a part names its seconds" 0 "$(printf '%s\n' "$figures" | grep -e '^- make ' | grep -v -c ' [0-9][0-9.]* s' | tr -d ' ')"
+  n=$(printf '%s\n' "$gains" | grep -c '^- gain: ')
+  same "Candidate gains lists at least five gains" yes "$([ "$n" -ge 5 ] && echo yes || echo "no ($n)")"
+  same "each gain says whether it is for the inner loop or for CI" 0 "$(printf '%s\n' "$gains" | grep '^- gain: ' | grep -v -c -e 'inner loop' -e 'CI' | tr -d ' ')"
+  same "each gain says its seconds" 0 "$(printf '%s\n' "$gains" | grep '^- gain: ' | grep -v -c ' [0-9][0-9.]* s' | tr -d ' ')"
+}
+
+groups=${*:-run-times one-report report slowest target counts design}
 for g in $groups; do
   case $g in
     run-times) group_run_times ;;
@@ -307,6 +332,7 @@ for g in $groups; do
     slowest) group_slowest ;;
     target) group_target ;;
     counts) group_counts ;;
+    design) group_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

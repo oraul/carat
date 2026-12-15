@@ -3072,6 +3072,7 @@ expect "test timing: the report group passes" 0 "^ok   test timing: report$" sh 
 expect "test timing: the slowest group passes" 0 "^ok   test timing: slowest$" sh "$here/test_timing_test.sh" slowest
 expect "test timing: the target group passes" 0 "^ok   test timing: target$" sh "$here/test_timing_test.sh" target
 expect "test timing: the counts group passes" 0 "^ok   test timing: counts$" sh "$here/test_timing_test.sh" counts
+expect "test timing: the design group passes" 0 "^ok   test timing: design$" sh "$here/test_timing_test.sh" design
 
 settle_pool
 if [ -n "$only" ]; then
