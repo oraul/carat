@@ -3021,6 +3021,10 @@ expect "tools speed: the contributor group passes" 0 "^ok   tools speed: contrib
 expect "tools speed: the scoped-docs group passes" 0 "^ok   tools speed: scoped-docs$" sh "$here/tools_speed_test.sh" scoped-docs
 expect "tools speed: the times group passes" 0 "^ok   tools speed: times$" sh "$here/tools_speed_test.sh" times
 expect "tools speed: the workflow-shards group passes" 0 "^ok   tools speed: workflow-shards$" sh "$here/tools_speed_test.sh" workflow-shards
+expect "tools speed: the design group passes" 0 "^ok   tools speed: design$" sh "$here/tools_speed_test.sh" design
+expect "tools speed: the order group passes" 0 "^ok   tools speed: order$" sh "$here/tools_speed_test.sh" order
+expect "tools speed: the order-slices group passes" 0 "^ok   tools speed: order-slices$" sh "$here/tools_speed_test.sh" order-slices
+expect "tools speed: the wired group passes" 0 "^ok   tools speed: wired$" sh "$here/tools_speed_test.sh" wired
 
 # What a case sees of the scoping: none of it (tools/tools_speed_test.sh env).
 section env_check
