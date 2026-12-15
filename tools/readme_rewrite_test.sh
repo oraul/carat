@@ -96,7 +96,7 @@ ake test-build` check their own reports on every build |
 | `make config-current` | Fail when `make gen-config` rewrote the config mirror or the plugin registry; with the generator up to date (after a passing `make build`) it compiles nothing |
 | `make docs-lint` | Check the documents agents read: `d
  item of the lane queues tagged with a tier and a size |
-| `make tools-test` | Test the shell tools behind CI and the workflow in temporary repositories |
+| `make tools-test` | Test the shell tools behind CI and the workflow in temporary repositories, whose fixture commits are unsigned (`commit.gpgsign=false` through the environment, so a run does not depend on the signing configuration of whoever starts it); a row, `tools/test_timing.sh counts row`, fails a test whose assertions dropped, or whose snapshot vanished, since the merge base of the branch with origin/main |
 | `make gates` | Check the branch against the rules: the
 very changed tool script, and the attribution settings |
 | `make check` | Run every stage of `CHECK_STAGES` in or
