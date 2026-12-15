@@ -9,8 +9,11 @@
 # Usage: sh tools/generators_check.sh generators|header [ROOT]
 #   (default: this repository)
 #   generators  copy ROOT (without .git, tmp, and build) to a temporary
-#               directory, start a git repository with one empty commit
-#               there, run each generator there once, then run make
+#               directory (the same one on every run of a root, so Spinel's
+#               compile cache serves its units; another run of the same root
+#               at the same time uses a directory of its own), start a git
+#               repository with one empty commit there, run each generator
+#               there once, then run make
 #               gen-config, lint, test-build, and test-run in the copy, the
 #               toolchain, the compile cache, and the editor binary being
 #               ROOT's; the copy is removed. Exits 1 on the first failure,
@@ -48,8 +51,34 @@ fail() {
 }
 
 generators() {
-  copy=$(mktemp -d "${TMPDIR:-/tmp}/carat-generators.XXXXXX") || exit 2
-  trap 'rm -rf "$copy"' EXIT
+  # The copy is made at a directory that names ROOT, the same on every run:
+  # the C Spinel generates holds the path of its sources, so a copy at a new
+  # directory each time misses every unit of the compile cache and a copy at
+  # the same one is served by it (the second run of a root with nothing
+  # changed compiles no unit). The directory is held by a lock holding the
+  # process that made it; a run that finds a live lock (another run of the
+  # same root) copies to a directory of its own, and a lock whose process is
+  # gone is taken over.
+  stable=${TMPDIR:-/tmp}/carat-generators-$(printf '%s' "$root" | cksum | cut -d' ' -f1)
+  held=
+  if ! mkdir "$stable.lock" 2> /dev/null; then
+    old=$(cat "$stable.lock/pid" 2> /dev/null)
+    if [ -n "$old" ] && ! kill -0 "$old" 2> /dev/null; then
+      rm -rf "$stable.lock"
+      mkdir "$stable.lock" 2> /dev/null && held=$stable.lock
+    fi
+  else
+    held=$stable.lock
+  fi
+  if [ -n "$held" ]; then
+    echo $$ > "$held/pid"
+    copy=$stable
+    rm -rf "$copy"
+    mkdir -p "$copy" || exit 2
+  else
+    copy=$(mktemp -d "${TMPDIR:-/tmp}/carat-generators.XXXXXX") || exit 2
+  fi
+  trap 'rm -rf "$copy" "$held"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
   (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$copy" && tar -xf -) ||
