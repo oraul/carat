@@ -16,6 +16,7 @@
 - [x] 1.12 A case of tools_test.sh sees no TOOLS_TEST_ONLY, TOOLS_TEST_LIST, or TOOLS_TEST_TIMES, so a nested run is whole and keeps its own file [sprint 1] (test: sh tools/tools_speed_test.sh env)
 - [x] 1.13 workflow_test.sh with no group runs its default list in shares side by side, the 270 s of one process cut to the longest share [sprint 1] (test: sh tools/tools_speed_test.sh workflow-shards)
 - [x] 1.14 The timed probes run first and the longest pooled cases next, so the pool never drains for a probe while a long case runs [sprint 1] (test: sh tools/tools_speed_test.sh order)
+- [ ] 1.15 The rows that run first sit below the first banner of tools_test.sh, so no slice of tools_backlog_test.sh holds them [sprint 1] (test: sh tools/tools_speed_test.sh order-slices)
 
 ## 2. The workflow: the PATH of the proof, the merger's lookup, check stages detached and flagged
 

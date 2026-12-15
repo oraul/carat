@@ -5,7 +5,7 @@
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
-# scoped-docs times workflow-shards env rows design order
+# scoped-docs times workflow-shards env rows design order order-slices
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -414,7 +414,22 @@ group_design() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order}
+# group_order_slices: the slices of tools_backlog_test.sh (slice_run) keep the
+# header of tools_test.sh up to its first banner line and run it with the
+# cases of one section, so the slow rows that run first sit below that banner,
+# after it and before the first section's own code: a slice never holds them.
+group_order_slices() {
+  t="$root/tools/tools_test.sh"
+  banner=$(grep -n -m 1 '^# -\{20,\}' "$t" | cut -d: -f1)
+  first=$(grep -n -m 1 'the upstream-cache probe passes' "$t" | cut -d: -f1)
+  last=$(grep -n -m 1 'workflow: tools/workflow_test.sh passes every group' "$t" | cut -d: -f1)
+  same "the first row that runs first is below the first banner" yes "$([ "$first" -gt "$banner" ] && echo yes || echo no)"
+  same "the every-group row of workflow_test.sh is below it too" yes "$([ "$last" -gt "$banner" ] && echo yes || echo no)"
+  same "the header above the banner holds no case of the pin test" 0 "$(sed -n "1,${banner}p" "$t" | grep -c 'spinel_pin_test[.]sh')"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -431,6 +446,7 @@ for g in $groups; do
     rows) group_rows ;;
     design) group_design ;;
     order) group_order ;;
+    order-slices) group_order_slices ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
