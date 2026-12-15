@@ -269,6 +269,11 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 | d6d4a5f0 | test/plugins_tasks.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
 | d6d4a5f0 | test/editor_finder_groups.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
 | d6d4a5f0 | test/lint.rb | 0 | none |
+| d6d4a5f0 (main c9550636) | test/runner/run_all.rb | 13 | packages/pty/pty.rb 9, builtins/enumerable.rb 3, builtins/process_detach.rb 1 |
+| d6d4a5f0 (main c9550636) | test/runner/shard_1.rb | 10 | packages/pty/pty.rb 6, builtins/enumerable.rb 3, builtins/process_detach.rb 1 |
+| d6d4a5f0 (main c9550636) | test/runner/shard_2.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
+| d6d4a5f0 (main c9550636) | test/runner/shard_3.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
+| d6d4a5f0 (main c9550636) | test/runner/shard_4.rb | 2 | builtins/enumerable.rb 1, builtins/process_detach.rb 1 |
 
 ## Pin Manifest#bindings and drop the seeds of its readers
 
@@ -440,3 +445,32 @@ Sprint tasks a delivery did not finish, each with its whole entry.
 - Where: `carat/plugin_api.rb` (`Manifest`, `@actions`, `@commands`, `@options`, `@option_types`, each `untyped` with its reason), `carat/domain/manifest_check.rb` (the checks that read a member of any shape), and the rows of `test/domain_plugin_manifest.rb` and `test/use_cases_plugin_hardening.rb` that build a manifest of the wrong shape (actions that are a string, options that are a hash, option types that are symbols)
 - Accepted when: `ManifestCheck` checks the value of a plugin's table without building a `Manifest` of the wrong shape, so the four members are pinned with the types the plugins' tables have, `--strict-rbs` reports no annotation contradicted, the build of the release binary has no C error where a plugin's `{}` meets another table, every row and assertion of both test files is kept, and the reasoned untyped of the plugin layer (10 after rbs-escapes) comes back to 6
 - Entry: pinned on the four members, the rows that build a manifest of the wrong shape make `--strict-rbs` report an annotation contradicted, and a pin `Hash[String, String]` on the commands fails the build of the release binary in C where a plugin's `{}` meets another table (`initialization of sp_StrStrHash * from sp_StrPolyHash *`), at Spinel d6d4a5f0; the four members were untyped before the lint rule of rbs-escapes with no pin, so the count of reasoned untyped names escapes that already existed, 4 of the 10 of the plugin layer; the design of rbs-escapes, the section "Record members", holds the figures.
+
+## What only Spinel can change in the counted-apart slots of each root
+
+- From: the delivery of rbs-escapes, task 5 (plan task 5, rbs-escapes (5))
+- Source: the user's request of 2026-12-14, scope item 5 ("Anything only Spinel can change goes to the deferred list with its figures"), no queue line or backlog entry
+- Heading: What only Spinel can change in the counted-apart slots of each root
+- Where: `tools/spinel_warnings.sh` (`classes`, the classifier of the slots the guard counts apart) and `tools/escape_budget.txt` (the counts of the carat side, held once and only lowered); the eight `# @rbs skip` that stay in `carat/` (the methods named below); the entries above that hold the same classes by layer (the splat parameters and the synthesized returns of each layer) and the toolchain's entry, whose table takes the rows of the shards
+- Accepted when: a change of Spinel, or of the shape of a carat method it accepts, removes what each class below counts: the splat parameters `__condr` and `__condk` it adds to a method that takes a block or a splat, the chains that end at a value it gives no typed form, the returns it synthesizes for the methods it versions, the pin it does not apply (a `Queue`, a signature on a method mixed into a class) and the list of program objects it gives no typed form (`Domain::RunningTask`); the counts below are then 0 at the pin that carries it, the rows of `tools/escape_budget.txt` and of the entries above fall with them, and each skip below takes the signature of its family
+- Entry: counted at d6d4a5f0 on 2026-12-15 at main c9550636 with this change's signatures (`make widen-origins T=ROOT` for each root, whose classes are those of `sh tools/spinel_warnings.sh classes`). The columns are the classes only Spinel can change: `splat` (the splat parameters Spinel adds), `construction` (a chain that says by construction, none at the pin), `no-form` (a chain that ends at a value with no typed form: the `running` of the fiber runner and of the manual double), `synth-return` (the return Spinel synthesizes for a method that carries a whole signature, which no signature names), and `abstract-return` (the base method that only raises and stays without a return signature, `AsyncPort#running`, a list of program objects). The toolchain's class is held by the entry of the slots born in the toolchain's bundled files, where the table takes the rows of the runner and the shards. The classes of carat's own code that a signature or a typed caller can still change (the untraced chains, the never-bound parameters, the representation returns) are held by the rows of `tools/escape_budget.txt`, not here. No `--strict-rbs` error and no pin dropped or not applied was printed at the pin on any root, so each stay below is a pin Spinel does not apply or a type it has no form for, measured by the compile that took the signature away
+
+| pin | root | splat | construction | no-form | synth-return | abstract-return |
+| --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | bin/carat.rb | 734 | 0 | 2 | 74 | 1 |
+| d6d4a5f0 | test/runner/run_all.rb | 1100 | 0 | 4 | 237 | 1 |
+| d6d4a5f0 | test/runner/shard_1.rb | 890 | 0 | 4 | 139 | 1 |
+| d6d4a5f0 | test/runner/shard_2.rb | 888 | 0 | 4 | 133 | 1 |
+| d6d4a5f0 | test/runner/shard_3.rb | 884 | 0 | 4 | 137 | 1 |
+| d6d4a5f0 | test/runner/shard_4.rb | 864 | 0 | 4 | 137 | 1 |
+
+The `# @rbs skip` that stay in `carat/` and `bin/`, 8 of the 92 before this change, each with the reason measured:
+
+- `carat/use_cases/concerns/guarded.rb`, `guarded`: a signature on a method mixed into a class is not applied, and `lint` requires the skip on a concern's methods.
+- `carat/use_cases/concerns/reporting.rb`, `report`: a concern's method, as above.
+- `carat/use_cases/concerns/undo_syncing.rb`, `synced_walk`: a concern's method, as above; it holds the one untraced-skip slot of every root.
+- `carat/ports/async_port.rb`, `running`: the list of program objects (`Domain::RunningTask`) has no typed form, so the base keeps its return in prose, held in `ABSTRACT_UNSIGNED` of `test/lint.rb`.
+- `carat/drivers/fiber_runner.rb`, `running`: an override of the method above, the same list, and the two no-form slots of the editor root.
+- `carat/doubles/manual_async.rb`, `running`: an override of the method above, the same list.
+- `carat/drivers/process_runner.rb`, `write_input`: it takes a `Queue`, whose pin Spinel does not apply, and answers a `Thread`.
+- `carat/drivers/process_runner.rb`, `drain`: it takes the same `Queue`.
