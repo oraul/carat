@@ -4,7 +4,8 @@
 # tools/tools_scope.sh, make tools-test-changed), the seconds of each case,
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: stamp filter scope-map scope-all changed full
+# groups: stamp filter scope-map scope-all changed full contributor
+# scoped-docs
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -251,7 +252,30 @@ group_full() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full}
+# group_contributor: the contributor's file tells it to iterate on its task's
+# own command plus make tools-test-changed and to leave the whole make
+# tools-test to verify, and stays within its budget of 8 KiB.
+group_contributor() {
+  f="$root/.claude/agents/contributor.md"
+  same "contributor.md names make tools-test-changed" 1 "$(grep -c -F 'make tools-test-changed' "$f")"
+  same "contributor.md leaves the whole make tools-test to verify" 1 "$(grep -c -F 'leave the whole `make tools-test` to verify' "$f")"
+  same "contributor.md stays within 8192 bytes" yes "$([ "$(wc -c < "$f")" -le 8192 ] && echo yes || echo no)"
+}
+
+# group_scoped_docs: docs/conventions.md and docs/workflow.md name make
+# tools-test-changed, TOOLS_TEST_ONLY, and that verify and CI run the whole
+# suite.
+group_scoped_docs() {
+  for d in conventions workflow; do
+    f="$root/docs/$d.md"
+    same "docs/$d.md names make tools-test-changed" 1 "$([ "$(grep -c -F 'make tools-test-changed' "$f")" -ge 1 ] && echo 1 || echo 0)"
+    same "docs/$d.md names TOOLS_TEST_ONLY" 1 "$([ "$(grep -c -F 'TOOLS_TEST_ONLY' "$f")" -ge 1 ] && echo 1 || echo 0)"
+    same "docs/$d.md says verify and CI run the whole suite" 1 "$([ "$(grep -c -F 'verify and CI run the whole' "$f")" -ge 1 ] && echo 1 || echo 0)"
+  done
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -260,6 +284,8 @@ for g in $groups; do
     scope-all) group_scope_all ;;
     changed) group_changed ;;
     full) group_full ;;
+    contributor) group_contributor ;;
+    scoped-docs) group_scoped_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
