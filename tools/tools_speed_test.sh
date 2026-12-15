@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found stamp-serial
+# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found stamp-serial deferred-served
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1164,7 +1164,22 @@ group_stamp_serial() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found stamp-serial}
+# group_deferred_served: every task of the plan is served by a task of the
+# change's tasks.md tagged [sprint N] for it (the tag tools/workflow.sh outcome
+# reads), so the plan's tasks the delivery finished are never reported as
+# having no task, and docs/deferred.md holds no entry of this plan's tasks.
+group_deferred_served() {
+  for d in "$root/openspec/changes/tools-test-speed" "$root"/openspec/changes/archive/????-??-??-tools-test-speed; do
+    [ -f "$d/plan.md" ] && [ -f "$d/tasks.md" ] && break
+  done
+  same "the plan and the tasks of the change are found" yes "$([ -f "$d/plan.md" ] && [ -f "$d/tasks.md" ] && echo yes || echo no)"
+  for n in $(sed -n -E 's/^## Task ([0-9]+): .*/\1/p' "$d/plan.md"); do
+    same "a task of tasks.md is tagged [sprint $n]" yes "$(grep -q -E "^- \[[ x]\] [0-9][0-9.]* .*\[sprint $n\]" "$d/tasks.md" && echo yes || echo no)"
+  done
+  same "docs/deferred.md holds no entry from the plan of the change" 0 "$(grep -c -x -F -e '- From: openspec/changes/tools-test-speed/plan.md' "$root/docs/deferred.md")"
+}
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found stamp-serial deferred-served}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -1198,6 +1213,7 @@ for g in $groups; do
     workflow-shards-bad) group_workflow_shards_bad ;;
     design-found) group_design_found ;;
     stamp-serial) group_stamp_serial ;;
+    deferred-served) group_deferred_served ;;
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
     stamp-trap) group_stamp_trap ;;
