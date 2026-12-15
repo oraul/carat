@@ -286,7 +286,7 @@ change_file() {
 # escapes_file NAME: the path of NAME in the change rbs-escapes, open or
 # archived.
 escapes_file() {
-  for dir in openspec/changes/rbs-escapes openspec/changes/archive/*-rbs-escapes; do
+  for dir in openspec/changes/rbs-escapes openspec/changes/archive/????-??-??-rbs-escapes; do
     [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
   done
   echo "openspec/changes/rbs-escapes/$1"
