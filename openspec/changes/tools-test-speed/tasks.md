@@ -22,7 +22,7 @@
 
 - [x] 2.1 A task whose command runs spinel or spin by bare name is confirmed by tdd under runs_at and prove_gone [sprint 2] (test: sh tools/workflow_test.sh tdd-path-spinel)
 - [x] 2.2 A command that runs ruby reaches the refusing stub of tools/noruby under runs_at and under prove_gone [sprint 2] (test: sh tools/workflow_test.sh tdd-path-ruby)
-- [ ] 2.3 The PATH of both is the one make gives a recipe, and the memo keys and verdicts of existing tasks are unchanged [sprint 2] (test: sh tools/workflow_test.sh tdd-path-order)
+- [x] 2.3 The PATH of both is the one make gives a recipe, and the memo keys and verdicts of existing tasks are unchanged [sprint 2] (test: sh tools/workflow_test.sh tdd-path-order)
 - [ ] 2.4 workflow.sh's usage text says the PATH [sprint 2] (test: sh tools/workflow_test.sh tdd-path-usage)
 - [ ] 2.5 The merger's prompt in deliver.js hands it the lookup with the full branch, head=OWNER:BRANCH [sprint 2] (test: sh tools/workflow_test.sh merger-head-prompt)
 - [ ] 2.6 merger.md step 1 says the head is the full branch name, its type/ prefix included, within its 8 KiB budget [sprint 2] (test: sh tools/workflow_test.sh merger-head-doc)
