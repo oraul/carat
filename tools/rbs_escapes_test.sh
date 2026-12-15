@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes
+# groups: classes table
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -211,10 +211,48 @@ group_classes() {
   cd "$here/.." || exit 1
 }
 
-groups=${*:-classes}
+# change_file NAME: the path of NAME in the change rbs-escapes, open or
+# archived.
+change_file() {
+  for dir in openspec/changes/rbs-escapes openspec/changes/archive/*-rbs-escapes; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-escapes/$1"
+}
+
+# group_table: the design holds, for each root the guard compiles as a whole
+# (bin/carat.rb, the runner, and each of its shards), the table of its
+# counted-apart slots by class, and its counts sum to the guard's line
+# recorded beside it: made by Spinel plus declared untyped.
+group_table() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(sed -n '/^## Counted-apart slots by cause$/,/^## /p' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c '^## Counted-apart slots by cause$')"
+  same "it names the pin once" 1 "$(printf '%s\n' "$sec" | grep -c '^Pin: Spinel d6d4a5f0\.$')"
+  same "it says what the session's 1,172 and the guard's 1,147 are" 1 "$(printf '%s\n' "$sec" | grep -c '1,172.*1,147')"
+  classes="splat construction no-form declared toolchain untraced-whole untraced-pins untraced-skip untraced-other never-bound synth-return skip-return abstract-return representation"
+  for root in bin/carat.rb test/runner/run_all.rb test/runner/shard_1.rb test/runner/shard_2.rb test/runner/shard_3.rb test/runner/shard_4.rb; do
+    one=$(printf '%s\n' "$sec" | sed -n "/^### $(printf '%s' "$root" | sed 's#/#\\/#g')\$/,/^### /p")
+    same "the table of $root is there" 1 "$(printf '%s\n' "$one" | grep -c "^### $root\$")"
+    guard=$(printf '%s\n' "$one" | sed -n 's/^The guard says: \([0-9]*\) widened slot(s) made by Spinel and \([0-9]*\) declared untyped: counted apart, not failed\.$/\1 \2/p')
+    same "the table of $root records the guard's line" 1 "$(printf '%s\n' "$guard" | grep -c '^[0-9][0-9]* [0-9][0-9]*$')"
+    want=$(printf '%s\n' "$guard" | awk '{ print $1 + $2 }')
+    for c in $classes; do
+      same "the table of $root has the row of $c" 1 "$(printf '%s\n' "$one" | grep -c "^| $c | [a-z]* | [0-9][0-9]* | ")"
+    done
+    sum=$(printf '%s\n' "$one" | awk -F'|' -v cl="$classes" 'BEGIN { n = split(cl, C, " "); for (i = 1; i <= n; i++) k[C[i]] = 1 } { g = $2; gsub(/ /, "", g); if (g in k) s += $4 } END { print s + 0 }')
+    total=$(printf '%s\n' "$one" | sed -n 's/^| total | | \([0-9][0-9]*\) | | |$/\1/p')
+    same "the classes of $root sum to the guard's made plus declared" "$want" "$sum"
+    same "the total row of $root is that sum" "$want" "$total"
+  done
+}
+
+groups=${*:-classes table}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
+    table) group_table ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
