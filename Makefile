@@ -223,11 +223,26 @@ UP_KEY = $(SPINEL_REF) $(DEV_FLAGS) $(RBS_FLAGS)
 # fails: the leg of make diagnose that finds them, in the compile itself.
 define dev_compile
 	@mkdir -p $(dir $(3))
-	@$(if $(5),sh tools/up_to_date.sh begin $(3),rm -f $(3))
+	$(if $(5),$(dev_compile_stamped),$(dev_compile_plain))
+endef
+define dev_compile_plain
+	@rm -f $(3)
 	@echo "spinel $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)"
-	@SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)$(if $(5), || { sh tools/up_to_date.sh drop $(3); exit 1; })
-	@$(if $(5),sh tools/up_to_date.sh stamp $(3) $(2) "$(UP_KEY)")
+	@SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)
 	@$(UNIT_SUMMARY) $(3).timing
+endef
+define dev_compile_stamped
+	@if why=$$(sh tools/up_to_date.sh check $(3) $(2) "$(UP_KEY)"); then \
+	  echo "$(1): $(2) up to date, no compile ($(3))"; \
+	else \
+	  echo "$(1): $$why"; \
+	  sh tools/up_to_date.sh begin $(3); \
+	  echo "spinel $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)"; \
+	  SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3) \
+	    || { sh tools/up_to_date.sh drop $(3); exit 1; }; \
+	  sh tools/up_to_date.sh stamp $(3) $(2) "$(UP_KEY)"; \
+	  $(UNIT_SUMMARY) $(3).timing; \
+	fi
 endef
 # The canonical stage list: make check runs it in order, and CI runs the
 # same targets but gates, which need the branch's history, which a pull
