@@ -62,7 +62,8 @@ generators() {
   # to a directory of mktemp. It is held by a lock holding the process that
   # made it; a run that finds a live lock (another run of the same root)
   # copies to a directory of its own, and a lock whose process is gone is
-  # taken over by the one run that wins the claim LOCK.takeover.PID.
+  # taken over by the one run that wins the claim LOCK.takeover.PID (a lock
+  # with no pid, older than a minute, the claim LOCK.takeover.none).
   uid=$(id -u)
   parent=${TMPDIR:-/tmp}/carat-generators-$uid
   stable=$parent/$(printf '%s' "$root" | cksum | cut -d' ' -f1)
@@ -74,15 +75,31 @@ generators() {
     else
       old=$(cat "$stable.lock/pid" 2> /dev/null)
       case $old in *[!0-9]*) old= ;; esac
-      # One run alone wins the claim for a dead pid; under it the lock must
-      # still hold that pid, so a lock another run just made is never removed.
-      if [ -n "$old" ] && ! kill -0 "$old" 2> /dev/null &&
-        mkdir "$stable.lock.takeover.$old" 2> /dev/null; then
-        if [ "$(cat "$stable.lock/pid" 2> /dev/null)" = "$old" ]; then
+      # A lock with a pid is dead when its process is gone; a lock with no
+      # pid file, left by a run killed between making it and writing its pid,
+      # is dead once it is older than a minute (its pid is written within
+      # moments), and its claim is LOCK.takeover.none.
+      dead=
+      if [ -n "$old" ]; then
+        kill -0 "$old" 2> /dev/null || dead=$old
+      elif [ ! -e "$stable.lock/pid" ] && [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then
+        dead=none
+      fi
+      # One run alone wins the claim for a dead lock; under it the lock must
+      # still be that one (the same pid, or still no pid file and still old),
+      # so a lock another run just made is never removed.
+      if [ -n "$dead" ] && mkdir "$stable.lock.takeover.$dead" 2> /dev/null; then
+        same_lock=0
+        if [ "$dead" != none ]; then
+          [ "$(cat "$stable.lock/pid" 2> /dev/null)" = "$dead" ] && same_lock=1
+        elif [ ! -e "$stable.lock/pid" ] && [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then
+          same_lock=1
+        fi
+        if [ "$same_lock" = 1 ]; then
           rm -rf "$stable.lock"
           mkdir "$stable.lock" 2> /dev/null && held=$stable.lock
         fi
-        rmdir "$stable.lock.takeover.$old"
+        rmdir "$stable.lock.takeover.$dead"
       fi
     fi
   fi
