@@ -62,3 +62,8 @@
 - [x] 5.1 A relative TOOLS_TEST_TIMES path is truncated in one directory and written in another (finding: A relative TOOLS_TEST_TIMES path is truncated in one directory and written in another) [review] (test: sh tools/tools_speed_test.sh times-relative)
 - [x] 5.2 group_stamp can leave its planted stamp in the real build/build.stamp when interrupted (finding: group_stamp can leave its planted stamp in the real build/build.stamp when interrupted) [review] (test: sh tools/tools_speed_test.sh stamp-trap)
 - [x] 5.3 A new tools test script that tools_test.sh does not run gives a scoped run that passes with 0 rows (finding: A new tools test script that tools_test.sh does not run gives a scoped run that passes with 0 rows) [review] (test: sh tools/tools_speed_test.sh scope-empty)
+
+## 6. Review round 1.4 of the delivery
+
+- [ ] 6.1 tools_ci.sh trap on TERM runs only after the foreground check ends (finding: tools_ci.sh trap on TERM runs only after the foreground check ends) [review] (test: sh tools/tools_speed_test.sh ci-trap-fg)
+- [ ] 6.2 stamp and stamp-trap groups both plant and restore the real build/build.stamp with no mutual exclusion (finding: stamp and stamp-trap groups both plant and restore the real build/build.stamp with no mutual exclusion) [review] (test: sh tools/tools_speed_test.sh stamp-lock)
