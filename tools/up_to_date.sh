@@ -5,7 +5,7 @@
 # tools/spinel_warnings.sh is never left for anything to run.
 #
 # Usage:
-#   tools/up_to_date.sh check BIN ROOT KEY
+#   tools/up_to_date.sh check BIN ROOT KEY [TEST]
 #       print "up to date" and exit 0 when BIN is current for the program
 #       ROOT, and print "stale: REASON" and exit 1 otherwise. Current means
 #       BIN exists, BIN.stamp exists and holds the key, and no file of the
@@ -16,7 +16,12 @@
 #       --dump-load-graph ROOT, every file the program loads (about 50 ms),
 #       and the toolchain files are those spin flags --deps names. An empty
 #       answer, a file that is gone, or a toolchain file that is gone is no
-#       proof: stale.
+#       proof: stale. With TEST, BIN is the binary of a program that holds
+#       TEST (a shard of the test runner, ROOT its program): it is current
+#       for TEST when its stamp holds the key and neither ROOT nor any file
+#       TEST loads, the load graph asked of TEST, is newer than the stamp,
+#       so a test is run from a shard that is current for it, whatever else
+#       the shard loads.
 #   tools/up_to_date.sh begin BIN
 #       remove BIN and BIN.stamp and mark the start of a compile (BIN.start),
 #       so that no stale binary is left to run whatever the compile does
@@ -49,14 +54,14 @@ stale() {
 }
 
 check() {
-  bin=$1 rootfile=$2 key=$3
+  bin=$1 rootfile=$2 key=$3 graphroot=${4:-$2}
   stamp=$bin.stamp
   [ -f "$bin" ] || stale "no binary at $bin"
   [ -f "$stamp" ] || stale "no stamp at $stamp"
   [ "$(cat "$stamp")" = "$(keytext "$rootfile" "$key")" ] || stale "the version of Spinel, its flags, or the key changed"
-  graph=$(spinel $(spin flags 2> /dev/null) --dump-load-graph "$rootfile" 2> /dev/null | sed -n 's/^file [0-9]* //p')
-  [ -n "$graph" ] || stale "Spinel printed no load graph for $rootfile"
-  files=$(printf '%s\n' "$graph")
+  graph=$(spinel $(spin flags 2> /dev/null) --dump-load-graph "$graphroot" 2> /dev/null | sed -n 's/^file [0-9]* //p')
+  [ -n "$graph" ] || stale "Spinel printed no load graph for $graphroot"
+  files=$(printf '%s\n%s\n' "$graph" "$rootfile")
   while IFS= read -r f; do
     [ -f "$f" ] || stale "$f is gone"
     [ "$f" -nt "$stamp" ] && stale "$f is newer than the last compile"
@@ -73,8 +78,8 @@ EOF
 
 case ${1:-} in
   check)
-    [ $# -eq 4 ] || usage
-    check "$2" "$3" "$4" ;;
+    [ $# -eq 4 ] || [ $# -eq 5 ] || usage
+    check "$2" "$3" "$4" "${5:-$3}" ;;
   begin)
     [ $# -eq 2 ] || usage
     rm -f "$2" "$2.stamp" "$2.start"

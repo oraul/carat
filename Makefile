@@ -244,7 +244,12 @@ define dev_compile_plain
 	@$(UNIT_SUMMARY) $(3).timing
 endef
 define dev_compile_stamped
-	@if why=$$(sh tools/up_to_date.sh check $(3) $(2) "$(UP_KEY)"); then \
+	@$(dev_compile_stamped_sh)
+endef
+# The shell text of the stamped compile, which make test-one also runs inside
+# its own recipe line when the runner is not up to date for the test.
+define dev_compile_stamped_sh
+if why=$$(sh tools/up_to_date.sh check $(3) $(2) "$(UP_KEY)"); then \
 	  echo "$(1): $(2) up to date, no compile ($(3))"; \
 	else \
 	  echo "$(1): $$why"; \
@@ -487,12 +492,24 @@ $(SHARD_TARGETS): test-build-shard-%:
 test-run:
 	sh tools/run_tests.sh $(TEST_BIN) $(TESTS)
 
-## test-one: compile one test program on its own with the development flags and run it against its snapshot, e.g. make test-one T=test/domain_buffer.rb; the compile keeps Spinel's phase report in build/test-one/NAME.timing and prints its unit summary as dev-build does; a smoke test builds the editor first
+## test-one: run one test against its snapshot, e.g. make test-one T=test/domain_buffer.rb, from build/test/run_all when the shard that holds the test is up to date for every file the test loads (build/test/run_all_K.stamp, tools/up_to_date.sh), and otherwise by compiling the test alone, which keeps Spinel's phase report in build/test-one/NAME.timing, prints its unit summary as dev-build does, and skips the compile, saying so, when build/test-one/NAME is up to date; its outputs are kept in build/test-one; a smoke test builds the editor first
 test-one:
 	@case "$(T)" in test/*.rb) ;; *) echo "usage: make test-one T=test/NAME.rb" >&2; exit 2 ;; esac
 	@case "$(T)" in test/smoke_*) $(MAKE) --no-print-directory build ;; esac
-	$(call dev_compile,test-one,$(T),$(ONE_BIN),$(T) did not compile,stamped)
-	sh tools/run_tests.sh $(ONE_BIN) $(T)
+	@mkdir -p $(ONE_DIR)
+	@k=$$(sh tools/shards.sh list | awk -v n="$(basename $(notdir $(T)))" '$$2 == n { print $$1 }'); \
+	if [ -z "$$k" ]; then why="$(T) is in no shard"; \
+	elif [ ! -x $(TEST_BIN) ]; then why="no runner at $(TEST_BIN)"; \
+	elif why=$$(sh tools/up_to_date.sh check $(TEST_BIN)_$$k test/runner/shard_$$k.rb "$(UP_KEY)" $(T)); then why=; \
+	fi; \
+	if [ -z "$$why" ]; then \
+	  echo "test-one: $(T) runs from the runner $(TEST_BIN)_$$k, up to date for every file it loads"; \
+	  RUN_TESTS_OUT=$(ONE_DIR) sh tools/run_tests.sh $(TEST_BIN) $(T); \
+	else \
+	  echo "test-one: not from the runner: $$why"; \
+	  $(call dev_compile_stamped_sh,test-one,$(T),$(ONE_BIN),$(T) did not compile); \
+	  RUN_TESTS_OUT=$(ONE_DIR) sh tools/run_tests.sh $(ONE_BIN) $(T); \
+	fi
 
 ## test-timing: time each part of PARTS (default test-build, test-run, generators-check, tools-test, and test-one when T names a test), one make target after the other, then print the report of tools/test_timing.sh: the seconds of each part, of each shard's phases (analysis, C generation, C compile, the units of C the cache served and missed), of each test, and of make test-one; a part that fails is reported and fails the target after the others ran
 test-timing:

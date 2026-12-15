@@ -12,8 +12,10 @@
 # test/*.rb is run. Each test runs in a process of its own; its standard
 # output and standard error, merged, must equal test/NAME.rb.expected byte
 # for byte, and it must exit 0. A test without a snapshot fails: nothing here
-# ever compares against an interpreter. The outputs are kept under
-# build/test/ next to the runner for inspection, with times.tsv, the
+# ever compares against an interpreter. The outputs are kept next to the
+# runner (build/test/) for inspection, or in RUN_TESTS_OUT when that names a
+# directory (make test-one keeps its own under build/test-one, so a call of
+# it never overwrites those of a run of the whole suite), with times.tsv, the
 # milliseconds of each test of the run (the measurement of the change
 # make-test-workflow: tools/test_timing.sh reads it).
 #
@@ -36,7 +38,8 @@ fi
 if [ $# -eq 0 ]; then
   set -- test/*.rb
 fi
-out_dir=$(dirname "$runner")
+out_dir=${RUN_TESTS_OUT:-$(dirname "$runner")}
+mkdir -p "$out_dir"
 
 jobs=${RUN_TESTS_JOBS:-4}
 case $jobs in
