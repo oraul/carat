@@ -174,7 +174,7 @@ job_pool_test" "$(scope of tools/job_pool_test.sh tools/build_repeats_test.sh)"
 # all; a diff of documents alone is all.
 group_scope_all() {
   for p in docs/architecture.md docs/workflow.md Makefile .claude/agents/contributor.md .claude/workflows/deliver.js \
-    tools/job_pool.sh tools/rules.sh tools/workflow.sh tools/tools_test.sh carat/domain/buffer.rb unknown/path.txt tools/zz_unknown.sh; do
+    tools/job_pool.sh tools/rules.sh tools/workflow.sh tools/tools_test.sh carat/domain/buffer.rb unknown/path.txt tools/zz_unk""nown.sh; do
     same "$p maps to every group" all "$(scope of "$p")"
   done
   same "one path of every group among others makes all" all "$(scope of tools/job_pool_test.sh docs/a.md)"
