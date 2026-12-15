@@ -20,8 +20,11 @@
 #       before the fix commit of the same scope, and COMMAND, run in a
 #       throwaway worktree, fails at the red commit and passes at the
 #       fix, with PREFIX, SPINEL_SRC, and SPINEL_CACHE_DIR at the current
-#       worktree's toolchain; "(dup-of: ID)" stands on that task, "(gone: COMMAND)" on a
-#       search that exits 1 at HEAD. A command another task also names
+#       worktree's toolchain and its PATH as make gives a recipe, so spinel,
+#       spin, and a refused ruby run by bare name:
+#       tools/noruby first, then PREFIX/bin, then the caller's PATH, and
+#       a gone search too; "(dup-of: ID)" stands on that task,
+#       "(gone: COMMAND)" on a search that exits 1 at HEAD. A command another task also names
 #       (after dropping "./") is shared, as when rows live in one test
 #       file: besides failing at the red and passing at the fix, it must
 #       pass at the parent of its red commit, so the red fails by its
