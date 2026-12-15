@@ -4603,6 +4603,12 @@ if [ $# -eq 0 ]; then
     exit 1
   fi
   shards=${WORKFLOW_TEST_SHARDS:-8}
+  case $shards in
+    '' | *[!0-9]* | 0 | 0[0-9]*)
+      echo "FAIL workflow_test.sh: WORKFLOW_TEST_SHARDS must be a number of 1 or more, not '$shards'"
+      exit 2
+      ;;
+  esac
   k=1
   while [ "$k" -le "$shards" ]; do
     mine=""
@@ -4626,6 +4632,10 @@ if [ $# -eq 0 ]; then
   # the total of the shares' own "P/T passed" lines
   all=$(cat "$work"/shard.*.out | grep -E '^[0-9]+/[0-9]+ passed$' | awk -F'[/ ]' '{ p += $1; t += $2 } END { print p "/" t " passed" }')
   echo "$all"
+  if ! printf '%s\n' "$all" | grep -q -E '^[0-9]+/[1-9][0-9]* passed$'; then
+    echo "FAIL workflow_test.sh: the total of the shares is not a positive count: $all"
+    exit 1
+  fi
   exit "$status"
 fi
 
