@@ -3074,6 +3074,13 @@ expect "test timing: the target group passes" 0 "^ok   test timing: target$" sh 
 expect "test timing: the counts group passes" 0 "^ok   test timing: counts$" sh "$here/test_timing_test.sh" counts
 expect "test timing: the design group passes" 0 "^ok   test timing: design$" sh "$here/test_timing_test.sh" design
 
+# The up-to-date check of the change make-test-workflow (tools/up_to_date.sh):
+# when a compiled binary is current for everything its program loads, and the
+# compiles of the Makefile that skip one nothing changed.
+section up_to_date
+expect "up to date: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/up_to_date_test.sh" nope
+expect "up to date: the check group passes" 0 "^ok   up to date: check$" sh "$here/up_to_date_test.sh" check
+
 settle_pool
 if [ -n "$only" ]; then
   echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"

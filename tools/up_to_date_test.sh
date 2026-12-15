@@ -1,0 +1,197 @@
+#!/bin/sh
+# Tests the up-to-date check of the change make-test-workflow
+# (tools/up_to_date.sh): when a compiled binary is current for everything its
+# program loads, and what make test-one, make dev-build, and the other
+# compiles of the Makefile do with it, on a stub toolchain.
+# Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
+# groups: check
+# Run from anywhere: it finds the repository from its own path.
+set -u
+
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/.." && pwd)
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-up-to-date-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# fixture DIR: a project with a test (test/one.rb), two files it loads
+# (lib/a.rb, lib/b.rb), a snapshot, and a stub toolchain under DIR/tc/bin:
+#   spinel --version             prints the line of DIR/version
+#   spinel FLAGS --dump-load-graph ROOT
+#                                prints the load graph of DIR/graph, one file
+#                                a line, as Spinel does
+#   spinel ... -o OUT            logs its arguments to DIR/calls, writes the
+#                                program OUT, and ends as DIR/mode says: ok,
+#                                warn (a warning line on standard error and
+#                                status 0), or fail (status 1)
+#   spin flags                   prints the flags of DIR/flags
+#   spin flags --deps            prints the files of DIR/deps
+# Every file starts with a modification time of 2020, so a file touched now
+# or in 2030 is newer than any stamp written during the test.
+fixture() {
+  d=$1
+  rm -rf "$d"
+  mkdir -p "$d/test" "$d/lib" "$d/tc/bin" "$d/tc/lib"
+  cp "$root/Makefile" "$d/Makefile"
+  ln -s "$root/tools" "$d/tools"
+  : > "$d/test/one.rb"
+  : > "$d/test/one.rb.expected"
+  : > "$d/lib/a.rb"
+  : > "$d/lib/b.rb"
+  : > "$d/tc/lib/spinel_rt.a"
+  echo "spinel unreleased (aaaaaaaaaa) [gcc 13 (cc)]" > "$d/version"
+  echo "--strict-require" > "$d/flags"
+  echo "$d/tc/lib/spinel_rt.a" > "$d/deps"
+  printf '%s\n' "$d/test/one.rb" "$d/lib/a.rb" "$d/lib/b.rb" > "$d/graph"
+  echo ok > "$d/mode"
+  cat > "$d/tc/bin/spinel" <<'STUB'
+#!/bin/sh
+dir=${STUB_DIR:?}
+case " $* " in
+  *" --version "*) cat "$dir/version"; exit 0 ;;
+  *" --dump-load-graph "*)
+    n=$(wc -l < "$dir/graph" | tr -d ' ')
+    [ "$n" = 0 ] && exit 0
+    echo "load graph: $n files, 0 sites"
+    i=0
+    while IFS= read -r f; do echo "file $i $f"; i=$((i + 1)); done < "$dir/graph"
+    exit 0 ;;
+esac
+out=
+prev=
+for a in "$@"; do
+  [ "$prev" = -o ] && out=$a
+  prev=$a
+done
+echo "$*" >> "$dir/calls"
+[ -n "$out" ] && { printf '#!/bin/sh\n' > "$out"; chmod +x "$out"; }
+if [ -n "${SP_TIMING:-}" ]; then
+  printf 'spinel-timing: phase=analysis ms=2500.0\nspinel-timing: phase=cc_compile ms=800.0 units=13 miss=2 jobs=4\n' >&2
+fi
+case $(cat "$dir/mode") in
+  warn) echo "spinel: lib/a.rb:1:1: warning: parameter x of f widened to untyped" >&2 ;;
+  fail) exit 1 ;;
+esac
+exit 0
+STUB
+  cat > "$d/tc/bin/spin" <<'STUB'
+#!/bin/sh
+dir=${STUB_DIR:?}
+if [ "$1" = flags ]; then
+  if [ "${2:-}" = --deps ]; then cat "$dir/deps"; else cat "$dir/flags"; fi
+fi
+exit 0
+STUB
+  chmod +x "$d/tc/bin/spinel" "$d/tc/bin/spin"
+  : > "$d/calls"
+  find "$d" -type f -exec touch -t 202001010000 {} +
+}
+
+# in_fixture DIR COMMAND...: run the command in the fixture with its stub
+# toolchain first on the PATH.
+in_fixture() {
+  d=$1
+  shift
+  (cd "$d" && env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_DIR="$d" PATH="$d/tc/bin:$PATH" "$@")
+}
+
+# check_run DIR [KEY]: tools/up_to_date.sh check of the binary build/one for
+# the root test/one.rb in the fixture; prints its first line, then the status.
+check_run() {
+  out=$(in_fixture "$1" sh "$here/up_to_date.sh" check build/one test/one.rb "${2:-key}" 2> /dev/null)
+  status=$?
+  printf '%s|%s\n' "$(printf '%s\n' "$out" | sed -n 1p | cut -d: -f1)" "$status"
+}
+
+# group_check: tools/up_to_date.sh check says up to date only when the binary,
+# its stamp, and the key of the Spinel version, its flags, and the caller's
+# key (the pin) agree, and no file of the load graph, no toolchain file the
+# flags depend on, is newer than the stamp.
+group_check() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  d=$work/check
+  fixture "$d"
+  mkdir -p "$d/build"
+  same "no binary and no stamp is stale" "stale|1" "$(check_run "$d")"
+  printf '#!/bin/sh\n' > "$d/build/one"
+  touch -t 202001010000 "$d/build/one"
+  same "a binary with no stamp is stale" "stale|1" "$(check_run "$d")"
+  in_fixture "$d" sh "$here/up_to_date.sh" stamp build/one test/one.rb key
+  same "the stamp written for the key says up to date" "up to date|0" "$(check_run "$d")"
+  same "another key (the pin) is stale" "stale|1" "$(check_run "$d" other-key)"
+  same "the same key again says up to date" "up to date|0" "$(check_run "$d")"
+
+  # a file of the load graph newer than the stamp, each of the three
+  for f in test/one.rb lib/a.rb lib/b.rb; do
+    touch -t 203001010000 "$d/$f"
+    same "a newer $f is stale" "stale|1" "$(check_run "$d")"
+    in_fixture "$d" sh "$here/up_to_date.sh" check build/one test/one.rb key 2> /dev/null | grep -q -F "$f" \
+      || { echo "fail: the answer for a newer $f does not name it"; fail=1; }
+    touch -t 202001010000 "$d/$f"
+    same "$f old again says up to date" "up to date|0" "$(check_run "$d")"
+  done
+
+  # a file the load graph names that is gone
+  rm "$d/lib/b.rb"
+  same "a file of the load graph that is gone is stale" "stale|1" "$(check_run "$d")"
+  : > "$d/lib/b.rb"
+  touch -t 202001010000 "$d/lib/b.rb"
+
+  # a file outside the graph is not read
+  : > "$d/lib/other.rb"
+  same "a newer file outside the load graph says up to date" "up to date|0" "$(check_run "$d")"
+
+  # the toolchain: its version, the flags of spin, and the files they depend on
+  echo "spinel unreleased (bbbbbbbbbb) [gcc 13 (cc)]" > "$d/version"
+  same "another Spinel version is stale" "stale|1" "$(check_run "$d")"
+  echo "spinel unreleased (aaaaaaaaaa) [gcc 13 (cc)]" > "$d/version"
+  same "the version again says up to date" "up to date|0" "$(check_run "$d")"
+  echo "--strict-require --other" > "$d/flags"
+  same "other flags of spin are stale" "stale|1" "$(check_run "$d")"
+  echo "--strict-require" > "$d/flags"
+  touch -t 203001010000 "$d/tc/lib/spinel_rt.a"
+  same "a newer toolchain file named by spin flags --deps is stale" "stale|1" "$(check_run "$d")"
+  touch -t 202001010000 "$d/tc/lib/spinel_rt.a"
+  rm "$d/tc/lib/spinel_rt.a"
+  same "a toolchain file that is gone is stale" "stale|1" "$(check_run "$d")"
+  : > "$d/tc/lib/spinel_rt.a"
+  touch -t 202001010000 "$d/tc/lib/spinel_rt.a"
+  same "the toolchain again says up to date" "up to date|0" "$(check_run "$d")"
+
+  # no answer from Spinel is no proof
+  : > "$d/graph"
+  same "an empty load graph is stale" "stale|1" "$(check_run "$d")"
+  printf '%s\n' "$d/test/one.rb" "$d/lib/a.rb" "$d/lib/b.rb" > "$d/graph"
+  same "the load graph again says up to date" "up to date|0" "$(check_run "$d")"
+  rm "$d/build/one"
+  same "a stamp with no binary is stale" "stale|1" "$(check_run "$d")"
+
+  # a stamp of another key is never read as current, a file of the wrong shape neither
+  printf '#!/bin/sh\n' > "$d/build/one"
+  echo "garbage" > "$d/build/one.stamp"
+  touch -t 202001010000 "$d/build/one" "$d/build/one.stamp"
+  same "a stamp that holds another key is stale" "stale|1" "$(check_run "$d")"
+  in_fixture "$d" sh "$here/up_to_date.sh" nonsense > /dev/null 2>&1
+  same "an unknown command is refused with status 2" 2 "$?"
+}
+
+groups=${*:-check}
+for g in $groups; do
+  case $g in
+    check) group_check ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   up to date: $groups"; fi
+exit "$fail"
