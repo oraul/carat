@@ -3978,8 +3978,12 @@ queue_group() {
   expect "plans-into-$q: the budgets and queue checks of docs_lint pass" 0 '^2$' sh -c 'sh "$1/docs_lint.sh" "$2" 2>&1 | grep -c -E "^ok   (budgets|queue):"' _ "$here" "$root"
 }
 
+# queue_pin_lines QUEUE: the line count of the pin of a queue (its first field).
+queue_pin_lines() { queue_pins "$1" | cut -d'|' -f1; }
+
 group_plans_into_queue_feature() {
   queue_group queue-feature.md 6976 features deferred mermaid-diagrams backlog-sweep-two backlog-sweep-four backlog-sweep-five backlog-sweep-seven glass-warm-motion backlog-sweep-eight containers-log-view containers-log-grep spinel-bump-three
+  expect "plans-into-queue-feature.md: the pin is the file at main 79412b66, 41 lines" 0 '^41$' queue_pin_lines queue-feature.md
 }
 
 group_plans_into_queue_backlog() {
