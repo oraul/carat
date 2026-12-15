@@ -1449,7 +1449,8 @@ module LintTest
 
   # What the rule finds for the record declared at line i, if one is: each
   # member of it that no "# @rbs @member:" line of its class body pins, the
-  # body running to the "end" at the indent of the class line.
+  # body running to the "end" at the indent of the class line, and a record
+  # that ends on its own line having none.
   #: (String, Array[String], Integer) -> Array[String]
   def self.record_member_problems(path, lines, i)
     found = []
@@ -1459,6 +1460,8 @@ module LintTest
     indent = lines[i][/\A */].length
     pinned = []
     j = i + 1
+    # A one-line record ends on its own line and has no body to read.
+    j = lines.length if stripped.end_with?(" end") || stripped.end_with?(";end")
     while j < lines.length
       text = lines[j].strip
       break if text == "end" && lines[j][/\A */].length == indent
