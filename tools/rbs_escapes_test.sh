@@ -4,11 +4,11 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet deferred
+# groups: classes table closed ratchet budget_env deferred
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
-unset ESCAPE_BUDGET
+unset ESCAPE_BUDGET CARAT_TOOLS_TEST
 here=$(cd "$(dirname "$0")" && pwd)
 script="$here/spinel_warnings.sh"
 fail=0
@@ -449,7 +449,8 @@ bin/carat.rb representation 1"
   same "no row outside the six roots and the nine classes" 54 "$(grep -c -E '^[^#]' "$budget")"
   same "the counts are defined in one file" "$budget" "$(grep -l -r --exclude='*_test.sh' -E '^(bin/carat|test/runner/[a-z_0-9]+)\.rb [a-z-]+ [0-9]+$' tools Makefile test carat 2> /dev/null)"
 
-  same "only the guard and the tools tests name ESCAPE_BUDGET" "tools/spinel_warnings.sh" "$(grep -l -r ESCAPE_BUDGET Makefile .github tools docs bin carat 2> /dev/null | grep -v -e '_test\.sh$' | sort)"
+  same "only the guard, the Makefile that refuses it, and the tools tests name ESCAPE_BUDGET" "Makefile
+tools/spinel_warnings.sh" "$(grep -l -r ESCAPE_BUDGET Makefile .github tools docs bin carat 2> /dev/null | grep -v -e '_test\.sh$' | sort)"
 
   # the design records the ratchet with its pin, and the roots it leaves out
   rat=$(sed -n '/^## The ratchet (task 4)$/,/^## [^T]/p' "$design")
@@ -458,6 +459,47 @@ bin/carat.rb representation 1"
   matches "it names the file of the held counts" 'tools/escape_budget\.txt' "$rat"
   matches "it names a root it leaves out and why" '^- `[^`]*\.rb`: .' "$rat"
   matches "it says the delivery changes no Makefile" 'changes no Makefile' "$rat"
+}
+
+# group_budget_env: ESCAPE_BUDGET turns the ratchet off, so nothing but a
+# tools test may set it: the guard reads the variable only when
+# CARAT_TOOLS_TEST is set (every tools test script sets both), and make
+# refuses a run that sets it with no marker, as it refuses RBS_WIDEN_SCOPE.
+group_budget_env() {
+  held="bin/carat.rb untraced-whole 1
+bin/carat.rb untraced-pins 1
+bin/carat.rb untraced-skip 1
+bin/carat.rb untraced-other 1
+bin/carat.rb never-bound 1
+bin/carat.rb synth-return 1
+bin/carat.rb skip-return 1
+bin/carat.rb abstract-return 1
+bin/carat.rb representation 1"
+  ratchet_tree
+  printf '%s\n' "$held" > "$rt/tools/escape_budget.txt"
+
+  ESCAPE_BUDGET=/dev/null ratchet_run more.log bin/carat.rb
+  same "ESCAPE_BUDGET with no marker leaves the ratchet on" 1 "$(cat "$rt/status")"
+  matches "the class over its held count is still named" 'the class synth-return has 2 slot' "$(cat "$rt/out")"
+
+  ESCAPE_BUDGET=/dev/null CARAT_TOOLS_TEST=1 ratchet_run more.log bin/carat.rb
+  same "ESCAPE_BUDGET with the tools-test marker names another file of rows" 0 "$(cat "$rt/status")"
+
+  CARAT_TOOLS_TEST=1 ratchet_run more.log bin/carat.rb
+  same "the marker alone changes nothing of the ratchet" 1 "$(cat "$rt/status")"
+
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL ESCAPE_BUDGET=/dev/null make -n --no-print-directory dev-build 2>&1)
+  st=$?
+  same "make refuses ESCAPE_BUDGET with no marker" 1 "$([ "$st" -ne 0 ] && echo 1 || echo 0)"
+  matches "the refusal names the variable" 'ESCAPE_BUDGET' "$out"
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL ESCAPE_BUDGET=/dev/null CARAT_TOOLS_TEST=1 make -n --no-print-directory dev-build 2>&1)
+  same "make takes ESCAPE_BUDGET from a tools test, with the marker" 0 "$?"
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n --no-print-directory dev-build 2>&1)
+  same "make with neither variable runs" 0 "$?"
+
+  scripts=$(grep -l '^export ESCAPE_BUDGET=' tools/*_test.sh | sort)
+  marked=$(grep -l '^export CARAT_TOOLS_TEST=1' tools/*_test.sh | sort)
+  same "every tools test that sets ESCAPE_BUDGET sets the marker" "$scripts" "$marked"
 }
 
 # group_deferred: what only Spinel can change is held by docs/deferred.md,
@@ -498,13 +540,14 @@ group_deferred() {
   same "no other skip is named" "$(source_skips | grep -c '#')" "$(printf '%s\n' "$entry" | grep -c '^- `[^`]*`, `[^`]*`: ')"
 }
 
-groups=${*:-classes table closed ratchet deferred}
+groups=${*:-classes table closed ratchet budget_env deferred}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
     table) group_table ;;
     closed) group_closed ;;
     ratchet) group_ratchet ;;
+    budget_env) group_budget_env ;;
     deferred) group_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
