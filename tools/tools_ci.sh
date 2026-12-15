@@ -79,6 +79,7 @@ esac
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-ci.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
 start=$(date +%s)
 
 # the clone: the committed head, at the depth CI's checkout has
