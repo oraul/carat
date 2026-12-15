@@ -6,7 +6,7 @@
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
-# generators-owner generators-takeover deferred-stamps gitconfig-count
+# generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -366,6 +366,46 @@ group_generators_takeover() {
   same "and leaves no lock and no claim" 0 "$(find "$work/take-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
 }
 
+# group_generators_nopid: a lock with no pid file, which a run killed between
+# making the lock and writing its pid leaves, is taken over once it is older
+# than a minute, through the claim LOCK.takeover.none; a fresh one, or one
+# whose claim another run made, is left as it was and the run copies to a
+# directory of its own; a takeover leaves no lock and no claim.
+group_generators_nopid() {
+  r=$work/nopid-root
+  rm -rf "$r"
+  mkdir -p "$r" "$work/nopid-tmp"
+  (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$r" && tar -xf -)
+  : > "$work/nopid-hold"
+  gen_run "$r" "$work/n1.log" TMPDIR="$work/nopid-tmp" GEN_HOLD="$work/nopid-hold" > "$work/n1.status" &
+  holder=$!
+  n=0
+  while [ ! -f "$work/nopid-hold.started" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done
+  lock=$(find "$work/nopid-tmp" -name '*.lock' | head -n 1)
+  rm -f "$work/nopid-hold"
+  wait "$holder"
+  same "the first run ends with status 0" 0 "$(cat "$work/n1.status")"
+  [ -n "$lock" ] || { echo "fail: no lock was seen"; fail=1; return; }
+  # a lock just made, its pid not written yet: left as it was
+  mkdir "$lock"
+  same "a run on a fresh lock with no pid ends with status 0" 0 "$(gen_run "$r" "$work/n2.log" TMPDIR="$work/nopid-tmp")"
+  same "it copies to a directory of its own" yes "$([ "$(cat "$work/n2.log")" != "$(cat "$work/n1.log")" ] && echo yes || echo no)"
+  same "it leaves the lock as it was" yes "$([ -d "$lock" ] && [ ! -e "$lock/pid" ] && echo yes || echo no)"
+  # an old lock with no pid, another run holding the claim: left as it was
+  touch -t 200001010000 "$lock"
+  mkdir "$lock.takeover.none"
+  rm -f "$work/n3.log"
+  same "a run that finds the claim made ends with status 0" 0 "$(gen_run "$r" "$work/n3.log" TMPDIR="$work/nopid-tmp")"
+  same "it copies to a directory of its own when the claim is made" yes "$([ "$(cat "$work/n3.log")" != "$(cat "$work/n1.log")" ] && echo yes || echo no)"
+  same "it leaves the claim of the other run" yes "$([ -d "$lock.takeover.none" ] && echo yes || echo no)"
+  rmdir "$lock.takeover.none"
+  # an old lock with no pid, no claim: taken over, no lock and no claim left
+  rm -f "$work/n4.log"
+  same "a run on an old lock with no pid ends with status 0" 0 "$(gen_run "$r" "$work/n4.log" TMPDIR="$work/nopid-tmp")"
+  same "it takes the directory over" "$(cat "$work/n1.log")" "$(cat "$work/n4.log")"
+  same "and leaves no lock and no claim" 0 "$(find "$work/nopid-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
+}
+
 # group_deferred_stamps: the entry of docs/deferred.md on content-keyed stamps
 # says what the time key of make-test-workflow task 4 cannot see and that the
 # entry stays open, and no longer waits on task 4; the design says the same.
@@ -400,7 +440,7 @@ group_gitconfig_count() {
   same "a count that is a number lists the rows" 0 "$?"
 }
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count}
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -412,6 +452,7 @@ for g in $groups; do
     generators-takeover) group_generators_takeover ;;
     deferred-stamps) group_deferred_stamps ;;
     gitconfig-count) group_gitconfig_count ;;
+    generators-nopid) group_generators_nopid ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
