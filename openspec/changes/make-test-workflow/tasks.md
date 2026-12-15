@@ -60,3 +60,8 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 
 - [x] 8.1 eval of GIT_CONFIG_COUNT from the environment runs any text it holds (finding: eval of GIT_CONFIG_COUNT from the environment runs any text it holds) [review] (test: sh tools/suite_faster_test.sh gitconfig-count)
 - [x] 8.2 Stamps ignore the warning guard, so a tightened guard is skipped as up to date (finding: Stamps ignore the warning guard, so a tightened guard is skipped as up to date) [review] (test: sh tools/up_to_date_test.sh guard-key)
+
+## 9. Findings of review round 1.3
+
+- [ ] 9.1 A run killed between making the lock and writing its pid leaves a lock no run can take over (finding: A run killed between making the lock and writing its pid leaves a lock no run can take over) [review] (test: sh tools/suite_faster_test.sh generators-nopid)
+- [ ] 9.2 A GIT_CONFIG_COUNT with a leading zero aborts the tools test with Illegal number (finding: A GIT_CONFIG_COUNT with a leading zero aborts the tools test with Illegal number) [review] (test: sh tools/suite_faster_test.sh gitconfig-zeros)
