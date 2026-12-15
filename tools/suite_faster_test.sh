@@ -48,20 +48,20 @@ group_counts_row() {
   git_q -C "$d" commit -q -m base
   base=$(git -C "$d" rev-parse HEAD)
   git -C "$d" update-ref refs/remotes/origin/main "$base"
-  (cd "$d" && sh "$script" counts row) > "$d/out" 2>&1
+  (cd "$d" && sh "$script" counts row) > "$work/counts-row.out" 2>&1
   same "a tree equal to the base loses nothing" 0 "$?"
-  same "the clean line names the base" "counts: 2 tests, 8 assertions, none lost against $base" "$(cat "$d/out")"
+  same "the clean line names the base" "counts: 2 tests, 8 assertions, none lost against $base" "$(cat "$work/counts-row.out")"
   # a dropped count and a vanished snapshot fail the row, a new test does not
   printf 'ok   one\na: 4 passed, 0 failed\n' > "$d/test/a.rb.expected"
   rm "$d/test/b.rb.expected"
   printf 'c: 2 passed, 0 failed\n' > "$d/test/c.rb.expected"
   git_q -C "$d" add -A
   git_q -C "$d" commit -q -m drop
-  (cd "$d" && sh "$script" counts row) > "$d/out" 2>&1
+  (cd "$d" && sh "$script" counts row) > "$work/counts-row.out" 2>&1
   same "a dropped count and a vanished snapshot fail the row" 1 "$?"
-  same "the dropped test is named" 1 "$(grep -c '^FAIL a: 5 assertions at '"$base"', 4 now$' "$d/out")"
-  same "the vanished test is named" 1 "$(grep -c '^FAIL b: no snapshot now, 3 assertions at '"$base"'$' "$d/out")"
-  same "a new test is no failure" 0 "$(grep -c 'FAIL c' "$d/out")"
+  same "the dropped test is named" 1 "$(grep -c '^FAIL a: 5 assertions at '"$base"', 4 now$' "$work/counts-row.out")"
+  same "the vanished test is named" 1 "$(grep -c '^FAIL b: no snapshot now, 3 assertions at '"$base"'$' "$work/counts-row.out")"
+  same "a new test is no failure" 0 "$(grep -c 'FAIL c' "$work/counts-row.out")"
   # main moves ahead with a higher count: the base is the merge base, so a
   # branch behind main is not told it lost what main gained
   git_q -C "$d" checkout -q -b ahead "$base"
@@ -74,17 +74,17 @@ group_counts_row() {
   printf 'ok   one\na: 6 passed, 0 failed\n' > "$d/test/a.rb.expected"
   git_q -C "$d" add -A
   git_q -C "$d" commit -q -m branch
-  (cd "$d" && sh "$script" counts row) > "$d/out" 2>&1
+  (cd "$d" && sh "$script" counts row) > "$work/counts-row.out" 2>&1
   same "a branch behind main is compared with the merge base, not with main" 0 "$?"
   # COUNTS_BASE names the base
-  (cd "$d" && COUNTS_BASE=origin/main sh "$script" counts row) > "$d/out" 2>&1
+  (cd "$d" && COUNTS_BASE=origin/main sh "$script" counts row) > "$work/counts-row.out" 2>&1
   same "COUNTS_BASE names the base" 1 "$?"
-  same "a count lower than the named base is named" 1 "$(grep -c '^FAIL a: 9 assertions at origin/main, 6 now$' "$d/out")"
+  same "a count lower than the named base is named" 1 "$(grep -c '^FAIL a: 9 assertions at origin/main, 6 now$' "$work/counts-row.out")"
   # no origin/main: nothing to compare, said, and the row passes
   git -C "$d" update-ref -d refs/remotes/origin/main
-  (cd "$d" && sh "$script" counts row) > "$d/out" 2>&1
+  (cd "$d" && sh "$script" counts row) > "$work/counts-row.out" 2>&1
   same "a tree with no origin/main passes" 0 "$?"
-  same "and says so" 1 "$(grep -c '^counts: origin/main is no commit, nothing compared$' "$d/out")"
+  same "and says so" 1 "$(grep -c '^counts: origin/main is no commit, nothing compared$' "$work/counts-row.out")"
 }
 
 groups=${*:-counts-row}

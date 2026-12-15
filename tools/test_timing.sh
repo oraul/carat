@@ -30,6 +30,12 @@
 #       snapshot at the commit BASE and a test whose snapshot is gone; a new
 #       test is no failure; a BASE that is no commit is said and passes (a
 #       shallow checkout has none)
+#   tools/test_timing.sh counts row
+#       counts check against the base of the branch: COUNTS_BASE when set,
+#       else the merge base of HEAD and origin/main (origin/main itself when
+#       there is none, which a shallow checkout lacks, and which is then no
+#       commit and passes with a notice); the row of tools/tools_test.sh that
+#       fails when the assertions of a test dropped against the record
 #   tools/test_timing.sh slowest run [N [TIMES]]
 #       the N (default 10) slowest tests to run, the most first, a tie by
 #       name, one line "SECONDS s  NAME", from TIMES (default
@@ -183,6 +189,16 @@ counts_check() {
   echo "counts: $k tests, $total assertions, none lost against $base"
 }
 
+# counts_row: counts_check against the base of the branch, so a branch behind
+# main is not told it lost what main gained since.
+counts_row() {
+  base=${COUNTS_BASE:-}
+  if [ -z "$base" ]; then
+    base=$(git merge-base HEAD origin/main 2> /dev/null) || base=origin/main
+  fi
+  counts_check "$base"
+}
+
 # slowest_run N TIMES
 slowest_run() {
   [ -f "$2" ] || { echo "test_timing: no $2; make test-run writes it" >&2; exit 1; }
@@ -221,6 +237,9 @@ case "${1:-}" in
     if [ "${1:-}" = check ]; then
       [ $# -eq 2 ] || usage
       counts_check "$2"
+    elif [ "${1:-}" = row ]; then
+      [ $# -eq 1 ] || usage
+      counts_row
     else
       [ $# -eq 0 ] || usage
       counts
