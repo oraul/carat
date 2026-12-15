@@ -3091,6 +3091,7 @@ expect "up to date: the docs-makefile group passes" 0 "^ok   up to date: docs-ma
 expect "up to date: the figures-makefile group passes" 0 "^ok   up to date: figures-makefile$" sh "$here/up_to_date_test.sh" figures-makefile
 expect "up to date: the runner-path group passes" 0 "^ok   up to date: runner-path$" sh "$here/up_to_date_test.sh" runner-path
 expect "up to date: the single-path group passes" 0 "^ok   up to date: single-path$" sh "$here/up_to_date_test.sh" single-path
+expect "up to date: the both-paths group passes" 0 "^ok   up to date: both-paths$" sh "$here/up_to_date_test.sh" both-paths
 
 settle_pool
 if [ -n "$only" ]; then

@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -32,7 +32,8 @@ same() {
 #                                prints the load graph of DIR/graph, one file
 #                                a line, as Spinel does
 #   spinel ... -o OUT            logs its arguments to DIR/calls, writes the
-#                                program OUT, and ends as DIR/mode says: ok,
+#                                program OUT (which prints the file DIR/output
+#                                when there is one), and ends as DIR/mode says: ok,
 #                                warn (a warning line on standard error and
 #                                status 0), or fail (status 1)
 #   spin flags                   prints the flags of DIR/flags
@@ -81,7 +82,7 @@ for a in "$@"; do
   prev=$a
 done
 echo "$*" >> "$dir/calls"
-[ -n "$out" ] && { printf '#!/bin/sh\n' > "$out"; chmod +x "$out"; }
+[ -n "$out" ] && { printf '#!/bin/sh\n' > "$out"; [ -f "$dir/output" ] && printf 'cat "%s"\n' "$dir/output" >> "$out"; chmod +x "$out"; }
 if [ -n "${SP_TIMING:-}" ]; then
   printf 'spinel-timing: phase=analysis ms=2500.0\nspinel-timing: phase=analysis_renarrow ms=1.0 rounds=0\nspinel-timing: phase=cc_compile ms=800.0 units=13 miss=2 jobs=4\n' >&2
 fi
@@ -713,7 +714,54 @@ group_single_path() {
   same "a test in no shard says so" 1 "$(grep -c '^test-one: not from the runner: test/two.rb is in no shard$' "$d/out" | tr -d ' ')"
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path}
+# group_both_paths: the output of the test equals its snapshot byte for byte
+# on both paths, the runner and the compile of the test alone, and a call that
+# fails says which path ran and where its output is.
+group_both_paths() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  d=$work/both-paths
+  runner_fixture "$d"
+  printf 'result\n' > "$d/output"
+  printf 'result\n' > "$d/test/one.rb.expected"
+  touch -t 202001010000 "$d/output" "$d/test/one.rb.expected"
+  make_run "$d" test-build ANALYSIS_BOUNDS=
+  # the runner path
+  make_run "$d" test-one T=test/one.rb
+  same "the runner path passes on equal bytes" 0 "$?"
+  same "the runner path ran" 1 "$(grep -c '^test-one: test/one.rb runs from the runner' "$d/out" | tr -d ' ')"
+  same "the output of the runner path is the snapshot, byte for byte" yes "$(cmp -s "$d/build/test-one/one.out" "$d/test/one.rb.expected" && echo yes || echo no)"
+  printf 'result' > "$d/test/one.rb.expected"
+  make_run "$d" test-one T=test/one.rb
+  same "the runner path fails on a missing final newline" 2 "$?"
+  same "the runner path says it failed from the runner and where its output is" 1 "$(grep -c '^test-one: test/one.rb failed from the runner build/test/run_all_1; its output is build/test-one/one.out$' "$d/out" | tr -d ' ')"
+  printf 'result \n' > "$d/test/one.rb.expected"
+  make_run "$d" test-one T=test/one.rb
+  same "the runner path fails on a changed byte" 2 "$?"
+  printf 'result\n' > "$d/test/one.rb.expected"
+  # the compile of the test alone
+  touch -t 203001010000 "$d/lib/a.rb"
+  make_run "$d" test-one T=test/one.rb
+  same "the path of the test alone passes on equal bytes" 0 "$?"
+  same "the path of the test alone ran" 1 "$(grep -c '^test-one: not from the runner' "$d/out" | tr -d ' ')"
+  same "the output of the path of the test alone is the snapshot, byte for byte" yes "$(cmp -s "$d/build/test-one/one.out" "$d/test/one.rb.expected" && echo yes || echo no)"
+  printf 'result' > "$d/test/one.rb.expected"
+  make_run "$d" test-one T=test/one.rb
+  same "the path of the test alone fails on a missing final newline" 2 "$?"
+  same "the path of the test alone says it failed from its own compile and where its output is" 1 "$(grep -c '^test-one: test/one.rb failed from its own compile build/test-one/one; its output is build/test-one/one.out$' "$d/out" | tr -d ' ')"
+  printf 'result \n' > "$d/test/one.rb.expected"
+  make_run "$d" test-one T=test/one.rb
+  same "the path of the test alone fails on a changed byte" 2 "$?"
+  # a snapshot that is missing fails on both paths
+  rm -f "$d/test/one.rb.expected"
+  make_run "$d" test-one T=test/one.rb
+  same "a missing snapshot fails the path of the test alone" 2 "$?"
+  touch -t 202001010000 "$d/lib/a.rb"
+  make_run "$d" test-one T=test/one.rb
+  same "a missing snapshot fails the runner path" 2 "$?"
+  same "a missing snapshot is named" 1 "$(grep -c 'no snapshot test/one.rb.expected' "$d/out" | tr -d ' ')"
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -728,6 +776,7 @@ for g in $groups; do
     figures-makefile) group_figures_makefile ;;
     runner-path) group_runner_path ;;
     single-path) group_single_path ;;
+    both-paths) group_both_paths ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
