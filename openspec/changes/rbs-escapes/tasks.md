@@ -24,9 +24,9 @@
 
 ## 6. Review round 1.1 (sprint task 6)
 
-- [ ] 6.1 ESCAPE_BUDGET in the environment silently turns off the ratchet of every make target (finding: ESCAPE_BUDGET in the environment silently turns off the ratchet of every make target) [review] (test: sh tools/rbs_escapes_test.sh budget_env)
-- [ ] 6.2 An assertion of the plugin-layer test is dropped and an archived design is edited so the test passes (finding: An assertion of the plugin-layer test is dropped and an archived design is edited so the test passes) [review] (test: sh tools/rbs_plugins_test.sh untyped)
-- [ ] 6.3 record_member_problems scans past a one-line record to the next end at the same indent (finding: record_member_problems scans past a one-line record to the next end at the same indent) [review] (test: make test-one T=test/lint_one_line_record.rb)
+- [x] 6.1 ESCAPE_BUDGET in the environment silently turns off the ratchet of every make target (finding: ESCAPE_BUDGET in the environment silently turns off the ratchet of every make target) [review] (test: sh tools/rbs_escapes_test.sh budget_env)
+- [x] 6.2 An assertion of the plugin-layer test is dropped and an archived design is edited so the test passes (finding: An assertion of the plugin-layer test is dropped and an archived design is edited so the test passes) [review] (test: sh tools/rbs_plugins_test.sh untyped)
+- [x] 6.3 record_member_problems scans past a one-line record to the next end at the same indent (finding: record_member_problems scans past a one-line record to the next end at the same indent) [review] (test: make test-one T=test/lint_one_line_record.rb)
 
 ## Decided by the user
 
