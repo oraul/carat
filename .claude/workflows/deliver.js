@@ -28,6 +28,7 @@ const MAX_TDD_WAITS = 14
 const TDD_WAIT_SECONDS = 540
 // a check stage: the same waits of at most 540 seconds
 const STAGE_WAIT_SECONDS = 540
+const MAX_STAGE_WAITS = 4
 // norm: a title as lowercase words, every run of other characters one space.
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MIN_TITLE = 12
@@ -481,14 +482,21 @@ async function tddProof(h) {
 }
 
 // stageRun: the check stage S at the head H, run detached into a log of the
-// state directory named after the stage and the head, then waited on by a
-// later runner start of at most STAGE_WAIT_SECONDS.
+// state directory named after the stage and the head, then waited on by later
+// runner starts, each at most STAGE_WAIT_SECONDS, at most MAX_STAGE_WAITS: a
+// wait whose output ends in "still running" is followed by another wait,
+// whatever its exit, never a second run of the stage.
 async function stageRun(s, h) {
   const logf = `${state}/stage-${s}-${h.slice(0, 12)}.log`
   const pidf = `${state}/stage-${s}.pgid`
   const st = await run(at(h, stageStart(s === 'build' ? 'make build' : `make check-stage S=${s}`, logf, pidf)), `runner: ${s} start`)
   if (!st.ok) return st
-  return run(at(h, stageWait(h, logf, STAGE_WAIT_SECONDS)), `runner: ${s} wait 1`)
+  for (let i = 1; i <= MAX_STAGE_WAITS; i++) {
+    const w = await run(at(h, stageWait(h, logf, STAGE_WAIT_SECONDS)), `runner: ${s} wait ${i}`)
+    if (/(^|\n)still running\s*$/.test(w.output)) continue
+    return w
+  }
+  return { ok: false, exit: null, contradiction: false, output: `the stage ${s} did not finish within ${MAX_STAGE_WAITS} waits` }
 }
 
 // verify: each check step the diff needs, then the proof of every done
