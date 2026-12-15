@@ -171,7 +171,7 @@ runs_at() {
     sleep 1
   done
   top=$(pwd -P)
-  (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
+  (cd "$dir/wt" && PATH="$top/tmp/.toolchain/bin:$PATH" PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
   status=$?
   git worktree remove --force "$dir/wt" > /dev/null 2>&1
   rm -rf "$dir"
@@ -288,7 +288,7 @@ tdd() {
   fi
   # prove_gone ID COMMAND: the proof of a gone task, its line on the output.
   prove_gone() {
-    (sh -c "$2") < /dev/null > /dev/null 2>&1
+    (PATH="$(pwd -P)/tmp/.toolchain/bin:$PATH" sh -c "$2") < /dev/null > /dev/null 2>&1
     gone_status=$?
     case $gone_status in
       1) echo "confirmed $1 (gone)"; return 0 ;;
