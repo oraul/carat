@@ -3093,6 +3093,7 @@ expect "up to date: the runner-path group passes" 0 "^ok   up to date: runner-pa
 expect "up to date: the single-path group passes" 0 "^ok   up to date: single-path$" sh "$here/up_to_date_test.sh" single-path
 expect "up to date: the both-paths group passes" 0 "^ok   up to date: both-paths$" sh "$here/up_to_date_test.sh" both-paths
 expect "up to date: the docs-runner group passes" 0 "^ok   up to date: docs-runner$" sh "$here/up_to_date_test.sh" docs-runner
+expect "up to date: the figures-runner group passes" 0 "^ok   up to date: figures-runner$" sh "$here/up_to_date_test.sh" figures-runner
 
 settle_pool
 if [ -n "$only" ]; then

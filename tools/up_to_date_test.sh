@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner figures-runner
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -775,7 +775,25 @@ group_docs_runner() {
   same "the stage list paragraph no longer says make test-one compiles and runs one test on its own" 0 "$(grep -c -F -e 'make test-one T=test/NAME.rb` compiles and runs one test on its own' "$doc" | tr -d ' ')"
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner}
+# group_figures_runner: design.md records the seconds of each path of make
+# test-one, from the runner and by the compile of the test alone.
+group_figures_runner() {
+  design=$root/openspec/changes/make-test-workflow/design.md
+  sec=$(sed -n '/^## Figures of the runner path$/,/^## /p' "$design")
+  [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the runner path"; fail=1; return; }
+  for t in domain_buffer editor_motions; do
+    line=$(printf '%s\n' "$sec" | grep -e "^- make test-one T=test/$t.rb: runner path [0-9.]* s, own compile [0-9.]* s, own compile skipped [0-9.]* s")
+    same "the section has the line of the paths of $t" 1 "$(printf '%s\n' "$line" | grep -c . | tr -d ' ')"
+    runner=$(printf '%s\n' "$line" | sed -n 's/.*runner path \([0-9.]*\) s.*/\1/p')
+    own=$(printf '%s\n' "$line" | sed -n 's/.*own compile \([0-9.]*\) s,.*/\1/p')
+    same "the runner path of $t is faster than the compile alone" yes "$(awk -v r="${runner:-1}" -v o="${own:-0}" 'BEGIN { print (r < o && o > 0) ? "yes" : "no" }')"
+    same "the line of $t names the pin and the load of the run" 1 "$(printf '%s\n' "$line" | grep -e 'd6d4a5f0' | grep -c 'load' | tr -d ' ')"
+  done
+  same "the section says an edit makes the runner stale and the compile alone runs" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- an edit of a file the test loads')"
+  same "the section says when the runner path gains" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- the gain of the runner path')"
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner figures-runner}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -792,6 +810,7 @@ for g in $groups; do
     single-path) group_single_path ;;
     both-paths) group_both_paths ;;
     docs-runner) group_docs_runner ;;
+    figures-runner) group_figures_runner ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
