@@ -5,7 +5,7 @@
 # check, and the test run, with the seconds the design records before and
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
-# groups: counts-row tools-gain
+# groups: counts-row tools-gain generators-gain
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -120,11 +120,97 @@ group_tools_gain() {
   same "the section says the rows kept" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- rows: 1358 of the start, none lost')"
 }
 
-groups=${*:-counts-row tools-gain}
+# gen_run ROOT LOG [ENV=VALUE...]: tools/generators_check.sh generators on the
+# root ROOT with a make that writes the directory it runs in (the copy) to LOG
+# and, with GEN_HOLD set to a file, waits at the target test-build while the
+# file exists (it writes GEN_HOLD.started first); prints the status. The
+# temporary directory is $work/gen-tmp.
+gen_run() {
+  cat > "$work/make" <<'STUB'
+#!/bin/sh
+[ -f "$GEN_LOG" ] || pwd > "$GEN_LOG"
+if [ "$1" = test-build ] && [ -n "${GEN_HOLD:-}" ]; then
+  : > "$GEN_HOLD.started"
+  n=0
+  while [ -f "$GEN_HOLD" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done
+fi
+exit 0
+STUB
+  chmod +x "$work/make"
+  gr=$1
+  gl=$2
+  shift 2
+  (cd "$gr" && env TMPDIR="$work/gen-tmp" GEN_LOG="$gl" MAKE="$work/make" PREFIX="$work/tc" CARAT_BIN=/nonexistent "$@" sh tools/generators_check.sh generators "$gr") > "$gl.out" 2>&1
+  echo $?
+}
+
+# group_generators_gain: the copy of tools/generators_check.sh is made at a
+# directory that names its root, the same one on every run, so the units of C
+# that Spinel's compile cache keeps (their text holds the path of the source)
+# are served on the next run; a run that finds the directory taken by another
+# run of the same root (a lock holding a live process) makes its copy at a
+# directory of its own, and a lock whose process is gone is taken over. The
+# generators wire carat.rb, which every shard loads, so no shard is left
+# uncompiled in the copy: the figures of design.md say that and the seconds of
+# a rerun before and after.
+group_generators_gain() {
+  r=$work/gen-root
+  rm -rf "$r"
+  mkdir -p "$r" "$work/gen-tmp"
+  (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$r" && tar -xf -)
+  same "a first run ends with status 0" 0 "$(gen_run "$r" "$work/g1.log")"
+  same "a second run ends with status 0" 0 "$(gen_run "$r" "$work/g2.log")"
+  same "two runs on one root copy the tree to the same directory" "$(cat "$work/g1.log")" "$(cat "$work/g2.log")"
+  same "the directory is under the temporary directory" 1 "$(grep -c "^$work/gen-tmp/carat-generators" "$work/g1.log" | tr -d ' ')"
+  same "the copy is removed at the end of a run" no "$([ -d "$(cat "$work/g1.log")" ] && echo yes || echo no)"
+  same "no lock is left at the end of a run" 0 "$(ls "$work/gen-tmp" | grep -c lock | tr -d ' ')"
+  ln -s "$r" "$work/gen-link"
+  same "a run on another root ends with status 0" 0 "$(gen_run "$work/gen-link" "$work/g3.log")"
+  same "another root copies to another directory" yes "$([ "$(cat "$work/g1.log")" != "$(cat "$work/g3.log")" ] && echo yes || echo no)"
+  # a run while another run of the same root holds the directory
+  : > "$work/hold"
+  gen_run "$r" "$work/g4.log" GEN_HOLD="$work/hold" > "$work/g4.status" &
+  holder=$!
+  n=0
+  while [ ! -f "$work/hold.started" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done
+  same "a lock is held while the first run is in its copy" 1 "$(ls "$work/gen-tmp" | grep -c '[.]lock$' | tr -d ' ')"
+  lock=$(ls -d "$work/gen-tmp"/*.lock 2> /dev/null | head -n 1)
+  same "a second run while the first holds the directory ends with status 0" 0 "$(gen_run "$r" "$work/g5.log")"
+  same "it copies to a directory of its own" yes "$([ "$(cat "$work/g4.log")" != "$(cat "$work/g5.log")" ] && echo yes || echo no)"
+  rm -f "$work/hold"
+  wait "$holder"
+  same "the first run ends with status 0" 0 "$(cat "$work/g4.status")"
+  same "the first run kept the directory of the earlier runs" "$(cat "$work/g1.log")" "$(cat "$work/g4.log")"
+  # a lock whose process is gone is taken over
+  sh -c 'exit 0' &
+  dead=$!
+  wait "$dead"
+  mkdir "$lock"
+  echo "$dead" > "$lock/pid"
+  rm -f "$work/g6.log"
+  same "a run on a lock of a process that is gone ends with status 0" 0 "$(gen_run "$r" "$work/g6.log")"
+  same "it takes the directory over" "$(cat "$work/g1.log")" "$(cat "$work/g6.log")"
+  same "and leaves no lock" 0 "$(ls "$work/gen-tmp" | grep -c lock | tr -d ' ')"
+  design=$root/openspec/changes/make-test-workflow/design.md
+  sec=$(sed -n '/^## Figures of the faster generators check$/,/^## /p' "$design")
+  [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the faster generators check"; fail=1; return; }
+  line=$(printf '%s\n' "$sec" | grep -e '^- make generators-check, a rerun: before [0-9.]* s, after [0-9.]* s')
+  same "the section has the line of the rerun" 1 "$(printf '%s\n' "$line" | grep -c . | tr -d ' ')"
+  before=$(printf '%s\n' "$line" | sed -n 's/.*before \([0-9.]*\) s.*/\1/p')
+  after=$(printf '%s\n' "$line" | sed -n 's/.*after \([0-9.]*\) s.*/\1/p')
+  same "the rerun is faster after" yes "$(awk -v b="${before:-0}" -v a="${after:-1}" 'BEGIN { print (a < b) ? "yes" : "no" }')"
+  same "the line names the pin and the load of the run" 1 "$(printf '%s\n' "$line" | grep -e 'd6d4a5f0' | grep -c 'load' | tr -d ' ')"
+  same "the section says the units the cache missed before and after" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- units of C missed in the copy: before [0-9]* to [0-9]* a shard, after 0')"
+  same "the section says why no shard is left uncompiled" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- shards compiled in the copy: 4 of 4, the generators wire carat.rb')"
+  same "the section says no step is lost" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- steps kept: ')"
+}
+
+groups=${*:-counts-row tools-gain generators-gain}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
     tools-gain) group_tools_gain ;;
+    generators-gain) group_generators_gain ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
