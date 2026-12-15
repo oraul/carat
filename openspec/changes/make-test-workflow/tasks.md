@@ -30,7 +30,7 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 
 ## 4. make test-one runs the named test from an up-to-date runner
 
-- [ ] 4.1 make test-one runs the test from build/test/run_all when the shard that holds it is up to date for every file it loads [sprint 3] (test: sh tools/up_to_date_test.sh runner-path)
+- [x] 4.1 make test-one runs the test from build/test/run_all when the shard that holds it is up to date for every file it loads [sprint 3] (test: sh tools/up_to_date_test.sh runner-path)
 - [ ] 4.2 make test-one compiles the test alone when the test or a file it loads is newer than its shard, or the runner is missing, failed, or warned, and a test missing from the runner never passes [sprint 3] (test: sh tools/up_to_date_test.sh single-path)
 - [ ] 4.3 The output of the test equals its snapshot byte for byte on both paths [sprint 3] (test: sh tools/up_to_date_test.sh both-paths)
 - [ ] 4.4 docs/conventions.md says which path make test-one runs and when [sprint 3] (test: sh tools/up_to_date_test.sh docs-runner)
