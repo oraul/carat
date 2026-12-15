@@ -5,7 +5,7 @@
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
-# scoped-docs times workflow-shards
+# scoped-docs times workflow-shards env
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -330,7 +330,20 @@ group_workflow_shards() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards}
+# group_env: a case of tools_test.sh sees none of TOOLS_TEST_ONLY,
+# TOOLS_TEST_LIST, and TOOLS_TEST_TIMES, so a tools_test.sh a case runs (a
+# nested run of a copy of the tree) is whole and writes no file of this run's:
+# the section env_check holds the one row that prints them, and a run scoped
+# to it passes alone, its record holding that row.
+group_env() {
+  tools_test TOOLS_TEST_ONLY=env_check TOOLS_TEST_TIMES="$work/env.tsv"
+  same "a run scoped to env_check exits 0" 0 "$st"
+  same "its one case passes" "1/1 passed" "$(printf '%s\n' "$out" | grep -E '^[0-9]+/[0-9]+ passed$')"
+  same "its record holds one line" 1 "$(grep -c . "$work/env.tsv" 2> /dev/null)"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -343,6 +356,7 @@ for g in $groups; do
     scoped-docs) group_scoped_docs ;;
     times) group_times ;;
     workflow-shards) group_workflow_shards ;;
+    env) group_env ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
