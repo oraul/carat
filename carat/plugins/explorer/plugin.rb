@@ -206,10 +206,7 @@ module Carat
         # line a cut shortened has a token over its ellipsis in the dim
         # group, and one with a git mark a token over its last cell, in
         # the mark's group. Returns 0: a tree line carries no state.
-        # @rbs filetype: String
-        # @rbs text: String
-        # @rbs state: Integer
-        # @rbs tokens: Array[Integer]
+        #: (String, String, Integer, Array[Integer]) -> Integer
         def tokenize(filetype, text, state, tokens)
           if text == EMPTY_TREE
             return 0 if @dim == 0
