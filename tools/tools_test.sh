@@ -2986,6 +2986,7 @@ expect "scan locale: the backlog group passes" 0 "^ok   scan locale: backlog$" s
 expect "tools speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/tools_speed_test.sh" nope
 expect "tools speed: the stamp group passes" 0 "^ok   tools speed: stamp$" sh "$here/tools_speed_test.sh" stamp
 expect "tools speed: the filter group passes" 0 "^ok   tools speed: filter$" sh "$here/tools_speed_test.sh" filter
+expect "tools speed: the scope-map group passes" 0 "^ok   tools speed: scope-map$" sh "$here/tools_speed_test.sh" scope-map
 
 settle_pool
 if [ -n "$only" ]; then

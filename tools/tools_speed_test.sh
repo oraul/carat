@@ -163,7 +163,7 @@ group_scope_map() {
     has "the group $g is one tools_test.sh knows" "$known" "$g"
   done
   has "a file of a change maps to the script that names the change" "$(scope of openspec/changes/tools-test-speed/design.md)" tools_speed_test
-  same "a file of a change no script names maps to none" none "$(scope of openspec/changes/zz-nothing-names-this/tasks.md)"
+  same "a file of a change no script names maps to none" none "$(scope of openspec/changes/zz-nothing-names""-this/tasks.md)"
   same "two paths map to their two groups" "build_repeats_test
 job_pool_test" "$(scope of tools/job_pool_test.sh tools/build_repeats_test.sh)"
 }
