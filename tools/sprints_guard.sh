@@ -27,8 +27,13 @@ for f in $(find docs -name '*.md' 2> /dev/null | sort) README.md CLAUDE.md; do
   [ -f "$f" ] || continue
   hit=$(awk -F'`' -v p="$p" '
     /^[ \t]*(```|~~~)/ {
-      m = substr($0, match($0, /[`~]/), 1)
-      if (fence == "") fence = m; else if (fence == m) fence = ""
+      rest = substr($0, match($0, /[`~]/))
+      m = substr(rest, 1, 1)
+      match(rest, /^[`~]+/)
+      len = RLENGTH
+      tail = substr(rest, len + 1)
+      if (fence == "") { fence = m; flen = len }
+      else if (fence == m && len >= flen && tail ~ /^[ \t]*$/) fence = ""
       next
     }
     fence != "" { if (match($0, p "(/|$)")) n++; next }
