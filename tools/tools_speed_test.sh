@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted
+# ci-trap scope-deleted times-relative
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -293,6 +293,22 @@ group_times() {
   same "the file holds a line for each serial case of bench_run" yes "$([ "${bench:-0}" -gt 0 ] && echo yes || echo no)"
   same "every line is seconds, group, and name" 0 "$(grep -c -v -E "^[0-9]+${tab}[a-z_0-9]+${tab}.+" "$times" 2> /dev/null)"
   same "the lines are as many as the cases that ran" "$((want + ${bench:-0}))" "$(grep -c . "$times" 2> /dev/null)"
+}
+
+
+# group_times_relative: a relative TOOLS_TEST_TIMES path names one file for the
+# whole run: tools_test.sh makes it absolute where it starts, so the lines land
+# in the directory the run started in and not in its scratch directory, which
+# the run deletes when it ends.
+group_times_relative() {
+  want=$(grep -c -E '^expect .*job_pool_test[.]sh' "$here/tools_test.sh")
+  mkdir -p "$work/rel"
+  (
+    cd "$work/rel" || exit 1
+    env -u TOOLS_TEST_LIST TOOLS_TEST_ONLY=job_pool_test TOOLS_TEST_TIMES=times.tsv sh "$here/tools_test.sh" > run.out 2>&1
+  )
+  same "a run with a relative times path exits 0" 0 "$?"
+  same "the relative file is in the directory the run started in, a line a case" "$want" "$(grep -c . "$work/rel/times.tsv" 2> /dev/null)"
 }
 
 
@@ -708,7 +724,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -737,6 +753,7 @@ for g in $groups; do
     ci-env) group_ci_env ;;
     ci-trap) group_ci_trap ;;
     scope-deleted) group_scope_deleted ;;
+    times-relative) group_times_relative ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

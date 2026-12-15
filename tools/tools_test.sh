@@ -3043,6 +3043,7 @@ expect "tools speed: the ci-make-env group passes" 0 "^ok   tools speed: ci-make
 expect "tools speed: the ci-env group passes" 0 "^ok   tools speed: ci-env$" sh "$here/tools_speed_test.sh" ci-env
 expect "tools speed: the ci-trap group passes" 0 "^ok   tools speed: ci-trap$" sh "$here/tools_speed_test.sh" ci-trap
 expect "tools speed: the scope-deleted group passes" 0 "^ok   tools speed: scope-deleted$" sh "$here/tools_speed_test.sh" scope-deleted
+expect "tools speed: the times-relative group passes" 0 "^ok   tools speed: times-relative$" sh "$here/tools_speed_test.sh" times-relative
 
 settle_pool
 if [ -n "$only" ]; then
