@@ -4,7 +4,7 @@
 # tools/tools_scope.sh, make tools-test-changed), the seconds of each case,
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: stamp filter scope-map scope-all
+# groups: stamp filter scope-map scope-all changed
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -191,13 +191,56 @@ group_scope_all() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all}
+# git_q ARGS...: git in the repository $repo, with an identity.
+git_q() {
+  git -C "$repo" -c user.name=Claude -c user.email=noreply@anthropic.com "$@"
+}
+
+# changed_make: make tools-test-changed in $repo, from main, that says what
+# it would run and runs nothing (TOOLS_SCOPE_DRY).
+changed_make() {
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -s -C "$repo" tools-test-changed BASE=main TOOLS_SCOPE_DRY=1 2>&1
+}
+
+# group_changed: make tools-test-changed runs the groups of the diff from BASE
+# (default origin/main): of the commits since the merge base, the working
+# tree, and the files no commit holds; none when no tools test reads the
+# diff, every group when a shared path changed.
+group_changed() {
+  repo="$work/changed"
+  mkdir -p "$repo/docs"
+  cp -r "$here" "$repo/tools"
+  cp "$root/Makefile" "$repo/Makefile"
+  printf 'one\n' > "$repo/docs/a.md"
+  git -C "$repo" init -q -b main
+  git_q add -A
+  git_q commit -q -m base
+  git_q checkout -q -b chore/x
+  matches "a branch with no change reaches no group" '^tools-test-changed: no tools test reads the diff from main$' "$(changed_make)"
+  printf '# a line\n' >> "$repo/tools/job_pool_test.sh"
+  git_q commit -q -a -m "edit a test"
+  matches "a committed edit of a tools test reaches its group" '^tools-test-changed: the diff from main reaches the groups: job_pool_test$' "$(changed_make)"
+  printf '# a line\n' >> "$repo/tools/build_repeats_test.sh"
+  printf '#!/bin/sh\n' > "$repo/tools/new_one_test.sh"
+  matches "a working-tree edit and an untracked file reach their groups too" '^tools-test-changed: the diff from main reaches the groups: build_repeats_test job_pool_test new_one_test$' "$(changed_make)"
+  printf 'two\n' > "$repo/docs/a.md"
+  matches "a changed document reaches every group" '^tools-test-changed: the diff from main reaches every group$' "$(changed_make)"
+  git_q reset -q --hard main
+  git_q clean -q -f -d
+  mkdir -p "$repo/openspec/changes/zz-no""-reader"
+  printf 'x\n' > "$repo/openspec/changes/zz-no""-reader/tasks.md"
+  matches "a file only the change holds reaches no group" '^tools-test-changed: no tools test reads the diff from main$' "$(changed_make)"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
     filter) group_filter ;;
     scope-map) group_scope_map ;;
     scope-all) group_scope_all ;;
+    changed) group_changed ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
