@@ -54,3 +54,19 @@ Task 2, at Spinel d6d4a5f0, main 888a1df0 with this change's tasks 1.1 to 2.4 on
 
 - make test-one T=test/domain_buffer.rb unchanged rerun: before 4.7 s, after 0.2 s (d6d4a5f0, load 0.3): before is the same call with the stamp removed, which compiles as the call did before this change (4.5, 4.7, and 4.9 s, the analysis 4.0 s of it); after is the skip, 0.16 to 0.17 s in three runs, which is the check (about 0.1 s) and the run of the test against its snapshot
 - an edit of one file the test loads: the check names the file, the compile runs again at its full 4.5 to 4.9 s, so the gain is the rerun and never the edit, as the candidate gains said
+
+## The review of the Makefile
+
+Task 3 reviewed every build and test rule for a compile or a step that something earlier in `make check` already did. The rules that compile (dev-build, the shards of test-build, bench-budget, types, gen-config) skip a compile nothing changed by the same check as make test-one (tasks 3.1 and 3.2). The stages and the checks, before and after, are the same:
+
+- stages before: doctor docs-lint build dev-build config-current test-build test-run generators-check no-cruby bench-budget metrics tools-test gates
+- stages after: doctor docs-lint build dev-build config-current test-build test-run generators-check no-cruby bench-budget metrics tools-test gates
+- check kept: the assertions of every test (no test, row, or assertion was touched; the counts of tools/test_timing.sh counts are unchanged)
+- check kept: every snapshot comparison (tools/run_tests.sh runs on every call, whether a compile was skipped or not)
+- check kept: the analysis budget of each root (dev-build and test-build still check the report of their binary, which a skipped compile leaves from the compile that made the binary)
+- check kept: the guard of every compile (a compile that fails or warns removes its binary and its stamp, so a stale one never runs)
+- shared: make build and make gen-config. spin build compiles every bin/*.rb, bin/carat-gen-config.rb among them, with the flags make gen-config compiles it with (RBS_FLAGS), and make check runs config-current after build, so the generator was compiled twice (2.8 s at d6d4a5f0, the figure of the start); a passing make build now stamps that binary with the key of make gen-config, which then finds it up to date, and a build that fails or warns drops it
+- reviewed and kept: build and dev-build both analyze bin/carat.rb (about 28 s each) in one make check; they differ in the flags (-O 2 against -O 0 with --incremental), the binary (the smoke test of a push to main reads build's, CI's pull requests dev-build's), and the report (the analysis budget and make metrics read dev-build's), and Spinel at this pin shares no analysis between two compiles, so neither is dropped
+- reviewed and kept: bench-budget gates the allocations of seven scenarios and make metrics measures the time and the allocations of nine; the second run of the scenarios is a different measurement of the same binary, and dropping it would drop a metric
+- reviewed and kept: make lint before test-build in the copy of generators-check compiles the lint test alone (it fails in seconds, naming lint, before the 60 s of the copy's shards); the copy's test-run runs it again as one of the tests, and the only gain there is what task 5.3 names for the copy, which compiles only the shards its generators changed
+- reviewed and kept: make analysis-budget and make diagnose are in no stage (build-repeats took them out), so a second analysis of one root is not in make check

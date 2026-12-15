@@ -137,6 +137,13 @@ GEN_CONFIG_LOG ?= build/gen-config.log
 # binary removed on a warning too
 BUILD_BINS   ?= $(patsubst bin/%.rb,build/bin/%,$(wildcard bin/*.rb))
 GEN_CONFIG_BIN ?= build/bin/carat-gen-config
+# What make build shares with make gen-config: spin build compiles every
+# bin/*.rb, carat-gen-config among them, with the flags make gen-config
+# compiles it with, so a passing build stamps that binary with the key of
+# make gen-config (GEN_CONFIG_KEY), and make gen-config, which make check runs
+# after make build, finds it up to date. Empty, and nothing shared, when the
+# build does not write GEN_CONFIG_BIN (a stub run of the tools tests).
+BUILD_SHARES = $(filter $(GEN_CONFIG_BIN),$(BUILD_BINS))
 # make build's freshness: spin build -- FLAGS never takes a binary for up to
 # date (spin skips a build only when it is given no flags, and every compile
 # of carat carries RBS_FLAGS), so make build keeps a stamp of its own, written
@@ -424,7 +431,9 @@ build:
 	else \
 	  rm -f "$(BUILD_STAMP)"; \
 	  echo "spin build"; \
-	  SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }; \
+	  $(if $(BUILD_SHARES),sh tools/up_to_date.sh begin $(GEN_CONFIG_BIN);) \
+	  SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); $(if $(BUILD_SHARES),sh tools/up_to_date.sh drop $(GEN_CONFIG_BIN);) exit 1; }; \
+	  $(if $(BUILD_SHARES),sh tools/up_to_date.sh stamp $(GEN_CONFIG_BIN) bin/carat-gen-config.rb "$(GEN_CONFIG_KEY)";) \
 	  mkdir -p "$$(dirname "$(BUILD_STAMP)")" && echo "$(RBS_FLAGS) $(BUILD_BINS)" > "$(BUILD_STAMP)"; \
 	fi
 	@echo
