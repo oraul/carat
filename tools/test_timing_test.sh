@@ -5,7 +5,7 @@
 # the assertions of every test), make test-timing, and the figures the design
 # records.
 # Usage: sh tools/test_timing_test.sh [GROUP...]   with no group, every group runs;
-# groups: run-times one-report
+# groups: run-times one-report report
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -135,11 +135,62 @@ group_one_report() {
   same "the report holds the units the cache missed" 1 "$(grep -c 'phase=cc_compile ms=800.0 units=13 miss=2 jobs=4$' "$report")"
 }
 
-groups=${*:-run-times one-report}
+# report_files DIR: a test directory and a test-one directory of fixed
+# records: two shards (the second the slower), the seconds of three tests, two
+# parts, and one test-one report.
+report_files() {
+  mkdir -p "$1/test" "$1/one"
+  cat > "$1/test/run_all_1.timing" <<'REPORT'
+spinel-timing: phase=frontend ms=300.0
+spinel-timing: phase=analysis ms=38100.0
+spinel-timing: phase=codegen_program ms=42000.0
+spinel-timing: phase=cc_compile ms=20250.0 units=40 miss=30 jobs=4
+REPORT
+  cat > "$1/test/run_all_2.timing" <<'REPORT'
+spinel-timing: phase=frontend ms=310.0
+spinel-timing: phase=analysis ms=43560.0
+spinel-timing: phase=codegen_program ms=47000.0
+spinel-timing: phase=cc_compile ms=0.0 units=44 miss=0 jobs=4
+REPORT
+  printf '1500\tdomain_buffer\n250\tdomain_cell\n4300\teditor_motions\n' > "$1/test/times.tsv"
+  printf 'test-build\t100.6\ntest-run\t27.2\n' > "$1/test/parts.tsv"
+  cat > "$1/one/domain_buffer.timing" <<'REPORT'
+spinel-timing: phase=frontend ms=54.8
+spinel-timing: phase=analysis ms=3763.4
+spinel-timing: phase=codegen_program ms=3950.6
+spinel-timing: phase=cc_compile ms=0.0 units=13 miss=0 jobs=4
+REPORT
+}
+
+# group_report: tools/test_timing.sh report prints the seconds of each part
+# from fixed records, each figure to a tenth of a second.
+group_report() {
+  script=$here/test_timing.sh
+  [ -f "$script" ] || { echo "fail: tools/test_timing.sh does not exist"; fail=1; return; }
+  d=$work/report
+  rm -rf "$d"
+  report_files "$d"
+  got=$(sh "$script" report "$d/test" "$d/one" 2>&1)
+  same "the report" "compile shard 1: frontend 0.3 s, analysis 38.1 s, C generation 3.9 s, C compile 20.2 s, units 40 (served 10, missed 30)
+compile shard 2: frontend 0.3 s, analysis 43.6 s, C generation 3.4 s, C compile 0.0 s, units 44 (served 44, missed 0)
+compile: slowest shard 2, analysis 43.6 s
+run: 3 tests, sum 6.1 s, longest 4.3 s (editor_motions)
+part test-build: 100.6 s
+part test-run: 27.2 s
+one domain_buffer: frontend 0.1 s, analysis 3.8 s, C generation 0.2 s, C compile 0.0 s, units 13 (served 13, missed 0)" "$got"
+  sh "$script" nonsense > /dev/null 2>&1
+  same "an unknown command is refused with status 2" 2 "$?"
+  # a directory without records prints nothing and passes
+  mkdir -p "$d/empty"
+  same "an empty directory prints nothing" "" "$(sh "$script" report "$d/empty" "$d/empty" 2>&1)"
+}
+
+groups=${*:-run-times one-report report}
 for g in $groups; do
   case $g in
     run-times) group_run_times ;;
     one-report) group_one_report ;;
+    report) group_report ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
