@@ -36,7 +36,7 @@
 
 ## 8. Review round 1.3 (sprint task 8)
 
-- [ ] 8.1 make generators-check fails under the ratchet of task 4.1: the five scaffolds add slots over the held counts of the shards (finding: make generators-check fails under the ratchet of task 4.1) [review] (test: sh tools/rbs_escapes_test.sh generators)
+- [x] 8.1 make generators-check fails under the ratchet of task 4.1: the five scaffolds add slots over the held counts of the shards (finding: make generators-check fails under the ratchet of task 4.1) [review] (test: sh tools/rbs_escapes_test.sh generators)
 
 ## Decided by the user
 
