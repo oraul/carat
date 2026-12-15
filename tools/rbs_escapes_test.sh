@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet budget_env deferred generators wired marker_words docs
+# groups: classes table closed ratchet budget_env deferred generators wired archived marker_words docs
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -590,6 +590,18 @@ group_wired() {
   same "the default groups are the listed ones" "$listed" "$(sed -n 's/^groups=${\*:-\(.*\)}$/\1/p' "$here/rbs_escapes_test.sh")"
 }
 
+# group_archived: once the plan of a change and the change are both archived,
+# their directories end in the same name (2026-01-01-plan-rbs-escapes and
+# 2026-01-02-rbs-escapes): change_file reads the one of the change, never the
+# one of its plan.
+group_archived() {
+  tree="$work/archived"
+  mkdir -p "$tree/openspec/changes/archive/2026-01-01-plan-rbs-escapes" "$tree/openspec/changes/archive/2026-01-02-rbs-escapes"
+  : > "$tree/openspec/changes/archive/2026-01-01-plan-rbs-escapes/design.md"
+  : > "$tree/openspec/changes/archive/2026-01-02-rbs-escapes/design.md"
+  same "change_file picks the archive of the change, not of its plan" "openspec/changes/archive/2026-01-02-rbs-escapes/design.md" "$(cd "$tree" && change_file design.md)"
+}
+
 # group_marker_words: only the scripts that compile a real root through the
 # guard over a stub toolchain set CARAT_TOOLS_TEST (12 of the 53 at the
 # pin), so no text of the guard, of this test, or of the design says all of
@@ -629,7 +641,7 @@ group_docs() {
   same "spinel-notes says the carat-side classes fail over their count" 1 "$([ "$(grep -c -E 'carat-side classes.*(fail|over)' "$notes")" -ge 1 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-classes table closed ratchet budget_env deferred generators wired marker_words docs}
+groups=${*:-classes table closed ratchet budget_env deferred generators wired archived marker_words docs}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
@@ -640,6 +652,7 @@ for g in $groups; do
     deferred) group_deferred ;;
     generators) group_generators ;;
     wired) group_wired ;;
+    archived) group_archived ;;
     marker_words) group_marker_words ;;
     docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;

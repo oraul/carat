@@ -2448,6 +2448,7 @@ expect "rbs escapes: the budget_env group passes" 0 "^ok   rbs escapes: budget_e
 expect "rbs escapes: the deferred group passes" 0 "^ok   rbs escapes: deferred$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh deferred' _ "$here/.."
 expect "rbs escapes: the generators group passes" 0 "^ok   rbs escapes: generators$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh generators' _ "$here/.."
 expect "rbs escapes: the wired group passes" 0 "^ok   rbs escapes: wired$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh wired' _ "$here/.."
+expect "rbs escapes: the archived group passes" 0 "^ok   rbs escapes: archived$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh archived' _ "$here/.."
 expect "rbs escapes: the marker_words group passes" 0 "^ok   rbs escapes: marker_words$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh marker_words' _ "$here/.."
 expect "rbs escapes: the docs group passes" 0 "^ok   rbs escapes: docs$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh docs' _ "$here/.."
 
