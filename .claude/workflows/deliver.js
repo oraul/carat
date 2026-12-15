@@ -26,6 +26,8 @@ const MAX_SHIPS = 3
 // seconds, under the runner's ten-minute command limit, 14 of them two hours
 const MAX_TDD_WAITS = 14
 const TDD_WAIT_SECONDS = 540
+// a check stage: the same waits of at most 540 seconds
+const STAGE_WAIT_SECONDS = 540
 // norm: a title as lowercase words, every run of other characters one space.
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MIN_TITLE = 12
@@ -81,6 +83,26 @@ function tddWait(h, logf, seconds, pidf) {
   const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
   const ended = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) test -e "$f" || test "$s" -gt 10 ;; *) ! ${alive} ;; esac; } && ! ${done}`
   return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; ${ended} && break; sleep 1; done && if ${done}; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); elif ${ended}; then echo "the tdd run ended without its run-exit line"; (exit 1); else echo "still running"; (exit 75); fi`
+}
+
+// stageStart: the command that first ends an earlier detached run of the
+// same step (its group recorded in PIDF, when its leader runs COMMAND and the
+// group is not the starting shell's own: TERM, then KILL after 10 seconds),
+// then runs COMMAND detached, into the log LOGF, the run's own exit appended
+// as its last line, its group recorded in PIDF and dropped when it ends on its
+// own, and prints "started" at once.
+function stageStart(command, logf, pidf) {
+  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
+  const end = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "${command} >"; then kill -TERM -"$p" 2>/dev/null; for s in $(seq 1 10); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac; true; }`
+  return `${end} && rm -f ${logf} ${pidf} && { setsid nohup sh -c 'echo $$ > ${pidf}; ${command} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}' > /dev/null 2>&1 < /dev/null & } && echo started`
+}
+
+// stageWait: the command that waits at most SECONDS for the log LOGF of a
+// stage: a finished log is printed without its run-exit line and exits with
+// its code; an unfinished one prints "still running" and exits 75.
+function stageWait(logf, seconds) {
+  const done = `grep -q '^run-exit=' "$f" 2>/dev/null`
+  return `f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; sleep 1; done && if ${done}; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); else echo "still running"; (exit 75); fi`
 }
 
 // refreshTools: the command, run from the worktree, that archives origin
@@ -457,6 +479,17 @@ async function tddProof(h) {
   return { ok: false, exit: null, contradiction: false, output: 'the tdd proof did not finish within two hours' }
 }
 
+// stageRun: the check stage S at the head H, run detached into a log of the
+// state directory named after the stage and the head, then waited on by a
+// later runner start of at most STAGE_WAIT_SECONDS.
+async function stageRun(s, h) {
+  const logf = `${state}/stage-${s}-${h.slice(0, 12)}.log`
+  const pidf = `${state}/stage-${s}.pgid`
+  const st = await run(at(h, stageStart(s === 'build' ? 'make build' : `make check-stage S=${s}`, logf, pidf)), `runner: ${s} start`)
+  if (!st.ok) return st
+  return run(at(h, stageWait(logf, STAGE_WAIT_SECONDS)), `runner: ${s} wait 1`)
+}
+
 // verify: each check step the diff needs, then the proof of every done
 // task in one detached tdd run (it empties the confirmed file itself).
 // Returns null on a pass, the failure for a contributor to fix, or
@@ -474,7 +507,7 @@ async function verify() {
   const steps = st.output.trim().split('\n').filter((l) => !/^run-exit=/.test(l)).join(' ').split(/\s+/).filter(Boolean)
   for (const s of steps) {
     if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
-    const r = await run(at(h, s === 'build' ? 'make build' : `make check-stage S=${s}`), `runner: ${s}`)
+    const r = await stageRun(s, h)
     if (r.missed) return { stop: r.output }
     if (!r.ok) return `${s}: ${r.output.slice(-3000)}`
   }
