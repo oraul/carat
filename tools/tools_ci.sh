@@ -110,6 +110,7 @@ fi
 echo "tools-test-ci: clone of $head at depth $depth, SPINEL_SRC $source_mode, ready in $(($(date +%s) - start)) s"
 cd "$work/tree" || exit 2
 env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST -u TOOLS_TEST_TIMES -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
+  -u TOOLS_CI_CMD -u TOOLS_CI_SOURCE -u TOOLS_CI_DEPTH -u TOOLS_CI_TREE -u TOOLS_CI_REAL_SPINEL -u TOOLS_CI_REF \
   PREFIX="$prefix" SPINEL_SRC="$work/spinel" sh -c "$cmd"
 status=$?
 echo "tools-test-ci: exit $status after $(($(date +%s) - start)) s"
