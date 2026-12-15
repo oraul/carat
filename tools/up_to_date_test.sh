@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp
+# groups: check stamp test-one
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -253,11 +253,85 @@ group_stamp() {
   same "no test ran after the failed compile" 0 "$(grep -c '^ok ' "$d/out" | tr -d ' ')"
 }
 
-groups=${*:-check stamp}
+# group_test_one: make test-one skips the compile and says so when the binary
+# is up to date, recompiles when the test, a file it loads, the flags, the
+# pin, or Spinel changed, and compares the snapshot on every call.
+group_test_one() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  d=$work/test-one
+  fixture "$d"
+  make_run "$d" test-one T=test/one.rb
+  same "the first call passes" 0 "$?"
+  same "the first call compiles" 1 "$(compiles "$d")"
+  same "the first call does not say up to date" 0 "$(grep -c 'up to date' "$d/out" | tr -d ' ')"
+  # nothing changed: no compile, said so, the snapshot compared
+  make_run "$d" test-one T=test/one.rb
+  same "an unchanged rerun passes" 0 "$?"
+  same "an unchanged rerun compiles nothing" 1 "$(compiles "$d")"
+  same "an unchanged rerun says it skipped the compile" 1 "$(grep -c '^test-one: .*up to date, no compile' "$d/out" | tr -d ' ')"
+  same "an unchanged rerun still compares the snapshot" 1 "$(grep -c '^ok   one.rb$' "$d/out" | tr -d ' ')"
+  # the snapshot is compared on every call: a wrong one fails without a compile
+  echo "unexpected" > "$d/test/one.rb.expected"
+  make_run "$d" test-one T=test/one.rb
+  same "a snapshot that differs fails an unchanged rerun" 2 "$?"
+  same "a snapshot that differs is named" 1 "$(grep -c '^FAIL one.rb' "$d/out" | tr -d ' ')"
+  same "the failed comparison compiled nothing" 1 "$(compiles "$d")"
+  : > "$d/test/one.rb.expected"
+  # each change recompiles once, and the rerun skips: the compile took the edit
+  n=1
+  for f in test/one.rb lib/a.rb lib/b.rb; do
+    touch -t 203001010000 "$d/$f"
+    make_run "$d" test-one T=test/one.rb
+    n=$((n + 1))
+    same "a changed $f recompiles" "$n" "$(compiles "$d")"
+    same "a changed $f does not say up to date" 0 "$(grep -c 'up to date, no compile' "$d/out" | tr -d ' ')"
+    touch -t 202001010000 "$d/$f"
+    make_run "$d" test-one T=test/one.rb
+    same "the rerun after $f skips: the compile took the edit" "$n" "$(compiles "$d")"
+  done
+  make_run "$d" test-one T=test/one.rb
+  same "then an unchanged rerun skips again" "$n" "$(compiles "$d")"
+  # a changed flag
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1
+  n=$((n + 1))
+  same "a changed flag recompiles" "$n" "$(compiles "$d")"
+  grep -q -e '-O 1' "$d/calls" || { echo "fail: the changed flag reached Spinel"; fail=1; }
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1
+  same "the changed flag again skips" "$n" "$(compiles "$d")"
+  # a changed pin
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  n=$((n + 1))
+  same "a changed pin recompiles" "$n" "$(compiles "$d")"
+  # a changed Spinel
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  same "the pin again skips" "$n" "$(compiles "$d")"
+  echo "spinel unreleased (cccccccccc) [gcc 13 (cc)]" > "$d/version"
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  n=$((n + 1))
+  same "another Spinel recompiles" "$n" "$(compiles "$d")"
+  # another test has a binary and a stamp of its own
+  : > "$d/test/two.rb"
+  : > "$d/test/two.rb.expected"
+  touch -t 202001010000 "$d/test/two.rb" "$d/test/two.rb.expected"
+  printf '%s\n' "$d/test/two.rb" "$d/lib/a.rb" > "$d/graph"
+  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  n=$((n + 1))
+  same "another test compiles" "$n" "$(compiles "$d")"
+  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  same "another test skips on its own stamp" "$n" "$(compiles "$d")"
+  # a missing binary recompiles
+  rm -f "$d/build/test-one/two"
+  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  n=$((n + 1))
+  same "a missing binary recompiles" "$n" "$(compiles "$d")"
+}
+
+groups=${*:-check stamp test-one}
 for g in $groups; do
   case $g in
     check) group_check ;;
     stamp) group_stamp ;;
+    test-one) group_test_one ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
