@@ -33,7 +33,7 @@ In November, 5 readers were read by production code. At ab20f4ee, 18 readers are
 - PluginHost#syntax: `editor_assembly.rb:513` and `:514`.
 - HighlightView#tokenized: `bench/keys.rb:361` and `:385`.
 
-Of November's 5, `show_hover.hover`, `follow_hover.hover`, and `show_completion.source` are no longer read. The tests read readers too: PluginHost's 157 times in 10 files (21 in the guard), HighlightView#tokenized in test/editor_syntax.rb, and ProgramRead#failure in test/plugins_program_task.rb.
+Of November's 5, `show_hover.hover`, `follow_hover.hover`, and `show_completion.source` are no longer read. The tests read readers too: PluginHost's 120 times in 10 files (21 in the guard), HighlightView#tokenized in test/editor_syntax.rb, and ProgramRead#failure in test/plugins_program_task.rb.
 
 ## Decisions
 
@@ -54,7 +54,7 @@ Of November's 5, `show_hover.hover`, `follow_hover.hover`, and `show_completion.
 
 ## Risks
 
-- PluginHost builds its parts in its own initialize, so the assembly cannot record them as they are. The tests read them through the host 157 times. The plugins part's first task names how the guard and the tests reach them, for example by building the parts in EditorAssembly.
+- PluginHost builds its parts in its own initialize, so the assembly cannot record them as they are. The tests read them through the host 120 times. The plugins part's first task names how the guard and the tests reach them, for example by building the parts in EditorAssembly.
 - The commands part has a related problem: seven handlers built by register functions are checked by the guard through `a.commands.find` and `a.actions.find`, and its last task names how the assembly records them.
 - A class may read its own reader by its bare name, or a subclass its base's (ActionHandler, ExHandler). Such a read breaks when the reader goes, and the compile and the tests find it.
 - The Where lines cite ab20f4ee. grep-speed, delivered first, touches handle_key.rb and bench/keys.rb, so the lines there move.
