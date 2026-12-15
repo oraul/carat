@@ -2433,6 +2433,11 @@ expect "rbs guard: the reasoned group passes" 0 "^ok   rbs guard: reasoned$" sh 
 expect "rbs guard: the reasoned-defaults group passes" 0 "^ok   rbs guard: reasoned-defaults$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned-defaults' _ "$here/.."
 expect "rbs guard: the exported group passes" 0 "^ok   rbs guard: exported$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh exported' _ "$here/.."
 
+# The escapes of the RBS (tools/rbs_escapes_test.sh): an unknown group is
+# refused, and each group passes.
+expect "rbs escapes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_escapes_test.sh" nope
+expect "rbs escapes: the classes group passes" 0 "^ok   rbs escapes: classes$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh classes' _ "$here/.."
+
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,
 # which this test does not have, and no stage runs them; the guard of every

@@ -1,0 +1,222 @@
+#!/bin/sh
+# Tests the escapes of the RBS the change rbs-escapes closed: the classes of
+# the slots Spinel's --warn-widen prints that the guard of
+# tools/spinel_warnings.sh counts apart, and the table of them the design of
+# the change holds per root.
+# Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
+# groups: classes
+# Run from the repository root.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+script="$here/spinel_warnings.sh"
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-rbs-escapes-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# matches NAME PATTERN TEXT: the text holds a line the extended pattern matches.
+matches() {
+  if ! printf '%s\n' "$3" | grep -q -E "$2"; then
+    echo "fail: $1"
+    printf 'wanted a line matching: %s\n' "$2"
+    printf 'got:\n%s\n' "$3"
+    fail=1
+  fi
+}
+
+# lacks NAME PATTERN TEXT: no line of the text matches the pattern.
+lacks() {
+  if printf '%s\n' "$3" | grep -q -E "$2"; then
+    echo "fail: $1"
+    printf 'wanted no line matching: %s\n' "$2"
+    printf 'got:\n%s\n' "$3"
+    fail=1
+  fi
+}
+
+# fixture: a source file and a --warn-widen log in $work/tree, one slot of
+# every class of the classifier, and a slot that fails the guard:
+#   splat           the splat parameter Spinel adds, __condk
+#   construction    a chain that says by construction, of a named parameter
+#   no-form         a chain that ends at a value with no typed form
+#   declared        a parameter the signature says untyped with a reason,
+#                   once untraced and once by a note that passes it on
+#   toolchain       a slot born in a file bundled with the toolchain
+#   untraced-whole  untraced at a method that carries a whole signature
+#   untraced-pins   untraced at a method with parameter pins only
+#   untraced-skip   untraced at a # @rbs skip method
+#   untraced-other  untraced where the slot is no def (an attribute)
+#   never-bound     a parameter no call site gives a type
+#   synth-return    the synthesized return of a signed method
+#   skip-return     the synthesized return of a # @rbs skip method
+#   abstract-return the synthesized return of a base that raises
+#                   NotImplementedError, its return only in prose
+#   representation  a return typed Hash[String, untyped] by representation
+fixture() {
+  tree="$work/tree"
+  mkdir -p "$tree/carat/in"
+  cat > "$tree/carat/in/a.rb" <<'RUBY'
+module A
+  #: (Integer) -> Integer
+  def whole_u(x)
+    x
+  end
+
+  # @rbs x: Integer
+  def pins_u(x)
+    x
+  end
+
+  # @rbs skip
+  def skip_u(x)
+    x
+  end
+
+  #: (Integer) -> Integer
+  def unbound(x)
+    x
+  end
+
+  #: (Integer) -> Integer
+  def synth_ret(x)
+    x
+  end
+
+  # @rbs skip
+  def skip_ret(x)
+    x
+  end
+
+  # @rbs x: Integer
+  def abstract_ret(x)
+    raise NotImplementedError, "A#abstract_ret"
+  end
+
+  #: (Integer) -> Hash[String, untyped]
+  def repr_ret(x)
+    {}
+  end
+
+  #: (untyped) -> Integer # JSON values are genuinely mixed
+  def reasoned_u(v)
+    v.to_i
+  end
+
+  #: (untyped) -> Integer # a value of any kind
+  def reasoned_note(v)
+    other(v)
+  end
+
+  attr_reader :shown
+end
+RUBY
+  W='widened to untyped (boxed poly slow path)'
+  U='(how the local was typed is not recorded)'
+  ln() { grep -n "def $1(" "$tree/carat/in/a.rb" | cut -d: -f1; }
+  {
+    echo "spinel-timing: phase=frontend ms=1.0"
+    echo "spinel: carat/in/a.rb:$(ln whole_u):9: warning: parameter \`__condk\` of \`whole_u\` $W"
+    echo "spinel: note: by construction: a splat parameter holds the extra keywords of every call"
+    echo "spinel: carat/in/a.rb:$(ln whole_u):9: warning: parameter \`x\` of \`construct\` $W"
+    echo "spinel: note: by construction: spinel builds this call itself"
+    echo "spinel: carat/in/a.rb:$(ln whole_u):9: warning: parameter \`x\` of \`noform\` $W"
+    echo "spinel: carat/in/a.rb:4:5: note: from \`list\` is Array[Item] -- born here: an array of objects has no typed form"
+    echo "spinel: carat/in/a.rb:$(ln reasoned_u):9: warning: parameter \`v\` of \`reasoned_u\` $W"
+    echo "spinel: note: untraced: no record of what widened it"
+    echo "spinel: carat/in/a.rb:$(ln reasoned_note):9: warning: parameter \`__cond0\` of \`other\` $W"
+    echo "spinel: carat/in/a.rb:$(($(ln reasoned_note) + 1)):11: note: passed \`v\` is untyped -- untraced from here $U"
+    echo "spinel: /opt/tc/lib/spinel/builtins/enumerable.rb:316:3: warning: parameter \`__self\` of \`__enum_count__0\` $W"
+    echo "spinel: note: never bound: no call site gives it a type"
+    echo "spinel: carat/in/a.rb:$(ln whole_u):9: warning: parameter \`x\` of \`whole_u\` $W"
+    echo "spinel: note: untraced: no record of what widened it"
+    echo "spinel: carat/in/a.rb:$(ln pins_u):9: warning: parameter \`x\` of \`pins_u\` $W"
+    echo "spinel: note: untraced: no record of what widened it"
+    echo "spinel: carat/in/a.rb:$(ln skip_u):9: warning: parameter \`x\` of \`skip_u\` $W"
+    echo "spinel: note: untraced: no record of what widened it"
+    echo "spinel: carat/in/a.rb:$(grep -n 'attr_reader' "$tree/carat/in/a.rb" | cut -d: -f1):3: warning: the return of \`shown\` $W"
+    echo "spinel: note: untraced: no record of what widened it"
+    echo "spinel: carat/in/a.rb:$(ln unbound):9: warning: parameter \`x\` of \`unbound\` $W"
+    echo "spinel: note: never bound: no call site gives it a type"
+    echo "spinel: carat/in/a.rb:$(ln synth_ret):3: warning: the return of \`synth_ret\` $W"
+    echo "spinel: note: returned a synthesized node (no source) is untyped -- born here: no untyped input"
+    echo "spinel: carat/in/a.rb:$(ln skip_ret):3: warning: the return of \`skip_ret\` $W"
+    echo "spinel: note: returned a synthesized node (no source) is untyped -- born here: no untyped input"
+    echo "spinel: carat/in/a.rb:$(ln abstract_ret):3: warning: the return of \`abstract_ret\` $W"
+    echo "spinel: note: returned a synthesized node (no source) is untyped -- born here: no untyped input"
+    echo "spinel: carat/in/a.rb:$(ln repr_ret):3: warning: the return of \`repr_ret\` $W"
+    echo "spinel: note: returned a synthesized node (no source) is Hash[String, untyped] -- born here: an empty hash"
+  } > "$tree/all.log"
+  # a chain that starts in carat's code is no counted slot: the guard fails it
+  {
+    cat "$tree/all.log"
+    echo "spinel: carat/in/a.rb:$(ln whole_u):9: warning: parameter \`x\` of \`failing\` $W"
+    echo "spinel: carat/in/a.rb:4:5: note: passed \`x\` is untyped"
+    echo "spinel: carat/in/a.rb:4:5: note: from \`x\` is untyped -- born here: no untyped input"
+  } > "$tree/failing.log"
+}
+
+# group_classes: a classifier that reads the log the guard reads puts each
+# counted-apart slot in exactly one class; the classes sum to what the guard
+# counts apart, and the guard says what it said.
+group_classes() {
+  fixture
+  cd "$tree" || exit 1
+  got=$(sh "$script" classes --top 3 lbl all.log 2>&1)
+  same "the classifier exits 0" 0 "$?"
+  for want in "splat spinel 1" "construction spinel 1" "no-form spinel 1" "declared declared 2" \
+    "toolchain toolchain 1" "untraced-whole carat 1" "untraced-pins carat 1" "untraced-skip carat 1" \
+    "untraced-other carat 1" "never-bound carat 1" "synth-return carat 1" "skip-return carat 1" \
+    "abstract-return carat 1" "representation carat 1"; do
+    matches "the class line $want" "^class $want\$" "$got"
+  done
+  same "the classes are the fourteen of the list" 14 "$(printf '%s\n' "$got" | grep -c '^class ')"
+  same "the classes sum to the slots counted apart" "lbl: 15 slot(s) counted apart in 14 classes" "$(printf '%s\n' "$got" | sed -n 1p)"
+  sum=$(printf '%s\n' "$got" | awk '/^class / { s += $4 } END { print s }')
+  guard=$(sh "$script" check lbl all.log 2>&1)
+  same "the guard counts the same slots apart" "lbl: 9 widened slot(s) made by Spinel and 6 declared untyped: counted apart, not failed" "$guard"
+  same "the classes sum to the guard's made plus declared" 15 "$sum"
+  same "the table ends with the guard's own line" "$guard" "$(printf '%s\n' "$got" | tail -n 1)"
+  matches "a class names the file its slots fall in" '^top untraced-whole file 1 carat/in/a.rb$' "$got"
+  matches "a class names the method its slots fall in" '^top untraced-pins method 1 carat/in/a.rb#pins_u$' "$got"
+  matches "a class of Spinel's own names its method" '^top splat method 1 carat/in/a.rb#whole_u$' "$got"
+  same "the top is cut at the number asked" 1 "$(printf '%s\n' "$got" | grep -c '^top declared file ')"
+  all=$(sh "$script" classes --top 0 lbl all.log 2>&1)
+  same "top 0 prints every method of a class" 2 "$(printf '%s\n' "$all" | grep -c '^top declared method ')"
+  cut=$(sh "$script" classes --top 1 lbl all.log 2>&1)
+  same "top 1 prints one method of a class of two" 1 "$(printf '%s\n' "$cut" | grep -c '^top declared method ')"
+
+  # the guard's verdict, its failing lines, and its summary are the same
+  # with the classifier there: a failing slot is no class, and nothing the
+  # classifier prints reaches the guard's output
+  guard=$(sh "$script" check lbl failing.log 2>&1)
+  same "the guard still fails the slot it failed" 1 "$?"
+  matches "its summary line is kept" '^lbl: Spinel printed 1 warning\(s\) that fail a build' "$guard"
+  matches "its counted-apart line is kept" '^lbl: 9 widened slot\(s\) made by Spinel and 6 declared untyped: counted apart, not failed$' "$guard"
+  lacks "the guard prints no class line" '^(class|top|@slot) ' "$guard"
+  got=$(sh "$script" classes --top 3 lbl failing.log 2>&1)
+  same "a failing slot is no class" "lbl: 15 slot(s) counted apart in 14 classes" "$(printf '%s\n' "$got" | sed -n 1p)"
+  sh "$script" classes lbl > /dev/null 2>&1
+  same "the classifier needs a log" 2 "$?"
+  sh "$script" classes --top x lbl all.log > /dev/null 2>&1
+  same "the top is a number" 2 "$?"
+  cd "$here/.." || exit 1
+}
+
+groups=${*:-classes}
+for g in $groups; do
+  case $g in
+    classes) group_classes ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+if [ "$fail" -eq 0 ]; then echo "ok   rbs escapes: $groups"; fi
+exit "$fail"
