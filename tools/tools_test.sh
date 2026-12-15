@@ -3096,6 +3096,14 @@ expect "up to date: the both-paths group passes" 0 "^ok   up to date: both-paths
 expect "up to date: the docs-runner group passes" 0 "^ok   up to date: docs-runner$" sh "$here/up_to_date_test.sh" docs-runner
 expect "up to date: the figures-runner group passes" 0 "^ok   up to date: figures-runner$" sh "$here/up_to_date_test.sh" figures-runner
 
+# The faster suite of the change make-test-workflow (tools/suite_faster_test.sh):
+# the row that fails when the assertions of a test dropped against the record,
+# and each gain the design names for the tools tests, the generators check,
+# and the test run.
+section suite_faster
+expect "suite faster: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/suite_faster_test.sh" nope
+expect "suite faster: the counts-row group passes" 0 "^ok   suite faster: counts-row$" sh "$here/suite_faster_test.sh" counts-row
+
 settle_pool
 if [ -n "$only" ]; then
   echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
