@@ -208,18 +208,25 @@ WIDEN_FLAGS  = -c -O $(TEST_OPT) $(RBS_FLAGS)
 # compiled, and the C compile's wall time, so a log shows how much of the
 # compile cache a build reused.
 UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timing: phase=cc_compile / { sub(/^spinel-timing: phase=cc_compile /, ""); print "analysis " a ", C compile " $$0; exit }'
+# What decides a stamped compile besides Spinel's version and flags (the key of
+# tools/up_to_date.sh): the pin, the development flags, and the checks.
+UP_KEY = $(SPINEL_REF) $(DEV_FLAGS) $(RBS_FLAGS)
 # The timed development compile of dev-build, test-build, test-one, and bench-budget:
 # $(call dev_compile,LABEL,ROOT,OUTPUT,FAILURE) compiles ROOT with DEV_FLAGS
 # into OUTPUT, with Spinel's phase report in OUTPUT.timing, fails with
 # "LABEL: FAILURE" or on a warning (tools/spinel_warnings.sh), and prints
-# the unit summary. It sets SPINEL_WARN_UNRESOLVED, so Spinel prints a
+# the unit summary. A fifth argument, any word, makes the compile stamped
+# (tools/up_to_date.sh): it begins by removing the binary and its stamp,
+# a compile that fails or warns removes them again, and one that passed
+# writes the stamp, so no stale binary is left to run. It sets SPINEL_WARN_UNRESOLVED, so Spinel prints a
 # warning line for each unresolved call or constant, which the same guard
 # fails: the leg of make diagnose that finds them, in the compile itself.
 define dev_compile
 	@mkdir -p $(dir $(3))
-	@rm -f $(3)
+	@$(if $(5),sh tools/up_to_date.sh begin $(3),rm -f $(3))
 	@echo "spinel $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)"
-	@SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)
+	@SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)$(if $(5), || { sh tools/up_to_date.sh drop $(3); exit 1; })
+	@$(if $(5),sh tools/up_to_date.sh stamp $(3) $(2) "$(UP_KEY)")
 	@$(UNIT_SUMMARY) $(3).timing
 endef
 # The canonical stage list: make check runs it in order, and CI runs the
@@ -455,7 +462,7 @@ test-run:
 test-one:
 	@case "$(T)" in test/*.rb) ;; *) echo "usage: make test-one T=test/NAME.rb" >&2; exit 2 ;; esac
 	@case "$(T)" in test/smoke_*) $(MAKE) --no-print-directory build ;; esac
-	$(call dev_compile,test-one,$(T),$(ONE_BIN),$(T) did not compile)
+	$(call dev_compile,test-one,$(T),$(ONE_BIN),$(T) did not compile,stamped)
 	sh tools/run_tests.sh $(ONE_BIN) $(T)
 
 ## test-timing: time each part of PARTS (default test-build, test-run, generators-check, tools-test, and test-one when T names a test), one make target after the other, then print the report of tools/test_timing.sh: the seconds of each part, of each shard's phases (analysis, C generation, C compile, the units of C the cache served and missed), of each test, and of make test-one; a part that fails is reported and fails the target after the others ran
