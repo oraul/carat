@@ -61,6 +61,39 @@ function runnerResult(r) {
   return { ok: exit === 0 && !contradiction, exit, contradiction, output }
 }
 
+// The shell text the detached tdd proof and the detached check stages share,
+// each run's log ending in its own run-exit line.
+// GROUP_ALIVE: succeeds while a process of the group $p lives, a zombie not.
+const GROUP_ALIVE = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
+// RUN_DONE: succeeds when the log $f holds the run-exit line.
+const RUN_DONE = `grep -q '^run-exit=' "$f" 2>/dev/null`
+// RUN_EXIT: the exit status the log $f holds.
+const RUN_EXIT = `(exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)")`
+
+// endGroup: the commands that end the process group recorded in PIDF (TERM,
+// then KILL after GRACE seconds) when its leader is the group's own, the
+// group is not the running shell's own, and the leader's command line holds
+// MARKER.
+function endGroup(marker, pidf, grace) {
+  return `p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "${marker}"; then kill -TERM -"$p" 2>/dev/null; for s in $(seq 1 ${grace}); do ${GROUP_ALIVE} || break; sleep 1; done; ! ${GROUP_ALIVE} || kill -KILL -"$p" 2>/dev/null; fi ;; esac`
+}
+
+// runEnded: succeeds when a run ended without its run-exit line: its group in
+// PIDF gone, or no group recorded while the log $f exists or after the first
+// 10 seconds of the loop's $s.
+function runEnded(pidf) {
+  return `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) test -e "$f" || test "$s" -gt 10 ;; *) ! ${GROUP_ALIVE} ;; esac; } && ! ${RUN_DONE}`
+}
+
+// detachedStart: the command that first ends an earlier detached run (the
+// group in PIDF whose leader's command line holds MARKER, TERM, then KILL
+// after 10 seconds), drops the FILES it left, then runs the shell SCRIPT
+// detached, in a session of its own with no input, and prints "started" at
+// once.
+function detachedStart(marker, files, pidf, script) {
+  return `{ ${endGroup(marker, pidf, 10)}; true; } && rm -f ${files} && { setsid nohup sh -c '${script}' > /dev/null 2>&1 < /dev/null & } && echo started`
+}
+
 // tddStart: the command that first ends an earlier detached run of the
 // change, the process group recorded in PIDF when its leader is a tdd run
 // of CHANGE and the group is not the starting shell's own (TERM, then KILL
@@ -69,9 +102,7 @@ function runnerResult(r) {
 // group recorded in PIDF and dropped when it ends on its own, and prints
 // "started" at once.
 function tddStart(tool, change, logf, pidf) {
-  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
-  const end = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "tdd ${change} >"; then kill -TERM -"$p" 2>/dev/null; for s in $(seq 1 10); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac; true; }`
-  return `${end} && rm -f ${logf} ${pidf} && { setsid nohup sh -c 'echo $$ > ${pidf}; ${tool} tdd ${change} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}' > /dev/null 2>&1 < /dev/null & } && echo started`
+  return detachedStart(`tdd ${change} >`, `${logf} ${pidf}`, pidf, `echo $$ > ${pidf}; ${tool} tdd ${change} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}`)
 }
 
 // tddWait: the command that waits at most SECONDS for that log, at the head
@@ -82,10 +113,7 @@ function tddStart(tool, change, logf, pidf) {
 // once; an unfinished one prints "still running" and exits 75. A run that
 // ends on its own writes run-exit before it drops PIDF, so the log decides.
 function tddWait(h, logf, seconds, pidf) {
-  const done = `grep -q '^run-exit=' "$f" 2>/dev/null`
-  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
-  const ended = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) test -e "$f" || test "$s" -gt 10 ;; *) ! ${alive} ;; esac; } && ! ${done}`
-  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; ${ended} && break; sleep 1; done && if ${done}; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); elif ${ended}; then echo "the tdd run ended without its run-exit line"; (exit 1); else echo "still running"; (exit 75); fi`
+  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${RUN_DONE} && break; ${runEnded(pidf)} && break; sleep 1; done && if ${RUN_DONE}; then sed '$d' "$f"; ${RUN_EXIT}; elif ${runEnded(pidf)}; then echo "the tdd run ended without its run-exit line"; (exit 1); else echo "still running"; (exit 75); fi`
 }
 
 // stageStart: the command that first ends an earlier detached run of the
@@ -96,9 +124,7 @@ function tddWait(h, logf, seconds, pidf) {
 // the clock, in PIDF.start, the group dropped when the run ends on its own,
 // and prints "started" at once.
 function stageStart(command, logf, pidf) {
-  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
-  const end = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "${command} >"; then kill -TERM -"$p" 2>/dev/null; for s in $(seq 1 10); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac; true; }`
-  return `${end} && rm -f ${logf} ${pidf} ${pidf}.start && { setsid nohup sh -c 'echo $$ > ${pidf}; date +%s > ${pidf}.start; ${command} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}' > /dev/null 2>&1 < /dev/null & } && echo started`
+  return detachedStart(`${command} >`, `${logf} ${pidf} ${pidf}.start`, pidf, `echo $$ > ${pidf}; date +%s > ${pidf}.start; ${command} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}`)
 }
 
 // stageWait: the command that waits at most SECONDS for the log LOGF of a
@@ -111,13 +137,9 @@ function stageStart(command, logf, pidf) {
 // seconds), and prints the tail of its log and its seconds and the ceiling,
 // exit 1; any other unfinished one prints "still running" and exits 75.
 function stageWait(h, logf, seconds, pidf, ceiling, grace = 10) {
-  const done = `grep -q '^run-exit=' "$f" 2>/dev/null`
   const since = `$(( $(date +%s) - $(cat ${pidf}.start 2>/dev/null || date +%s) ))`
   const over = `test "${since}" -ge ${ceiling}`
-  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
-  const ended = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) test -e "$f" || test "$s" -gt 10 ;; *) ! ${alive} ;; esac; } && ! ${done}`
-  const end = `p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "${logf}"; then kill -TERM -"$p" 2>/dev/null; for g in $(seq 1 ${grace}); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac`
-  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; ${ended} && break; ${over} && break; sleep 1; done && if ${done}; then tail -n 60 "$f" | sed '$d'; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); elif ${ended}; then echo "the stage ended without its run-exit line"; (exit 1); elif ${over}; then ${end}; tail -n 60 "$f"; echo "the stage was still running at ${since} s, over the ceiling of ${ceiling} s, and its group was ended"; (exit 1); else echo "still running"; (exit 75); fi`
+  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${RUN_DONE} && break; ${runEnded(pidf)} && break; ${over} && break; sleep 1; done && if ${RUN_DONE}; then tail -n 60 "$f" | sed '$d'; ${RUN_EXIT}; elif ${runEnded(pidf)}; then echo "the stage ended without its run-exit line"; (exit 1); elif ${over}; then ${endGroup(logf, pidf, grace)}; tail -n 60 "$f"; echo "the stage was still running at ${since} s, over the ceiling of ${ceiling} s, and its group was ended"; (exit 1); else echo "still running"; (exit 75); fi`
 }
 
 // refreshTools: the command, run from the worktree, that archives origin
@@ -531,7 +553,7 @@ async function verify() {
     if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
     const r = await stageRun(s, h)
     if (r.missed) return { stop: r.output }
-    if (!r.ok) return `${s} failed with exit ${r.exit === null ? 'none' : r.exit}: ${r.output.slice(-3000)}`
+    if (!r.ok) return `${s} failed with exit ${r.exit === null ? 'none' : r.exit}: ${r.output.trim() ? r.output.slice(-3000) : 'no output, the head may have moved'}`
   }
   if (plan) {
     const r = await run(at(h, `bad=0; for f in openspec/changes/*/plan.md; do c="\${f#openspec/changes/}"; ${TOOL} plan-check "\${c%/plan.md}" || bad=1; done; test "$bad" = 0`), 'runner: plan-check')
