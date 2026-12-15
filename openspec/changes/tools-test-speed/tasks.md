@@ -74,4 +74,4 @@
 
 ## 8. Review round 1.6 of the delivery
 
-- [ ] 8.1 WORKFLOW_TEST_SHARDS=0 or a non-number runs no group and exits 0 (finding: WORKFLOW_TEST_SHARDS=0 or a non-number runs no group and exits 0) [review] (test: sh tools/tools_speed_test.sh workflow-shards-bad)
+- [x] 8.1 WORKFLOW_TEST_SHARDS=0 or a non-number runs no group and exits 0 (finding: WORKFLOW_TEST_SHARDS=0 or a non-number runs no group and exits 0) [review] (test: sh tools/tools_speed_test.sh workflow-shards-bad)
