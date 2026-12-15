@@ -37,7 +37,7 @@
 - [x] 2.15 Each check stage's seconds are measured where it runs and recorded under build/workflow/CHANGE/, a line per stage and head [sprint 2] (test: sh tools/workflow_test.sh stage-seconds)
 - [x] 2.16 A stage that passes at or over 450 s is flagged by name with its seconds and the line in verify's report, a stage under it is not [sprint 2] (test: sh tools/workflow_test.sh stage-flag)
 - [x] 2.17 The flag never fails or skips a stage and never raises the 800 s ceiling [sprint 2] (test: sh tools/workflow_test.sh stage-flag-pass)
-- [ ] 2.18 docs/workflow.md names the warning line of 450 s [sprint 2] (test: sh tools/workflow_test.sh stage-flag-docs)
+- [x] 2.18 docs/workflow.md names the warning line of 450 s [sprint 2] (test: sh tools/workflow_test.sh stage-flag-docs)
 
 ## 3. A local check the way CI runs it
 
