@@ -62,21 +62,28 @@ generators() {
   # to a directory of mktemp. It is held by a lock holding the process that
   # made it; a run that finds a live lock (another run of the same root)
   # copies to a directory of its own, and a lock whose process is gone is
-  # taken over.
+  # taken over by the one run that wins the claim LOCK.takeover.PID.
   uid=$(id -u)
   parent=${TMPDIR:-/tmp}/carat-generators-$uid
   stable=$parent/$(printf '%s' "$root" | cksum | cut -d' ' -f1)
   held=
   mkdir -m 700 "$parent" 2> /dev/null
   if [ -n "$(find "$parent" -maxdepth 0 -type d -user "$uid" -perm 700 2> /dev/null)" ]; then
-    if ! mkdir "$stable.lock" 2> /dev/null; then
-      old=$(cat "$stable.lock/pid" 2> /dev/null)
-      if [ -n "$old" ] && ! kill -0 "$old" 2> /dev/null; then
-        rm -rf "$stable.lock"
-        mkdir "$stable.lock" 2> /dev/null && held=$stable.lock
-      fi
-    else
+    if mkdir "$stable.lock" 2> /dev/null; then
       held=$stable.lock
+    else
+      old=$(cat "$stable.lock/pid" 2> /dev/null)
+      case $old in *[!0-9]*) old= ;; esac
+      # One run alone wins the claim for a dead pid; under it the lock must
+      # still hold that pid, so a lock another run just made is never removed.
+      if [ -n "$old" ] && ! kill -0 "$old" 2> /dev/null &&
+        mkdir "$stable.lock.takeover.$old" 2> /dev/null; then
+        if [ "$(cat "$stable.lock/pid" 2> /dev/null)" = "$old" ]; then
+          rm -rf "$stable.lock"
+          mkdir "$stable.lock" 2> /dev/null && held=$stable.lock
+        fi
+        rmdir "$stable.lock.takeover.$old"
+      fi
     fi
   fi
   if [ -n "$held" ]; then
