@@ -83,4 +83,4 @@
 
 ## 10. Review round 2.1 of the delivery
 
-- [ ] 10.1 Plan tasks 4 to 8 are deferred though the delivery finished them (finding: Plan tasks 4 to 8 are deferred though the delivery finished them) [review] (test: sh tools/tools_speed_test.sh deferred-served)
+- [x] 10.1 Plan tasks 4 to 8 are deferred though the delivery finished them (finding: Plan tasks 4 to 8 are deferred though the delivery finished them) [review] (test: sh tools/tools_speed_test.sh deferred-served)
