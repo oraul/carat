@@ -1,0 +1,50 @@
+# Tasks
+
+Each plan task is a theme, in the order of the dependence: the measurement (plan task 1), the up-to-date check and make test-one (task 2), the Makefile review that shares that check (task 4), the runner path of make test-one (task 3), the faster suite (task 5), the workflow's own steps (task 6). The sprint number of a task is its plan task.
+
+## 1. Measure the suite and the inner loop, part by part
+
+- [ ] 1.1 tools/run_tests.sh records the milliseconds of each test it runs in times.tsv beside the outputs, in the order of the tests [sprint 1] (test: sh tools/test_timing_test.sh run-times)
+- [ ] 1.2 make test-one keeps Spinel's phase report of its compile in build/test-one/NAME.timing and prints the unit summary of dev_compile [sprint 1] (test: sh tools/test_timing_test.sh one-report)
+- [ ] 1.3 tools/test_timing.sh report prints the seconds of each part from the phase reports, the times file, and the part seconds [sprint 1] (test: sh tools/test_timing_test.sh report)
+- [ ] 1.4 tools/test_timing.sh slowest ranks the tests to run by their seconds and to compile by what they load [sprint 1] (test: sh tools/test_timing_test.sh slowest)
+- [ ] 1.5 make test-timing times each part of PARTS and prints the report [sprint 1] (test: sh tools/test_timing_test.sh target)
+- [ ] 1.6 tools/test_timing.sh counts prints the assertions of every test and fails on a count that dropped or a test that vanished against BASE [sprint 1] (test: sh tools/test_timing_test.sh counts)
+- [ ] 1.7 design.md records the figures at the pin, the slowest tests, the repeated setups, and each candidate gain for the inner loop and for CI [sprint 1] (test: sh tools/test_timing_test.sh design)
+
+## 2. make test-one skips a compile nothing changed, and never runs a stale binary
+
+- [ ] 2.1 tools/up_to_date.sh check says up to date only when the binary, its stamp, and the key of Spinel, the flags, and the pin agree and no file of the load graph is newer [sprint 2] (test: sh tools/up_to_date_test.sh check)
+- [ ] 2.2 The stamp is written only after a compile that passed, and a compile that fails or warns leaves no binary and no stamp [sprint 2] (test: sh tools/up_to_date_test.sh stamp)
+- [ ] 2.3 make test-one skips the compile and says so when up to date, recompiles on a changed test, loaded file, flag, pin, or Spinel, and compares the snapshot on every call [sprint 2] (test: sh tools/up_to_date_test.sh test-one)
+- [ ] 2.4 docs/conventions.md says what make test-one skips and when [sprint 2] (test: sh tools/up_to_date_test.sh docs-one)
+- [ ] 2.5 design.md records the seconds of an unchanged rerun of make test-one T=test/domain_buffer.rb before and after [sprint 2] (test: sh tools/up_to_date_test.sh figures-one)
+
+## 3. Every build and test rule of the Makefile: no compile without a change, no needless step
+
+- [ ] 3.1 dev_compile (dev-build, the shards of test-build, bench-budget) skips its compile when up to date, recompiles on a change, and leaves no binary after a failed or warned compile [sprint 4] (test: sh tools/up_to_date_test.sh dev-compile)
+- [ ] 3.2 types and gen-config skip their compile when up to date by the same check and leave no binary after a failed or warned compile [sprint 4] (test: sh tools/up_to_date_test.sh types-gen-config)
+- [ ] 3.3 The duplicated or needless steps the review found are removed or shared, no stage, check, assertion, or snapshot comparison dropped, the checks before and after listed in the design [sprint 4] (test: sh tools/up_to_date_test.sh steps)
+- [ ] 3.4 docs/conventions.md's command table says what dev-build, test-build, bench-budget, types, and gen-config skip [sprint 4] (test: sh tools/up_to_date_test.sh docs-makefile)
+- [ ] 3.5 design.md records the seconds of make check and make stages before and after [sprint 4] (test: sh tools/up_to_date_test.sh figures-makefile)
+
+## 4. make test-one runs the named test from an up-to-date runner
+
+- [ ] 4.1 make test-one runs the test from build/test/run_all when the shard that holds it is up to date for every file it loads [sprint 3] (test: sh tools/up_to_date_test.sh runner-path)
+- [ ] 4.2 make test-one compiles the test alone when the test or a file it loads is newer than its shard, or the runner is missing, failed, or warned, and a test missing from the runner never passes [sprint 3] (test: sh tools/up_to_date_test.sh single-path)
+- [ ] 4.3 The output of the test equals its snapshot byte for byte on both paths [sprint 3] (test: sh tools/up_to_date_test.sh both-paths)
+- [ ] 4.4 docs/conventions.md says which path make test-one runs and when [sprint 3] (test: sh tools/up_to_date_test.sh docs-runner)
+- [ ] 4.5 design.md records the seconds of each path [sprint 3] (test: sh tools/up_to_date_test.sh figures-runner)
+
+## 5. The suite itself, faster, with no check lost
+
+- [ ] 5.1 A row of tools-test fails when the assertions of a test dropped against the record, wired into tools/tools_test.sh [sprint 5] (test: sh tools/suite_faster_test.sh counts-row)
+- [ ] 5.2 The tools tests' own gain the design names, its seconds before and after recorded, no row lost [sprint 5] (test: sh tools/suite_faster_test.sh tools-gain)
+- [ ] 5.3 The generators check's gain the design names, its seconds before and after recorded, no step lost [sprint 5] (test: sh tools/suite_faster_test.sh generators-gain)
+- [ ] 5.4 The test programs' gain the design names (shared harness setup, a setup computed once, repeated scenarios grouped), its seconds before and after recorded, no assertion, snapshot, or test lost [sprint 5] (test: sh tools/suite_faster_test.sh harness-gain)
+
+## 6. The workflow's own steps, proposed with numbers
+
+- [ ] 6.1 design.md lists each change to the workflow's own steps that tasks 1 to 5 suggest, each with its measured seconds per delivery [sprint 6] (test: sh tools/workflow_steps_test.sh proposals)
+- [ ] 6.2 docs/conventions.md and docs/workflow.md name every command tasks 2 to 5 changed, and fail a row while they name the old behavior [sprint 6] (test: sh tools/workflow_steps_test.sh docs-commands)
+- [ ] 6.3 A change to deliver.js or tools/workflow.sh is applied only once the user approves it, with a row that fails before it; one not approved goes whole to docs/deferred.md with its numbers [sprint 6] (test: sh tools/workflow_steps_test.sh approved-or-deferred)
