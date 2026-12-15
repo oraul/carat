@@ -427,3 +427,20 @@ Pin: Spinel d6d4a5f0.
 - The ratchet's file of held counts is read from ESCAPE_BUDGET only when CARAT_TOOLS_TEST is set, which the tools test scripts that run the guard over a stub toolchain set beside it, and the Makefile refuses a run that sets ESCAPE_BUDGET with no marker, as it refuses RBS_WIDEN_SCOPE and RBS_STRICT_SCOPE, so an exported variable no longer turns the ratchet of every compile off. The row of the ratchet group that lists the files naming ESCAPE_BUDGET now lists the guard and the Makefile; the group `budget_env` of `tools/rbs_escapes_test.sh` shows both refusals.
 - The plugin layer's untyped is bounded again: the line "Bound on the growth of the layer's reasoned untyped: 4" of the section "Record members" names the four Manifest members, and the group `untyped` of `tools/rbs_plugins_test.sh` fails a layer that holds more than the start plus 4, or a later move that grows it by more than 4; the user's decision is in tasks.md under "Decided by the user".
 - A record that ends on its own line (`class P < Data.define(:a); end`) has no body for the member rule to read, so it is no longer given the pin of a class after it; `test/lint_one_line_record.rb` holds the rows.
+
+## The generators' copy (task 8)
+
+Pin: Spinel d6d4a5f0.
+
+`make generators-check` copies the tree, writes the five scaffolds in (a use case, an action, an ex command, a test, a plugin), and runs `make test-build` there, which compiles the four shards through the guard and so under the ratchet of task 4. The scaffolds add slots of two classes to every shard, so the copy's compile failed against the real rows (never-bound 139 over 137 and synth-return 136 over 133 on shard 2, and the same two classes on the other three).
+
+The choice, by the user's standing rule: the real `tools/escape_budget.txt` stays as it is and no held count rises, the ratchet stays on for the copy, and the copy compiles against a held budget of its own. `tools/generators_check.sh` writes it into the copy at run time (`budget` prints it): the real rows, read from the root's file when the check runs, and for each of the four shards the exact slots the scaffolds add, held as a fixed figure per class. A later lowering of a real row lowers the copy's row with it; a scaffold that adds one slot more than the held figure, or a real row that rises, still fails the copy's compile with the guard's own line. Nothing sets the file of another budget or turns the ratchet off for the copy, and no root but the four shards, and no class but these two, gets a delta.
+
+Measured at the pin, the same on each of the four shards and on a second run:
+
+| class | delta | cause |
+| --- | --- | --- |
+| never-bound | 2 | the two slots of the param of the generated use case's `call`, which no call site gives a type (`carat/use_cases/probe_use_case.rb`) |
+| synth-return | 3 | the synthesized returns of the generated plugin's `activate`, `deactivate`, and `on_action` (`carat/plugins/probe_plugin/plugin.rb`) |
+
+The deltas are held at Spinel d6d4a5f0 and are read at the compile: a bump of the pin that moves them is a compile over (or under) the copy's budget and is held again with its figures then, as the rows of the real file are. The scaffolds are no code of the editor, so the real rows hold no slot of them.

@@ -6,7 +6,7 @@
 # an anchor's neighbor, or a lint rule left them writing code that no longer
 # compiles, lints, or passes.
 #
-# Usage: sh tools/generators_check.sh generators|header [ROOT]
+# Usage: sh tools/generators_check.sh generators|header|budget [ROOT]
 #   (default: this repository)
 #   generators  copy ROOT (without .git, tmp, and build) to a temporary
 #               directory (the same one on every run of a root, so Spinel's
@@ -26,6 +26,13 @@
 #               tools/spinel/spinel_rt_responds_generated.h; any other
 #               checkout is said and not compared. A bump of SPINEL_REF
 #               regenerates the header with make spinel-header.
+#   budget      print the rows of the held escape counts the copy of the
+#               generators step compiles against: the rows of ROOT's
+#               tools/escape_budget.txt, each shard of the test runner
+#               (test/runner/shard_N.rb) with the slots the five scaffolds
+#               add held exactly (never-bound 2, synth-return 3 at Spinel
+#               d6d4a5f0), so a lowered real row lowers the copy's and a
+#               scaffold that adds one slot more fails the copy's compile.
 # Environment: MAKE (default make), PREFIX (the toolchain, default
 # ROOT/tmp/.toolchain), CARAT_BIN (the editor binary the smoke test runs,
 # default build/dev/carat, a relative path read from ROOT), SPINEL_SRC and
@@ -163,6 +170,11 @@ generators() {
   new test probe_test "Window tests"
   new plugin probe_plugin
   rm -f "$copy/new.out"
+  # The ratchet stays on for the copy, against the real rows plus the slots
+  # the scaffolds add (budget_rows): the copy's file of held counts is that.
+  if [ -f "$root/tools/escape_budget.txt" ]; then
+    budget_rows > "$copy/tools/escape_budget.txt"
+  fi
   bin=${CARAT_BIN:-build/dev/carat}
   case $bin in /*) ;; *) bin=$root/$bin ;; esac
   for target in gen-config lint test-build test-run; do
@@ -171,6 +183,26 @@ generators() {
       fail "make $target failed on the output of the generators"
   done
   echo "generators-check: the output of the five generators compiles, lints, and passes its tests"
+}
+
+# budget_rows: the rows of ROOT's tools/escape_budget.txt, a shard's
+# never-bound and synth-return raised by the slots the scaffolds add, held
+# exactly: the generated use case's two never-bound param slots (its call) and
+# the three synthesized returns of the generated plugin (activate,
+# deactivate, on_action), each in every shard. No other class, and no root
+# but the four shards, gets a delta, and no figure is read from a compile.
+budget_rows() {
+  [ -f "$root/tools/escape_budget.txt" ] || return 0
+  LC_ALL=C awk '
+    /^#/ { next }
+    NF == 3 {
+      d = 0
+      if ($1 ~ /^test\/runner\/shard_[0-9]+\.rb$/) {
+        if ($2 == "never-bound") d = 2
+        if ($2 == "synth-return") d = 3
+      }
+      print $1, $2, $3 + d
+    }' "$root/tools/escape_budget.txt"
 }
 
 header() {
@@ -201,5 +233,6 @@ header() {
 case $step in
   generators) generators ;;
   header) header ;;
+  budget) budget_rows ;;
   *) usage ;;
 esac
