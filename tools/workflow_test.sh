@@ -514,6 +514,8 @@ async function agent(prompt, opts) {
     // answers) says still running with exit 75, exit 1, or no run-exit line; stageslow: every wait does
     if (label === 'runner: docs-lint wait 1' && /^stagerunning/.test(scenario)) return { exit: 0, output: { stagerunning75: 'still running\nrun-exit=75', stagerunning1: 'still running\nrun-exit=1', stagerunningnone: 'still running' }[scenario] }
     if (label.indexOf('runner: docs-lint wait') === 0 && scenario === 'stageslow') return { exit: 0, output: 'still running\nrun-exit=75' }
+    // stageceiling: a stage's wait ends it at the ceiling, as the wait command does
+    if (scenario === 'stageceiling' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'tail line\nthe stage was still running at 801 s, over the ceiling of 800 s, and its group was ended\nrun-exit=1' }
     // stagefail: a stage's wait ends with its own exit 2 and some output
     if (scenario === 'stagefail' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'boom\nrun-exit=2' }
     if (scenario === 'tddslow' && /^runner: tdd wait/.test(label)) return { exit: 0, output: 'still running\nrun-exit=75' }
@@ -4405,7 +4407,7 @@ stage_guarded() { s=$(flowcmd happy "$1" "$2") && runnerguard "$s" && echo ok; }
 group_stage_start() {
   a='{"change":"c","branch":"chore/c"}'
   expect "stage-start: verify starts each check stage, then waits on it, before the next" 0 '"runner: stages","runner: docs-lint start","runner: docs-lint wait 1","runner: gates start","runner: gates wait 1","runner: tdd start"' flow2 happy "$a"
-  expect "stage-start: a stage's start runs its make step detached into a log named after the stage and the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && [{] .* [}] && rm -f build/workflow/c/stage-docs-lint-a{12}\.log build/workflow/c/stage-docs-lint\.pgid && [{] setsid nohup sh -c 'echo [\$][\$] > build/workflow/c/stage-docs-lint\.pgid; make check-stage S=docs-lint > build/workflow/c/stage-docs-lint-a{12}\.log 2>&1; echo \"run-exit=[\$][?]\" >> build/workflow/c/stage-docs-lint-a{12}\.log; [^']*' > /dev/null 2>&1 < /dev/null & [}] && echo started" stage_cmd happy "$a" 'runner: docs-lint start'
+  expect "stage-start: a stage's start runs its make step detached into a log named after the stage and the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && [{] .* [}] && rm -f build/workflow/c/stage-docs-lint-a{12}\.log build/workflow/c/stage-docs-lint\.pgid build/workflow/c/stage-docs-lint\.pgid\.start && [{] setsid nohup sh -c 'echo [\$][\$] > build/workflow/c/stage-docs-lint\.pgid; date \+%s > build/workflow/c/stage-docs-lint\.pgid\.start; make check-stage S=docs-lint > build/workflow/c/stage-docs-lint-a{12}\.log 2>&1; echo \"run-exit=[\$][?]\" >> build/workflow/c/stage-docs-lint-a{12}\.log; [^']*' > /dev/null 2>&1 < /dev/null & [}] && echo started" stage_cmd happy "$a" 'runner: docs-lint start'
   expect "stage-start: the build stage runs make build detached into its own log" 0 'make build > build/workflow/c/stage-build-a{12}\.log 2>&1' stage_cmd stagesbuild "$a" 'runner: build start'
   expect "stage-start: the build stage is waited on before the others" 0 '"runner: stages","runner: build start","runner: build wait 1","runner: docs-lint start"' flow2 stagesbuild "$a"
   expect "stage-start: a stage's start passes the runner's guard" 0 '^ok$' stage_guarded "$a" 'runner: docs-lint start'
@@ -4458,6 +4460,40 @@ group_stage_still() {
   expect "stage-still: the failure says the stage did not finish" 0 '"stopped":"verify failed 3 times: docs-lint failed with exit none: the stage docs-lint did not finish' flow2 stageslow "$a"
 }
 
+# stage_ceiling DIR AGO STEP [SECONDS]: deliver.js's stage start of the step
+# STEP (a script's text) in a repository DIR, its recorded start put AGO
+# seconds back, then its wait of 3 seconds with the ceiling of 800 seconds and
+# 2 seconds between TERM and KILL; prints the wait's output, its exit, and
+# whether the step's group was alive after it, and ends the group.
+stage_ceiling() {
+  mkdir -p "$1/build" && printf '%s\n' "$3" > "$1/step.sh"
+  [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
+  rm -f "$1/build/s.log" "$1/build/s.pgid" "$1/build/s.pgid.start"
+  cmd=$(jsstr "stageStart" "stageStart('sh step.sh', 'build/s.log', 'build/s.pgid')") || return 1
+  (cd "$1" && sh -c "$cmd") > /dev/null
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do test -s "$1/build/s.pgid.start" && break; sleep 0.1; done
+  echo $(( $(date +%s) - $2 )) > "$1/build/s.pgid.start"
+  cmd=$(jsstr "stageWait" "stageWait('$(git -C "$1" rev-parse HEAD)', 'build/s.log', 3, 'build/s.pgid', 800, 2)") || return 1
+  out=$(cd "$1" && sh -c "$cmd" 2>&1)
+  status=$?
+  g=$(cat "$1/build/s.pgid")
+  if ps -eo pgid=,stat= | awk -v p="$g" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'; then alive=alive; kill -KILL -"$g" 2>/dev/null; else alive=ended; fi
+  printf '%s exit %s %s\n' "$out" "$status" "$alive" | tr '\n' ' '
+}
+
+group_stage_ceiling() {
+  a='{"change":"c","branch":"chore/c"}'
+  step='echo "step output line"; sleep 60'
+  expect "stage-ceiling: a stage still running past 800 seconds fails with its seconds and the ceiling" 0 'the stage was still running at 80[1-4] s, over the ceiling of 800 s, and its group was ended exit 1 ' stage_ceiling "$work/stage-ceil" 801 "$step"
+  expect "stage-ceiling: its failure holds the tail of the stage's output" 0 'step output line' stage_ceiling "$work/stage-ceil" 801 "$step"
+  expect "stage-ceiling: its group is ended" 0 ' exit 1 ended $' stage_ceiling "$work/stage-ceil" 801 "$step"
+  expect "stage-ceiling: a group that ignores TERM is ended by KILL" 0 ' exit 1 ended $' stage_ceiling "$work/stage-ceil" 801 "trap '' TERM; while :; do sleep 1; done"
+  expect "stage-ceiling: a stage under the ceiling is still running, its group left alone" 0 '^still running exit 75 alive $' stage_ceiling "$work/stage-ceil" 1 "$step"
+  expect "stage-ceiling: the wait of a happy run carries the ceiling of 800 seconds" 0 '[-]ge 800' flowcmd happy "$a" 'runner: docs-lint wait 1'
+  expect "stage-ceiling: the wait passes the runner's guard" 0 '^ok$' stage_guarded "$a" 'runner: docs-lint wait 1'
+  expect "stage-ceiling: a stage ended at the ceiling fails verify with its output and the ceiling" 0 '"stopped":"verify failed 3 times: docs-lint failed with exit 1: tail line.*over the ceiling of 800 s' flow2 stageceiling "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
@@ -4495,7 +4531,7 @@ if [ $# -eq 0 ]; then
   exit "$status"
 fi
 
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still stage-ceiling}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
