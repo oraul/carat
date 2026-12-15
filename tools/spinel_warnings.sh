@@ -81,8 +81,9 @@
 # tools/escape_budget.txt" and a line "  FILE:LINE KIND METHOD" for each of
 # the slots of that class, and says to lower the row when a class has fewer.
 # The classes of Spinel's own and of the toolchain are never held, and a
-# root with no row is not ratcheted. check never reads the rows. ESCAPE_BUDGET
-# names another file of rows and is set by the tools tests alone.
+# root with no row is not ratcheted. check never reads the rows.
+# ESCAPE_BUDGET names another file of rows and is set by the tools tests
+# alone.
 #
 # Any other arguments: the compiler spinel-doctor runs when SPINEL names
 # this file. Runs spinel with the arguments, copies its standard error
