@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner figures-runner
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner figures-runner guard-key
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -793,7 +793,54 @@ group_figures_runner() {
   same "the section says when the runner path gains" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- the gain of the runner path')"
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner figures-runner}
+# group_guard_key: the stamp holds the content of the guard of the compile
+# (tools/spinel_warnings.sh) and of the check itself (tools/up_to_date.sh), so
+# a guard changed after a binary was stamped makes it stale: the compiles of
+# dev-build, test-build, bench-budget, types, and gen-config run again, and
+# make test-one compiles its test again. The fixture holds a copy of tools
+# whose guard is edited, and no file the edit touches is in a load graph.
+group_guard_key() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  # the check alone: a copy of the two scripts, stamped, then the guard edited
+  d=$work/guard-check
+  fixture "$d"
+  rm "$d/tools"
+  mkdir "$d/tools"
+  cp "$here/up_to_date.sh" "$here/spinel_warnings.sh" "$d/tools/"
+  mkdir -p "$d/build"
+  printf '#!/bin/sh\n' > "$d/build/one"
+  in_fixture "$d" sh tools/up_to_date.sh stamp build/one test/one.rb key
+  same "a stamp and a check of the same guard say up to date" "up to date" "$(in_fixture "$d" sh tools/up_to_date.sh check build/one test/one.rb key 2> /dev/null | sed -n 1p)"
+  printf '# a tighter guard\n' >> "$d/tools/spinel_warnings.sh"
+  same "a guard changed after the stamp is stale" "stale" "$(in_fixture "$d" sh tools/up_to_date.sh check build/one test/one.rb key 2> /dev/null | sed -n 1p | cut -d: -f1)"
+  in_fixture "$d" sh tools/up_to_date.sh stamp build/one test/one.rb key
+  same "the stamp after the change says up to date" "up to date" "$(in_fixture "$d" sh tools/up_to_date.sh check build/one test/one.rb key 2> /dev/null | sed -n 1p)"
+  printf '# a changed check\n' >> "$d/tools/up_to_date.sh"
+  same "a check changed after the stamp is stale" "stale" "$(in_fixture "$d" sh tools/up_to_date.sh check build/one test/one.rb key 2> /dev/null | sed -n 1p | cut -d: -f1)"
+  # the targets: each compile again after the guard changed, and none before
+  for spec in "dev-build 1" "test-build 4" "bench-budget 1" "types 1" "gen-config 1" "test-one 1"; do
+    target=${spec% *} want=${spec#* }
+    d=$work/guard-$target
+    fixture "$d"
+    rm "$d/tools"
+    cp -R "$root/tools" "$d/tools"
+    find "$d/tools" -type f -exec touch -t 202001010000 {} +
+    arg=
+    [ "$target" = test-one ] && arg=T=test/one.rb
+    make_run "$d" "$target" $arg TEST_OPT=1 ANALYSIS_BOUNDS= SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+    same "$target: the first call passes" 0 "$?"
+    first=$(compiles "$d")
+    make_run "$d" "$target" $arg TEST_OPT=1 ANALYSIS_BOUNDS= SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+    same "$target: an unchanged rerun compiles nothing" "$first" "$(compiles "$d")"
+    printf '# a tighter guard\n' >> "$d/tools/spinel_warnings.sh"
+    touch -t 202001010000 "$d/tools/spinel_warnings.sh"
+    make_run "$d" "$target" $arg TEST_OPT=1 ANALYSIS_BOUNDS= SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+    same "$target: the rerun after a changed guard passes" 0 "$?"
+    same "$target: a changed guard compiles again" "$((first * 2))" "$(compiles "$d")"
+  done
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner figures-runner guard-key}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -811,6 +858,7 @@ for g in $groups; do
     both-paths) group_both_paths ;;
     docs-runner) group_docs_runner ;;
     figures-runner) group_figures_runner ;;
+    guard-key) group_guard_key ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

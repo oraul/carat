@@ -3110,6 +3110,7 @@ expect "up to date: the single-path group passes" 0 "^ok   up to date: single-pa
 expect "up to date: the both-paths group passes" 0 "^ok   up to date: both-paths$" sh "$here/up_to_date_test.sh" both-paths
 expect "up to date: the docs-runner group passes" 0 "^ok   up to date: docs-runner$" sh "$here/up_to_date_test.sh" docs-runner
 expect "up to date: the figures-runner group passes" 0 "^ok   up to date: figures-runner$" sh "$here/up_to_date_test.sh" figures-runner
+expect "up to date: the guard-key group passes" 0 "^ok   up to date: guard-key$" sh "$here/up_to_date_test.sh" guard-key
 
 # The faster suite of the change make-test-workflow (tools/suite_faster_test.sh):
 # the row that fails when the assertions of a test dropped against the record,
