@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -98,7 +98,17 @@ if [ "$1" = flags ]; then
   if [ "${2:-}" = --deps ]; then cat "$dir/deps"; else cat "$dir/flags"; fi
   exit 0
 fi
-[ "$1" = build ] && { mkdir -p build/bin; exec spinel bin/$2.rb -o build/bin/$2; }
+if [ "$1" = build ]; then
+  mkdir -p build/bin
+  if [ "$2" = -- ]; then
+    for f in bin/*.rb; do
+      n=$(basename "$f" .rb)
+      spinel "$f" -o "build/bin/$n" || exit 1
+    done
+    exit 0
+  fi
+  exec spinel bin/$2.rb -o build/bin/$2
+fi
 exit 0
 STUB
   chmod +x "$d/tc/bin/spinel" "$d/tc/bin/spin"
@@ -441,7 +451,65 @@ group_types_gen_config() {
   dev_compile_case gen-config gen-config 1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567 build/bin/carat-gen-config
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config}
+# group_steps: the duplicated step the review of the Makefile found, the
+# compile of carat-gen-config that make build has just done and make
+# gen-config did again, is shared (make build stamps the binary it compiled
+# with the key of make gen-config), and the checks before and after are
+# listed in the design.
+group_steps() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  d=$work/steps
+  fixture "$d"
+  gc=build/bin/carat-gen-config
+  make_run "$d" build
+  same "make build passes" 0 "$?"
+  same "make build compiles the editor and the generator once each" 2 "$(compiles "$d")"
+  same "make build leaves the stamp of the generator's binary" "1 1" "$(bins_of "$d" $gc)"
+  make_run "$d" gen-config
+  same "make gen-config after a passing make build passes" 0 "$?"
+  same "make gen-config after a passing make build compiles nothing" 2 "$(compiles "$d")"
+  same "make gen-config after a passing make build says it skipped the compile" 1 "$(grep -c '^gen-config: .*up to date, no compile' "$d/out" | tr -d ' ')"
+  # a changed file the generator loads: make gen-config compiles again
+  touch -t 203001010000 "$d/lib/a.rb"
+  make_run "$d" gen-config
+  same "make gen-config after a changed file compiles again" 3 "$(compiles "$d")"
+  touch -t 202001010000 "$d/lib/a.rb"
+  make_run "$d" gen-config
+  same "make gen-config after that compile skips" 3 "$(compiles "$d")"
+  # a build that warns leaves no binary of the generator and no stamp
+  echo warn > "$d/mode"
+  touch "$d/bin/carat.rb"
+  make_run "$d" build
+  same "a make build that warns fails" 2 "$?"
+  same "a make build that warns leaves no generator binary and no stamp" "0 0" "$(bins_of "$d" $gc)"
+  echo ok > "$d/mode"
+  make_run "$d" build
+  same "the make build after it passes" 0 "$?"
+  same "that make build leaves the generator's binary and its stamp" "1 1" "$(bins_of "$d" $gc)"
+  n=$(compiles "$d")
+  make_run "$d" gen-config
+  same "make gen-config after it compiles nothing" "$n" "$(compiles "$d")"
+  # a make build with nothing changed compiles nothing and keeps the stamp
+  make_run "$d" build
+  same "an unchanged make build compiles nothing" "$n" "$(compiles "$d")"
+  make_run "$d" gen-config
+  same "make gen-config after an unchanged make build skips" "$n" "$(compiles "$d")"
+
+  # the design lists the checks before and after, equal, and what was shared
+  design=$root/openspec/changes/make-test-workflow/design.md
+  sec=$(sed -n '/^## The review of the Makefile$/,/^## /p' "$design")
+  [ -n "$sec" ] || { echo "fail: design.md has no section The review of the Makefile"; fail=1; return; }
+  stages=$(sed -n 's/^CHECK_STAGES := //p' "$root/Makefile")
+  same "the design lists the stages before" "- stages before: $stages" "$(printf '%s\n' "$sec" | grep -e '^- stages before: ')"
+  same "the design lists the stages after" "- stages after: $stages" "$(printf '%s\n' "$sec" | grep -e '^- stages after: ')"
+  for check in 'the assertions of every test' 'every snapshot comparison' 'the analysis budget of each root' 'the guard of every compile'; do
+    same "the design lists the check before and after: $check" 1 "$(printf '%s\n' "$sec" | grep -c -e "^- check kept: $check")"
+  done
+  same "the design says what is shared" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- shared: .*build.*gen-config')"
+  same "the design lists the steps reviewed and kept" yes "$([ "$(printf '%s\n' "$sec" | grep -c -e '^- reviewed and kept: ')" -ge 3 ] && echo yes || echo no)"
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -451,6 +519,7 @@ for g in $groups; do
     figures-one) group_figures_one ;;
     dev-compile) group_dev_compile ;;
     types-gen-config) group_types_gen_config ;;
+    steps) group_steps ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

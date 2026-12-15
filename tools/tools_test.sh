@@ -3086,6 +3086,7 @@ expect "up to date: the docs-one group passes" 0 "^ok   up to date: docs-one$" s
 expect "up to date: the figures-one group passes" 0 "^ok   up to date: figures-one$" sh "$here/up_to_date_test.sh" figures-one
 expect "up to date: the dev-compile group passes" 0 "^ok   up to date: dev-compile$" sh "$here/up_to_date_test.sh" dev-compile
 expect "up to date: the types-gen-config group passes" 0 "^ok   up to date: types-gen-config$" sh "$here/up_to_date_test.sh" types-gen-config
+expect "up to date: the steps group passes" 0 "^ok   up to date: steps$" sh "$here/up_to_date_test.sh" steps
 
 settle_pool
 if [ -n "$only" ]; then
