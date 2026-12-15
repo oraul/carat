@@ -26,7 +26,46 @@ stamp_restore() {
     rm -f "$stamp"
   fi
 }
-trap 'stamp_restore; drop_lock; rm -rf "$work"' EXIT
+# stamp_lock, stamp_unlock: the groups that plant the real build/build.stamp
+# (stamp, stamp-trap) take build/.stamp-lock first, a directory made with
+# mkdir whose pid file names the holder, so two of them never plant, copy, and
+# restore the stamp over each other (the pool of tools_test.sh runs both). A
+# run waits while a live holder has it, takes over a lock whose holder is gone,
+# and gives up after 300 seconds (a failure, the group not run). A run that
+# its parent started with TOOLS_STAMP_LOCKED=yes is inside its parent's hold
+# and takes none.
+stamp_locked=no
+stamp_lock() {
+  [ "${TOOLS_STAMP_LOCKED:-}" = yes ] && return 0
+  slock="$root/build/.stamp-lock"
+  mkdir -p "$root/build"
+  sn=0
+  until mkdir "$slock" 2> /dev/null; do
+    holder=$(cat "$slock/pid" 2> /dev/null)
+    if [ -n "$holder" ] && ! kill -0 "$holder" 2> /dev/null; then
+      # gone: look again, then take it over
+      if [ "$(cat "$slock/pid" 2> /dev/null)" = "$holder" ]; then
+        rm -rf "$slock"
+      fi
+      continue
+    fi
+    sn=$((sn + 1))
+    if [ "$sn" -ge 300 ]; then
+      echo "fail: the stamp lock is held by another run for 300 seconds"
+      fail=1
+      return 1
+    fi
+    sleep 1
+  done
+  printf '%s\n' "$$" > "$slock/pid"
+  stamp_locked=yes
+}
+stamp_unlock() {
+  [ "$stamp_locked" = yes ] || return 0
+  stamp_locked=no
+  rm -rf "$root/build/.stamp-lock"
+}
+trap 'stamp_restore; stamp_unlock; rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
 
 # same NAME WANT GOT: report a difference between two texts.
@@ -46,6 +85,7 @@ same() {
 # stamp it found back whatever the run did, and a run with no stamp found
 # leaves none.
 group_stamp() {
+  stamp_lock || return 0
   stamp="$root/build/build.stamp"
   keep="$work/keep.stamp"
   had=no
@@ -53,7 +93,6 @@ group_stamp() {
     had=yes
     cp -p "$stamp" "$keep"
   fi
-  mkdir -p "$root/build"
   stamp_planted=yes
   printf 'planted by tools_speed_test.sh\n' > "$stamp"
   cp -p "$stamp" "$work/planted.stamp"
@@ -75,6 +114,7 @@ group_stamp() {
     same "the real build stamp keeps its modification time" same "$({ [ "$stamp" -nt "$work/planted.stamp" ] || [ "$work/planted.stamp" -nt "$stamp" ]; } && echo changed || echo same)"
   fi
   stamp_restore
+  stamp_unlock
 }
 
 # matches NAME PATTERN TEXT: the text holds a line the extended pattern matches.
@@ -327,6 +367,7 @@ group_times_relative() {
 # as a run that fails does; this test keeps its own copy of the stamp and puts
 # it back too, so a group that does not leaves the developer's stamp alone.
 group_stamp_trap() {
+  stamp_lock || return 0
   stamp="$root/build/build.stamp"
   mine="$work/trap.keep"
   mine_had=no
@@ -337,7 +378,7 @@ group_stamp_trap() {
   mkdir -p "$work/inner"
   grp=
   command -v setsid > /dev/null 2>&1 && grp=setsid
-  env TMPDIR="$work/inner" $grp sh "$here/tools_speed_test.sh" stamp > "$work/trap.out" 2>&1 &
+  env TOOLS_STAMP_LOCKED=yes TMPDIR="$work/inner" $grp sh "$here/tools_speed_test.sh" stamp > "$work/trap.out" 2>&1 &
   pid=$!
   n=0
   planted=no
@@ -369,6 +410,7 @@ group_stamp_trap() {
     same "the interrupted run left no stamp where there was none" absent "$([ -f "$stamp" ] && echo present || echo absent)"
     rm -f "$stamp"
   fi
+  stamp_unlock
 }
 
 
@@ -660,33 +702,10 @@ group_ci_trap_fg() {
 # waits while another holds it, so a run started while the lock is held plants
 # nothing until the lock goes; a lock whose holder is gone is taken over; and
 # the lock is gone when the group ends.
-lock_held=no
-hold_lock() {
-  lock="$root/build/.stamp-lock"
-  mkdir -p "$root/build"
-  n=0
-  until mkdir "$lock" 2> /dev/null; do
-    n=$((n + 1))
-    if [ "$n" -ge 300 ]; then
-      echo "fail: the stamp lock is held by another run for 300 seconds"
-      fail=1
-      return 1
-    fi
-    sleep 1
-  done
-  printf '%s\n' "$$" > "$lock/pid"
-  lock_held=yes
-}
-drop_lock() {
-  [ "$lock_held" = yes ] || return 0
-  lock_held=no
-  rm -rf "$root/build/.stamp-lock"
-}
-
 # stamp_lock_run GROUP: the group in a run of its own while this test holds
 # the lock; what it did meanwhile and how it ended are checked.
 stamp_lock_run() {
-  hold_lock || return 0
+  stamp_lock || return 0
   mkdir -p "$work/sl"
   grp=
   command -v setsid > /dev/null 2>&1 && grp=setsid
@@ -703,7 +722,7 @@ stamp_lock_run() {
   kill -0 "$slpid" 2> /dev/null && alive=yes
   same "the $1 group plants nothing while another run holds the lock" no "$planted"
   same "the $1 group waits while another run holds the lock" yes "$alive"
-  drop_lock
+  stamp_unlock
   n=0
   while kill -0 "$slpid" 2> /dev/null && [ "$n" -lt 120 ]; do
     sleep 1
@@ -722,10 +741,10 @@ group_stamp_lock() {
   stamp_lock_run stamp
   stamp_lock_run stamp-trap
   # a lock whose holder is gone does not block the next run
-  hold_lock || return 0
+  stamp_lock || return 0
   dead=$(sh -c 'echo $$')
   printf '%s\n' "$dead" > "$root/build/.stamp-lock/pid"
-  lock_held=no
+  stamp_locked=no
   env -u TOOLS_STAMP_LOCKED TMPDIR="$work/sl" sh "$here/tools_speed_test.sh" stamp > "$work/sl.out" 2>&1
   same "a lock of a holder that is gone is taken over and the group passes" 0 "$?"
   same "the taken-over lock is gone when the group ends" absent "$([ -d "$root/build/.stamp-lock" ] && echo present || echo absent)"
