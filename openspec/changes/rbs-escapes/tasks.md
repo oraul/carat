@@ -11,7 +11,7 @@
 
 ## 3. The carat-side classes a signature closes (sprint task 3)
 
-- [ ] 3.1 Make lint fail a base method that raises NotImplementedError with no return signature, and sign the Host family and the ports in one commit each [sprint 3] (test: make test-one T=test/lint_abstract.rb)
+- [x] 3.1 Make lint fail a base method that raises NotImplementedError with no return signature, and sign the Host family and the ports in one commit each [sprint 3] (test: make test-one T=test/lint_abstract.rb)
 - [ ] 3.2 Close the synthesized returns and the `# @rbs skip` returns a signature closes, measured before and after per root [sprint 3] (test: sh tools/rbs_escapes_test.sh closed)
 
 ## 4. The ratchet (sprint task 4)
