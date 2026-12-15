@@ -53,7 +53,7 @@
 
 ## 12. Review round 3.1 (sprint task 12)
 
-- [ ] 12.1 The pull request text predates the CI fix of task 11.1 and its Testing figures are stale (finding: The pull request text predates the CI fix of task 11.1 and its Testing figures are stale) [review] (test: sh tools/rbs_escapes_test.sh pr_text)
+- [x] 12.1 The pull request text predates the CI fix of task 11.1 and its Testing figures are stale (finding: The pull request text predates the CI fix of task 11.1 and its Testing figures are stale) [review] (test: sh tools/rbs_escapes_test.sh pr_text)
 
 ## Decided by the user
 
