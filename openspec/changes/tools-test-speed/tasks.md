@@ -70,4 +70,4 @@
 
 ## 7. Review round 1.5 of the delivery
 
-- [ ] 7.1 stamp_lock takeover of a dead holder's lock can remove a live run's lock (finding: stamp_lock takeover of a dead holder's lock can remove a live run's lock) [review] (test: sh tools/tools_speed_test.sh stamp-steal)
+- [x] 7.1 stamp_lock takeover of a dead holder's lock can remove a live run's lock (finding: stamp_lock takeover of a dead holder's lock can remove a live run's lock) [review] (test: sh tools/tools_speed_test.sh stamp-steal)
