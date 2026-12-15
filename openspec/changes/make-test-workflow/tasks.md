@@ -68,4 +68,4 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 
 ## 10. Findings of review round 1.4
 
-- [ ] 10.1 A claim directory left by a killed takeover leaves the dead lock for good (finding: A claim directory left by a killed takeover leaves the dead lock for good) [review] (test: sh tools/suite_faster_test.sh generators-staleclaim)
+- [x] 10.1 A claim directory left by a killed takeover leaves the dead lock for good (finding: A claim directory left by a killed takeover leaves the dead lock for good) [review] (test: sh tools/suite_faster_test.sh generators-staleclaim)

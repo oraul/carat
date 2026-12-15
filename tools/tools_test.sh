@@ -3131,6 +3131,7 @@ expect "suite faster: the deferred-stamps group passes" 0 "^ok   suite faster: d
 expect "suite faster: the gitconfig-count group passes" 0 "^ok   suite faster: gitconfig-count$" sh "$here/suite_faster_test.sh" gitconfig-count
 expect "suite faster: the generators-nopid group passes" 0 "^ok   suite faster: generators-nopid$" sh "$here/suite_faster_test.sh" generators-nopid
 expect "suite faster: the gitconfig-zeros group passes" 0 "^ok   suite faster: gitconfig-zeros$" sh "$here/suite_faster_test.sh" gitconfig-zeros
+expect "suite faster: the generators-staleclaim group passes" 0 "^ok   suite faster: generators-staleclaim$" sh "$here/suite_faster_test.sh" generators-staleclaim
 
 # The workflow's own steps of the change make-test-workflow
 # (tools/workflow_steps_test.sh): the proposals with their seconds per
