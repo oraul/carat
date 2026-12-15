@@ -26,9 +26,11 @@ const MAX_SHIPS = 3
 // seconds, under the runner's ten-minute command limit, 14 of them two hours
 const MAX_TDD_WAITS = 14
 const TDD_WAIT_SECONDS = 540
-// a check stage: the same waits of at most 540 seconds
+// a check stage: the same waits of at most 540 seconds, at most 4, and a ceiling
+// of 800 seconds a stage (the user's figure for tools-test), never raised
 const STAGE_WAIT_SECONDS = 540
 const MAX_STAGE_WAITS = 4
+const STAGE_CEILING = 800
 // norm: a title as lowercase words, every run of other characters one space.
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MIN_TITLE = 12
@@ -90,21 +92,29 @@ function tddWait(h, logf, seconds, pidf) {
 // same step (its group recorded in PIDF, when its leader runs COMMAND and the
 // group is not the starting shell's own: TERM, then KILL after 10 seconds),
 // then runs COMMAND detached, into the log LOGF, the run's own exit appended
-// as its last line, its group recorded in PIDF and dropped when it ends on its
-// own, and prints "started" at once.
+// as its last line, its group recorded in PIDF and its start, in seconds of
+// the clock, in PIDF.start, the group dropped when the run ends on its own,
+// and prints "started" at once.
 function stageStart(command, logf, pidf) {
   const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
   const end = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "${command} >"; then kill -TERM -"$p" 2>/dev/null; for s in $(seq 1 10); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac; true; }`
-  return `${end} && rm -f ${logf} ${pidf} && { setsid nohup sh -c 'echo $$ > ${pidf}; ${command} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}' > /dev/null 2>&1 < /dev/null & } && echo started`
+  return `${end} && rm -f ${logf} ${pidf} ${pidf}.start && { setsid nohup sh -c 'echo $$ > ${pidf}; date +%s > ${pidf}.start; ${command} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}' > /dev/null 2>&1 < /dev/null & } && echo started`
 }
 
 // stageWait: the command that waits at most SECONDS for the log LOGF of a
-// stage at the head H: a finished log is printed, its last 60 lines without
-// its run-exit line, and exits with its code; an unfinished one prints
-// "still running" and exits 75.
-function stageWait(h, logf, seconds) {
+// stage at the head H, its group in PIDF: a finished log is printed, its last
+// 60 lines without its run-exit line, and exits with its code; a run still
+// going CEILING seconds after its start (PIDF.start) has its group ended (TERM,
+// then KILL after GRACE seconds), and prints the tail of its log and its
+// seconds and the ceiling, exit 1; any other unfinished one prints "still
+// running" and exits 75.
+function stageWait(h, logf, seconds, pidf, ceiling, grace = 10) {
   const done = `grep -q '^run-exit=' "$f" 2>/dev/null`
-  return `f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; sleep 1; done && if ${done}; then tail -n 60 "$f" | sed '$d'; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); else echo "still running"; (exit 75); fi`
+  const since = `$(( $(date +%s) - $(cat ${pidf}.start 2>/dev/null || date +%s) ))`
+  const over = `test "${since}" -ge ${ceiling}`
+  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
+  const end = `p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "${logf}"; then kill -TERM -"$p" 2>/dev/null; for g in $(seq 1 ${grace}); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac`
+  return `f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; ${over} && break; sleep 1; done && if ${done}; then tail -n 60 "$f" | sed '$d'; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); elif ${over}; then ${end}; tail -n 60 "$f"; echo "the stage was still running at ${since} s, over the ceiling of ${ceiling} s, and its group was ended"; (exit 1); else echo "still running"; (exit 75); fi`
 }
 
 // refreshTools: the command, run from the worktree, that archives origin
@@ -492,7 +502,7 @@ async function stageRun(s, h) {
   const st = await run(at(h, stageStart(s === 'build' ? 'make build' : `make check-stage S=${s}`, logf, pidf)), `runner: ${s} start`)
   if (!st.ok) return st
   for (let i = 1; i <= MAX_STAGE_WAITS; i++) {
-    const w = await run(at(h, stageWait(h, logf, STAGE_WAIT_SECONDS)), `runner: ${s} wait ${i}`)
+    const w = await run(at(h, stageWait(h, logf, STAGE_WAIT_SECONDS, pidf, STAGE_CEILING)), `runner: ${s} wait ${i}`)
     if (/(^|\n)still running\s*$/.test(w.output)) continue
     return w
   }
