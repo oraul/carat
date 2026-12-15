@@ -132,6 +132,9 @@ module Carat
           task = @queued.shift
           @ids.shift
           @since.shift
+          # The queue held one, so this never breaks; it types the task as
+          # present, and the dispatch of run then has no nil receiver branch.
+          break if task.nil?
           task.apply(task.run.to_s)
           @applied = true if task.redraw?
         end
