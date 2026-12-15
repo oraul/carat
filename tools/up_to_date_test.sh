@@ -358,7 +358,7 @@ group_docs_one() {
 # group_figures_one: design.md records the seconds of an unchanged rerun of
 # make test-one T=test/domain_buffer.rb before and after the skip.
 group_figures_one() {
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   sec=$(sed -n '/^## Figures of the up-to-date check$/,/^## /p' "$design")
   [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the up-to-date check"; fail=1; return; }
   line=$(printf '%s\n' "$sec" | grep -e '^- make test-one T=test/domain_buffer.rb unchanged rerun: before [0-9.]* s, after [0-9.]* s')
@@ -497,7 +497,7 @@ group_steps() {
   same "make gen-config after an unchanged make build skips" "$n" "$(compiles "$d")"
 
   # the design lists the checks before and after, equal, and what was shared
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   sec=$(sed -n '/^## The review of the Makefile$/,/^## /p' "$design")
   [ -n "$sec" ] || { echo "fail: design.md has no section The review of the Makefile"; fail=1; return; }
   stages=$(sed -n 's/^CHECK_STAGES := //p' "$root/Makefile")
@@ -532,7 +532,7 @@ group_docs_makefile() {
 # of make check and of make stages, an unchanged rerun, before and after the
 # skips of tasks 3.1 to 3.3.
 group_figures_makefile() {
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   sec=$(sed -n '/^## Figures of the Makefile review$/,/^## /p' "$design")
   [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the Makefile review"; fail=1; return; }
   for what in 'make check' 'make stages' 'make dev-build' 'make test-build' 'make bench-budget' 'make gen-config'; do
@@ -778,7 +778,7 @@ group_docs_runner() {
 # group_figures_runner: design.md records the seconds of each path of make
 # test-one, from the runner and by the compile of the test alone.
 group_figures_runner() {
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   sec=$(sed -n '/^## Figures of the runner path$/,/^## /p' "$design")
   [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the runner path"; fail=1; return; }
   for t in domain_buffer editor_motions; do

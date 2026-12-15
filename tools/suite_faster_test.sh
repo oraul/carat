@@ -108,7 +108,7 @@ group_tools_gain() {
   same "the list holds at least the 1358 rows of the start" yes "$([ "${rows:-0}" -ge 1358 ] && echo yes || echo "no (${rows:-0})")"
   same "the list prints a line a row" "${rows:-0}" "$(grep -c "$(printf '\t')" "$work/list.out" | tr -d ' ')"
   same "a fixture commit never reaches the signer of the user's configuration" 0 "$(grep -c . "$work/signer.log" | tr -d ' ')"
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   sec=$(sed -n '/^## Figures of the faster tools tests$/,/^## /p' "$design")
   [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the faster tools tests"; fail=1; return; }
   for key in 'the list of the rows' 'a scoped run of job_pool_test' 'the filter group of tools_speed_test' 'the whole tools-test run'; do
@@ -193,7 +193,7 @@ group_generators_gain() {
   same "a run on a lock of a process that is gone ends with status 0" 0 "$(gen_run "$r" "$work/g6.log")"
   same "it takes the directory over" "$(cat "$work/g1.log")" "$(cat "$work/g6.log")"
   same "and leaves no lock" 0 "$(find "$work/gen-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   sec=$(sed -n '/^## Figures of the faster generators check$/,/^## /p' "$design")
   [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the faster generators check"; fail=1; return; }
   line=$(printf '%s\n' "$sec" | grep -e '^- make generators-check, a rerun: before [0-9.]* s, after [0-9.]* s')
@@ -247,7 +247,7 @@ RUNNER
   rm -f "$d/bin/started"
   (cd "$d" && RUN_TESTS_JOBS=1 sh "$here/run_tests.sh" bin/runner test/a.rb test/b.rb test/slow.rb) > /dev/null 2>&1
   same "the slow test of the last run starts first" slow "$(sed -n 1p "$d/bin/started")"
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   sec=$(sed -n '/^## Figures of the test run order$/,/^## /p' "$design")
   [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the test run order"; fail=1; return; }
   line=$(printf '%s\n' "$sec" | grep -e '^- make test-run: before [0-9.]* s, after [0-9.]* s')
@@ -278,7 +278,7 @@ group_deferred_frame() {
     same "the entry holds the figure: $fig" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e "$fig")" -ge 1 ] && echo 1 || echo 0)"
   done
   same "the entry says this project sends nothing to Spinel" 1 "$(printf '%s\n' "$entry" | grep -c -F -e 'sends nothing to Spinel')"
-  same "the figures of the design are still there" 1 "$(grep -c -F -e 'no answer in 1,200 s' "$root/openspec/changes/make-test-workflow/design.md" | tr -d ' ')"
+  same "the figures of the design are still there" 1 "$(grep -c -F -e 'no answer in 1,200 s' "$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)" | tr -d ' ')"
 }
 
 # group_generators_owner: the stable directory of the generators copy is kept
@@ -517,7 +517,7 @@ group_generators_reapclaim() {
 # a lock with a live pid that is not that old is left as it was.
 group_generators_pidreuse() {
   r=$work/reuse-root
-  rm -rf "$r"
+  rm -rf "$r" "$work/gen-tmp"
   mkdir -p "$r" "$work/gen-tmp"
   (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$r" && tar -xf -)
   : > "$work/reuse-hold"
@@ -560,7 +560,7 @@ group_deferred_stamps() {
   for fig in 'modification times' 'load graph' 'cp -p' 'tar -p' 'older' 'stays open'; do
     same "the entry holds: $fig" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e "$fig")" -ge 1 ] && echo 1 || echo 0)"
   done
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   same "design.md says the entry stays open" 1 "$([ "$(grep -c -F -e 'so the entry stays open' "$design")" -ge 1 ] && echo 1 || echo 0)"
 }
 

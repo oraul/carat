@@ -28,7 +28,7 @@ same() {
 # delivery: FIGURES (the pin); status: applied, deferred, or not proposed",
 # with the seconds the measurement gave per delivery.
 group_proposals() {
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   sec=$(sed -n '/^## Proposals for the workflow.s own steps$/,/^## /p' "$design" | sed '1d;/^## /d')
   [ -n "$sec" ] || { echo "fail: design.md has no section Proposals for the workflow's own steps"; fail=1; return; }
   lines=$(printf '%s\n' "$sec" | grep -e '^- proposal W[0-9]*: ')
@@ -158,7 +158,7 @@ group_approved_or_deferred() {
   same "a deferred change whose entry lacks its fields is a problem" 1 "$(printf '%s\n' "$got" | grep -c -x -e 'W2: the entry has no From line')"
   same "a deferred change whose entry lacks its figures is a problem" 1 "$(printf '%s\n' "$got" | grep -c -x -e "W2: the entry holds no 'd6d4a5f0'")"
   # the real design and the real deferred file
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   deferred=$root/docs/deferred.md
   same "the proposals of the design hold" "" "$(proposal_problems "$design" "$deferred")"
   deferred_n=$(sed -n '/^## Proposals for the workflow.s own steps$/,/^## /p' "$design" | grep -c -e '^- proposal W[0-9]*: .*; status: deferred')

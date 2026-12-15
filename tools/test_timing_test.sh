@@ -306,7 +306,7 @@ total: 8 assertions in 2 tests" "$(cd "$d" && sh "$script" counts 2>&1)"
 # repeat), and, in Candidate gains, each gain for the contributor's inner loop
 # and for CI with its measured seconds.
 group_design() {
-  design=$root/openspec/changes/make-test-workflow/design.md
+  design=$(ls "$root"/openspec/changes/archive/????-??-??-make-test-workflow/design.md "$root"/openspec/changes/make-test-workflow/design.md 2> /dev/null | sed -n 1p)
   [ -f "$design" ] || { echo "fail: the change has no design.md"; fail=1; return; }
   figures=$(sed -n '/^## Figures at the start$/,/^## /p' "$design")
   gains=$(sed -n '/^## Candidate gains$/,/^## /p' "$design")

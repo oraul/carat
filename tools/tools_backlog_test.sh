@@ -1534,7 +1534,9 @@ gc_report() {
   echo "order=$(grep '^make' "$proj/gc.log" | awk '{ print $2 }' | tr '\n' ' ' | sed 's/ *$//')"
   echo "missing=$(grep -c '^missing' "$proj/gc.log")"
   echo "intree=$(grep -c " in $proj/gc\$" "$proj/gc.log")"
-  echo "left=$(ls -A "$proj/gc-tmp" | wc -l | tr -d ' ')"
+  # the directory carat-generators-UID of the stable copies stays (its copy and
+  # its lock are removed, and counted)
+  echo "left=$(find "$proj/gc-tmp" -mindepth 1 ! -name 'carat-generators-[0-9]*' | wc -l | tr -d ' ')"
   [ "$before" = "$(cat "$proj/gc/carat.rb" "$proj/gc/docs/codebase-map.md" | cksum)" ] && echo "kit=same"
   return 0
 }
