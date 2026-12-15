@@ -49,7 +49,7 @@
 
 ## 11. CI fix (sprint task 11)
 
-- [ ] 11.1 The benchmark program of make bench-budget compiles with no pointer type mismatch in the manual async double (test: sh tools/rbs_escapes_test.sh bench_compile)
+- [x] 11.1 The benchmark program of make bench-budget compiles with no pointer type mismatch in the manual async double (test: sh tools/rbs_escapes_test.sh bench_compile)
 
 ## Decided by the user
 
