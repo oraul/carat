@@ -30,3 +30,7 @@
 - [x] 4.2 The guard's fence toggle reads only backtick fences, not tilde fences (finding: The guard's fence toggle reads only backtick fences, not tilde fences) [review] (test: sh tools/workflow_test.sh sprints-guard-tilde)
 - [x] 4.3 The fence toggle does not pair a fence with its own marker (finding: The fence toggle does not pair a fence with its own marker) [review] (test: sh tools/workflow_test.sh sprints-guard-mixed)
 - [x] 4.4 The fence toggle closes a fence on any fence line, whatever its length (finding: The fence toggle closes a fence on any fence line, whatever its length) [review] (test: sh tools/workflow_test.sh sprints-guard-length)
+
+## 5. CI repair
+
+- [ ] 5.1 Every by-name group of workflow_test.sh passes in a checkout of two commits, as CI's, which holds no main c9bab128 or 33cf1625 [sprint 3] (test: sh tools/workflow_test.sh plans-into-ci)
