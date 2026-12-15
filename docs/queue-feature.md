@@ -36,5 +36,6 @@ Drained: its three items planned into the change features (Decisions).
 - Logs and finder (T2 user request, 2026-12-09, "Going with your recommendation"): the containers council's C, the pager tab, and finder option 3: containers-log-view, containers-log-grep, finder-wide; the later ideas in Pool 9.
 - Spinel bump three (T2 user request, 2026-12-10, "Only a next bump please"): spinel-bump-three, the newest Spinel at delivery, the workarounds it drops, the new support where simpler; after root cause, gated (build-repeats); never an older pin or a raised budget; the last bump.
 - Build time (T2 user requests, 2026-12-11, "Let's focus on full RBS"): make-test-workflow, RBS by layer, root cause, Makefile; rbs-domain typed carat/domain/.
+- Tools test speed (T2 user request, 2026-12-14, "Please"): tools-test-speed right after plans-into-changes, before make-test-workflow and spinel-bump-three (never two Makefile deliveries at once); cf-solve-notes may run beside it.
 - Aging (T2): `background-theme` and `finder-path-safe` pushed back 6, drawn now.
 - Size (T2): medium each, 2 to 3 testable parts in one area (sprint 33's measured rows in this file's history).
