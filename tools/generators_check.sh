@@ -77,18 +77,23 @@ generators() {
     else
       old=$(cat "$stable.lock/pid" 2> /dev/null)
       case $old in *[!0-9]*) old= ;; esac
-      # A lock with a pid is dead when its process is gone; a lock with no
+      # A lock with a pid is dead when its process is gone, or when it is
+      # older than an hour (a pid reused by another live process; a run of
+      # the check ends within the 600 s guard, far sooner); a lock with no
       # pid file, left by a run killed between making it and writing its pid,
       # is dead once it is older than a minute (its pid is written within
       # moments), and its claim is LOCK.takeover.none.
       dead=
       if [ -n "$old" ]; then
-        kill -0 "$old" 2> /dev/null || dead=$old
+        if ! kill -0 "$old" 2> /dev/null || [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +60 2> /dev/null)" ]; then
+          dead=$old
+        fi
       elif [ ! -e "$stable.lock/pid" ] && [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then
         dead=none
       fi
       # One run alone wins the claim for a dead lock; under it the lock must
-      # still be that one (the same pid, or still no pid file and still old),
+      # still be that one (the same pid and still dead, or still no pid file
+      # and still old),
       # so a lock another run just made is never removed.
       # A claim older than a minute was left by a run killed during its
       # takeover (a takeover holds it for a few statements), so it is removed
@@ -110,7 +115,11 @@ generators() {
       if [ -n "$dead" ] && mkdir "$stable.lock.takeover.$dead" 2> /dev/null; then
         same_lock=0
         if [ "$dead" != none ]; then
-          [ "$(cat "$stable.lock/pid" 2> /dev/null)" = "$dead" ] && same_lock=1
+          if [ "$(cat "$stable.lock/pid" 2> /dev/null)" = "$dead" ]; then
+            if ! kill -0 "$dead" 2> /dev/null || [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +60 2> /dev/null)" ]; then
+              same_lock=1
+            fi
+          fi
         elif [ ! -e "$stable.lock/pid" ] && [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then
           same_lock=1
         fi
