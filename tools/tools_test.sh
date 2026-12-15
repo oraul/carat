@@ -2741,11 +2741,11 @@ expect "backlog sweep: the clean-refuse-scratch group passes" 0 '^ok   backlog s
 expect "backlog sweep: the usage-groups group passes" 0 '^ok   backlog sweep: usage-groups$' sh "$here/backlog_sweep_test.sh" usage-groups
 expect "backlog sweep: the archived-decoy group passes" 0 '^ok   backlog sweep: archived-decoy$' sh "$here/backlog_sweep_test.sh" archived-decoy
 
-# The plans-as-changes sprint's wording test (tools/plans_as_changes_sprint_test.sh): an
-# unknown group is refused, and a directory without the sprint fails the ship group's cited text.
-expect "plans as changes sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/plans_as_changes_sprint_test.sh" nope
-mkdir -p "$work/plans_as_changes"
-expect "plans as changes sprint: a directory without the sprint fails the ship group" 1 "^fail: task 1 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" ship' _ "$work/plans_as_changes" "$here/plans_as_changes_sprint_test.sh"
+# The guard against a returning sprint directory (tools/sprints_guard.sh): the repository
+# passes, and a directory holding the old sprint directory fails.
+expect "sprints guard: the repository passes" 0 '^ok   sprints guard' sh "$here/sprints_guard.sh" "$here/.."
+mkdir -p "$work/sprints_guard/docs/sp""rints"
+expect "sprints guard: a directory holding the old sprint directory fails" 1 '^sprints guard: the directory exists$' sh "$here/sprints_guard.sh" "$work/sprints_guard"
 
 # The reading-look change's document test (tools/reading_look_test.sh): an
 # unknown group is refused, and a directory without the design or the
