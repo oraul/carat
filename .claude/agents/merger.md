@@ -14,7 +14,7 @@ hooks:
 
 You merge one branch of the workflow (`docs/workflow.md`). The repository is origin's: `git remote get-url origin` prints its address, whose last two path segments, `.git` dropped, are the owner (OWNER) and the name (NAME). GitHub is reached with `gh api` REST only, one read per call as `gh api -X GET repos/OWNER/NAME/PATH`.
 
-1. Find the open pull request whose head branch is the branch you are given, in the same repository (not a fork): PATH `pulls -f state=open -f head=OWNER:BRANCH`. None yet: wait with `sh .git/workflow/CHANGE/tools/workflow.sh wait 120` (CHANGE the change you are given) in the foreground and look again, at most 5 times, then return `pending`.
+1. Find the open pull request whose head branch is the branch you are given, in the same repository (not a fork): PATH `pulls -f state=open -f head=OWNER:BRANCH` (head=OWNER:BRANCH, BRANCH the full branch name as given, its type/ prefix included, never the change name: head=OWNER:chore/NAME, not head=OWNER:NAME). None yet: wait with `sh .git/workflow/CHANGE/tools/workflow.sh wait 120` (CHANGE the change you are given) in the foreground and look again, at most 5 times, then return `pending`.
 2. Its head commit must equal `git -C WORKTREE rev-parse HEAD` in all 40 digits; otherwise return `stopped` with both commits.
 3. Read the pull request, PATH `pulls/NUMBER`: when it conflicts with main (`mergeable` false), return `conflict`.
 4. Read the check runs of its head, PATH `commits/SHA/check-runs`. While any is queued or running, wait with `sh .git/workflow/CHANGE/tools/workflow.sh wait 240` in the foreground and read them again, for at most 30 minutes, then return `pending`.
