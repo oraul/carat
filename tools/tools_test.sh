@@ -200,6 +200,27 @@ gates() {
   BASE=main sh "$here/gates.sh" "$@"
 }
 
+# The slow cases first (tools-test-speed): the timed probes of the pin test
+# (upstream-*), which run alone and wait for every running job, start before
+# any job does, so they stall nothing; the longest self-contained cases come
+# next, so the rest of the run fills the pool beside them instead of ending
+# with them.
+if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+  expect "spinel pin: the upstream-cache probe passes" 0 "^ok   spinel pin: upstream-cache$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-cache' _ "$here/.."
+  expect "spinel pin: the upstream-regression probe passes" 0 "^ok   spinel pin: upstream-regression$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-regression' _ "$here/.."
+  expect "spinel pin: the upstream-sga probe passes" 0 "^ok   spinel pin: upstream-sga$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-sga' _ "$here/.."
+  expect "spinel pin: the upstream-handed probe passes" 0 "^ok   spinel pin: upstream-handed$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-handed' _ "$here/.."
+  expect "spinel pin: the upstream-miscompile probe passes" 0 "^ok   spinel pin: upstream-miscompile$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-miscompile' _ "$here/.."
+  expect "spinel pin: the upstream-seeds probe passes" 0 "^ok   spinel pin: upstream-seeds$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-seeds' _ "$here/.."
+  expect "spinel pin: the upstream-reachable probe passes" 0 "^ok   spinel pin: upstream-reachable$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-reachable' _ "$here/.."
+  expect "compile root cause: the load probe passes" 0 "^ok   compile root cause: load$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh load' _ "$here/.."
+  expect "seed reruns: the typed group passes" 0 "^ok   seed reruns: typed$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh typed' _ "$here/.."
+  expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
+  expect "runner shards: the typed group passes" 0 "^ok   runner shards: typed$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh typed' _ "$here/.."
+  expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
+fi
+expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
+
 # ------------------------------------------------------------ ci_scope.sh
 section ci_scope
 
@@ -2137,7 +2158,6 @@ expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^
 expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: sprint-check is no longer a command, the usage answers" 2 '^The deterministic steps of the workflow' sh "$here/workflow.sh" sprint-check
 expect "workflow: plan-check refuses a change that has no plan.md" 1 '^refused: no plan.md for change nochange$' sh -c 'cd "$1" && sh "$2" plan-check nochange' _ "$work" "$here/workflow.sh"
-expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The git-tools docs test (tools/git_tools_docs_test.sh): an unknown group is
 # refused, and a directory without the spec or the plugin API fails the
@@ -2293,7 +2313,6 @@ expect "compile root cause: the bisect group passes" 0 "^ok   compile root cause
 expect "compile root cause: the wired group passes" 0 "^ok   compile root cause: wired$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh wired' _ "$here/.."
 expect "compile root cause: the note group passes" 0 "^ok   compile root cause: note$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh note' _ "$here/.."
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "compile root cause: the load probe passes" 0 "^ok   compile root cause: load$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh load' _ "$here/.."
   expect "compile root cause: the required probe passes" 0 "^ok   compile root cause: required$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh required' _ "$here/.."
   expect "compile root cause: the rerun probe passes" 0 "^ok   compile root cause: rerun$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh rerun' _ "$here/.."
 fi
@@ -2310,7 +2329,6 @@ printf 'spinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=1 changed=0\n' > "
 expect "seed reruns: the search names a root whose report settled a slot" 0 "settled.timing: an_settle_seed_boxes changed 3 slot" sh "$here/seed_reruns_test.sh" named "$work/untouched.timing" "$work/settled.timing"
 expect "seed reruns: the search finds none in a report that settled nothing" 1 "^$" sh "$here/seed_reruns_test.sh" named "$work/untouched.timing"
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "seed reruns: the typed group passes" 0 "^ok   seed reruns: typed$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh typed' _ "$here/.."
   expect "seed reruns: the host group passes" 0 "^ok   seed reruns: host$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh host' _ "$here/.."
 fi
 
@@ -2322,9 +2340,6 @@ expect "narrow loads: the domain group passes" 0 "^ok   narrow loads: domain$" s
 expect "narrow loads: the rest group passes" 0 "^ok   narrow loads: rest$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh rest' _ "$here/.."
 expect "load budget: every sampled program loads the files of its budget" 0 "^$" sh "$here/load_budget.sh" check
 expect "load budget: an unknown command is refused" 2 "^usage: sh tools/load_budget.sh" sh "$here/load_budget.sh" nope
-if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
-fi
 
 # The shards of the test runner (tools/runner_shards_test.sh): an unknown group
 # is refused, and each group passes.
@@ -2336,9 +2351,6 @@ expect "runner shards: the generator group passes" 0 "^ok   runner shards: gener
 expect "runner shards: the docs group passes" 0 "^ok   runner shards: docs$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh docs' _ "$here/.."
 expect "runner shards: every test of the repository is in one shard" 0 "^shards: [0-9]+ tests in 4 shards, each in one$" sh "$here/shards.sh" check
 expect "runner shards: an unknown command is refused" 2 "^usage: sh tools/shards.sh " sh "$here/shards.sh" nope
-if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "runner shards: the typed group passes" 0 "^ok   runner shards: typed$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh typed' _ "$here/.."
-fi
 
 # The placement of the plugins (tools/plugins_out_test.sh): an unknown group is
 # refused, and the decision group passes.
@@ -2348,15 +2360,6 @@ expect "plugins out: the decision group passes" 0 "^ok   plugins out: decision$"
 # The upstream probes of the pin test (tools/spinel_pin_test.sh, upstream-*):
 # each runs the reduced probe of an entry of the deferred list when the
 # toolchain is installed.
-if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "spinel pin: the upstream-cache probe passes" 0 "^ok   spinel pin: upstream-cache$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-cache' _ "$here/.."
-  expect "spinel pin: the upstream-regression probe passes" 0 "^ok   spinel pin: upstream-regression$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-regression' _ "$here/.."
-  expect "spinel pin: the upstream-sga probe passes" 0 "^ok   spinel pin: upstream-sga$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-sga' _ "$here/.."
-  expect "spinel pin: the upstream-handed probe passes" 0 "^ok   spinel pin: upstream-handed$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-handed' _ "$here/.."
-  expect "spinel pin: the upstream-miscompile probe passes" 0 "^ok   spinel pin: upstream-miscompile$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-miscompile' _ "$here/.."
-  expect "spinel pin: the upstream-seeds probe passes" 0 "^ok   spinel pin: upstream-seeds$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-seeds' _ "$here/.."
-  expect "spinel pin: the upstream-reachable probe passes" 0 "^ok   spinel pin: upstream-reachable$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-reachable' _ "$here/.."
-fi
 
 # The upstream requests (tools/upstream_requests_test.sh): an unknown group is
 # refused, and the groups read the deferred list.
@@ -2371,9 +2374,6 @@ expect "upstream requests: the patches group passes" 0 "^ok   upstream requests:
 expect "balloon fixes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/balloon_fixes_test.sh" nope
 expect "balloon fixes: the tighten group passes" 0 "^ok   balloon fixes: tighten$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh tighten' _ "$here/.."
 expect "balloon fixes: the figures group passes" 0 "^ok   balloon fixes: figures$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh figures' _ "$here/.."
-if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
-fi
 
 # The build parts left (tools/build_wiring_test.sh): an unknown group is
 # refused, and each group passes; the groups run on a stub toolchain or read
