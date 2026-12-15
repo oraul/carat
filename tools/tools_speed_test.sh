@@ -394,7 +394,27 @@ group_order() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows order}
+# group_design: the design records, at the pin, the seconds of the whole
+# tools tests and of the check stage at the start and at the head, the slowest
+# cases with their seconds, and the builds and rbs probe compiles a run
+# repeats, each in a line of its section "Figures at the start".
+group_design() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  sec=$(awk '/^## Figures at the start$/ { on = 1; next } /^## / { on = 0 } on' "$d")
+  has_line() { printf '%s\n' "$sec" | grep -c -E "$1"; }
+  same "the figures name the pin" 1 "$(has_line '^- pin: Spinel d6d4a5f0, .*four cores$')"
+  same "sh tools/tools_test.sh has its seconds at the start and at the head" 1 "$(has_line '^- sh tools/tools_test[.]sh: [0-9]+ s at the start, [0-9]+ s at the head$')"
+  same "make check-stage S=tools-test has its seconds at the start and at the head" 1 "$(has_line '^- make check-stage S=tools-test: [0-9]+ s at the start, [0-9]+ s at the head$')"
+  slow=$(has_line '^- slowest case [0-9]+ s: [a-z_:]+: ')
+  same "the design names at least ten of the slowest cases" yes "$([ "$slow" -ge 10 ] && echo yes || echo no)"
+  same "the repeated builds are counted" 1 "$(has_line '^- repeated builds: [0-9]+ ')"
+  same "the rbs probe compiles are counted" 1 "$(has_line '^- rbs probe compiles: [0-9]+ ')"
+  same "the figures hold a line for each gain" yes "$([ "$(has_line '^- gain: ')" -ge 3 ] && echo yes || echo no)"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -409,6 +429,7 @@ for g in $groups; do
     workflow-shards) group_workflow_shards ;;
     env) group_env ;;
     rows) group_rows ;;
+    design) group_design ;;
     order) group_order ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
