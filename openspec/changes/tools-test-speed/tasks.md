@@ -28,7 +28,7 @@
 - [x] 2.6 merger.md step 1 says the head is the full branch name, its type/ prefix included, within its 8 KiB budget [sprint 2] (test: sh tools/workflow_test.sh merger-head-doc)
 - [x] 2.7 The guard admits the read of a head of type/NAME and refuses head=OWNER:NAME, saying the head is the full branch [sprint 2] (test: sh tools/workflow_test.sh merger-head-guard)
 - [x] 2.8 Verify starts each check stage detached into a log under build/workflow/CHANGE/ named after the stage and the head, its process group recorded [sprint 2] (test: sh tools/workflow_test.sh stage-start)
-- [ ] 2.9 Verify waits on a stage in runner starts of at most 540 s, the log's run-exit line deciding, and a long stage reports its real exit and the tail of its output [sprint 2] (test: sh tools/workflow_test.sh stage-wait)
+- [x] 2.9 Verify waits on a stage in runner starts of at most 540 s, the log's run-exit line deciding, and a long stage reports its real exit and the tail of its output [sprint 2] (test: sh tools/workflow_test.sh stage-wait)
 - [ ] 2.10 A wait whose output ends in still running is followed by another wait, never a contributor start or a second run [sprint 2] (test: sh tools/workflow_test.sh stage-still)
 - [ ] 2.11 A stage still running at 800 s has its group ended (TERM, then KILL) and fails verify with its seconds, the ceiling, and its output's tail [sprint 2] (test: sh tools/workflow_test.sh stage-ceiling)
 - [ ] 2.12 A wait at a moved head fails, and a stage that ended without its run-exit line fails at once with that reason [sprint 2] (test: sh tools/workflow_test.sh stage-head)
