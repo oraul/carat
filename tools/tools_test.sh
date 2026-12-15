@@ -3089,6 +3089,7 @@ expect "up to date: the types-gen-config group passes" 0 "^ok   up to date: type
 expect "up to date: the steps group passes" 0 "^ok   up to date: steps$" sh "$here/up_to_date_test.sh" steps
 expect "up to date: the docs-makefile group passes" 0 "^ok   up to date: docs-makefile$" sh "$here/up_to_date_test.sh" docs-makefile
 expect "up to date: the figures-makefile group passes" 0 "^ok   up to date: figures-makefile$" sh "$here/up_to_date_test.sh" figures-makefile
+expect "up to date: the runner-path group passes" 0 "^ok   up to date: runner-path$" sh "$here/up_to_date_test.sh" runner-path
 
 settle_pool
 if [ -n "$only" ]; then

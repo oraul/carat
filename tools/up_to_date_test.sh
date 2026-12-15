@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -544,7 +544,60 @@ group_figures_makefile() {
   done
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile}
+# runner_fixture DIR: the fixture with the tests held by a shard, as the
+# repository has them: shard 1 holds test/one.rb (a when line and a require),
+# the other shards are empty.
+runner_fixture() {
+  d=$1
+  fixture "$d"
+  printf 'require_relative "../one"\ncase ARGV[0]\nwhen "one" then OneTest.main\nend\n' > "$d/test/runner/shard_1.rb"
+  touch -t 202001010000 "$d/test/runner/shard_1.rb"
+}
+
+# built_runner DIR: a runner fixture whose shards are compiled by make
+# test-build (four compiles of the stub) and whose dispatcher is written.
+built_runner() {
+  runner_fixture "$1"
+  make_run "$1" test-build ANALYSIS_BOUNDS=
+  same "the runner of the fixture builds" 0 "$?"
+}
+
+# group_runner_path: make test-one runs the test from build/test/run_all when
+# the shard that holds it is up to date for every file the test loads: no
+# compile, said so, the snapshot compared, the outputs under build/test-one
+# and never the times.tsv of a run of the whole suite.
+group_runner_path() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  d=$work/runner-path
+  built_runner "$d"
+  same "test-build compiles the four shards" 4 "$(compiles "$d")"
+  make_run "$d" test-one T=test/one.rb
+  same "make test-one from a current runner passes" 0 "$?"
+  same "it compiles nothing" 4 "$(compiles "$d")"
+  same "it says the test runs from the runner" 1 "$(grep -c '^test-one: test/one.rb runs from the runner build/test/run_all_1, up to date for every file it loads$' "$d/out" | tr -d ' ')"
+  same "it compares the snapshot" 1 "$(grep -c '^ok   one.rb$' "$d/out" | tr -d ' ')"
+  same "it leaves no binary of the test alone" no "$([ -e "$d/build/test-one/one" ] && echo yes || echo no)"
+  same "it keeps the output of the test under build/test-one" yes "$([ -e "$d/build/test-one/one.out" ] && echo yes || echo no)"
+  same "it writes no times.tsv beside the runner" no "$([ -e "$d/build/test/times.tsv" ] && echo yes || echo no)"
+  same "it writes the times.tsv of the call under build/test-one" yes "$([ -e "$d/build/test-one/times.tsv" ] && echo yes || echo no)"
+  make_run "$d" test-one T=test/one.rb
+  same "an unchanged rerun passes the same way" 0 "$?"
+  same "an unchanged rerun compiles nothing" 4 "$(compiles "$d")"
+  same "an unchanged rerun says the test runs from the runner" 1 "$(grep -c '^test-one: test/one.rb runs from the runner' "$d/out" | tr -d ' ')"
+  # a file outside what the test loads changes nothing
+  : > "$d/lib/other.rb"
+  touch -t 203001010000 "$d/lib/other.rb"
+  make_run "$d" test-one T=test/one.rb
+  same "a newer file the test does not load still runs from the runner" 4 "$(compiles "$d")"
+  # the snapshot is compared on every call
+  echo "unexpected" > "$d/test/one.rb.expected"
+  make_run "$d" test-one T=test/one.rb
+  same "a snapshot that differs fails a run from the runner" 2 "$?"
+  same "a snapshot that differs is named" 1 "$(grep -c '^FAIL one.rb' "$d/out" | tr -d ' ')"
+  same "the failed comparison compiled nothing" 4 "$(compiles "$d")"
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -557,6 +610,7 @@ for g in $groups; do
     steps) group_steps ;;
     docs-makefile) group_docs_makefile ;;
     figures-makefile) group_figures_makefile ;;
+    runner-path) group_runner_path ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
