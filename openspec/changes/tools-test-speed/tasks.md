@@ -66,4 +66,4 @@
 ## 6. Review round 1.4 of the delivery
 
 - [x] 6.1 tools_ci.sh trap on TERM runs only after the foreground check ends (finding: tools_ci.sh trap on TERM runs only after the foreground check ends) [review] (test: sh tools/tools_speed_test.sh ci-trap-fg)
-- [ ] 6.2 stamp and stamp-trap groups both plant and restore the real build/build.stamp with no mutual exclusion (finding: stamp and stamp-trap groups both plant and restore the real build/build.stamp with no mutual exclusion) [review] (test: sh tools/tools_speed_test.sh stamp-lock)
+- [x] 6.2 stamp and stamp-trap groups both plant and restore the real build/build.stamp with no mutual exclusion (finding: stamp and stamp-trap groups both plant and restore the real build/build.stamp with no mutual exclusion) [review] (test: sh tools/tools_speed_test.sh stamp-lock)
