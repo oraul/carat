@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet budget_env deferred generators wired marker_words
+# groups: classes table closed ratchet budget_env deferred generators wired marker_words docs
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -605,7 +605,29 @@ group_marker_words() {
   same "the marker is set by some tools test scripts, not all" 1 "$([ "$marked" -lt "$total" ] && echo 1 || echo 0)"
 }
 
-groups=${*:-classes table closed ratchet budget_env deferred generators wired marker_words}
+# group_docs: the binding docs say what the ratchet of task 4 does, so a
+# developer who meets its failure finds how to lower a row: docs/spinel-notes.md
+# (its guard bullets) and docs/conventions.md (the RBS_FLAGS row and the inline
+# RBS rule) name tools/escape_budget.txt, say that a compile over a held count
+# fails and one under it says to lower the row, and say that only the tools
+# tests may name ESCAPE_BUDGET; the bullet that lists what is never failed no
+# longer lists the slots of carat's own code the ratchet holds.
+group_docs() {
+  notes="$here/../docs/spinel-notes.md"
+  conv="$here/../docs/conventions.md"
+  for f in "$notes" "$conv"; do
+    name=$(basename "$f")
+    same "$name names the file of held counts" 1 "$([ "$(grep -c -F 'tools/escape_budget.txt' "$f")" -ge 1 ] && echo 1 || echo 0)"
+    same "$name says a compile over a held count fails" 1 "$([ "$(grep -c -E 'over (its|the) held count' "$f")" -ge 1 ] && echo 1 || echo 0)"
+    same "$name says a compile under a row says to lower it" 1 "$([ "$(grep -c -E 'under (it|its row|a row).*lower|lower.*row' "$f")" -ge 1 ] && echo 1 || echo 0)"
+    same "$name says only the tools tests name ESCAPE_BUDGET" 1 "$([ "$(grep -c -E 'ESCAPE_BUDGET.*(tools tests|CARAT_TOOLS_TEST)' "$f")" -ge 1 ] && echo 1 || echo 0)"
+  done
+  same "spinel-notes holds the per-root rows" 1 "$([ "$(grep -c -E 'held per root in .tools/escape_budget.txt' "$notes")" -ge 1 ] && echo 1 || echo 0)"
+  same "spinel-notes no longer lists a synthesized node as never failed" 0 "$(grep -c -F 'the splat parameters `__condr` and `__condk`, a synthesized node, a value with no typed form' "$notes")"
+  same "spinel-notes says the carat-side classes fail over their count" 1 "$([ "$(grep -c -E 'carat-side classes.*(fail|over)' "$notes")" -ge 1 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-classes table closed ratchet budget_env deferred generators wired marker_words docs}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
@@ -617,6 +639,7 @@ for g in $groups; do
     generators) group_generators ;;
     wired) group_wired ;;
     marker_words) group_marker_words ;;
+    docs) group_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
