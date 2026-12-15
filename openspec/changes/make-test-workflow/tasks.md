@@ -23,7 +23,7 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 ## 3. Every build and test rule of the Makefile: no compile without a change, no needless step
 
 - [x] 3.1 dev_compile (dev-build, the shards of test-build, bench-budget) skips its compile when up to date, recompiles on a change, and leaves no binary after a failed or warned compile [sprint 4] (test: sh tools/up_to_date_test.sh dev-compile)
-- [ ] 3.2 types and gen-config skip their compile when up to date by the same check and leave no binary after a failed or warned compile [sprint 4] (test: sh tools/up_to_date_test.sh types-gen-config)
+- [x] 3.2 types and gen-config skip their compile when up to date by the same check and leave no binary after a failed or warned compile [sprint 4] (test: sh tools/up_to_date_test.sh types-gen-config)
 - [ ] 3.3 The duplicated or needless steps the review found are removed or shared, no stage, check, assertion, or snapshot comparison dropped, the checks before and after listed in the design [sprint 4] (test: sh tools/up_to_date_test.sh steps)
 - [ ] 3.4 docs/conventions.md's command table says what dev-build, test-build, bench-budget, types, and gen-config skip [sprint 4] (test: sh tools/up_to_date_test.sh docs-makefile)
 - [ ] 3.5 design.md records the seconds of make check and make stages before and after [sprint 4] (test: sh tools/up_to_date_test.sh figures-makefile)
