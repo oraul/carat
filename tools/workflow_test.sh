@@ -3802,6 +3802,37 @@ EOT
 into_count() { into_table | wc -l | tr -d " "; }
 into_dups() { into_table | cut -d" " -f2 | sort | uniq -d | wc -l | tr -d " "; }
 
+# The plans-into rows find a change that was archived after the plans moved
+# into their changes (cf-solve-notes): into_dir ROOT CHANGE prints the directory
+# of CHANGE under ROOT, relative to it: openspec/changes/CHANGE while the change
+# is live, else its archived one, openspec/changes/archive/DATE-CHANGE with a
+# dated prefix (a planning change such as DATE-plan-CHANGE is not it), else the
+# live path, so a change that is nowhere still fails the row that reads it.
+into_dir() {
+  if [ -d "$1/openspec/changes/$2" ]; then echo "openspec/changes/$2"; return 0; fi
+  for d in "$1"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-"$2"; do
+    if [ -d "$d" ]; then echo "openspec/changes/archive/${d##*/}"; return 0; fi
+  done
+  echo "openspec/changes/$2"
+}
+into_fixture() {
+  rm -rf "$1" && mkdir -p "$1/openspec/changes/live" "$1/openspec/changes/archive/2026-12-15-done" "$1/openspec/changes/archive/2026-12-14-plan-done" "$1/openspec/changes/archive/2026-12-15-both" "$1/openspec/changes/both" "$1/openspec/changes/archive/2026-12-15-xdone"
+}
+into_dirs() {
+  into_fixture "$work/into-fixture" || return 1
+  for c in live done both gone; do into_dir "$work/into-fixture" "$c"; done
+}
+into_dirs_line() { into_dirs | paste -s -d' ' -; }
+into_dir_real() { into_dir "$root" cf-solve-notes; }
+into_rows_count() { sh "$here/workflow_test.sh" plans-into-moved plans-into-proposals plans-into-mapped 2>&1 | grep -E -c '^ok '; }
+into_rows_failed() { sh "$here/workflow_test.sh" plans-into-moved plans-into-proposals plans-into-mapped 2>&1 | grep -E -c '^(  [|] )?FAIL' || true; }
+group_plans_into_archived() {
+  expect "plans-into-archived: a live change is its own directory, an archived one its dated directory, one nowhere the live path" 0 '^openspec/changes/live openspec/changes/archive/2026-12-15-done openspec/changes/both openspec/changes/gone$' into_dirs_line
+  expect "plans-into-archived: cf-solve-notes, archived by its delivery, resolves to its dated directory" 0 '^openspec/changes/archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-cf-solve-notes$' into_dir_real
+  expect "plans-into-archived: the moved, proposals, and mapped rows all pass" 0 '^0$' into_rows_failed
+  expect "plans-into-archived: the three groups still hold their 172 rows" 0 '^172$' into_rows_count
+}
+
 # Each of the 17 pairs is a plan.md that passes plan-check with the sprint
 # file's own task count, the sprint file is gone from its directory, and
 # git log --follow reaches the sprint file's history.
@@ -3810,7 +3841,7 @@ group_plans_into_moved() {
   expect "plans-into-moved: the 17 change names are distinct" 0 '^0$' into_dups
   into_table > "$work/into-table"
   while read -r ts ch count branch; do
-    plan="openspec/changes/$ch/plan.md"
+    plan="$(into_dir "$root" "$ch")/plan.md"
     expect "plans-into-moved: $ch has a plan.md" 0 '^ok$' sh -c 'cd "$1" && test -f "$2" && echo ok' _ "$root" "$plan"
     expect "plans-into-moved: the title of $ch is the sprint file's own" 0 "^# Sprint $ts\$" sh -c 'cd "$1" && sed -n 1p "$2"' _ "$root" "$plan"
     expect "plans-into-moved: plan-check passes for $ch with $count tasks" 0 "^plan: ok, $count tasks\$" sh -c 'cd "$1" && sh "$2" plan-check "$3"' _ "$root" "$wsh" "$ch"
@@ -3824,9 +3855,9 @@ group_plans_into_moved() {
 group_plans_into_proposals() {
   into_table > "$work/into-table"
   while read -r ts ch count branch; do
-    d="openspec/changes/$ch"
+    d=$(into_dir "$root" "$ch")
     expect "plans-into-proposals: $ch holds skip_specs: true in its .openspec.yaml" 0 '^skip_specs: true$' sh -c 'cd "$1" && grep -x "skip_specs: true" "$2/.openspec.yaml"' _ "$root" "$d"
-    expect "plans-into-proposals: the proposal of $ch names the change, its plan, and its branch" 0 '^ok$' sh -c 'cd "$1" && p="$2/proposal.md" && head -n 1 "$p" | grep -q -F "# Proposal: $3" && grep -q -F "$2/plan.md" "$p" && grep -q -F "branch $4" "$p" && echo ok' _ "$root" "$d" "$ch" "$branch"
+    expect "plans-into-proposals: the proposal of $ch names the change, its plan, and its branch" 0 '^ok$' sh -c 'cd "$1" && p="$2/proposal.md" && head -n 1 "$p" | grep -q -F "# Proposal: $3" && grep -q -F "openspec/changes/$3/plan.md" "$p" && grep -q -F "branch $4" "$p" && echo ok' _ "$root" "$d" "$ch" "$branch"
     expect "plans-into-proposals: the proposal of $ch is short" 0 '^ok$' sh -c 'cd "$1" && test "$(wc -l < "$2/proposal.md")" -le 14 && echo ok' _ "$root" "$d"
   done < "$work/into-table"
 }
@@ -3874,7 +3905,7 @@ group_plans_into_mapped() {
   into_table > "$work/into-table"
   pend=$(into_table | cut -d" " -f1 | paste -s -d"|" -)
   while read -r ts ch count branch; do
-    plan="openspec/changes/$ch/plan.md"
+    plan="$(into_dir "$root" "$ch")/plan.md"
     expect "plans-into-mapped: $ch is its sprint file at c9bab128 with the citations mapped" 0 '^same$' into_sum_ok "$plan" "$ts"
     expect "plans-into-mapped: $ch cites no pending sprint file and no old deferred list" 1 '^0$' grep -c -E "docs/sp""rints/(deferred[.]md|sprint[.]($pend)[.]md)" "$root/$plan"
   done < "$work/into-table"
@@ -3916,7 +3947,9 @@ group_plans_into_oneshot() {
 # passing.
 # queue_pins: the line count of a queue at main 33cf1625, the numbers of its lines
 # that cited a sprint file, and the md5 of its other lines (read from 33cf1625 when
-# taken; CI's checkout of two commits may hold no such commit).
+# taken; CI's checkout of two commits may hold no such commit). The file at main
+# 79412b66 holds one bullet more (tools-test-speed's planning, #419); queue_untouched
+# reads the file without it, so the pin of docs/queue-feature.md stays the 33cf1625 one.
 queue_pins() {
   case $1 in
     queue-feature.md) echo '40|7 13 14 15 16 25 26 27 28 29 33 34 35 36 37 38|80ae60b696a7244acaa54446189f7a1e' ;;
@@ -3951,8 +3984,18 @@ queue_group() {
   expect "plans-into-$q: the budgets and queue checks of docs_lint pass" 0 '^2$' sh -c 'sh "$1/docs_lint.sh" "$2" 2>&1 | grep -c -E "^ok   (budgets|queue):"' _ "$here" "$root"
 }
 
+# queue_pin_lines QUEUE: the line count of the pin of a queue (its first field).
+queue_pin_lines() { queue_pins "$1" | cut -d'|' -f1; }
+
 group_plans_into_queue_feature() {
   queue_group queue-feature.md 6976 features deferred mermaid-diagrams backlog-sweep-two backlog-sweep-four backlog-sweep-five backlog-sweep-seven glass-warm-motion backlog-sweep-eight containers-log-view containers-log-grep spinel-bump-three
+}
+
+# The pin of docs/queue-feature.md counts the file at main 79412b66 less the line
+# queue_untouched drops, the Tools test speed bullet main's own fix filters out: 40 lines.
+group_plans_into_queue_pin() {
+  expect "plans-into-queue-pin: the pin of the feature queue is the file at main 79412b66 less its Tools test speed bullet, 40 lines" 0 '^40$' queue_pin_lines queue-feature.md
+  expect "plans-into-queue-pin: the feature queue read without that bullet keeps the pin" 0 '^same 0$' queue_untouched queue-feature.md
 }
 
 group_plans_into_queue_backlog() {
@@ -4198,7 +4241,7 @@ group_plan_readers_counts() {
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 # A run with no group runs the default list in WORKFLOW_TEST_SHARDS (8)
 # processes side by side, each a share of the list in turn (the 1st, 5th, ...
 # group to the first), and prints their output in order and one total, so the
