@@ -4598,6 +4598,10 @@ group_stage_flag_docs() {
 # shares themselves, run in this process.
 if [ $# -eq 0 ]; then
   list=$(sed -n 's/^for g in \${\*:-\(.*\)}; do$/\1/p' "$0")
+  if [ -z "$list" ]; then
+    echo "FAIL workflow_test.sh: the default list of groups cannot be read from the for line"
+    exit 1
+  fi
   shards=${WORKFLOW_TEST_SHARDS:-8}
   k=1
   while [ "$k" -le "$shards" ]; do
