@@ -18,4 +18,4 @@
 
 ## 5. Review findings
 
-- [ ] 5.1 Test read counts of PluginHost's readers do not add up (finding: Test read counts of PluginHost's readers do not add up) [review] (test: sh tools/workflow_test.sh plan-readers-counts)
+- [x] 5.1 Test read counts of PluginHost's readers do not add up (finding: Test read counts of PluginHost's readers do not add up) [review] (test: sh tools/workflow_test.sh plan-readers-counts)
