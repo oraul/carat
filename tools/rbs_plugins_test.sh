@@ -198,13 +198,23 @@ group_untyped() {
   after=${untyped#* }
   now=$(sh "$here/untyped_reasons.sh" count carat/plugins carat/plugin_api.rb carat.rb carat/version.rb)
   # The later move of rbs-escapes (its design says why): the layer's count is
-  # the figure the line of the design records after it, and only goes down.
+  # the figure the line of the design records after it, and it grows by no
+  # more than the bound the design of rbs-escapes names, the four Manifest
+  # members the user decided to pin untyped with a reason.
   later=$(sed -n 's/^- Reasoned untyped in the layer after rbs-escapes: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p' "$design")
   same "the design records the later move of the layer's reasoned untyped" 1 "$([ -n "$later" ] && echo 1 || echo 0)"
   [ -n "$later" ] || return
   same "the later move starts at the figure the first one ended at" "$after" "${later%% *}"
+  later_before=${later%% *}
   after=${later#* }
   same "the layer's reasoned untyped is the design's after" "$after" "$now"
+  bound=$(sed -n 's/^- Bound on the growth of the layer'"'"'s reasoned untyped: \([0-9][0-9]*\)\.$/\1/p' "$(escapes_file design.md)")
+  same "the design of rbs-escapes names the bound on the layer's growth" 1 "$([ -n "$bound" ] && echo 1 || echo 0)"
+  [ -n "$bound" ] || return
+  same "the later move grows the layer by at most the bound" 1 "$([ "$after" -le $((later_before + bound)) ] && echo 1 || echo 0)"
+  same "the layer holds at most the start plus the bound" 1 "$([ "$now" -le $((before + bound)) ] && echo 1 || echo 0)"
+  decided=$(sed -n '/^## Decided by the user$/,$p' "$(escapes_file tasks.md)")
+  same "tasks.md of rbs-escapes records the user's decision on the layer's figure" 1 "$(printf '%s\n' "$decided" | grep -c -F -e "The plugin layer's reasoned untyped goes from 8 to 10")"
   held=$(sh "$here/untyped_reasons.sh" held)
   limit=$((UNTYPED_BASE - before + now))
   same "UNTYPED_REASONS of test/lint.rb is at most $limit" 1 "$([ "$held" -le "$limit" ] && echo 1 || echo 0)"
@@ -271,6 +281,15 @@ change_file() {
     [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
   done
   echo "openspec/changes/rbs-plugins/$1"
+}
+
+# escapes_file NAME: the path of NAME in the change rbs-escapes, open or
+# archived.
+escapes_file() {
+  for dir in openspec/changes/rbs-escapes openspec/changes/archive/*-rbs-escapes; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-escapes/$1"
 }
 
 # part TEXT FROM TO: the lines of TEXT after the line FROM and before the line
