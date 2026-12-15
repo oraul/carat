@@ -5,7 +5,7 @@
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
-# scoped-docs times workflow-shards env
+# scoped-docs times workflow-shards env rows design
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -343,7 +343,42 @@ group_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env}
+# design_file: the design of this change, open or archived.
+design_file() {
+  for d in "$root/openspec/changes/tools-test-speed" "$root"/openspec/changes/archive/*-tools-test-speed; do
+    [ -f "$d/design.md" ] && { printf '%s' "$d/design.md"; return; }
+  done
+}
+
+# calls FILE: the assertion calls of a tools test script, as design.md counts
+# them: the lines that set fail=1 or call a helper that reports (expect, same,
+# matches, check, has, lacks, says, unsays, holds, refuse, need_in, verdict).
+calls() {
+  grep -c -E 'fail=1|^[[:space:]]*(expect|same|matches|check|has|lacks|says|unsays|holds|refuse|need_in|verdict)[[:space:]]' "$1"
+}
+
+# group_rows: no tools test script holds fewer assertion calls than the list
+# of design.md, "- tools/NAME_test.sh: N", whose figures are the counts at the
+# start, so an edit of this change loses no row of a script.
+group_rows() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  listed=$(grep -c -E '^- tools/[a-z0-9_]+_test[.]sh: [0-9]+$' "$d")
+  same "the design lists the row counts of at least 40 scripts" yes "$([ "$listed" -ge 40 ] && echo yes || echo no)"
+  grep -E '^- tools/[a-z0-9_]+_test[.]sh: [0-9]+$' "$d" | while IFS= read -r line; do
+    f=${line#- }
+    f=${f%%:*}
+    want=${line##*: }
+    got=$(calls "$root/$f" 2> /dev/null)
+    if [ "${got:-0}" -lt "$want" ]; then
+      echo "fail: $f holds $got assertion calls, the design lists $want"
+    fi
+  done > "$work/rows.out"
+  same "no script holds fewer assertion calls than the design lists" "" "$(cat "$work/rows.out")"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -357,6 +392,7 @@ for g in $groups; do
     times) group_times ;;
     workflow-shards) group_workflow_shards ;;
     env) group_env ;;
+    rows) group_rows ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
