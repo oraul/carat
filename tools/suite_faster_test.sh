@@ -5,7 +5,7 @@
 # check, and the test run, with the seconds the design records before and
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
-# groups: counts-row tools-gain generators-gain
+# groups: counts-row tools-gain generators-gain harness-gain
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -205,12 +205,66 @@ group_generators_gain() {
   same "the section says no step is lost" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- steps kept: ')"
 }
 
-groups=${*:-counts-row tools-gain generators-gain}
+# group_harness_gain: tools/run_tests.sh starts the tests the slowest first,
+# by the milliseconds the last runs recorded in times_history.tsv beside the
+# outputs (a test it has no record of starts before them all: it may be the
+# slowest), so the smoke test and lint no longer start last and hold the run
+# at its end; the lines, the diffs, the summary, and times.tsv stay in the
+# order of the arguments, the history keeps the tests a run did not run, and
+# design.md records the seconds before and after.
+group_harness_gain() {
+  d=$work/harness-gain
+  rm -rf "$d"
+  mkdir -p "$d/test" "$d/bin"
+  cat > "$d/bin/runner" <<'RUNNER'
+#!/bin/sh
+echo "$1" >> "$(dirname "$0")/started"
+case $1 in slow) sleep 1 ;; esac
+echo "$1 ran"
+RUNNER
+  chmod +x "$d/bin/runner"
+  for n in a b c d slow; do
+    : > "$d/test/$n.rb"
+    echo "$n ran" > "$d/test/$n.rb.expected"
+  done
+  tab=$(printf '\t')
+  # a history by hand: b slowest, then c, then a; d has no record; e is not run
+  printf '5\ta\n900\tb\n30\tc\n77\te\n' > "$d/bin/times_history.tsv"
+  (cd "$d" && RUN_TESTS_JOBS=1 sh "$here/run_tests.sh" bin/runner test/a.rb test/b.rb test/c.rb test/d.rb) > "$d/out" 2>&1
+  same "the run passes" 0 "$?"
+  same "a test with no record starts first, then the others by their milliseconds, the most first" "d b c a" "$(tr '\n' ' ' < "$d/bin/started" | sed 's/ $//')"
+  same "the lines are printed in the order of the arguments" "ok   a.rb ok   b.rb ok   c.rb ok   d.rb 4/4 passed" "$(tr '\n' ' ' < "$d/out" | sed 's/ $//')"
+  same "times.tsv holds the tests in the order of the arguments" "a b c d" "$(cut -f2 "$d/bin/times.tsv" | tr '\n' ' ' | sed 's/ $//')"
+  same "the history holds a line for each test of the run and for the test it did not run" "a b c d e" "$(cut -f2 "$d/bin/times_history.tsv" | sort | tr '\n' ' ' | sed 's/ $//')"
+  same "the history of a test of the run is the milliseconds of this run" "$(grep "${tab}b\$" "$d/bin/times.tsv" | cut -f1)" "$(grep "${tab}b\$" "$d/bin/times_history.tsv" | cut -f1)"
+  same "the history keeps the milliseconds of the test the run did not run" 77 "$(grep "${tab}e\$" "$d/bin/times_history.tsv" | cut -f1)"
+  # no history: the order of the arguments; the next run starts the slow test first
+  rm -f "$d/bin/times_history.tsv" "$d/bin/started"
+  (cd "$d" && RUN_TESTS_JOBS=1 sh "$here/run_tests.sh" bin/runner test/a.rb test/b.rb test/slow.rb) > /dev/null 2>&1
+  same "with no history the tests start in the order of the arguments" "a b slow" "$(tr '\n' ' ' < "$d/bin/started" | sed 's/ $//')"
+  rm -f "$d/bin/started"
+  (cd "$d" && RUN_TESTS_JOBS=1 sh "$here/run_tests.sh" bin/runner test/a.rb test/b.rb test/slow.rb) > /dev/null 2>&1
+  same "the slow test of the last run starts first" slow "$(sed -n 1p "$d/bin/started")"
+  design=$root/openspec/changes/make-test-workflow/design.md
+  sec=$(sed -n '/^## Figures of the test run order$/,/^## /p' "$design")
+  [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the test run order"; fail=1; return; }
+  line=$(printf '%s\n' "$sec" | grep -e '^- make test-run: before [0-9.]* s, after [0-9.]* s')
+  same "the section has the line of make test-run" 1 "$(printf '%s\n' "$line" | grep -c . | tr -d ' ')"
+  before=$(printf '%s\n' "$line" | sed -n 's/.*before \([0-9.]*\) s.*/\1/p')
+  after=$(printf '%s\n' "$line" | sed -n 's/.*after \([0-9.]*\) s.*/\1/p')
+  same "make test-run is faster after" yes "$(awk -v b="${before:-0}" -v a="${after:-1}" 'BEGIN { print (a < b) ? "yes" : "no" }')"
+  same "the line names the pin and the load of the run" 1 "$(printf '%s\n' "$line" | grep -e 'd6d4a5f0' | grep -c 'load' | tr -d ' ')"
+  same "the section says the repeated setup is not where the seconds go" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- harness setup: ')"
+  same "the section says no test, assertion, or snapshot is lost" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- kept: ')"
+}
+
+groups=${*:-counts-row tools-gain generators-gain harness-gain}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
     tools-gain) group_tools_gain ;;
     generators-gain) group_generators_gain ;;
+    harness-gain) group_harness_gain ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

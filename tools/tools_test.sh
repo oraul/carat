@@ -3117,6 +3117,7 @@ expect "suite faster: an unknown group is refused" 2 "^unknown group: nope$" sh 
 expect "suite faster: the counts-row group passes" 0 "^ok   suite faster: counts-row$" sh "$here/suite_faster_test.sh" counts-row
 expect "suite faster: the tools-gain group passes" 0 "^ok   suite faster: tools-gain$" sh "$here/suite_faster_test.sh" tools-gain
 expect "suite faster: the generators-gain group passes" 0 "^ok   suite faster: generators-gain$" sh "$here/suite_faster_test.sh" generators-gain
+expect "suite faster: the harness-gain group passes" 0 "^ok   suite faster: harness-gain$" sh "$here/suite_faster_test.sh" harness-gain
 
 settle_pool
 if [ -n "$only" ]; then
