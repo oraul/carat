@@ -200,6 +200,9 @@ gates() {
   BASE=main sh "$here/gates.sh" "$@"
 }
 
+# ------------------------------------------------------------ ci_scope.sh
+section ci_scope
+
 # The slow cases first (tools-test-speed): the timed probes of the pin test
 # (upstream-*), which run alone and wait for every running job, start before
 # any job does, so they stall nothing; the longest self-contained cases come
@@ -220,9 +223,6 @@ if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
 fi
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
-
-# ------------------------------------------------------------ ci_scope.sh
-section ci_scope
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"

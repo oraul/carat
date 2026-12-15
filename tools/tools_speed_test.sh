@@ -421,8 +421,8 @@ group_design() {
 group_order_slices() {
   t="$root/tools/tools_test.sh"
   banner=$(grep -n -m 1 '^# -\{20,\}' "$t" | cut -d: -f1)
-  first=$(grep -n -m 1 'the upstream-cache probe passes' "$t" | cut -d: -f1)
-  last=$(grep -n -m 1 'workflow: tools/workflow_test.sh passes every group' "$t" | cut -d: -f1)
+  first=$(grep -n -m 1 '^  expect "spinel pin: the upstream-cache probe passes' "$t" | cut -d: -f1)
+  last=$(grep -n -m 1 '^expect "workflow: tools/workflow_test.sh passes every group' "$t" | cut -d: -f1)
   same "the first row that runs first is below the first banner" yes "$([ "$first" -gt "$banner" ] && echo yes || echo no)"
   same "the every-group row of workflow_test.sh is below it too" yes "$([ "$last" -gt "$banner" ] && echo yes || echo no)"
   same "the header above the banner holds no case of the pin test" 0 "$(sed -n "1,${banner}p" "$t" | grep -c 'spinel_pin_test[.]sh')"
