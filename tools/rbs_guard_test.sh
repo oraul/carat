@@ -65,6 +65,8 @@ tc="$work/tc"
 mkdir -p "$tc/bin" "$tc/out"
 cat > "$tc/bin/spinel" <<'EOF'
 #!/bin/sh
+# the questions of tools/up_to_date.sh (the version, the load graph) are no compile: not logged
+case " $* " in *" --version "* | *" --dump-load-graph "*) exit 0 ;; esac
 echo "$*" >> "$STUB_OUT/args.log"
 out=
 strict=0
