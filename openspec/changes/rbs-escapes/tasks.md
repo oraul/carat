@@ -7,7 +7,7 @@
 
 ## 2. The record members (sprint task 2)
 
-- [ ] 2.1 Make lint fail a Data or Struct member with no pin, and pin the members of the carat and test records [sprint 2] (test: make test-one T=test/lint.rb)
+- [x] 2.1 Make lint fail a Data or Struct member with no pin, and pin the members of the carat and test records [sprint 2] (test: make test-one T=test/lint.rb)
 
 ## 3. The carat-side classes a signature closes (sprint task 3)
 

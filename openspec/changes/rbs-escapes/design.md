@@ -165,7 +165,7 @@ What the tables show. The guard's "declared untyped" is the smaller half of what
 
 ## Records, signatures, ratchet, and what only Spinel can change (tasks 2 to 5)
 
-Measured and decided in the themes that apply them, in this file, each under its own heading: "Record members" (task 2: the members found unpinned at main c9550636, the type each is pinned to, and the reasoned untyped offsets, UNTYPED_REASONS 121 and PROGRAM_UNTYPED_REASONS 361 held), "Closing the carat-side classes" (task 3: per root and class the counts and the analysis before and after), "The ratchet" (task 4: where the held counts live, defined once, and their figures), and "What only Spinel can change" (task 5: the entries of docs/deferred.md and the rows added to the table of the entry that holds a class).
+Measured and decided in the themes that apply them, in this file, each under its own heading: "Record members" (task 2: the members found unpinned at main c9550636, the type each is pinned to, and the reasoned untyped offsets, UNTYPED_REASONS 121 held through the offsets and then lowered to 119, PROGRAM_UNTYPED_REASONS 361 held), "Closing the carat-side classes" (task 3: per root and class the counts and the analysis before and after), "The ratchet" (task 4: where the held counts live, defined once, and their figures), and "What only Spinel can change" (task 5: the entries of docs/deferred.md and the rows added to the table of the entry that holds a class).
 
 ## Record members (task 2)
 
@@ -191,12 +191,16 @@ The pins. Every member takes the type `make types` shows for it, or the same one
 
 What Spinel refused, measured at the pin. A `Regexp` pin is not applied (docs/spinel-notes.md, Regexp: a warning that fails a build), so `SearchPattern#regexp` is `untyped` with that reason. The four Manifest members are `untyped` with a reason, as `bindings` is: pinned `Hash[String, String]` on the commands, the build of the release binary fails in C where a plugin's `{}` meets another table (`initialization of sp_StrStrHash * from sp_StrPolyHash *`), and the rows of `test/domain_plugin_manifest.rb` and `test/use_cases_plugin_hardening.rb` build a manifest of the wrong shape (actions that are a string, options that are a hash, option types that are symbols), which `--strict-rbs` reports as an annotation contradicted when the member is pinned; those rows keep every assertion.
 
-The offsets. Five members are pinned untyped with a reason in carat/, so five reasoned untyped of the same budget are typed in the same commit, and `UNTYPED_REASONS` stays 121 (`sh tools/untyped_reasons.sh count carat` prints 121, `PROGRAM_UNTYPED_REASONS` 361, no bare untyped):
+The offsets. Five members are pinned untyped with a reason in carat/, so five reasoned untyped of the same budget are typed in the same commit, and `UNTYPED_REASONS` stays 121 through them (`PROGRAM_UNTYPED_REASONS` stays 361, no bare untyped); the explorer's two lists, below, then take it to 119:
 
 - `Testing#assert_true` takes `bool`, not untyped: its 292 calls all pass a bool (the compile of every root says so).
 - `FakeContainers`: `@waiting` is `Array[FakeContainerCall]` and `@open_listeners` is `Array[Domain::ContainerListener]`.
 - `MemoryQueue`: `@items` is `Array[Domain::ServiceMessage]`.
 - `DiagnosticList`: `@items` is `Array[Diagnostic]`.
+
+- `Explorer::NodeList`: `@items` is `Array[Node]`, and `Explorer::Tree`: `@nodes` is `Array[Node]`. Their reason, a list of program objects behind a typed reader, was no refusal: Spinel applies the pin, and `make widen-origins` on bin/carat.rb prints 985 and 162, 0 pins dropped or not applied, and no `--strict-rbs` error. These two are the user's answer of 2026-12-15 to the question on the four Manifest members, and they take the budget under the 121: `sh tools/untyped_reasons.sh count carat` prints 119, `UNTYPED_REASONS` is lowered to 119 (a tree with fewer fails the tool until the number is lowered), and no budget is raised.
+
+The plugin layer. The layer's reasoned untyped (`sh tools/untyped_reasons.sh count carat/plugins carat/plugin_api.rb carat.rb carat/version.rb`) was 8 at the end of rbs-plugins and is 10 now: the four Manifest members pinned `untyped` with a reason, as `bindings` is, make 12, and the two explorer lists typed make 10. The figure is moved in the design of rbs-plugins (the line "Reasoned untyped in the layer after rbs-escapes: 8 before, 10 after", archived with it), and the rows of `tools/rbs_plugins_test.sh` that read it (the groups `untyped` and `figures`) read that line: the layer's count is its after, the first move (9 before, 8 after) is read as before. Why it is no loosening: the four members were untyped before with no pin, so no code gets looser; the count now names escapes that already existed, which the rule of this change makes visible. The layer comes back to 6 when `ManifestCheck`, whose wrong-shape rows build a `Manifest`, stops building one, so the four members can be typed; docs/deferred.md holds that refactor as an entry of its own, and it is not done here. Every row and assertion of `test/domain_plugin_manifest.rb` and `test/use_cases_plugin_hardening.rb` is kept.
 
 Tried and kept untyped: `RuntimeQueue#@queue` (a `Queue` pin is not applied) and `ProcessRunner#child_environment` (`Hash[String, String?]` still shows widened to untyped in `make types`).
 

@@ -83,6 +83,8 @@ The layer's `--warn-widen` count in `bin/carat.rb` went from 383 slots to 227, t
 
 - Reasoned untyped in the layer: 9 before, 8 after
 
+- Reasoned untyped in the layer after rbs-escapes: 8 before, 10 after
+
 The count of the whole tree held by `UNTYPED_REASONS` of `test/lint.rb` goes down with the typing of the layer and is lowered by task 5.3, with the layer's strict scope, so the budget moves once for both.
 
 - Analysis won back: none that shows. Spinel's analysis of the root, `SP_TIMING=1` in the logs of `make widen-origins`, took 130.2 s before and 127.7 s after for the runner, 37.3 s and 36.4 s for `bin/carat.rb`, 41.7 s and 40.6 s for the explorer test, 41.5 s and 41.8 s for the git panel test, 38.5 s and 38.3 s for the containers panel test, 34.6 s and 35.6 s for the finder test, and 29.0 s and 30.8 s for the Ruby plugin test, and the rows of `make build-baseline` show the runner cold at 57,485 ms of `an_*` before and 51,199 ms after, and one test cold at 16,707 ms before and 17,500 ms after, within the noise of four cores shared with other work; the re-narrowing rounds of the runner are 2 before and 2 after (and 2 and 2 for `bin/carat.rb`), so the budget of `make analysis-budget` is unchanged. The slots that started in the layer were 169 to 184 of 1,809 to 3,261, a tenth of the total or less, and what is left in the root, the 1,400 to 2,800 slots of the other layers and the test side, is what the other sprints type.
