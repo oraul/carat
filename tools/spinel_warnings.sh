@@ -82,8 +82,9 @@
 # the slots of that class, and says to lower the row when a class has fewer.
 # The classes of Spinel's own and of the toolchain are never held, and a
 # root with no row is not ratcheted. check never reads the rows.
-# ESCAPE_BUDGET names another file of rows and is set by the tools tests
-# alone.
+# ESCAPE_BUDGET names another file of rows and is read only when
+# CARAT_TOOLS_TEST is set too, as every tools test script does, and make
+# refuses it with no marker, so nothing else turns the ratchet off.
 #
 # Any other arguments: the compiler spinel-doctor runs when SPINEL names
 # this file. Runs spinel with the arguments, copies its standard error
@@ -571,11 +572,16 @@ compile_root() {
 }
 
 # budget_file: the file of the held counts, tools/escape_budget.txt beside
-# this script, or the file ESCAPE_BUDGET names, which only the tools tests
-# set (a stub toolchain's slots are no measure of the editor's): no target
-# of the Makefile and no workflow sets it.
+# this script, or the file ESCAPE_BUDGET names when CARAT_TOOLS_TEST is set,
+# which only the tools tests do (a stub toolchain's slots are no measure of
+# the editor's): no target of the Makefile and no workflow sets either, and
+# the Makefile refuses ESCAPE_BUDGET with no marker.
 budget_file() {
-  echo "${ESCAPE_BUDGET:-$(dirname "$0")/escape_budget.txt}"
+  if [ -n "${CARAT_TOOLS_TEST:-}" ]; then
+    echo "${ESCAPE_BUDGET:-$(dirname "$0")/escape_budget.txt}"
+  else
+    echo "$(dirname "$0")/escape_budget.txt"
+  fi
 }
 
 # held_root ROOT: whether tools/escape_budget.txt holds a row of the root.

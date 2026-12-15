@@ -130,6 +130,14 @@ SPINEL_RUN := sh tools/spinel_warnings.sh run
 ifneq ($(origin RBS_WIDEN_SCOPE)$(origin RBS_STRICT_SCOPE),undefinedundefined)
 $(error RBS_WIDEN_SCOPE and RBS_STRICT_SCOPE are gone: every compile fails on a widened slot or a --strict-rbs error wherever it starts, see docs/spinel-notes.md)
 endif
+# ESCAPE_BUDGET, the file of held escape counts a tools test names (a stub
+# toolchain's slots are no measure of the editor's), would turn the ratchet of
+# every compile off, so make refuses it unless a tools test sets its marker.
+ifneq ($(origin ESCAPE_BUDGET),undefined)
+ifndef CARAT_TOOLS_TEST
+$(error ESCAPE_BUDGET turns the escape ratchet off and is for the tools tests alone: unset it)
+endif
+endif
 BUILD_LOG    ?= build/release.log
 DIAGNOSE_LOG ?= build/diagnose/warnings.log
 GEN_CONFIG_LOG ?= build/gen-config.log

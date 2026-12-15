@@ -9,6 +9,7 @@ set -u
 # A stub toolchain's slots are no measure of the editor's: its compiles of the
 # real roots are held by no row of tools/escape_budget.txt.
 export ESCAPE_BUDGET=/dev/null
+export CARAT_TOOLS_TEST=1
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 fail=0
