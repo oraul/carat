@@ -51,7 +51,8 @@ pool_home=$(cd "$here/.." && pwd)
 # group, and runs none. A group is the tools test script a row runs
 # (NAME_test of tools/NAME_test.sh) or, for a row that runs none, the section
 # line (section NAME) above it; `workflow_test:G` is group G of
-# tools/workflow_test.sh alone. Unset, every row runs, as before.
+# tools/workflow_test.sh alone. Unset, every row runs, as before. A scoped run
+# that holds no row (a new tools test script no row runs) fails: no row runs.
 exec 3>&2
 only=$(printf '%s' "${TOOLS_TEST_ONLY:-}" | tr ',' ' ')
 list_mode=${TOOLS_TEST_LIST:-}
@@ -3056,6 +3057,11 @@ expect "tools speed: the scope-empty group passes" 0 "^ok   tools speed: scope-e
 settle_pool
 if [ -n "$only" ]; then
   echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
+fi
+if [ -n "$only" ] && [ "$total" -eq 0 ]; then
+  # a group the map knows (a new tools test script) that no row runs
+  echo "no row runs group: $only"
+  exit 1
 fi
 if [ -n "$list_mode" ]; then
   echo "$total rows listed"
