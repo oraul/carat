@@ -117,16 +117,14 @@ group_filter() {
   same "an unknown group is refused with exit 2" 2 "$st"
   matches "the refusal names the group" '^unknown group: nope$' "$out"
   tab=$(printf '\t')
-  tools_test TOOLS_TEST_LIST=1 TOOLS_TEST_ONLY=job_pool_test
-  same "a list scoped to a group holds its rows" "$want" "$(printf '%s\n' "$out" | grep -c "^job_pool_test$tab")"
-  tools_test TOOLS_TEST_LIST=1 TOOLS_TEST_ONLY=bench_run
-  bench=$(printf '%s\n' "$out" | grep -c "^bench_run$tab")
-  same "a list scoped to a section holds its rows" yes "$([ "$bench" -gt 0 ] && echo yes || echo no)"
-  tools_test TOOLS_TEST_LIST=1 TOOLS_TEST_ONLY="job_pool_test,bench_run"
-  same "a list of two groups holds the rows of both" "$((want + bench))" "$(printf '%s\n' "$out" | grep -c "$tab")"
   tools_test TOOLS_TEST_LIST=1
   all=$(printf '%s\n' "$out" | grep -c "$tab")
   same "a list with no filter holds every row, as many as the start" yes "$([ "$all" -ge 1302 ] && echo yes || echo no)"
+  same "a list with no filter holds the rows of job_pool_test" "$want" "$(printf '%s\n' "$out" | grep -c "^job_pool_test$tab")"
+  bench=$(printf '%s\n' "$out" | grep -c "^bench_run$tab")
+  same "a section holds rows" yes "$([ "$bench" -gt 0 ] && echo yes || echo no)"
+  tools_test TOOLS_TEST_LIST=1 TOOLS_TEST_ONLY="job_pool_test,bench_run"
+  same "a list of a group and a section holds the rows of both and no other" "$((want + bench))" "$(printf '%s\n' "$out" | grep -c "$tab")"
 }
 
 groups=${*:-stamp filter}

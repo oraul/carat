@@ -23,6 +23,7 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
 TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 SCHEME="https:"
 LINK="$SCHEME//example"".org/page"
@@ -35,6 +36,62 @@ pool=$work/pool
 pool_init "$pool" "${TOOLS_TEST_JOBS:-4}"
 pool_home=$(cd "$here/.." && pwd)
 
+# TOOLS_TEST_ONLY: a list of groups (commas or spaces), and the run holds only
+# the rows of those groups; TOOLS_TEST_LIST=1 lists the rows, each with its
+# group, and runs none. A group is the tools test script a row runs
+# (NAME_test of tools/NAME_test.sh) or, for a row that runs none, the section
+# line (section NAME) above it; `workflow_test:G` is group G of
+# tools/workflow_test.sh alone. Unset, every row runs, as before.
+exec 3>&2
+only=$(printf '%s' "${TOOLS_TEST_ONLY:-}" | tr ',' ' ')
+skipped=0
+ran=""
+section_name=""
+workflow_only=""
+workflow_main="workflow: tools/workflow_test.sh passes every group"
+if [ -n "$only" ]; then
+  known=$(sh "$here/tools_scope.sh" groups) || exit 2
+  for item in $only; do
+    base=${item%%:*}
+    case " $(echo $known) " in
+      *" $base "*) ;;
+      *) echo "unknown group: $base"; exit 2 ;;
+    esac
+    case $item in workflow_test:*) workflow_only="$workflow_only ${item#*:}" ;; esac
+  done
+fi
+
+# section NAME: the rows after this line belong to the group NAME, but those
+# that run a tools test script, which belong to its group. The setup code of a
+# section that is not run says nothing on standard error (the rows it would
+# run have not run), so a scoped run prints its own groups alone.
+section() {
+  section_name=$1
+  if [ -n "$only" ]; then
+    if selected "$1" ""; then exec 2>&3; else exec 2> /dev/null; fi
+  elif [ -n "${TOOLS_TEST_LIST:-}" ]; then
+    exec 2> /dev/null
+  fi
+}
+
+# row_group COMMAND...: the group of a row.
+row_group() {
+  g=$(printf '%s\n' "$*" | grep -o -E '[a-z0-9_]+_test[.]sh' | head -n 1)
+  if [ -n "$g" ]; then
+    printf '%s' "${g%.sh}"
+  else
+    printf '%s' "$section_name"
+  fi
+}
+
+# selected GROUP NAME: whether TOOLS_TEST_ONLY holds the group; of a list that
+# names only groups of tools/workflow_test.sh, the one row that runs them.
+selected() {
+  case " $only " in *" $1 "*) return 0 ;; esac
+  if [ -n "$workflow_only" ] && [ "$1" = workflow_test ] && [ "$2" = "$workflow_main" ]; then return 0; fi
+  return 1
+}
+
 # expect NAME STATUS PATTERN COMMAND...: COMMAND exits with STATUS and its
 # output matches the extended regular expression PATTERN. A command that
 # tools/job_pool.sh says is self-contained (a test script of tools/ alone or
@@ -45,6 +102,19 @@ pool_home=$(cd "$here/.." && pwd)
 expect() {
   name=$1 want=$2 pattern=$3
   shift 3
+  if [ -n "$only" ] || [ -n "${TOOLS_TEST_LIST:-}" ]; then
+    group=$(row_group "$@")
+    if [ -n "$only" ] && ! selected "$group" "$name"; then
+      skipped=$((skipped + 1))
+      return
+    fi
+    case " $ran " in *" $group "*) ;; *) ran="$ran $group" ;; esac
+    if [ -n "${TOOLS_TEST_LIST:-}" ]; then
+      total=$((total + 1))
+      printf '%s\t%s\n' "$group" "$name"
+      return
+    fi
+  fi
   total=$((total + 1))
   if pool_fits "$@"; then
     pool_start "$@"
@@ -115,6 +185,7 @@ gates() {
 }
 
 # ------------------------------------------------------------ ci_scope.sh
+section ci_scope
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"
@@ -401,6 +472,7 @@ tools_re=$(. "$here/rules.sh"; printf '%s' "$TOOLS_RE")
 expect "rules: TOOLS_RE matches every repository path tools-test reads" 0 "^checked$" tools_reads "$tools_re"
 
 # ------------------------------------------------------------- metrics.sh
+section metrics
 
 mkdir -p "$work/metrics"
 cd "$work/metrics" || exit 1
@@ -446,6 +518,7 @@ expect "metrics: compare passes with a notice when there is no base" 0 "no base 
   sh "$here/metrics.sh" compare missing.tsv base.tsv
 
 # ------------------------------------------------------------ open_pr.sh
+section open_pr
 
 # The pull request opened on the branch push, over a bare origin: the
 # open-pr workflow's read, gate, and open in a depth-1 checkout of main,
@@ -602,6 +675,7 @@ expect "open_pr: rule takes no argument" 2 "open_pr.sh rule" \
 expect "open_pr: rule refuses without GH_REPO" 1 "GH_REPO is not set" \
   env PATH="$work/openpr-bin:$PATH" GH_DIR="$work/openpr-gh" GH_REPO= sh "$here/open_pr.sh" rule
 # --------------------------------------------------------- agent_guard.sh
+section agent_guard
 
 # guard PROFILE COMMAND: the guard's answer to a Bash call of COMMAND,
 # given already escaped for JSON, in the project PROJECT (default /w).
@@ -1073,6 +1147,7 @@ expect "rules: ci_scope.sh reads the records through documentation" 0 "^yes$" \
 cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
+section docs_lint
 
 # readme_ok: a README.md that passes the docs lint: one mermaid block
 # naming the planner, contributor, reviewer, and merger.
@@ -1256,6 +1331,7 @@ printf '1. `a` (T2, estimated small): one.\n2. `b` (T5, large): two.\n' > docs/q
 expect "docs_lint: refuses a queue item without a size" 1 "FAIL queue: a queue item without .estimated small" doclint
 
 # ----------------------------------------------------------------- new.sh
+section new
 
 # kit NAME: a copy of the files tools/new.sh writes into, from this
 # repository's working tree; changes into it.
@@ -1338,6 +1414,7 @@ expect "new: refuses when an anchor line is gone" 2 "has no line containing" new
 expect "new: a refusal writes nothing" 0 "^same$" sh -c "[ ! -e carat/use_cases/count_words.rb ] && [ \"\$(cat carat.rb docs/codebase-map.md | cksum)\" = '$before' ] && echo same"
 
 # ------------------------------------------------------- spec_validate.sh
+section spec_validate
 
 # A stub openspec: archive merges the change's specs into openspec/specs and
 # moves the change under archive; validate fails on a spec holding TOO LONG,
@@ -1404,6 +1481,7 @@ guard_versions() { grep -o '@fission-ai/openspec@[0-9]' "$here/agent_guard.sh" |
 expect "spec_validate: the guard names the pinned version once" 0 "^1$" guard_versions
 
 # ---------------------------------------------------------------- gates.sh
+section gates
 
 fresh trailer
 echo x >> README.md
@@ -1526,6 +1604,7 @@ commit "chore: add a binary file"
 expect "gates: content reads a binary file" 1 "FAIL content: data[.]bin:[0-9]+: url: " gates content
 
 # ------------------------------------------------------------ scan_text.sh
+section scan_text
 # The one scanner: each URL form, an address, a session id, the two
 # exceptions, a split URL, a quoted string, a ++ line, a binary file, a
 # secret masked, and an unquoted secret assignment. Each host is split
@@ -1593,6 +1672,7 @@ expect "scan_text: refuses an unquoted assignment of an eight-character value in
 expect "scan_text: refuses an unknown option" 2 "Usage: sh tools/scan_text.sh" sh "$here/scan_text.sh" --nope
 
 # ------------------------------------------------- make toolchain, pr_scan.sh
+section pr_scan
 # make toolchain installs no commit hooks: the Makefile has no hooks target
 # and sets core.hooksPath nowhere.
 cd "$work" || exit 1
@@ -1974,6 +2054,7 @@ expect "spinel warnings: the wrapper keeps spinel's status and logs its warnings
   sh -c 'PATH="$1/bin:$PATH" SPINEL_WARNINGS_LOG="$1/out/wrapped.log" "$2" a.rb -o "$1/out/a" 2> /dev/null && grep -c "warning:" "$1/out/wrapped.log"' _ "$tc" "$here/spinel_warnings.sh"
 
 # ------------------------------------------------------------- bench/run.sh
+section bench_run
 
 # A fake benchmark program: what a run allocates is 1000 objects of setup
 # and the keys it was given times the figure the file FAKE_FIGURES lists for
@@ -2040,7 +2121,7 @@ expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^
 expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: sprint-check is no longer a command, the usage answers" 2 '^The deterministic steps of the workflow' sh "$here/workflow.sh" sprint-check
 expect "workflow: plan-check refuses a change that has no plan.md" 1 '^refused: no plan.md for change nochange$' sh -c 'cd "$1" && sh "$2" plan-check nochange' _ "$work" "$here/workflow.sh"
-expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
+expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" $workflow_only
 
 # The git-tools docs test (tools/git_tools_docs_test.sh): an unknown group is
 # refused, and a directory without the spec or the plugin API fails the
@@ -2901,10 +2982,18 @@ expect "scan locale: the docs group passes" 0 "^ok   scan locale: docs$" sh "$he
 expect "scan locale: the backlog group passes" 0 "^ok   scan locale: backlog$" sh "$here/scan_locale_test.sh" backlog
 
 # The change tools-test-speed (tools/tools_speed_test.sh): the tools tests keep off
-# the real build stamp, and an unknown group is refused.
+# the real build stamp, TOOLS_TEST_ONLY scopes a run, and an unknown group is refused.
 expect "tools speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/tools_speed_test.sh" nope
 expect "tools speed: the stamp group passes" 0 "^ok   tools speed: stamp$" sh "$here/tools_speed_test.sh" stamp
+expect "tools speed: the filter group passes" 0 "^ok   tools speed: filter$" sh "$here/tools_speed_test.sh" filter
 
 settle_pool
+if [ -n "$only" ]; then
+  echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
+fi
+if [ -n "${TOOLS_TEST_LIST:-}" ]; then
+  echo "$total rows listed"
+  exit 0
+fi
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

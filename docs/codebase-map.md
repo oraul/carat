@@ -1590,6 +1590,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/analysis_budget.sh`
 - `tools/load_budget.sh`
 - `tools/job_pool.sh`
+- `tools/tools_scope.sh`
 - `tools/load_budget.txt`
 - `tools/build_baseline.sh`
 - `tools/demo_copy.sh`
