@@ -4,6 +4,9 @@ module Carat
     # presenter concern. A Data value: equal by value, frozen, usable as a
     # hash key.
     class Position < Data.define(:row, :col)
+      # @rbs @row: Integer
+      # @rbs @col: Integer
+
       # The position itself, typed as never nil: a nullable local keeps its
       # nullable type after a nil check, and reading its members would widen
       # whatever they are stored into.

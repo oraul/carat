@@ -167,6 +167,41 @@ What the tables show. The guard's "declared untyped" is the smaller half of what
 
 Measured and decided in the themes that apply them, in this file, each under its own heading: "Record members" (task 2: the members found unpinned at main c9550636, the type each is pinned to, and the reasoned untyped offsets, UNTYPED_REASONS 121 and PROGRAM_UNTYPED_REASONS 361 held), "Closing the carat-side classes" (task 3: per root and class the counts and the analysis before and after), "The ratchet" (task 4: where the held counts live, defined once, and their figures), and "What only Spinel can change" (task 5: the entries of docs/deferred.md and the rows added to the table of the entry that holds a class).
 
+## Record members (task 2)
+
+Pin: Spinel d6d4a5f0, main c9550636 re-read: the fifteen records and the 49 members of the plan are the ones found, 35 in ten carat records and 14 in five test records, and no other record of carat/, test/, bench/, or bin/ lacks a pin.
+
+The rule. `inline_rbs_problems` of `test/lint.rb` reads, for each line that starts with `class` and declares `< Data.define(` or `< Struct.new(`, the members named by its symbols and fails each one that no `# @rbs @member:` line of the class body (down to the `end` at the indent of the class line) pins, as `path:LINE: the record NAME has no # @rbs @member: pin for its member member`. It reads the same four roots as the rest of the rule. A record inside a string literal (`test/lint_map.rb`, `test/lint_headers.rb`) is no line that starts with `class`, so it is not read. A member pinned `untyped` with a reason is counted by the budgets as any reasoned untyped: `UNTYPED_REASONS` under carat/, `PROGRAM_UNTYPED_REASONS` under test/, bench/, and bin/; one with no reason fails as before.
+
+The pins. Every member takes the type `make types` shows for it, or the same one read from its constructions:
+
+| record | members and types |
+| --- | --- |
+| Command | register String, count Integer, operator String, action String, char String, linewise bool, keys Array[Integer] |
+| ExCommand | range String, name String, bang bool, args String, literal String |
+| Find | char String, forward bool, till bool |
+| KeymapMatch | kind Symbol, value String, builtin bool |
+| Motion | target Position, linewise bool, inclusive bool, want Symbol |
+| Position | row Integer, col Integer |
+| Range | from Position, to Position, kind Symbol, inclusive bool |
+| SearchPattern | regexp untyped (the rest were pinned) |
+| TabRequest | target Symbol, count Integer |
+| Manifest | actions, commands, options, option_types untyped |
+| Lists, World, HostileRun, BarRun, PlainRun (tests) | the types of their constructions, none untyped |
+
+What Spinel refused, measured at the pin. A `Regexp` pin is not applied (docs/spinel-notes.md, Regexp: a warning that fails a build), so `SearchPattern#regexp` is `untyped` with that reason. The four Manifest members are `untyped` with a reason, as `bindings` is: pinned `Hash[String, String]` on the commands, the build of the release binary fails in C where a plugin's `{}` meets another table (`initialization of sp_StrStrHash * from sp_StrPolyHash *`), and the rows of `test/domain_plugin_manifest.rb` and `test/use_cases_plugin_hardening.rb` build a manifest of the wrong shape (actions that are a string, options that are a hash, option types that are symbols), which `--strict-rbs` reports as an annotation contradicted when the member is pinned; those rows keep every assertion.
+
+The offsets. Five members are pinned untyped with a reason in carat/, so five reasoned untyped of the same budget are typed in the same commit, and `UNTYPED_REASONS` stays 121 (`sh tools/untyped_reasons.sh count carat` prints 121, `PROGRAM_UNTYPED_REASONS` 361, no bare untyped):
+
+- `Testing#assert_true` takes `bool`, not untyped: its 292 calls all pass a bool (the compile of every root says so).
+- `FakeContainers`: `@waiting` is `Array[FakeContainerCall]` and `@open_listeners` is `Array[Domain::ContainerListener]`.
+- `MemoryQueue`: `@items` is `Array[Domain::ServiceMessage]`.
+- `DiagnosticList`: `@items` is `Array[Diagnostic]`.
+
+Tried and kept untyped: `RuntimeQueue#@queue` (a `Queue` pin is not applied) and `ProcessRunner#child_environment` (`Hash[String, String?]` still shows widened to untyped in `make types`).
+
+The counted-apart counts at the pin, after, against the tables above: bin/carat.rb 985 and 162 (the same), shard_1 1277 and 338 (339), shard_2 1257 and 332 (333), shard_3 1259 and 338 (339), shard_4 1235 and 338 (339); the made-by-Spinel counts and the analysis rounds (9 fixpoint rounds, 1 re-narrowing round per shard) are unchanged, and no `--strict-rbs` error or dropped pin is printed. `make test-build` and `make lint` pass.
+
 ## What use-case-readers re-reads
 
 This change signs `carat/use_cases/windows/tab_request.rb` (TabRequest, 2 members) and the override family of `PluginApi::Host#message` and its siblings (`carat/plugin_api.rb`, `carat/use_cases/plugins/plugin_link.rb`, the 49 base methods that raise). Use-case-readers (the four changes use-case-readers-commands, -core, -language, -plugins) later removes the `attr_reader` of use cases and moves callers to ask: it re-reads the readers of `PluginLink` (task 6 of its plugins change names `plugin_link.rb` neighbours `PluginTask` and `CommitListener`) and the signature lines this change leaves above them; neither change edits the other's lines. This change adds no reader, accessor, or holder of any use case.

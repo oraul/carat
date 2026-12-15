@@ -28,7 +28,7 @@ module Carat
       end
     end
 
-    #: (untyped, String) -> void # a test table's rows are genuinely mixed
+    #: (bool, String) -> void
     def assert_true(value, label)
       value ? pass(label) : fail(label, "expected true, got #{value.inspect}")
     end

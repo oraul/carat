@@ -56,14 +56,19 @@ module Carat
       # @rbs @name: String
       # @rbs @version: String
       # @rbs @api_version: String
+      # @rbs @actions: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
+      # @rbs @commands: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
       # @rbs @bindings: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
       # @rbs @events: untyped # a plugin's table, whose empty literal a pinned type refuses
+      # @rbs @options: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
+      # @rbs @option_types: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
       # @rbs @filetypes: untyped # a plugin's table, whose empty literal a pinned type refuses
       #
-      # The three hashes and the options are not pinned: a pinned member
-      # refuses the empty literal a plugin passes for "no commands" or "no
-      # options", so their types are inferred from the manifests the
-      # binary holds.
+      # The actions, commands, options, and option types are untyped like the
+      # bindings: the rows of ManifestCheck build manifests of the wrong shape
+      # (actions that are a string, options that are a hash), and a pinned
+      # Hash[String, String] on the commands is a C error where the empty
+      # literal a plugin passes meets another plugin's table.
 
       # The description of one of the plugin's actions, or "".
       #: (String) -> String

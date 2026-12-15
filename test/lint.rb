@@ -1424,10 +1424,57 @@ module LintTest
     found
   end
 
+  # The members a record declaration names: the symbols of its Data.define or
+  # Struct.new, "" for none (keyword_init: true is no member).
+  #: (String) -> Array[String]
+  def self.record_members(stripped)
+    return [] unless stripped.start_with?("class ")
+    from = stripped.index("< Data.define(")
+    from = stripped.index("< Struct.new(") if from.nil?
+    return [] if from.nil?
+    open = stripped.index("(", from)
+    return [] if open.nil?
+    inner = stripped[open + 1, stripped.length - open - 1].split(")")[0].to_s
+    names = []
+    inner.split(",").each do |part|
+      word = part.strip
+      names << word[1, word.length - 1].to_s if word.start_with?(":")
+    end
+    names
+  end
+
+  # What the rule finds for the record declared at line i, if one is: each
+  # member of it that no "# @rbs @member:" line of its class body pins, the
+  # body running to the "end" at the indent of the class line.
+  #: (String, Array[String], Integer) -> Array[String]
+  def self.record_member_problems(path, lines, i)
+    found = []
+    stripped = lines[i].strip
+    members = record_members(stripped)
+    return found if members.empty?
+    indent = lines[i][/\A */].length
+    pinned = []
+    j = i + 1
+    while j < lines.length
+      text = lines[j].strip
+      break if text == "end" && lines[j][/\A */].length == indent
+      pinned << text if text.start_with?("# @rbs @")
+      j += 1
+    end
+    name = declared_name(stripped)
+    members.each do |member|
+      has = false
+      pinned.each { |pin| has = true if pin.start_with?("# @rbs @#{member}:") }
+      found << "#{path}:#{i + 1}: the record #{name} has no # @rbs @#{member}: pin for its member #{member}" unless has
+    end
+    found
+  end
+
   # What the inline RBS rule finds in the lines of a file: a def with no
   # signature above it (the comment block directly above, at its indent, holds
   # a line starting with "#:" or "# @rbs"), an attr_* with no trailing "#:"
-  # type, and an untyped in a signature with no reason.
+  # type, a record member (Data.define or Struct.new) with no "# @rbs @member:"
+  # pin in its class body, and an untyped in a signature with no reason.
   #: (String, Array[String]) -> Array[String]
   def self.inline_rbs_problems(path, lines)
     found = []
@@ -1435,6 +1482,7 @@ module LintTest
       stripped = line.strip
       problem = untyped_reason_problem(stripped)
       found << "#{path}:#{i + 1}: #{problem}" unless problem.empty?
+      record_member_problems(path, lines, i).each { |member| found << member }
       if stripped.start_with?("def ") || stripped.start_with?("private def ") || stripped.start_with?("protected def ")
         indent = line[/\A */].length
         covered = false
