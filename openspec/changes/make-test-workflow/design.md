@@ -47,3 +47,10 @@ Each gain says whether it helps the contributor's inner loop (make test-one per 
 - gain: run the tests the slowest first (task 5), CI and inner loop: tools/run_tests.sh runs the tests in the order of the files, so the smoke test (33.6 s when the machine is busy) and lint (7.8 s) start last; the 119 s of tests over 4 jobs is 30 s at best against 38 s measured, up to 8 s of the wall
 - gain: generators-check compiles only the shards its generators changed (task 5), CI: the copy compiles all four shards, 62 to 66 s of analysis and 41 to 46 s of C compile each, 204 s in all, though the five generators add files to one shard (tools/shards.sh pick) and the other three are the shards of main; about 3 of the 4 shards of its 110 s of compile are repeated work
 - gain: the tools tests' longest cases (task 5), CI: workflow_test's whole run is 207 s of the 418 s, narrow_loads_test's library group 113 s, tools_speed_test's filter group 75 s; a gain is a case that shares a compile or a setup with another, each recorded in seconds before and after when delivered, and the rows kept (tools_speed_test.sh rows counts them)
+
+## Figures of the up-to-date check
+
+Task 2, at Spinel d6d4a5f0, main 888a1df0 with this change's tasks 1.1 to 2.4 on top, four cores, the load 0.2 to 0.3 of the runs below; one command, three runs each, none picked for a better number. The skip rides on `tools/up_to_date.sh check`, which asks Spinel for its load graph (71 files for this test, 50 ms) and compares each file's time with the stamp's.
+
+- make test-one T=test/domain_buffer.rb unchanged rerun: before 4.7 s, after 0.2 s (d6d4a5f0, load 0.3): before is the same call with the stamp removed, which compiles as the call did before this change (4.5, 4.7, and 4.9 s, the analysis 4.0 s of it); after is the skip, 0.16 to 0.17 s in three runs, which is the check (about 0.1 s) and the run of the test against its snapshot
+- an edit of one file the test loads: the check names the file, the compile runs again at its full 4.5 to 4.9 s, so the gain is the rerun and never the edit, as the candidate gains said
