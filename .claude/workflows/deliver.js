@@ -102,19 +102,22 @@ function stageStart(command, logf, pidf) {
 }
 
 // stageWait: the command that waits at most SECONDS for the log LOGF of a
-// stage at the head H, its group in PIDF: a finished log is printed, its last
-// 60 lines without its run-exit line, and exits with its code; a run still
-// going CEILING seconds after its start (PIDF.start) has its group ended (TERM,
-// then KILL after GRACE seconds), and prints the tail of its log and its
-// seconds and the ceiling, exit 1; any other unfinished one prints "still
-// running" and exits 75.
+// stage at the head H, its group in PIDF: a wait at another head fails; a
+// finished log is printed, its last 60 lines without its run-exit line, and
+// exits with its code; a run that ended without that line (its group gone, or
+// no group recorded while the log exists or after the first 10 seconds)
+// prints a reason and exits 1 at once; a run still going CEILING seconds after
+// its start (PIDF.start) has its group ended (TERM, then KILL after GRACE
+// seconds), and prints the tail of its log and its seconds and the ceiling,
+// exit 1; any other unfinished one prints "still running" and exits 75.
 function stageWait(h, logf, seconds, pidf, ceiling, grace = 10) {
   const done = `grep -q '^run-exit=' "$f" 2>/dev/null`
   const since = `$(( $(date +%s) - $(cat ${pidf}.start 2>/dev/null || date +%s) ))`
   const over = `test "${since}" -ge ${ceiling}`
   const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
+  const ended = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) test -e "$f" || test "$s" -gt 10 ;; *) ! ${alive} ;; esac; } && ! ${done}`
   const end = `p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "${logf}"; then kill -TERM -"$p" 2>/dev/null; for g in $(seq 1 ${grace}); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac`
-  return `f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; ${over} && break; sleep 1; done && if ${done}; then tail -n 60 "$f" | sed '$d'; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); elif ${over}; then ${end}; tail -n 60 "$f"; echo "the stage was still running at ${since} s, over the ceiling of ${ceiling} s, and its group was ended"; (exit 1); else echo "still running"; (exit 75); fi`
+  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; ${ended} && break; ${over} && break; sleep 1; done && if ${done}; then tail -n 60 "$f" | sed '$d'; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); elif ${ended}; then echo "the stage ended without its run-exit line"; (exit 1); elif ${over}; then ${end}; tail -n 60 "$f"; echo "the stage was still running at ${since} s, over the ceiling of ${ceiling} s, and its group was ended"; (exit 1); else echo "still running"; (exit 75); fi`
 }
 
 // refreshTools: the command, run from the worktree, that archives origin
