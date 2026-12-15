@@ -6,7 +6,7 @@
 - [x] 1.2 TOOLS_TEST_ONLY makes tools_test.sh run only the rows of its groups and print which ran, unset runs every row, and an unknown group is refused with exit 2 [sprint 1] (test: sh tools/tools_speed_test.sh filter)
 - [x] 1.3 tools/tools_scope.sh maps a tools script to its own groups, the tools tests that name it, and its section [sprint 1] (test: sh tools/tools_speed_test.sh scope-map)
 - [x] 1.4 The map sends docs/, the Makefile, .claude/, the shared helpers, and every path it does not know to every group [sprint 1] (test: sh tools/tools_speed_test.sh scope-all)
-- [ ] 1.5 make tools-test-changed runs the groups of the diff from BASE (default origin/main) through TOOLS_TEST_ONLY [sprint 1] (test: sh tools/tools_speed_test.sh changed)
+- [x] 1.5 make tools-test-changed runs the groups of the diff from BASE (default origin/main) through TOOLS_TEST_ONLY [sprint 1] (test: sh tools/tools_speed_test.sh changed)
 - [ ] 1.6 The tools-test stage of verify and CI's tools-test step pass no TOOLS_TEST_ONLY, and the count of a full run is the same [sprint 1] (test: sh tools/tools_speed_test.sh full)
 - [ ] 1.7 contributor.md tells the contributor to iterate on the task's own command plus make tools-test-changed, within its budget [sprint 1] (test: sh tools/tools_speed_test.sh contributor)
 - [ ] 1.8 docs/conventions.md and docs/workflow.md name make tools-test-changed and TOOLS_TEST_ONLY [sprint 1] (test: sh tools/tools_speed_test.sh scoped-docs)
