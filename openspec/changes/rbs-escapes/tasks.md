@@ -20,4 +20,4 @@
 
 ## 5. What only Spinel can change (sprint task 5)
 
-- [ ] 5.1 Hold every class only Spinel can change in docs/deferred.md with its figures per root at the pin [sprint 5] (test: sh tools/rbs_escapes_test.sh deferred)
+- [x] 5.1 Hold every class only Spinel can change in docs/deferred.md with its figures per root at the pin [sprint 5] (test: sh tools/rbs_escapes_test.sh deferred)
