@@ -431,7 +431,7 @@ build:
 
 ## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build
 dev-build:
-	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile)
+	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile,stamped)
 	$(ANALYSIS_BOUNDS) $(call ratio_repeat,bin/carat.rb,$(DEV_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
 
 ## run: build and run the editor on FILE (default README.md), e.g. make run FILE=path/to/file
@@ -466,7 +466,7 @@ test-build:
 # One shard: its compile and the check of its own report, which is how a
 # shard over the ratio or the rounds fails the build.
 $(SHARD_TARGETS): test-build-shard-%:
-	$(call dev_compile,test-build,test/runner/shard_$*.rb,$(TEST_BIN)_$*,test/runner/shard_$*.rb did not compile; no test ran)
+	$(call dev_compile,test-build,test/runner/shard_$*.rb,$(TEST_BIN)_$*,test/runner/shard_$*.rb did not compile; no test ran,stamped)
 	$(ANALYSIS_BOUNDS) $(call ratio_repeat,test/runner/shard_$*.rb,$(TEST_BIN)_$*) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) test/runner/shard_$*.rb $(TEST_BIN)_$*.timing
 
 ## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, 4 at a time (RUN_TESTS_JOBS), and compare its output with its committed snapshot, printed in the order of the tests; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
@@ -547,7 +547,7 @@ bench:
 
 ## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it
 bench-budget:
-	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile)
+	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile,stamped)
 	BENCH_BIN=$(BUDGET_BIN) sh bench/run.sh --budget lh $(ALLOC_BUDGET)
 	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh --budgets "$(SCENARIO_BUDGETS)"
 

@@ -247,6 +247,8 @@ diag_tree() {
   : > "$d/carat.rb"
   cat > "$d/tc/bin/spinel" <<EOF
 #!/bin/sh
+# the questions of tools/up_to_date.sh (the version, the load graph) are no compile: not logged
+case " \$* " in *" --version "* | *" --dump-load-graph "*) exit 0 ;; esac
 echo "\$*" >> "$d/out/spinel.log"
 out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done

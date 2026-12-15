@@ -396,7 +396,7 @@ dev_compile_case() {
   same "$target: a changed flag recompiles" "$((want * 3))" "$(compiles "$d")"
   rm -f "$d/$1"
   make_run "$d" "$target" ANALYSIS_BOUNDS= TEST_OPT=1
-  same "$target: a missing binary recompiles" "$((want * 4))" "$(compiles "$d")"
+  same "$target: a missing binary recompiles it alone" "$((want * 3 + 1))" "$(compiles "$d")"
   # a compile that warns leaves no binary and no stamp, and removes the old ones
   touch -t 203001010000 "$d/lib/b.rb"
   echo warn > "$d/mode"
