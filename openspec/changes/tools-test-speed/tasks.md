@@ -55,4 +55,4 @@
 - [x] 4.2 workflow_test.sh with no group passes with 0/0 when its default list cannot be read (finding: workflow_test.sh with no group passes with 0/0 when its default list cannot be read) [review] (test: sh tools/tools_speed_test.sh workflow-empty)
 - [x] 4.3 tools_ci.sh leaves its clones in TMPDIR when interrupted (finding: tools_ci.sh leaves its clones in TMPDIR when interrupted) [review] (test: sh tools/tools_speed_test.sh ci-trap)
 
-- [ ] 4.4 A deleted tools test script makes make tools-test-changed fail with unknown group (finding: A deleted tools test script makes make tools-test-changed fail with unknown group) [review] (test: sh tools/tools_speed_test.sh scope-deleted)
+- [x] 4.4 A deleted tools test script makes make tools-test-changed fail with unknown group (finding: A deleted tools test script makes make tools-test-changed fail with unknown group) [review] (test: sh tools/tools_speed_test.sh scope-deleted)
