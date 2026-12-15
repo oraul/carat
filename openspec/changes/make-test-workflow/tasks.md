@@ -39,7 +39,7 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 ## 5. The suite itself, faster, with no check lost
 
 - [x] 5.1 A row of tools-test fails when the assertions of a test dropped against the record, wired into tools/tools_test.sh [sprint 5] (test: sh tools/suite_faster_test.sh counts-row)
-- [ ] 5.2 The tools tests' own gain the design names, its seconds before and after recorded, no row lost [sprint 5] (test: sh tools/suite_faster_test.sh tools-gain)
+- [x] 5.2 The tools tests' own gain the design names, its seconds before and after recorded, no row lost [sprint 5] (test: sh tools/suite_faster_test.sh tools-gain)
 - [ ] 5.3 The generators check's gain the design names, its seconds before and after recorded, no step lost [sprint 5] (test: sh tools/suite_faster_test.sh generators-gain)
 - [ ] 5.4 The test programs' gain the design names (shared harness setup, a setup computed once, repeated scenarios grouped), its seconds before and after recorded, no assertion, snapshot, or test lost [sprint 5] (test: sh tools/suite_faster_test.sh harness-gain)
 - [ ] 5.5 docs/deferred.md holds the entry for the test that make test-one cannot compile in 1,200 s (adapters_frame_presenter), with the figures of the design, for Spinel's side [sprint 5] (test: sh tools/suite_faster_test.sh deferred-frame)
