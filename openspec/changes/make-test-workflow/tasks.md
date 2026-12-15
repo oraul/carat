@@ -49,3 +49,9 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 - [x] 6.1 design.md lists each change to the workflow's own steps that tasks 1 to 5 suggest, each with its measured seconds per delivery [sprint 6] (test: sh tools/workflow_steps_test.sh proposals)
 - [x] 6.2 docs/conventions.md and docs/workflow.md name every command tasks 2 to 5 changed, and fail a row while they name the old behavior [sprint 6] (test: sh tools/workflow_steps_test.sh docs-commands)
 - [x] 6.3 A change to deliver.js or tools/workflow.sh is applied only once the user approves it, with a row that fails before it; one not approved goes whole to docs/deferred.md with its numbers [sprint 6] (test: sh tools/workflow_steps_test.sh approved-or-deferred)
+
+## 7. Findings of review round 1.1
+
+- [ ] 7.1 generators copy sits at a predictable path in the shared temporary directory (finding: generators copy sits at a predictable path in the shared temporary directory) [review] (test: sh tools/suite_faster_test.sh generators-owner)
+- [ ] 7.2 lock takeover of a dead run can be won by two runs at once (finding: lock takeover of a dead run can be won by two runs at once) [review] (test: sh tools/suite_faster_test.sh generators-takeover)
+- [ ] 7.3 deferred entry on content-keyed stamps for dev-build, test-build, and bench-budget (verify-speed) still says to be weighed after make-test-workflow task 4 (finding: deferred entry on content-keyed stamps still says to be weighed after make-test-workflow task 4) [review] (test: sh tools/suite_faster_test.sh deferred-stamps)
