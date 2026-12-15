@@ -6,6 +6,7 @@
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
+# generators-owner
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -163,7 +164,7 @@ group_generators_gain() {
   same "two runs on one root copy the tree to the same directory" "$(cat "$work/g1.log")" "$(cat "$work/g2.log")"
   same "the directory is under the temporary directory" 1 "$(grep -c "^$work/gen-tmp/carat-generators" "$work/g1.log" | tr -d ' ')"
   same "the copy is removed at the end of a run" no "$([ -d "$(cat "$work/g1.log")" ] && echo yes || echo no)"
-  same "no lock is left at the end of a run" 0 "$(ls "$work/gen-tmp" | grep -c lock | tr -d ' ')"
+  same "no lock is left at the end of a run" 0 "$(find "$work/gen-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
   ln -s "$r" "$work/gen-link"
   same "a run on another root ends with status 0" 0 "$(gen_run "$work/gen-link" "$work/g3.log")"
   same "another root copies to another directory" yes "$([ "$(cat "$work/g1.log")" != "$(cat "$work/g3.log")" ] && echo yes || echo no)"
@@ -173,8 +174,8 @@ group_generators_gain() {
   holder=$!
   n=0
   while [ ! -f "$work/hold.started" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done
-  same "a lock is held while the first run is in its copy" 1 "$(ls "$work/gen-tmp" | grep -c '[.]lock$' | tr -d ' ')"
-  lock=$(ls -d "$work/gen-tmp"/*.lock 2> /dev/null | head -n 1)
+  same "a lock is held while the first run is in its copy" 1 "$(find "$work/gen-tmp" -name '*.lock' | grep -c . | tr -d ' ')"
+  lock=$(find "$work/gen-tmp" -name '*.lock' | head -n 1)
   same "a second run while the first holds the directory ends with status 0" 0 "$(gen_run "$r" "$work/g5.log")"
   same "it copies to a directory of its own" yes "$([ "$(cat "$work/g4.log")" != "$(cat "$work/g5.log")" ] && echo yes || echo no)"
   rm -f "$work/hold"
@@ -190,7 +191,7 @@ group_generators_gain() {
   rm -f "$work/g6.log"
   same "a run on a lock of a process that is gone ends with status 0" 0 "$(gen_run "$r" "$work/g6.log")"
   same "it takes the directory over" "$(cat "$work/g1.log")" "$(cat "$work/g6.log")"
-  same "and leaves no lock" 0 "$(ls "$work/gen-tmp" | grep -c lock | tr -d ' ')"
+  same "and leaves no lock" 0 "$(find "$work/gen-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
   design=$root/openspec/changes/make-test-workflow/design.md
   sec=$(sed -n '/^## Figures of the faster generators check$/,/^## /p' "$design")
   [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the faster generators check"; fail=1; return; }
@@ -279,7 +280,57 @@ group_deferred_frame() {
   same "the figures of the design are still there" 1 "$(grep -c -F -e 'no answer in 1,200 s' "$root/openspec/changes/make-test-workflow/design.md" | tr -d ' ')"
 }
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame}
+# group_generators_owner: the stable directory of the generators copy is kept
+# in a directory of its own, carat-generators-UID under the temporary
+# directory, that the check uses only when it is a real directory owned by the
+# user running it with mode 0700; a link, another mode, or another owner there
+# sends the run to a fresh mktemp directory and touches nothing the planted
+# path holds.
+group_generators_owner() {
+  r=$work/own-root
+  rm -rf "$r"
+  mkdir -p "$r"
+  (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$r" && tar -xf -)
+  uid=$(id -u)
+  # the ordinary run makes the directory with mode 700 and copies inside it
+  t=$work/own-tmp
+  mkdir -p "$t"
+  same "an ordinary run ends with status 0" 0 "$(gen_run "$r" "$work/o1.log" TMPDIR="$t")"
+  same "the directory of the user holds the copy" 1 "$(grep -c "^$t/carat-generators-$uid/" "$work/o1.log" | tr -d ' ')"
+  same "the directory of the user has mode 700" 1 "$(find "$t/carat-generators-$uid" -maxdepth 0 -type d -perm 700 | grep -c . | tr -d ' ')"
+  # a link at that path is not followed
+  t=$work/own-tmp-link
+  mkdir -p "$t" "$work/planted-link"
+  : > "$work/planted-link/marker"
+  ln -s "$work/planted-link" "$t/carat-generators-$uid"
+  same "a run on a link at the directory ends with status 0" 0 "$(gen_run "$r" "$work/o2.log" TMPDIR="$t")"
+  same "it copies to a directory of mktemp" 1 "$(grep -c "^$t/carat-generators[.]" "$work/o2.log" | tr -d ' ')"
+  same "it leaves what the link points at as it was" marker "$(ls "$work/planted-link")"
+  # a directory of another mode is not used
+  t=$work/own-tmp-mode
+  mkdir -p "$t"
+  mkdir -m 777 "$t/carat-generators-$uid"
+  : > "$t/carat-generators-$uid/marker"
+  same "a run on a directory open to others ends with status 0" 0 "$(gen_run "$r" "$work/o3.log" TMPDIR="$t")"
+  same "it copies to a directory of mktemp" 1 "$(grep -c "^$t/carat-generators[.]" "$work/o3.log" | tr -d ' ')"
+  same "it leaves that directory as it was" marker "$(ls "$t/carat-generators-$uid")"
+  # a directory of another user is not used (only where the test may change an owner)
+  if [ "$uid" = 0 ]; then
+    t=$work/own-tmp-user
+    mkdir -p "$t"
+    mkdir -m 700 "$t/carat-generators-$uid"
+    : > "$t/carat-generators-$uid/marker"
+    if chown 65534 "$t/carat-generators-$uid" 2> /dev/null; then
+      same "a run on a directory of another user ends with status 0" 0 "$(gen_run "$r" "$work/o4.log" TMPDIR="$t")"
+      same "it copies to a directory of mktemp" 1 "$(grep -c "^$t/carat-generators[.]" "$work/o4.log" | tr -d ' ')"
+      same "it leaves that directory as it was" marker "$(ls "$t/carat-generators-$uid")"
+    fi
+  fi
+}
+
+
+
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -287,6 +338,7 @@ for g in $groups; do
     generators-gain) group_generators_gain ;;
     harness-gain) group_harness_gain ;;
     deferred-frame) group_deferred_frame ;;
+    generators-owner) group_generators_owner ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
