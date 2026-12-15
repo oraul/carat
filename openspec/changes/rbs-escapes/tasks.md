@@ -16,7 +16,7 @@
 
 ## 4. The ratchet (sprint task 4)
 
-- [ ] 4.1 Hold the carat-side counts per root, once each, and fail a compile over them with the root, the class, the counts, and the slots [sprint 4] (test: sh tools/rbs_escapes_test.sh ratchet)
+- [x] 4.1 Hold the carat-side counts per root, once each, and fail a compile over them with the root, the class, the counts, and the slots [sprint 4] (test: sh tools/rbs_escapes_test.sh ratchet)
 
 ## 5. What only Spinel can change (sprint task 5)
 
