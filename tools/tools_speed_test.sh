@@ -5,7 +5,7 @@
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
-# scoped-docs
+# scoped-docs times
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -277,7 +277,24 @@ group_scoped_docs() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs}
+# group_times: TOOLS_TEST_TIMES=FILE makes tools_test.sh write a line a case,
+# the whole seconds, the group, and the name apart by tabs, for the cases
+# started in the pool (job_pool.sh keeps their seconds) and the serial ones.
+group_times() {
+  times="$work/times.tsv"
+  want=$(grep -c -E '^expect .*job_pool_test[.]sh' "$here/tools_test.sh")
+  tools_test TOOLS_TEST_ONLY="job_pool_test bench_run" TOOLS_TEST_TIMES="$times"
+  same "a run that records its seconds exits 0" 0 "$st"
+  tab=$(printf '\t')
+  same "the file holds a line for each pooled case of job_pool_test" "$want" "$(grep -c "^[0-9][0-9]*$tab"'job_pool_test'"$tab" "$times" 2> /dev/null)"
+  bench=$(grep -c "^[0-9][0-9]*$tab"'bench_run'"$tab" "$times" 2> /dev/null)
+  same "the file holds a line for each serial case of bench_run" yes "$([ "${bench:-0}" -gt 0 ] && echo yes || echo no)"
+  same "every line is seconds, group, and name" 0 "$(grep -c -v -E "^[0-9]+${tab}[a-z_0-9]+${tab}.+" "$times" 2> /dev/null)"
+  same "the lines are as many as the cases that ran" "$((want + ${bench:-0}))" "$(grep -c . "$times" 2> /dev/null)"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -288,6 +305,7 @@ for g in $groups; do
     full) group_full ;;
     contributor) group_contributor ;;
     scoped-docs) group_scoped_docs ;;
+    times) group_times ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
