@@ -20,6 +20,30 @@
 
 All at Spinel d6d4a5f0 on this machine, the full default run, TOOLS_TEST_JOBS 4, four cores.
 
+- pin: Spinel d6d4a5f0, main 79412b66 at the start and its merge with c261a10d at the head, this machine, four cores
+- sh tools/tools_test.sh: 486 s at the start, 383 s at the head
+- make check-stage S=tools-test: 497 s at the start, 450 s at the head
+- the figures of the plan (194 s and 300 s after compile-root-cause's fix 2, 498 s before it) were not reproduced here: one run each, started in turn with nothing else running, the start at 79412b66 in a clone of the branch with the toolchain of this worktree; the start run exits 1 on round3b of tools/workflow_test.sh, the failure the context names, and the stage's exit is 2 for the same reason
+- the seconds of each case at the head are those of TOOLS_TEST_TIMES with four cases side by side, so each is longer than the case alone; the sum of the 1,317 cases is 1,090 s over a run of 383 s
+- slowest case 197 s: workflow_test: workflow: tools/workflow_test.sh passes every group
+- slowest case 107 s: narrow_loads_test: narrow loads: the library group passes
+- slowest case 69 s: tools_speed_test: tools speed: the filter group passes
+- slowest case 64 s: balloon_fixes_test: balloon fixes: the constructs group passes
+- slowest case 46 s: compile_root_cause_test: compile root cause: the load probe passes
+- slowest case 42 s: runner_shards_test: runner shards: the typed group passes
+- slowest case 31 s: tools_speed_test: tools speed: the times group passes
+- slowest case 29 s: seed_reruns_test: seed reruns: the typed group passes
+- slowest case 26 s: tools_backlog_test: tools backlog: the tools-test-line-start group passes
+- slowest case 24 s: spinel_pin_test: spinel pin: the upstream-regression probe passes
+- slowest case 24 s: tools_backlog_test: tools backlog: the tools-test-bare-boundary group passes
+- slowest case 23 s: tools_speed_test: tools speed: the env group passes
+- repeated builds: 390 make runs with the target build, test-build, or dev-build in a full run (strace of the run at the head), all on the stub toolchains and copies of the tests, none compiling with the real toolchain; the real compiles are 74 spinel runs, 10 of them five pairs the probes of sga, reachable, and handed compile twice on purpose to compare, and 4 of the cache probe, which tools/upstream_requests_test.sh runs again under a forced band
+- rbs probe compiles: 3 a run of make tools-test (tools/rbs_probes.sh: widen, contradict, clean, run after the cases); the stage took 11 s more than the plain run at the start and 67 s more at the head, one run each, so the probes are not what the stage spends its time on and the gap is noise
+- gain: workflow_test.sh with no group in shares: one process of 270 s at the start (measured when task 1.13 was written), 197 s as one case of the pool at the head
+- gain: the timed probes and the longest cases first, the early rows below the first banner: sh tools/tools_test.sh 486 s at the start, 383 s at the head with the shares, one run each
+- gain: a scoped run for a one-script change: make tools-test-changed runs the groups of the diff, 21 s for tools/job_pool_test.sh alone and 23 s for tools/rbs_strict_test.sh alone, against the 383 s of the whole run
+- gain: the stubs of the three build scripts keep their own stamp: a later make build of the worktree is up to date instead of a full compile, 100 to 117 s at d6d4a5f0 by compile-root-cause's figure, not measured again here
+- the row counts: tools/tools_test.sh ran 1,302 rows at the start and 1,317 at the head, tools/tools_speed_test.sh adding its groups; tools/tools_backlog_test.sh slices tools_test.sh and must never find the rows that run first in its header, row 1.15
 
 ## Row counts at the start
 
