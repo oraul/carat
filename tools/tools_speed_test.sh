@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative stamp-trap
+# ci-trap scope-deleted times-relative stamp-trap scope-empty
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -369,6 +369,25 @@ group_stamp_trap() {
     same "the interrupted run left no stamp where there was none" absent "$([ -f "$stamp" ] && echo present || echo absent)"
     rm -f "$stamp"
   fi
+}
+
+
+# group_scope_empty: a scoped run that holds no row is no green run: a new
+# tools test script (a group the map knows because the file exists) that
+# tools_test.sh does not run ends with "no row runs" naming the group and exit
+# 1, not "0/0 passed" and exit 0, so make tools-test-changed never reports
+# green for a script that never ran.
+group_scope_empty() {
+  repo="$work/empty"
+  mkdir -p "$repo/docs"
+  cp -r "$here" "$repo/tools"
+  cp "$root/Makefile" "$repo/Makefile"
+  printf 'echo ok\n' > "$repo/tools/zz_new_test.sh"
+  same "the map knows the new script as a group" zz_new_test "$(sh "$repo/tools/tools_scope.sh" of tools/zz_new_test.sh)"
+  env -u TOOLS_TEST_LIST -u TOOLS_TEST_TIMES TOOLS_TEST_ONLY=zz_new_test sh "$repo/tools/tools_test.sh" > "$work/empty.out" 2>&1
+  same "a scoped run that holds no row exits 1" 1 "$?"
+  matches "it names the group no row runs" '^no row runs group: zz_new_test$' "$(cat "$work/empty.out")"
+  same "it prints no passed total of 0/0" 0 "$(grep -c -E '^0/0 passed$' "$work/empty.out")"
 }
 
 
@@ -784,7 +803,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -815,6 +834,7 @@ for g in $groups; do
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
     stamp-trap) group_stamp_trap ;;
+    scope-empty) group_scope_empty ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
