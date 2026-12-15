@@ -3929,8 +3929,11 @@ queue_untouched() {
   rest=${pins#*|}
   skip=${rest%%|*}
   sum=${rest#*|}
-  n=$(awk 'END { print NR }' "$root/docs/$1")
-  got=$(awk -v skip="$skip" 'BEGIN { k = split(skip, a, " "); for (i = 1; i <= k; i++) s[a[i]] = 1 } !(NR in s)' "$root/docs/$1" | md5sum | cut -d" " -f1)
+  # Lines a later plan appended to the queue after the pinned ones (main's "Tools test speed"
+  # line, planned after 33cf1625) are not part of the pin: the file is read without them.
+  body=$(grep -v -E '^- Tools test speed [(]T2 user request' "$root/docs/$1"; true)
+  n=$(printf '%s\n' "$body" | awk 'END { print NR }')
+  got=$(printf '%s\n' "$body" | awk -v skip="$skip" 'BEGIN { k = split(skip, a, " "); for (i = 1; i <= k; i++) s[a[i]] = 1 } !(NR in s)' | md5sum | cut -d" " -f1)
   if [ "$n" = "$lines" ] && [ "$got" = "$sum" ]; then echo "same 0"; else echo "differs 1"; fi
 }
 queue_names() {
@@ -4177,9 +4180,25 @@ group_sprints_guard_length() {
   expect "sprints-guard-length: a longer closing run closes the fence" 0 '^ok   sprints guard' sg_case longer-close
 }
 
+# The test reads of PluginHost's readers in the plugins plan add up (the review finding
+# of round 1): the nine files besides the guard hold 99 reads by the plan's own list,
+# 120 with the guard's 21, in 10 files with it, and plan.md and design.md say so.
+group_plan_readers_counts() {
+  pl="$root/openspec/changes/use-case-readers-plugins/plan.md"
+  dg="$root/openspec/changes/archive/2026-12-15-plan-use-case-readers/design.md"
+  sum_listed() { grep -m1 -E '^- Where: carat/use_cases/plugins/plugin_host.rb' "$pl" | grep -o -E 'test/[a-z_]+\.rb \([0-9]+\)' | grep -o -E '[0-9]+' | awk '{ n += $1 } END { print n + 0 }'; }
+  expect "plan-readers-counts: the per-file list of the plugins plan sums to 99" 0 '^99$' sum_listed
+  expect "plan-readers-counts: plan.md says 99 more reads, not 136" 0 '^1$' sh -c 'grep -c "99 more in test/editor_floats.rb" "$1"' _ "$pl"
+  expect "plan-readers-counts: plan.md holds no 136 more" 1 '^0$' sh -c 'grep -c "136 more" "$1"' _ "$pl"
+  expect "plan-readers-counts: plan.md says nine test files, not ten" 0 '^1$' sh -c 'grep -c "nine test files 99 more times" "$1"' _ "$pl"
+  expect "plan-readers-counts: design.md says 120 reads in 10 files, not 157" 0 '^1$' sh -c 'grep -c "PluginHost.s 120 times in 10 files (21 in the guard)" "$1"' _ "$dg"
+  expect "plan-readers-counts: design.md says 120 through the host, not 157" 0 '^1$' sh -c 'grep -c "through the host 120 times" "$1"' _ "$dg"
+  expect "plan-readers-counts: design.md holds no 157 times" 1 '^0$' sh -c 'grep -c "157 times" "$1"' _ "$dg"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
-# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
+# moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
 # A run with no group runs the default list in WORKFLOW_TEST_SHARDS (8)
 # processes side by side, each a share of the list in turn (the 1st, 5th, ...
 # group to the first), and prints their output in order and one total, so the
