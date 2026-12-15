@@ -48,4 +48,4 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 
 - [x] 6.1 design.md lists each change to the workflow's own steps that tasks 1 to 5 suggest, each with its measured seconds per delivery [sprint 6] (test: sh tools/workflow_steps_test.sh proposals)
 - [x] 6.2 docs/conventions.md and docs/workflow.md name every command tasks 2 to 5 changed, and fail a row while they name the old behavior [sprint 6] (test: sh tools/workflow_steps_test.sh docs-commands)
-- [ ] 6.3 A change to deliver.js or tools/workflow.sh is applied only once the user approves it, with a row that fails before it; one not approved goes whole to docs/deferred.md with its numbers [sprint 6] (test: sh tools/workflow_steps_test.sh approved-or-deferred)
+- [x] 6.3 A change to deliver.js or tools/workflow.sh is applied only once the user approves it, with a row that fails before it; one not approved goes whole to docs/deferred.md with its numbers [sprint 6] (test: sh tools/workflow_steps_test.sh approved-or-deferred)
