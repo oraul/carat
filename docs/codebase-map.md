@@ -1711,6 +1711,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/build_baseline_test.sh`
 - `tools/build_repeats_test.sh`
 - `tools/build_wiring_test.sh`
+- `tools/cf_solve_notes_test.sh`
 - `tools/code_band_docs_test.sh`
 - `tools/commit_subject_guard_test.sh`
 - `tools/compile_review_test.sh`

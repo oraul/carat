@@ -2201,6 +2201,14 @@ if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "compile root cause: the rerun probe passes" 0 "^ok   compile root cause: rerun$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh rerun' _ "$here/.."
 fi
 
+# The note on Spinel's class-flow solve (tools/cf_solve_notes_test.sh): it
+# reads documents only, so every group runs everywhere.
+expect "cf solve notes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/cf_solve_notes_test.sh" nope
+expect "cf solve notes: the note group passes" 0 "^ok   cf solve notes: note$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh note' _ "$here/.."
+expect "cf solve notes: the ideas group passes" 0 "^ok   cf solve notes: ideas$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh ideas' _ "$here/.."
+expect "cf solve notes: the links group passes" 0 "^ok   cf solve notes: links$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh links' _ "$here/.."
+expect "cf solve notes: the wired group passes" 0 "^ok   cf solve notes: wired$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh wired' _ "$here/.."
+
 # The dropped seeds of the fixpoint (tools/seed_reruns_test.sh): the groups
 # that read the check, the design, and the sources run everywhere; the ones
 # that compile a program run when the toolchain is installed.
