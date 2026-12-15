@@ -3080,6 +3080,7 @@ expect "test timing: the design group passes" 0 "^ok   test timing: design$" sh 
 section up_to_date
 expect "up to date: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/up_to_date_test.sh" nope
 expect "up to date: the check group passes" 0 "^ok   up to date: check$" sh "$here/up_to_date_test.sh" check
+expect "up to date: the stamp group passes" 0 "^ok   up to date: stamp$" sh "$here/up_to_date_test.sh" stamp
 
 settle_pool
 if [ -n "$only" ]; then

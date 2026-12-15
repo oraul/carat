@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check
+# groups: check stamp
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -186,10 +186,78 @@ group_check() {
   same "an unknown command is refused with status 2" 2 "$?"
 }
 
-groups=${*:-check}
+# make_run DIR TARGET [VAR=VALUE...]: make TARGET in the fixture, the stub
+# toolchain as PREFIX; standard output and error kept in DIR/out.
+make_run() {
+  d=$1
+  shift
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_DIR="$d" make -s --no-print-directory -C "$d" PREFIX="$d/tc" "$@" > "$d/out" 2>&1
+}
+
+# compiles DIR: how many compiles of a program the stub spinel ran.
+compiles() {
+  grep -c -e ' -o ' "$1/calls" | tr -d ' '
+}
+
+# group_stamp: the stamp is written only after a compile that passed, begun
+# by removing the binary and the stamp, and a compile that fails or warns
+# leaves neither.
+group_stamp() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  d=$work/stamp
+  fixture "$d"
+  mkdir -p "$d/build"
+  # begin removes the binary and the stamp and marks the start
+  printf '#!/bin/sh\n' > "$d/build/one"
+  echo old > "$d/build/one.stamp"
+  in_fixture "$d" sh "$here/up_to_date.sh" begin build/one
+  same "begin removes the binary" no "$([ -e "$d/build/one" ] && echo yes || echo no)"
+  same "begin removes the stamp" no "$([ -e "$d/build/one.stamp" ] && echo yes || echo no)"
+  # a file edited while the compile ran is newer than the stamp
+  printf '#!/bin/sh\n' > "$d/build/one"
+  sleep 1
+  touch "$d/lib/a.rb"
+  in_fixture "$d" sh "$here/up_to_date.sh" stamp build/one test/one.rb key
+  same "a file edited during the compile makes the stamp stale" "stale|1" "$(check_run "$d")"
+  in_fixture "$d" sh "$here/up_to_date.sh" drop build/one
+  same "drop removes the binary" no "$([ -e "$d/build/one" ] && echo yes || echo no)"
+  same "drop removes the stamp" no "$([ -e "$d/build/one.stamp" ] && echo yes || echo no)"
+  same "drop leaves no start marker" no "$([ -e "$d/build/one.start" ] && echo yes || echo no)"
+
+  # make test-one: a compile that passed leaves the binary and its stamp
+  fixture "$d"
+  make_run "$d" test-one T=test/one.rb
+  same "a passing compile passes" 0 "$?"
+  same "a passing compile leaves the binary" yes "$([ -x "$d/build/test-one/one" ] && echo yes || echo no)"
+  same "a passing compile writes the stamp" yes "$([ -s "$d/build/test-one/one.stamp" ] && echo yes || echo no)"
+  same "the stamp has no start marker left" no "$([ -e "$d/build/test-one/one.start" ] && echo yes || echo no)"
+  # a compile that warns leaves neither, and removes those of the compile before
+  touch -t 203001010000 "$d/test/one.rb"
+  echo warn > "$d/mode"
+  make_run "$d" test-one T=test/one.rb
+  same "a compile that warns fails the target" 2 "$?"
+  same "the warning is reported" yes "$(grep -q warning "$d/out" && echo yes || echo no)"
+  same "a compile that warns leaves no binary" no "$([ -e "$d/build/test-one/one" ] && echo yes || echo no)"
+  same "a compile that warns leaves no stamp" no "$([ -e "$d/build/test-one/one.stamp" ] && echo yes || echo no)"
+  # a compile that fails leaves neither
+  echo ok > "$d/mode"
+  touch -t 202001010000 "$d/test/one.rb"
+  make_run "$d" test-one T=test/one.rb
+  same "the passing compile after it passes" 0 "$?"
+  touch -t 203001010000 "$d/test/one.rb"
+  echo fail > "$d/mode"
+  make_run "$d" test-one T=test/one.rb
+  same "a compile that fails fails the target" 2 "$?"
+  same "a compile that fails leaves no binary" no "$([ -e "$d/build/test-one/one" ] && echo yes || echo no)"
+  same "a compile that fails leaves no stamp" no "$([ -e "$d/build/test-one/one.stamp" ] && echo yes || echo no)"
+  same "no test ran after the failed compile" 0 "$(grep -c '^ok ' "$d/out" | tr -d ' ')"
+}
+
+groups=${*:-check stamp}
 for g in $groups; do
   case $g in
     check) group_check ;;
+    stamp) group_stamp ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
