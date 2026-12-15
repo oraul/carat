@@ -5,7 +5,7 @@
 # at the pin, each with what it changes, its figures or "not measured", and
 # what is unknown. It reads documents only, so it needs no toolchain.
 # Usage: sh tools/cf_solve_notes_test.sh [GROUP...]   with no group, every group runs;
-# groups: note ideas links
+# groups: note ideas links wired
 # Run from the repository root.
 set -u
 fail=0
@@ -92,12 +92,26 @@ group_links() {
   same "the baseline table has its twelve rows" 12 "$(count "$sec" '^[|] d6d4a5f0 [|] (before|after) [|] (one test|runner) [|] (cold|warm|edit) [|]')"
 }
 
-groups=${*:-note ideas links}
+# group_wired: the script is in the code map, and tools/tools_test.sh holds a
+# row for each group named in this file's header, and one that refuses an
+# unknown group, so make tools-test (which make check runs) runs every group.
+group_wired() {
+  same "the code map lists the script" 1 "$(grep -c -x -F -- '- `tools/cf_solve_notes_test.sh`' docs/codebase-map.md)"
+  names=$(sed -n 's/^# groups: //p' tools/cf_solve_notes_test.sh | head -n 1)
+  same "the header names the groups" 1 "$([ -n "$names" ] && echo 1 || echo 0)"
+  for g in $names; do
+    same "tools/tools_test.sh runs the group $g" 1 "$(grep -c -F -- "sh tools/cf_solve_notes_test.sh $g' _ " tools/tools_test.sh)"
+  done
+  same "tools/tools_test.sh refuses an unknown group" 1 "$(grep -c -F -- 'expect "cf solve notes: an unknown group is refused" 2' tools/tools_test.sh)"
+}
+
+groups=${*:-note ideas links wired}
 for g in $groups; do
   case $g in
     note) group_note ;;
     ideas) group_ideas ;;
     links) group_links ;;
+    wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
