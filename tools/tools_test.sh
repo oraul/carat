@@ -24,6 +24,21 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
+# The fixture commits of the rows are never signed, whatever the git
+# configuration of the user says: a signer costs about 70 ms a commit, and a
+# tool under test has no use for a signature. Set through the environment, so
+# the tools test scripts a row runs inherit it, after any setting the run
+# started with.
+# The count is spliced into the names below, so only digits are used: any other
+# text is no count and starts from 0, and is never run as a command.
+n=${GIT_CONFIG_COUNT:-0}
+# A number with a leading zero (08 is no number for dash) or of more than 4
+# digits (too long for the arithmetic) is no count either.
+case $n in '' | *[!0-9]* | 0?* | ?????*) n=0 ;; esac
+eval "GIT_CONFIG_KEY_$n=commit.gpgsign GIT_CONFIG_VALUE_$n=false"
+eval "export GIT_CONFIG_KEY_$n GIT_CONFIG_VALUE_$n"
+GIT_CONFIG_COUNT=$((n + 1))
+export GIT_CONFIG_COUNT
 TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 SCHEME="https:"
 LINK="$SCHEME//example"".org/page"
@@ -3061,6 +3076,74 @@ expect "tools speed: the workflow-shards-bad group passes" 0 "^ok   tools speed:
 expect "tools speed: the design-found group passes" 0 "^ok   tools speed: design-found$" sh "$here/tools_speed_test.sh" design-found
 expect "tools speed: the stamp-serial group passes" 0 "^ok   tools speed: stamp-serial$" sh "$here/tools_speed_test.sh" stamp-serial
 expect "tools speed: the deferred-served group passes" 0 "^ok   tools speed: deferred-served$" sh "$here/tools_speed_test.sh" deferred-served
+
+# The measurement of the change make-test-workflow (tools/test_timing_test.sh):
+# the seconds of each test, make test-one's report, the report and the ranking
+# of tools/test_timing.sh, make test-timing, the counts of assertions.
+section test_timing
+expect "test timing: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/test_timing_test.sh" nope
+expect "test timing: the run-times group passes" 0 "^ok   test timing: run-times$" sh "$here/test_timing_test.sh" run-times
+expect "test timing: the one-report group passes" 0 "^ok   test timing: one-report$" sh "$here/test_timing_test.sh" one-report
+expect "test timing: the report group passes" 0 "^ok   test timing: report$" sh "$here/test_timing_test.sh" report
+expect "test timing: the slowest group passes" 0 "^ok   test timing: slowest$" sh "$here/test_timing_test.sh" slowest
+expect "test timing: the target group passes" 0 "^ok   test timing: target$" sh "$here/test_timing_test.sh" target
+expect "test timing: the counts group passes" 0 "^ok   test timing: counts$" sh "$here/test_timing_test.sh" counts
+expect "test timing: the design group passes" 0 "^ok   test timing: design$" sh "$here/test_timing_test.sh" design
+# the record of the assertions: no test of the tree has fewer than at the base of the branch
+expect "test timing: no test lost an assertion against the base" 0 "^counts: " sh -c 'cd "$1" && sh tools/test_timing.sh counts row' _ "$here/.."
+
+# The up-to-date check of the change make-test-workflow (tools/up_to_date.sh):
+# when a compiled binary is current for everything its program loads, and the
+# compiles of the Makefile that skip one nothing changed.
+section up_to_date
+expect "up to date: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/up_to_date_test.sh" nope
+expect "up to date: the check group passes" 0 "^ok   up to date: check$" sh "$here/up_to_date_test.sh" check
+expect "up to date: the stamp group passes" 0 "^ok   up to date: stamp$" sh "$here/up_to_date_test.sh" stamp
+expect "up to date: the test-one group passes" 0 "^ok   up to date: test-one$" sh "$here/up_to_date_test.sh" test-one
+expect "up to date: the docs-one group passes" 0 "^ok   up to date: docs-one$" sh "$here/up_to_date_test.sh" docs-one
+expect "up to date: the figures-one group passes" 0 "^ok   up to date: figures-one$" sh "$here/up_to_date_test.sh" figures-one
+expect "up to date: the dev-compile group passes" 0 "^ok   up to date: dev-compile$" sh "$here/up_to_date_test.sh" dev-compile
+expect "up to date: the types-gen-config group passes" 0 "^ok   up to date: types-gen-config$" sh "$here/up_to_date_test.sh" types-gen-config
+expect "up to date: the steps group passes" 0 "^ok   up to date: steps$" sh "$here/up_to_date_test.sh" steps
+expect "up to date: the docs-makefile group passes" 0 "^ok   up to date: docs-makefile$" sh "$here/up_to_date_test.sh" docs-makefile
+expect "up to date: the figures-makefile group passes" 0 "^ok   up to date: figures-makefile$" sh "$here/up_to_date_test.sh" figures-makefile
+expect "up to date: the runner-path group passes" 0 "^ok   up to date: runner-path$" sh "$here/up_to_date_test.sh" runner-path
+expect "up to date: the single-path group passes" 0 "^ok   up to date: single-path$" sh "$here/up_to_date_test.sh" single-path
+expect "up to date: the both-paths group passes" 0 "^ok   up to date: both-paths$" sh "$here/up_to_date_test.sh" both-paths
+expect "up to date: the docs-runner group passes" 0 "^ok   up to date: docs-runner$" sh "$here/up_to_date_test.sh" docs-runner
+expect "up to date: the figures-runner group passes" 0 "^ok   up to date: figures-runner$" sh "$here/up_to_date_test.sh" figures-runner
+expect "up to date: the guard-key group passes" 0 "^ok   up to date: guard-key$" sh "$here/up_to_date_test.sh" guard-key
+
+# The faster suite of the change make-test-workflow (tools/suite_faster_test.sh):
+# the row that fails when the assertions of a test dropped against the record,
+# and each gain the design names for the tools tests, the generators check,
+# and the test run.
+section suite_faster
+expect "suite faster: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/suite_faster_test.sh" nope
+expect "suite faster: the counts-row group passes" 0 "^ok   suite faster: counts-row$" sh "$here/suite_faster_test.sh" counts-row
+expect "suite faster: the tools-gain group passes" 0 "^ok   suite faster: tools-gain$" sh "$here/suite_faster_test.sh" tools-gain
+expect "suite faster: the generators-gain group passes" 0 "^ok   suite faster: generators-gain$" sh "$here/suite_faster_test.sh" generators-gain
+expect "suite faster: the harness-gain group passes" 0 "^ok   suite faster: harness-gain$" sh "$here/suite_faster_test.sh" harness-gain
+expect "suite faster: the deferred-frame group passes" 0 "^ok   suite faster: deferred-frame$" sh "$here/suite_faster_test.sh" deferred-frame
+expect "suite faster: the generators-owner group passes" 0 "^ok   suite faster: generators-owner$" sh "$here/suite_faster_test.sh" generators-owner
+expect "suite faster: the generators-takeover group passes" 0 "^ok   suite faster: generators-takeover$" sh "$here/suite_faster_test.sh" generators-takeover
+expect "suite faster: the deferred-stamps group passes" 0 "^ok   suite faster: deferred-stamps$" sh "$here/suite_faster_test.sh" deferred-stamps
+expect "suite faster: the gitconfig-count group passes" 0 "^ok   suite faster: gitconfig-count$" sh "$here/suite_faster_test.sh" gitconfig-count
+expect "suite faster: the generators-nopid group passes" 0 "^ok   suite faster: generators-nopid$" sh "$here/suite_faster_test.sh" generators-nopid
+expect "suite faster: the gitconfig-zeros group passes" 0 "^ok   suite faster: gitconfig-zeros$" sh "$here/suite_faster_test.sh" gitconfig-zeros
+expect "suite faster: the generators-staleclaim group passes" 0 "^ok   suite faster: generators-staleclaim$" sh "$here/suite_faster_test.sh" generators-staleclaim
+expect "suite faster: the generators-reapclaim group passes" 0 "^ok   suite faster: generators-reapclaim$" sh "$here/suite_faster_test.sh" generators-reapclaim
+expect "suite faster: the generators-pidreuse group passes" 0 "^ok   suite faster: generators-pidreuse$" sh "$here/suite_faster_test.sh" generators-pidreuse
+
+# The workflow's own steps of the change make-test-workflow
+# (tools/workflow_steps_test.sh): the proposals with their seconds per
+# delivery, the documented commands, and the approval each change to
+# deliver.js or tools/workflow.sh waits for.
+section workflow_steps
+expect "workflow steps: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/workflow_steps_test.sh" nope
+expect "workflow steps: the proposals group passes" 0 "^ok   workflow steps: proposals$" sh "$here/workflow_steps_test.sh" proposals
+expect "workflow steps: the docs-commands group passes" 0 "^ok   workflow steps: docs-commands$" sh "$here/workflow_steps_test.sh" docs-commands
+expect "workflow steps: the approved-or-deferred group passes" 0 "^ok   workflow steps: approved-or-deferred$" sh "$here/workflow_steps_test.sh" approved-or-deferred
 
 settle_pool
 if [ -n "$only" ]; then

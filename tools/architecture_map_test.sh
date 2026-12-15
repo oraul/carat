@@ -142,7 +142,7 @@ group_moved() {
   fi
   has_phrases docs/conventions.md testing << 'PHRASES'
 `test/runner/run_all.rb` requires every shard, the whole runner in one program
-`make test-one T=test/NAME.rb` compiles one test on its own
+`make test-one T=test/NAME.rb` runs one test from the runner when its shard is up to date for every file the test loads
 `spinel -O 0` and, for the runner and a single test, `--incremental`
 `carat/testing.rb` is Carat's assertion harness
 It is about one hundred lines, uses no reflection, and is the only test dependency.

@@ -1591,6 +1591,8 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/load_budget.sh`
 - `tools/job_pool.sh`
 - `tools/tools_scope.sh`
+- `tools/test_timing.sh`
+- `tools/up_to_date.sh`
 - `tools/tools_ci.sh`
 - `tools/load_budget.txt`
 - `tools/build_baseline.sh`
@@ -1745,13 +1747,17 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/scan_locale_test.sh`
 - `tools/seed_reruns_test.sh`
 - `tools/spinel_pin_test.sh`
+- `tools/suite_faster_test.sh`
+- `tools/test_timing_test.sh`
 - `tools/tools_backlog_test.sh`
 - `tools/tools_speed_test.sh`
 - `tools/tools_test.sh`
 - `tools/toolchain_path_test.sh`
 - `tools/untyped_reasons_test.sh`
+- `tools/up_to_date_test.sh`
 - `tools/upstream_requests_test.sh`
 - `tools/widen_origins_test.sh`
+- `tools/workflow_steps_test.sh`
 - `tools/workflow_test.sh`
 
 ## Documents

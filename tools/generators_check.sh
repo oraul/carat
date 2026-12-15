@@ -9,8 +9,11 @@
 # Usage: sh tools/generators_check.sh generators|header [ROOT]
 #   (default: this repository)
 #   generators  copy ROOT (without .git, tmp, and build) to a temporary
-#               directory, start a git repository with one empty commit
-#               there, run each generator there once, then run make
+#               directory (the same one on every run of a root, so Spinel's
+#               compile cache serves its units; another run of the same root
+#               at the same time uses a directory of its own), start a git
+#               repository with one empty commit there, run each generator
+#               there once, then run make
 #               gen-config, lint, test-build, and test-run in the copy, the
 #               toolchain, the compile cache, and the editor binary being
 #               ROOT's; the copy is removed. Exits 1 on the first failure,
@@ -48,8 +51,96 @@ fail() {
 }
 
 generators() {
-  copy=$(mktemp -d "${TMPDIR:-/tmp}/carat-generators.XXXXXX") || exit 2
-  trap 'rm -rf "$copy"' EXIT
+  # The copy is made at a directory that names ROOT, the same on every run:
+  # the C Spinel generates holds the path of its sources, so a copy at a new
+  # directory each time misses every unit of the compile cache and a copy at
+  # the same one is served by it (the second run of a root with nothing
+  # changed compiles no unit). The directory lives in carat-generators-UID,
+  # which the run makes with mode 0700 and uses only when it is a real
+  # directory (no link) owned by the user running the check with that mode,
+  # so no other user can plant a copy or a lock there; any other case copies
+  # to a directory of mktemp. It is held by a lock holding the process that
+  # made it; a run that finds a live lock (another run of the same root)
+  # copies to a directory of its own, and a lock whose process is gone is
+  # taken over by the one run that wins the claim LOCK.takeover.PID (a lock
+  # with no pid, older than a minute, the claim LOCK.takeover.none); a claim
+  # older than a minute, left by a run killed during its takeover, is
+  # removed before the claim is tried, under a claim of its own
+  # (LOCK.takeover.PID.reap).
+  uid=$(id -u)
+  parent=${TMPDIR:-/tmp}/carat-generators-$uid
+  stable=$parent/$(printf '%s' "$root" | cksum | cut -d' ' -f1)
+  held=
+  mkdir -m 700 "$parent" 2> /dev/null
+  if [ -n "$(find "$parent" -maxdepth 0 -type d -user "$uid" -perm 700 2> /dev/null)" ]; then
+    if mkdir "$stable.lock" 2> /dev/null; then
+      held=$stable.lock
+    else
+      old=$(cat "$stable.lock/pid" 2> /dev/null)
+      case $old in *[!0-9]*) old= ;; esac
+      # A lock with a pid is dead when its process is gone, or when it is
+      # older than an hour (a pid reused by another live process; a run of
+      # the check ends within the 600 s guard, far sooner); a lock with no
+      # pid file, left by a run killed between making it and writing its
+      # pid, is dead once it is older than a minute (its pid is written
+      # within moments), and its claim is LOCK.takeover.none.
+      dead=
+      if [ -n "$old" ]; then
+        if ! kill -0 "$old" 2> /dev/null || [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +60 2> /dev/null)" ]; then
+          dead=$old
+        fi
+      elif [ ! -e "$stable.lock/pid" ] && [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then
+        dead=none
+      fi
+      # One run alone wins the claim for a dead lock; under it the lock must
+      # still be that one (the same pid and still dead, or still no pid file
+      # and still old), so a lock another run just made is never removed. A
+      # claim older than a minute was left by a run killed during its
+      # takeover (a takeover holds it for a few statements), so it is
+      # removed first, and the claim below is tried again. The removal is
+      # itself exclusive: one run alone wins the claim
+      # LOCK.takeover.PID.reap, and under it the claim is checked again, so
+      # a fresh claim another run made after the old one went is never
+      # removed (two runs would both win the claim). A run that loses it
+      # goes on and finds the claim made, so it copies to a directory of its
+      # own. A reap claim left by a run killed within these statements is
+      # never removed: later runs copy to a directory of mktemp (correct,
+      # without the cache).
+      if [ -n "$dead" ] && [ -n "$(find "$stable.lock.takeover.$dead" -maxdepth 0 -type d -mmin +1 2> /dev/null)" ] &&
+        mkdir "$stable.lock.takeover.$dead.reap" 2> /dev/null; then
+        if [ -n "$(find "$stable.lock.takeover.$dead" -maxdepth 0 -type d -mmin +1 2> /dev/null)" ]; then
+          rmdir "$stable.lock.takeover.$dead" 2> /dev/null
+        fi
+        rmdir "$stable.lock.takeover.$dead.reap"
+      fi
+      if [ -n "$dead" ] && mkdir "$stable.lock.takeover.$dead" 2> /dev/null; then
+        same_lock=0
+        if [ "$dead" != none ]; then
+          if [ "$(cat "$stable.lock/pid" 2> /dev/null)" = "$dead" ]; then
+            if ! kill -0 "$dead" 2> /dev/null || [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +60 2> /dev/null)" ]; then
+              same_lock=1
+            fi
+          fi
+        elif [ ! -e "$stable.lock/pid" ] && [ -n "$(find "$stable.lock" -maxdepth 0 -mmin +1 2> /dev/null)" ]; then
+          same_lock=1
+        fi
+        if [ "$same_lock" = 1 ]; then
+          rm -rf "$stable.lock"
+          mkdir "$stable.lock" 2> /dev/null && held=$stable.lock
+        fi
+        rmdir "$stable.lock.takeover.$dead"
+      fi
+    fi
+  fi
+  if [ -n "$held" ]; then
+    echo $$ > "$held/pid"
+    copy=$stable
+    rm -rf "$copy"
+    mkdir "$copy" || exit 2
+  else
+    copy=$(mktemp -d "${TMPDIR:-/tmp}/carat-generators.XXXXXX") || exit 2
+  fi
+  trap 'rm -rf "$copy" "$held"' EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
   (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$copy" && tar -xf -) ||

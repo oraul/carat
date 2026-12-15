@@ -79,6 +79,10 @@ export CARAT_BIN ?= build/bin/carat
 # The tests make test-run runs: every test/*.rb when empty, e.g.
 # make test-run TESTS=test/smoke_editor.rb.
 TESTS      ?=
+# The parts make test-timing times, each a make target run in turn: the runner's
+# compile, the tests, the generators check, the tools tests, and make test-one
+# when T names a test.
+PARTS      ?= test-build test-run generators-check tools-test $(if $(T),test-one)
 # The benchmark binary make bench-budget builds with DEV_FLAGS: it counts
 # objects, not time, and every scenario allocated the same objects and
 # bytes per key at -O 0 as at -O 2, so it needs no release build. make
@@ -107,7 +111,8 @@ DIAGNOSE_INPUTS ?= carat.rb carat test
 # (tools/spinel_warnings.sh): dev-build, test-build, and bench-budget
 # check the report they write; test-one, bench, and types run the compile
 # through its run mode, which streams Spinel's standard error and keeps it
-# beside their output (ONE_DIR, BENCH_KEYS, TYPES_RBS);
+# beside their output (ONE_DIR, BENCH_KEYS, TYPES_RBS), test-one in the
+# report of its phases (dev_compile, below);
 # build and gen-config keep spin's in BUILD_LOG and GEN_CONFIG_LOG and,
 # on a warning, remove the binaries spin wrote (BUILD_BINS, GEN_CONFIG_BIN),
 # since spin compiles nothing while a binary is newer than its sources and
@@ -132,6 +137,13 @@ GEN_CONFIG_LOG ?= build/gen-config.log
 # binary removed on a warning too
 BUILD_BINS   ?= $(patsubst bin/%.rb,build/bin/%,$(wildcard bin/*.rb))
 GEN_CONFIG_BIN ?= build/bin/carat-gen-config
+# What make build shares with make gen-config: spin build compiles every
+# bin/*.rb, carat-gen-config among them, with the flags make gen-config
+# compiles it with, so a passing build stamps that binary with the key of
+# make gen-config (GEN_CONFIG_KEY), and make gen-config, which make check runs
+# after make build, finds it up to date. Empty, and nothing shared, when the
+# build does not write GEN_CONFIG_BIN (a stub run of the tools tests).
+BUILD_SHARES = $(filter $(GEN_CONFIG_BIN),$(BUILD_BINS))
 # make build's freshness: spin build -- FLAGS never takes a binary for up to
 # date (spin skips a build only when it is given no flags, and every compile
 # of carat carries RBS_FLAGS), so make build keeps a stamp of its own, written
@@ -203,19 +215,51 @@ WIDEN_FLAGS  = -c -O $(TEST_OPT) $(RBS_FLAGS)
 # compiled, and the C compile's wall time, so a log shows how much of the
 # compile cache a build reused.
 UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timing: phase=cc_compile / { sub(/^spinel-timing: phase=cc_compile /, ""); print "analysis " a ", C compile " $$0; exit }'
-# The timed development compile of dev-build, test-build, and bench-budget:
+# What decides a stamped compile besides Spinel's version and flags (the key of
+# tools/up_to_date.sh): the pin, the development flags, and the checks.
+UP_KEY = $(SPINEL_REF) $(DEV_FLAGS) $(RBS_FLAGS)
+# The same for make types and make gen-config, whose compiles carry no
+# development flags (spin build takes none either, so its own up-to-date check
+# never skips with the checks on): the pin, the checks, and the kind.
+TYPES_KEY      = $(SPINEL_REF) $(RBS_FLAGS) types
+GEN_CONFIG_KEY = $(SPINEL_REF) $(RBS_FLAGS) gen-config
+# The timed development compile of dev-build, test-build, test-one, and bench-budget:
 # $(call dev_compile,LABEL,ROOT,OUTPUT,FAILURE) compiles ROOT with DEV_FLAGS
 # into OUTPUT, with Spinel's phase report in OUTPUT.timing, fails with
 # "LABEL: FAILURE" or on a warning (tools/spinel_warnings.sh), and prints
-# the unit summary. It sets SPINEL_WARN_UNRESOLVED, so Spinel prints a
+# the unit summary. A fifth argument, any word, makes the compile stamped
+# (tools/up_to_date.sh): it begins by removing the binary and its stamp,
+# a compile that fails or warns removes them again, and one that passed
+# writes the stamp, so no stale binary is left to run. It sets SPINEL_WARN_UNRESOLVED, so Spinel prints a
 # warning line for each unresolved call or constant, which the same guard
 # fails: the leg of make diagnose that finds them, in the compile itself.
 define dev_compile
 	@mkdir -p $(dir $(3))
+	$(if $(5),$(dev_compile_stamped),$(dev_compile_plain))
+endef
+define dev_compile_plain
 	@rm -f $(3)
 	@echo "spinel $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)"
 	@SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)
 	@$(UNIT_SUMMARY) $(3).timing
+endef
+define dev_compile_stamped
+	@$(dev_compile_stamped_sh)
+endef
+# The shell text of the stamped compile, which make test-one also runs inside
+# its own recipe line when the runner is not up to date for the test.
+define dev_compile_stamped_sh
+if why=$$(sh tools/up_to_date.sh check $(3) $(2) "$(UP_KEY)"); then \
+	  echo "$(1): $(2) up to date, no compile ($(3))"; \
+	else \
+	  echo "$(1): $$why"; \
+	  sh tools/up_to_date.sh begin $(3); \
+	  echo "spinel $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3)"; \
+	  SP_TIMING=1 SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) $(1) $(3).timing "$(4)" -- spinel $$(spin flags) $(2) $(DEV_FLAGS) $(RBS_FLAGS) -o $(3) \
+	    || { sh tools/up_to_date.sh drop $(3); exit 1; }; \
+	  sh tools/up_to_date.sh stamp $(3) $(2) "$(UP_KEY)"; \
+	  $(UNIT_SUMMARY) $(3).timing; \
+	fi
 endef
 # The canonical stage list: make check runs it in order, and CI runs the
 # same targets but gates, which need the branch's history, which a pull
@@ -392,7 +436,9 @@ build:
 	else \
 	  rm -f "$(BUILD_STAMP)"; \
 	  echo "spin build"; \
-	  SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); exit 1; }; \
+	  $(if $(BUILD_SHARES),sh tools/up_to_date.sh begin $(GEN_CONFIG_BIN);) \
+	  SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) build $(BUILD_LOG) "spin build failed" -- spin build -- $(RBS_FLAGS) || { rm -f $(BUILD_BINS); $(if $(BUILD_SHARES),sh tools/up_to_date.sh drop $(GEN_CONFIG_BIN);) exit 1; }; \
+	  $(if $(BUILD_SHARES),sh tools/up_to_date.sh stamp $(GEN_CONFIG_BIN) bin/carat-gen-config.rb "$(GEN_CONFIG_KEY)";) \
 	  mkdir -p "$$(dirname "$(BUILD_STAMP)")" && echo "$(RBS_FLAGS) $(BUILD_BINS)" > "$(BUILD_STAMP)"; \
 	fi
 	@echo
@@ -402,9 +448,9 @@ build:
 	@echo "  fish:          alias carat '$(CURDIR)/build/bin/carat'"
 	@echo "Or run make install PREFIX=dir to copy it to dir/bin, a directory on your PATH, instead."
 
-## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build
+## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build; it skips the compile when the binary is up to date (build/dev/carat.stamp, tools/up_to_date.sh)
 dev-build:
-	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile)
+	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile,stamped)
 	$(ANALYSIS_BOUNDS) $(call ratio_repeat,bin/carat.rb,$(DEV_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
 
 ## run: build and run the editor on FILE (default README.md), e.g. make run FILE=path/to/file
@@ -430,7 +476,7 @@ clean:
 ## test: compile the editor (make build; the smoke test runs build/bin/carat) and the test runner (make test-build), then run every test from the runner against its committed snapshot (make test-run); a compile failure stops before any test runs
 test: build test-build test-run
 
-## test-build: compile the shards of the test runner, every test program in four, side by side into build/test/run_all_K with the development flags (-O 0, --incremental), check the analysis of each against the analysis budget, and write build/test/run_all, which runs a test from its shard, and build/test/run_all.timing, the report of the slowest shard
+## test-build: compile the shards of the test runner, every test program in four, side by side into build/test/run_all_K with the development flags (-O 0, --incremental), check the analysis of each against the analysis budget, and write build/test/run_all, which runs a test from its shard, and build/test/run_all.timing, the report of the slowest shard; a shard whose compile is up to date is skipped (build/test/run_all_K.stamp)
 test-build:
 	@$(MAKE) --no-print-directory -j $(words $(TEST_SHARDS)) --output-sync=target $(SHARD_TARGETS)
 	sh tools/shards.sh dispatcher $(TEST_BIN)
@@ -439,22 +485,45 @@ test-build:
 # One shard: its compile and the check of its own report, which is how a
 # shard over the ratio or the rounds fails the build.
 $(SHARD_TARGETS): test-build-shard-%:
-	$(call dev_compile,test-build,test/runner/shard_$*.rb,$(TEST_BIN)_$*,test/runner/shard_$*.rb did not compile; no test ran)
+	$(call dev_compile,test-build,test/runner/shard_$*.rb,$(TEST_BIN)_$*,test/runner/shard_$*.rb did not compile; no test ran,stamped)
 	$(ANALYSIS_BOUNDS) $(call ratio_repeat,test/runner/shard_$*.rb,$(TEST_BIN)_$*) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) test/runner/shard_$*.rb $(TEST_BIN)_$*.timing
 
 ## test-run: run every test from the compiled runner (or the TESTS named, e.g. TESTS=test/smoke_editor.rb), each in its own process, 4 at a time (RUN_TESTS_JOBS), and compare its output with its committed snapshot, printed in the order of the tests; the smoke test runs CARAT_BIN (default build/bin/carat); make test-build compiles the runner
 test-run:
 	sh tools/run_tests.sh $(TEST_BIN) $(TESTS)
 
-## test-one: compile one test program on its own with the development flags and run it against its snapshot, e.g. make test-one T=test/domain_buffer.rb; a smoke test builds the editor first
+## test-one: run one test against its snapshot, e.g. make test-one T=test/domain_buffer.rb, from build/test/run_all when the shard that holds the test is up to date for every file the test loads (build/test/run_all_K.stamp, tools/up_to_date.sh), and otherwise by compiling the test alone, which keeps Spinel's phase report in build/test-one/NAME.timing, prints its unit summary as dev-build does, and skips the compile, saying so, when build/test-one/NAME is up to date; its outputs are kept in build/test-one; a smoke test builds the editor first
 test-one:
 	@case "$(T)" in test/*.rb) ;; *) echo "usage: make test-one T=test/NAME.rb" >&2; exit 2 ;; esac
 	@case "$(T)" in test/smoke_*) $(MAKE) --no-print-directory build ;; esac
 	@mkdir -p $(ONE_DIR)
-	@rm -f $(ONE_BIN)
-	@echo "spinel $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)"
-	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)
-	sh tools/run_tests.sh $(ONE_BIN) $(T)
+	@k=$$(sh tools/shards.sh list | awk -v n="$(basename $(notdir $(T)))" '$$2 == n { print $$1 }'); \
+	if [ -z "$$k" ]; then why="$(T) is in no shard"; \
+	elif [ ! -x $(TEST_BIN) ]; then why="no runner at $(TEST_BIN)"; \
+	elif unfinished=$$(for s in $(TEST_BIN)_*.stamp; do [ $(TEST_BIN) -ot $$s ] && echo $$s; done | head -n 1) && [ -n "$$unfinished" ]; then why="the last test-build did not finish: $(TEST_BIN) is older than $$unfinished"; \
+	elif why=$$(sh tools/up_to_date.sh check $(TEST_BIN)_$$k test/runner/shard_$$k.rb "$(UP_KEY)" $(T)); then why=; \
+	fi; \
+	if [ -z "$$why" ]; then \
+	  echo "test-one: $(T) runs from the runner $(TEST_BIN)_$$k, up to date for every file it loads"; \
+	  RUN_TESTS_OUT=$(ONE_DIR) sh tools/run_tests.sh $(TEST_BIN) $(T) \
+	    || { echo "test-one: $(T) failed from the runner $(TEST_BIN)_$$k; its output is $(ONE_BIN).out"; exit 1; }; \
+	else \
+	  echo "test-one: not from the runner: $$why"; \
+	  $(call dev_compile_stamped_sh,test-one,$(T),$(ONE_BIN),$(T) did not compile); \
+	  RUN_TESTS_OUT=$(ONE_DIR) sh tools/run_tests.sh $(ONE_BIN) $(T) \
+	    || { echo "test-one: $(T) failed from its own compile $(ONE_BIN); its output is $(ONE_BIN).out"; exit 1; }; \
+	fi
+
+## test-timing: time each part of PARTS (default test-build, test-run, generators-check, tools-test, and test-one when T names a test), one make target after the other, then print the report of tools/test_timing.sh: the seconds of each part, of each shard's phases (analysis, C generation, C compile, the units of C the cache served and missed), of each test, and of make test-one; a part that fails is reported and fails the target after the others ran
+test-timing:
+	@mkdir -p $(dir $(TEST_BIN))
+	@: > $(dir $(TEST_BIN))parts.tsv
+	@status=0; \
+	for part in $(PARTS); do \
+	  PARTS_FILE=$(dir $(TEST_BIN))parts.tsv sh tools/test_timing.sh part $$part $(MAKE) --no-print-directory $$part || status=1; \
+	done; \
+	sh tools/test_timing.sh report $(dir $(TEST_BIN)) $(ONE_DIR); \
+	exit $$status
 
 ## lint: compile and run only the lint test program (make test-one T=test/lint.rb)
 lint:
@@ -510,9 +579,9 @@ bench:
 	@$(SPINEL_RUN) bench $(BENCH_KEYS).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb $(RBS_FLAGS) -o $(BENCH_KEYS)
 	BENCH_BIN=$(BENCH_KEYS) sh bench/run.sh $(SCENARIOS)
 
-## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it
+## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it; its compile is skipped when up to date (build/bench/keys-budget.stamp)
 bench-budget:
-	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile)
+	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile,stamped)
 	BENCH_BIN=$(BUDGET_BIN) sh bench/run.sh --budget lh $(ALLOC_BUDGET)
 	BENCH_BIN=$(BUDGET_BIN) BENCH_SMALL=20 BENCH_LARGE=120 sh bench/run.sh --budgets "$(SCENARIO_BUDGETS)"
 
@@ -542,17 +611,31 @@ build-baseline:
 widen-origins:
 	sh tools/widen_origins.sh run $(if $(T),$(T),$(WIDEN_ROOT)) $(WIDEN_TOP) $(WIDEN_DIR) $(WIDEN_FLAGS)
 
-## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped
+## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped; it skips the compile when tmp/.types/carat.rbs is up to date
 types:
 	@mkdir -p $(dir $(TYPES_RBS))
-	@$(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb $(RBS_FLAGS) --emit-rbs -o $(TYPES_RBS) > /dev/null
+	@if sh tools/up_to_date.sh check $(TYPES_RBS) bin/carat.rb "$(TYPES_KEY)" > /dev/null; then \
+	  echo "types: bin/carat.rb up to date, no compile ($(TYPES_RBS))" >&2; \
+	else \
+	  sh tools/up_to_date.sh begin $(TYPES_RBS); \
+	  $(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb $(RBS_FLAGS) --emit-rbs -o $(TYPES_RBS) > /dev/null \
+	    || { sh tools/up_to_date.sh drop $(TYPES_RBS); exit 1; }; \
+	  sh tools/up_to_date.sh stamp $(TYPES_RBS) bin/carat.rb "$(TYPES_KEY)"; \
+	fi
 	@cat $(TYPES_RBS)
 
-## gen-config: regenerate carat/domain/default_config.rb and carat/plugins/registry.rb from config/
+## gen-config: regenerate carat/domain/default_config.rb and carat/plugins/registry.rb from config/; it skips the compile of carat-gen-config when the binary is up to date (a passing make build stamps it), and always runs it
 gen-config:
 	@mkdir -p $(dir $(GEN_CONFIG_LOG))
-	@echo "spin build carat-gen-config, then run it"
-	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) || { rm -f $(GEN_CONFIG_BIN); exit 1; }
+	@if sh tools/up_to_date.sh check $(GEN_CONFIG_BIN) bin/carat-gen-config.rb "$(GEN_CONFIG_KEY)" > /dev/null; then \
+	  echo "gen-config: bin/carat-gen-config.rb up to date, no compile ($(GEN_CONFIG_BIN)), then run it"; \
+	else \
+	  echo "spin build carat-gen-config, then run it"; \
+	  sh tools/up_to_date.sh begin $(GEN_CONFIG_BIN); \
+	  SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) \
+	    || { sh tools/up_to_date.sh drop $(GEN_CONFIG_BIN); exit 1; }; \
+	  sh tools/up_to_date.sh stamp $(GEN_CONFIG_BIN) bin/carat-gen-config.rb "$(GEN_CONFIG_KEY)"; \
+	fi
 	@$(GEN_CONFIG_BIN)
 
 ## config-current: run gen-config and fail when it changed the config mirror or the plugin registry, which were then stale
@@ -657,6 +740,6 @@ help:
 	@echo "Carat targets:"
 	@grep -E '^## [a-z-]+:' $(MAKEFILE_LIST) | sed -E 's/^## ([a-z-]+): (.*)/  \1\t\2/' | expand -t 16
 	@echo
-	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
+	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  PARTS=\"$(PARTS)\"  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one test-timing lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help

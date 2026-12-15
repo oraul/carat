@@ -168,6 +168,8 @@ stub_shards() {
   mkdir -p "$tc/bin" "$tc/out"
   cat > "$tc/bin/spinel" <<'STUB'
 #!/bin/sh
+# the questions of tools/up_to_date.sh (the version, the load graph) are no compile
+case " $* " in *" --version "* | *" --dump-load-graph "*) exit 0 ;; esac
 out=
 root=
 while [ $# -gt 0 ]; do
