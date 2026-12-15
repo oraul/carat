@@ -7,7 +7,7 @@
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
 # generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid
-# gitconfig-zeros generators-staleclaim
+# gitconfig-zeros generators-staleclaim generators-reapclaim
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -464,6 +464,54 @@ group_generators_staleclaim() {
   same "and leaves no lock and no claim for it" 0 "$(find "$work/stale-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
 }
 
+# group_generators_reapclaim: an old claim of a killed takeover is removed
+# only by the one run that wins the claim of the removal
+# (LOCK.takeover.PID.reap), which checks the claim again under it, so two runs
+# never both remove a claim and both take the lock over; a run that finds the
+# claim of the removal made copies to a directory of its own and leaves both.
+group_generators_reapclaim() {
+  r=$work/reap-root
+  rm -rf "$r"
+  mkdir -p "$r" "$work/gen-tmp"
+  (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$r" && tar -xf -)
+  : > "$work/reap-hold"
+  gen_run "$r" "$work/r1.log" GEN_HOLD="$work/reap-hold" > "$work/r1.status" &
+  holder=$!
+  n=0
+  while [ ! -f "$work/reap-hold.started" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done
+  lock=$(find "$work/gen-tmp" -name '*.lock' | head -n 1)
+  rm -f "$work/reap-hold"
+  wait "$holder"
+  same "the first run ends with status 0" 0 "$(cat "$work/r1.status")"
+  [ -n "$lock" ] || { echo "fail: no lock was seen"; fail=1; return; }
+  sh -c 'exit 0' &
+  dead=$!
+  wait "$dead"
+  # an old claim and a claim of its removal just made (another run is
+  # removing it): left as they were, the run copies to a directory of its own
+  mkdir "$lock" "$lock.takeover.$dead" "$lock.takeover.$dead.reap"
+  echo "$dead" > "$lock/pid"
+  touch -t 200001010000 "$lock.takeover.$dead"
+  same "a run that finds the claim of the removal ends with status 0" 0 "$(gen_run "$r" "$work/r2.log")"
+  same "it copies to a directory of its own" yes "$([ "$(cat "$work/r2.log")" != "$(cat "$work/r1.log")" ] && echo yes || echo no)"
+  same "it leaves the old claim" yes "$([ -d "$lock.takeover.$dead" ] && echo yes || echo no)"
+  same "it leaves the claim of the removal" yes "$([ -d "$lock.takeover.$dead.reap" ] && echo yes || echo no)"
+  same "it leaves the lock" yes "$([ -d "$lock" ] && echo yes || echo no)"
+  # no claim of the removal: the old claim is removed, the lock taken over,
+  # and nothing is left
+  rmdir "$lock.takeover.$dead.reap"
+  rm -f "$work/r3.log"
+  same "a run that finds an old claim ends with status 0" 0 "$(gen_run "$r" "$work/r3.log")"
+  same "it takes the directory over" "$(cat "$work/r1.log")" "$(cat "$work/r3.log")"
+  same "and leaves no lock, no claim, and no claim of the removal" 0 "$(find "$work/gen-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
+  # a fresh claim of a dead lock is never removed, whatever the removal does
+  mkdir "$lock" "$lock.takeover.$dead"
+  echo "$dead" > "$lock/pid"
+  same "a run that finds a fresh claim ends with status 0" 0 "$(gen_run "$r" "$work/r4.log")"
+  same "it leaves the fresh claim" yes "$([ -d "$lock.takeover.$dead" ] && echo yes || echo no)"
+  same "and makes no claim of the removal" no "$([ -e "$lock.takeover.$dead.reap" ] && echo yes || echo no)"
+}
+
 # group_deferred_stamps: the entry of docs/deferred.md on content-keyed stamps
 # says what the time key of make-test-workflow task 4 cannot see and that the
 # entry stays open, and no longer waits on task 4; the design says the same.
@@ -498,7 +546,7 @@ group_gitconfig_count() {
   same "a count that is a number lists the rows" 0 "$?"
 }
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid gitconfig-zeros generators-staleclaim}
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid gitconfig-zeros generators-staleclaim generators-reapclaim}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -513,6 +561,8 @@ for g in $groups; do
     generators-nopid) group_generators_nopid ;;
     gitconfig-zeros) group_gitconfig_zeros ;;
     generators-staleclaim) group_generators_staleclaim ;;
+    generators-reapclaim) group_generators_reapclaim ;;
+   ) group_generators_pidreuse ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
