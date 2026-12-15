@@ -2447,6 +2447,7 @@ expect "rbs escapes: the ratchet group passes" 0 "^ok   rbs escapes: ratchet$" s
 expect "rbs escapes: the budget_env group passes" 0 "^ok   rbs escapes: budget_env$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh budget_env' _ "$here/.."
 expect "rbs escapes: the deferred group passes" 0 "^ok   rbs escapes: deferred$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh deferred' _ "$here/.."
 expect "rbs escapes: the wired group passes" 0 "^ok   rbs escapes: wired$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh wired' _ "$here/.."
+expect "rbs escapes: the marker_words group passes" 0 "^ok   rbs escapes: marker_words$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh marker_words' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,

@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet budget_env deferred wired
+# groups: classes table closed ratchet budget_env deferred wired marker_words
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -553,7 +553,24 @@ group_wired() {
   same "the default groups are the listed ones" "$listed" "$(sed -n 's/^groups=${\*:-\(.*\)}$/\1/p' "$here/rbs_escapes_test.sh")"
 }
 
-groups=${*:-classes table closed ratchet budget_env deferred wired}
+# group_marker_words: only the scripts that compile a real root through the
+# guard over a stub toolchain set CARAT_TOOLS_TEST (12 of the 53 at the
+# pin), so no text of the guard, of this test, or of the design says all of
+# them do, and each names the ones that do.
+group_marker_words() {
+  every="every tools test"
+  every="$every script"
+  which="tools test scripts that run the guard"
+  for f in "$here/spinel_warnings.sh" "$here/rbs_escapes_test.sh" "$(change_file design.md)"; do
+    same "$(basename "$f") does not say $every sets the marker" 0 "$(grep -c -F -- "$every" "$f")"
+    same "$(basename "$f") says which scripts set the marker" 1 "$([ "$(grep -c -F -- "$which" "$f")" -ge 1 ] && echo 1 || echo 0)"
+  done
+  total=$(ls "$here"/*_test.sh | wc -l)
+  marked=$(grep -l '^export CARAT_TOOLS_TEST=1' "$here"/*_test.sh | wc -l)
+  same "the marker is set by some tools test scripts, not all" 1 "$([ "$marked" -lt "$total" ] && echo 1 || echo 0)"
+}
+
+groups=${*:-classes table closed ratchet budget_env deferred wired marker_words}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
@@ -563,6 +580,7 @@ for g in $groups; do
     budget_env) group_budget_env ;;
     deferred) group_deferred ;;
     wired) group_wired ;;
+    marker_words) group_marker_words ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
