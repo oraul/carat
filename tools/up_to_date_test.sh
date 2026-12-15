@@ -310,21 +310,21 @@ group_test_one() {
   make_run "$d" test-one T=test/one.rb
   same "then an unchanged rerun skips again" "$n" "$(compiles "$d")"
   # a changed flag
-  make_run "$d" test-one T=test/one.rb $flag
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1
   n=$((n + 1))
   same "a changed flag recompiles" "$n" "$(compiles "$d")"
   grep -q -e '-O 1' "$d/calls" || { echo "fail: the changed flag reached Spinel"; fail=1; }
-  make_run "$d" test-one T=test/one.rb $flag
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1
   same "the changed flag again skips" "$n" "$(compiles "$d")"
   # a changed pin
-  make_run "$d" test-one T=test/one.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   n=$((n + 1))
   same "a changed pin recompiles" "$n" "$(compiles "$d")"
   # a changed Spinel
-  make_run "$d" test-one T=test/one.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   same "the pin again skips" "$n" "$(compiles "$d")"
   echo "spinel unreleased (cccccccccc) [gcc 13 (cc)]" > "$d/version"
-  make_run "$d" test-one T=test/one.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   n=$((n + 1))
   same "another Spinel recompiles" "$n" "$(compiles "$d")"
   # another test has a binary and a stamp of its own
@@ -332,14 +332,14 @@ group_test_one() {
   : > "$d/test/two.rb.expected"
   touch -t 202001010000 "$d/test/two.rb" "$d/test/two.rb.expected"
   printf '%s\n' "$d/test/two.rb" "$d/lib/a.rb" > "$d/graph"
-  make_run "$d" test-one T=test/two.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   n=$((n + 1))
   same "another test compiles" "$n" "$(compiles "$d")"
-  make_run "$d" test-one T=test/two.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   same "another test skips on its own stamp" "$n" "$(compiles "$d")"
   # a missing binary recompiles
   rm -f "$d/build/test-one/two"
-  make_run "$d" test-one T=test/two.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   n=$((n + 1))
   same "a missing binary recompiles" "$n" "$(compiles "$d")"
 }
