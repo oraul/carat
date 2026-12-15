@@ -496,7 +496,40 @@ group_ci_source() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source}
+# ci_snap DIR: what a checkout of Spinel shows of itself: its listing, down to
+# two levels, its checked-out commit, and the files git sees changed in it.
+ci_snap() {
+  find "$1/" -maxdepth 2 | sort | cksum
+  git -C "$1" rev-parse HEAD
+  git -C "$1" status --porcelain | wc -l
+}
+
+# group_ci_real_spinel: the check reads the pin from the real Spinel checkout
+# (TOOLS_CI_SOURCE=pin, the way CI's make spinel-source fills SPINEL_SRC) into
+# its empty directory and never touches the real one: its listing and its
+# checked-out commit are the same before and after, and the tests read the
+# copy.
+group_ci_real_spinel() {
+  ci_fixture
+  before=$(ci_snap "$ci_real")
+  ci_run 'cat "$SPINEL_SRC/src/probe.c"; git -C "$SPINEL_SRC" rev-parse HEAD; git -C "$SPINEL_SRC" rev-parse --is-shallow-repository' TOOLS_CI_SOURCE=pin
+  same "the check with the pin passes" 0 "$st"
+  matches "the tests read the pin's source in SPINEL_SRC" '^marker: the line a tools test reads$' "$out"
+  matches "SPINEL_SRC is at the pin" "^$ci_pin\$" "$out"
+  same "the real checkout keeps its listing, its commit, and its changes" "$before" "$(ci_snap "$ci_real")"
+  # the real checkout of this repository, when it is at the pin: the same
+  real="$root/tmp/.spinel"
+  pin=$(make --no-print-directory -s -C "$root" spinel-rev 2> /dev/null)
+  if [ -d "$real/.git" ] && [ "$(git -C "$real" rev-parse HEAD 2> /dev/null)" = "$pin" ]; then
+    before=$(ci_snap "$real")
+    env TOOLS_CI_CMD='ls "$SPINEL_SRC/Makefile"' TOOLS_CI_SOURCE=pin TOOLS_CI_TREE="$ci_tree" sh "$here/tools_ci.sh" run > "$work/ci.out" 2>&1
+    same "the check takes the pin from tmp/.spinel" 0 "$?"
+    same "tmp/.spinel keeps its listing, its commit, and its changes" "$before" "$(ci_snap "$real")"
+  fi
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -515,6 +548,7 @@ for g in $groups; do
     order) group_order ;;
     order-slices) group_order_slices ;;
     ci-source) group_ci_source ;;
+    ci-real-spinel) group_ci_real_spinel ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
