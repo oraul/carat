@@ -3032,6 +3032,7 @@ expect "tools speed: the rows group passes" 0 "^ok   tools speed: rows$" sh "$he
 expect "tools speed: the ci-source group passes" 0 "^ok   tools speed: ci-source$" sh "$here/tools_speed_test.sh" ci-source
 expect "tools speed: the ci-real-spinel group passes" 0 "^ok   tools speed: ci-real-spinel$" sh "$here/tools_speed_test.sh" ci-real-spinel
 expect "tools speed: the ci-fixture group passes" 0 "^ok   tools speed: ci-fixture$" sh "$here/tools_speed_test.sh" ci-fixture
+expect "tools speed: the ci-shallow group passes" 0 "^ok   tools speed: ci-shallow$" sh "$here/tools_speed_test.sh" ci-shallow
 
 settle_pool
 if [ -n "$only" ]; then

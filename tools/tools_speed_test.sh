@@ -551,7 +551,32 @@ group_ci_fixture() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture}
+# group_ci_shallow: the check runs in a clone of the committed head at depth
+# 2, CI's fetch-depth, so a test that reads history past a commit's first
+# parent fails there (the fixture counts three commits and the clone holds
+# two) and passes in a full clone (TOOLS_CI_DEPTH=0). The clone is a copy: the
+# repository it is made from is not written.
+group_ci_shallow() {
+  ci_fixture
+  deep='[ "$(git rev-list --count HEAD)" -ge 3 ]'
+  ci_run "$deep"
+  same "a test that reads the third commit fails in the check, at depth 2" yes "$([ "$st" -ne 0 ] && echo yes || echo no)"
+  ci_run "$deep" TOOLS_CI_DEPTH=0
+  same "it passes in a full clone" 0 "$st"
+  ci_run 'echo "shallow=$(git rev-parse --is-shallow-repository) commits=$(git rev-list --count HEAD) top=$(git rev-parse --show-toplevel) file=$(ls three.txt)"; touch scratch.txt'
+  matches "the clone is shallow and holds two commits and the head's files" '^shallow=true commits=2 top=.* file=three[.]txt$' "$out"
+  top=$(printf '%s\n' "$out" | sed -n 's/.* top=\(.*\) file=.*/\1/p')
+  same "the clone is not the repository it was made from" no "$([ "$top" = "$ci_tree" ] && echo yes || echo no)"
+  same "the repository it was made from is not written" no "$([ -e "$ci_tree/scratch.txt" ] && echo yes || echo no)"
+  ci_run 'git rev-parse --is-shallow-repository' TOOLS_CI_DEPTH=0
+  matches "a depth of 0 is a full clone" '^false$' "$out"
+  ci_run 'true' TOOLS_CI_DEPTH=deep
+  same "a depth that is no number is refused with exit 2" 2 "$st"
+  matches "the plan says the depth" '^clone: .* at depth 2' "$(sh "$here/tools_ci.sh" plan 2>&1)"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture ci-shallow}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -572,6 +597,7 @@ for g in $groups; do
     ci-source) group_ci_source ;;
     ci-real-spinel) group_ci_real_spinel ;;
     ci-fixture) group_ci_fixture ;;
+    ci-shallow) group_ci_shallow ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
