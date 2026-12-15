@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile pr_text
+# groups: classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile pr_text pr_review_count
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -669,7 +669,20 @@ group_pr_text() {
   same "the Changes section names the manual async double" 1 "$([ "$(grep -c -F -- 'carat/doubles/manual_async.rb' "$pr")" -ge 1 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile pr_text}
+# group_pr_review_count: the Testing section of the pull request text names
+# the review tasks of tasks.md by their count, the lines marked [review], and
+# no longer says how many rounds or findings there were, a figure that went
+# stale each time a round added a task.
+group_pr_review_count() {
+  pr=$(change_file pr.md)
+  tasks=$(change_file tasks.md)
+  n=$(grep -c -E '^- \[.\] [0-9]+\.[0-9]+ .*\[review\]' "$tasks")
+  same "tasks.md holds review tasks" 1 "$([ "$n" -ge 1 ] && echo 1 || echo 0)"
+  same "the Testing section names the $n review tasks of tasks.md" 1 "$([ "$(grep -c -F -- "closed by the $n review tasks" "$pr")" -ge 1 ] && echo 1 || echo 0)"
+  lacks "the Testing section counts no round or finding" 'in [a-z]+ rounds|raised [a-z0-9]+ findings' "$(cat "$pr")"
+}
+
+groups=${*:-classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile pr_text pr_review_count}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
@@ -685,6 +698,7 @@ for g in $groups; do
     docs) group_docs ;;
     bench_compile) group_bench_compile ;;
     pr_text) group_pr_text ;;
+    pr_review_count) group_pr_review_count ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

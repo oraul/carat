@@ -2453,6 +2453,7 @@ expect "rbs escapes: the marker_words group passes" 0 "^ok   rbs escapes: marker
 expect "rbs escapes: the docs group passes" 0 "^ok   rbs escapes: docs$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh docs' _ "$here/.."
 expect "rbs escapes: the bench_compile group passes" 0 "^ok   rbs escapes: bench_compile$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh bench_compile' _ "$here/.."
 expect "rbs escapes: the pr_text group passes" 0 "^ok   rbs escapes: pr_text$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh pr_text' _ "$here/.."
+expect "rbs escapes: the pr_review_count group passes" 0 "^ok   rbs escapes: pr_review_count$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh pr_review_count' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,
