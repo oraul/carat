@@ -513,7 +513,7 @@ group_env() {
 
 # design_file: the design of this change, open or archived.
 design_file() {
-  for d in "$root/openspec/changes/tools-test-speed" "$root"/openspec/changes/archive/*-tools-test-speed; do
+  for d in "$root/openspec/changes/tools-test-speed" "$root"/openspec/changes/archive/????-??-??-tools-test-speed; do
     [ -f "$d/design.md" ] && { printf '%s' "$d/design.md"; return; }
   done
 }
