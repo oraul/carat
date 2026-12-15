@@ -34,6 +34,10 @@ total=0
 . "$here/job_pool.sh"
 pool=$work/pool
 pool_init "$pool" "${TOOLS_TEST_JOBS:-4}"
+# TOOLS_TEST_TIMES=FILE: one line a case, the whole seconds, the group, and the
+# name apart by tabs (pooled cases through pool_times, serial ones here).
+pool_times=${TOOLS_TEST_TIMES:-}
+if [ -n "$pool_times" ]; then : > "$pool_times"; fi
 pool_home=$(cd "$here/.." && pwd)
 
 # TOOLS_TEST_ONLY: a list of groups (commas or spaces), and the run holds only
@@ -102,7 +106,7 @@ selected() {
 expect() {
   name=$1 want=$2 pattern=$3
   shift 3
-  if [ -n "$only" ] || [ -n "${TOOLS_TEST_LIST:-}" ]; then
+  if [ -n "$only" ] || [ -n "${TOOLS_TEST_LIST:-}" ] || [ -n "${TOOLS_TEST_TIMES:-}" ]; then
     group=$(row_group "$@")
     if [ -n "$only" ] && ! selected "$group" "$name"; then
       skipped=$((skipped + 1))
@@ -121,11 +125,14 @@ expect() {
     printf '%s\n' "$name" > "$pool/$pool_n.name"
     printf '%s\n' "$want" > "$pool/$pool_n.want"
     printf '%s\n' "$pattern" > "$pool/$pool_n.pattern"
+    printf '%s\n' "${group:-}" > "$pool/$pool_n.group"
     return
   fi
   pool_quiet "$@"
+  if [ -n "$pool_times" ]; then t0=$(date +%s); fi
   out=$("$@" 2>&1)
   got=$?
+  if [ -n "$pool_times" ]; then printf '%s\t%s\t%s\n' $(($(date +%s) - t0)) "$group" "$name" >> "$pool_times"; fi
   verdict "$name" "$want" "$pattern" "$got" "$out"
 }
 
@@ -147,6 +154,7 @@ settle_pool() {
   pool_wait
   i=1
   while [ "$i" -le "$pool_n" ]; do
+    if [ -n "$pool_times" ]; then printf '%s\t%s\t%s\n' "$(pool_secs "$i")" "$(cat "$pool/$i.group")" "$(cat "$pool/$i.name")" >> "$pool_times"; fi
     verdict "$(cat "$pool/$i.name")" "$(cat "$pool/$i.want")" "$(cat "$pool/$i.pattern")" "$(pool_status "$i")" "$(pool_out "$i")"
     i=$((i + 1))
   done
@@ -2992,6 +3000,7 @@ expect "tools speed: the changed group passes" 0 "^ok   tools speed: changed$" s
 expect "tools speed: the full group passes" 0 "^ok   tools speed: full$" sh "$here/tools_speed_test.sh" full
 expect "tools speed: the contributor group passes" 0 "^ok   tools speed: contributor$" sh "$here/tools_speed_test.sh" contributor
 expect "tools speed: the scoped-docs group passes" 0 "^ok   tools speed: scoped-docs$" sh "$here/tools_speed_test.sh" scoped-docs
+expect "tools speed: the times group passes" 0 "^ok   tools speed: times$" sh "$here/tools_speed_test.sh" times
 
 settle_pool
 if [ -n "$only" ]; then
