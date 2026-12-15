@@ -529,7 +529,29 @@ group_ci_real_spinel() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel}
+# group_ci_fixture: a tools test that reads Spinel's sources (the fixture
+# greps src/probe.c of SPINEL_SRC, the way the upstream probes of
+# spinel_pin_test.sh read their sites) fails under the check named
+# tools-test-ci with SPINEL_SRC left empty, which is what CI had before its
+# step make spinel-source, and passes when the check provides the source,
+# which is what make tools-test-ci does.
+group_ci_fixture() {
+  ci_fixture
+  reads='grep -q "marker: the line" "$SPINEL_SRC/src/probe.c"'
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL TOOLS_CI_CMD="$reads" TOOLS_CI_SOURCE=none TOOLS_CI_REAL_SPINEL="$ci_real" TOOLS_CI_REF="$ci_pin" TOOLS_CI_TREE="$ci_tree" make -s -C "$root" tools-test-ci > "$work/ci.out" 2>&1
+  same "a test that reads Spinel's source fails under the check with no source" yes "$([ "$?" -ne 0 ] && echo yes || echo no)"
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL TOOLS_CI_CMD="$reads" TOOLS_CI_REAL_SPINEL="$ci_real" TOOLS_CI_REF="$ci_pin" TOOLS_CI_TREE="$ci_tree" make -s -C "$root" tools-test-ci > "$work/ci.out" 2>&1
+  same "it passes when the check provides the source, as make tools-test-ci does" 0 "$?"
+  ci_run "$reads" TOOLS_CI_SOURCE=pin
+  same "it passes with the source from the script too" 0 "$st"
+  ci_run "$reads" TOOLS_CI_SOURCE=none
+  same "it fails with no source from the script too" yes "$([ "$st" -ne 0 ] && echo yes || echo no)"
+  ci_run "$reads" TOOLS_CI_SOURCE=nope
+  same "a source that is neither pin nor none is refused with exit 2" 2 "$st"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -549,6 +571,7 @@ for g in $groups; do
     order-slices) group_order_slices ;;
     ci-source) group_ci_source ;;
     ci-real-spinel) group_ci_real_spinel ;;
+    ci-fixture) group_ci_fixture ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
