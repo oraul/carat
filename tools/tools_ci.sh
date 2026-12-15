@@ -11,7 +11,8 @@
 #
 # Usage: sh tools/tools_ci.sh run
 #   runs TOOLS_CI_CMD (default make tools-test, with no TOOLS_TEST_ONLY,
-#   TOOLS_TEST_LIST, or TOOLS_TEST_TIMES, so every row runs) in the clone with
+#   TOOLS_TEST_LIST, or TOOLS_TEST_TIMES, so every row runs, and no MAKELEVEL,
+#   MAKEFLAGS, or MFLAGS of the make that started it) in the clone with
 #   SPINEL_SRC at an empty scratch directory, and exits with its status; the
 #   scratch files go away at the end. Commit first: the clone holds the
 #   committed head, not the working tree.
@@ -108,7 +109,7 @@ fi
 
 echo "tools-test-ci: clone of $head at depth $depth, SPINEL_SRC $source_mode, ready in $(($(date +%s) - start)) s"
 cd "$work/tree" || exit 2
-env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST -u TOOLS_TEST_TIMES \
+env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST -u TOOLS_TEST_TIMES -u MAKELEVEL -u MAKEFLAGS -u MFLAGS \
   PREFIX="$prefix" SPINEL_SRC="$work/spinel" sh -c "$cmd"
 status=$?
 echo "tools-test-ci: exit $status after $(($(date +%s) - start)) s"
