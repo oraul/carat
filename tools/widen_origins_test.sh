@@ -176,9 +176,14 @@ per origin:
   same "it compiles the root once, with the spin flags, the root, and its flags" "cwd=$work/tree timing=1 args=--stub-flag -I $work/tree test/editor_motions.rb -c -O 0 --warn-widen -o build/widen/test_editor_motions.c" "$(cat "$work/stub/log")"
   same "it keeps the log and the C file in the directory" "test_editor_motions.c
 test_editor_motions.log" "$(ls "$work/tree/build/widen")"
-  same "it prints the root, the builds, then the counts" "root: test/editor_motions.rb
+  want_out="root: test/editor_motions.rb
 elaboration builds: 17
-$(printf '%s\n' "$want_all" | awk '/^per /{n=0} /^ +[0-9]/{if (++n > 3) next} {print}')" "$(cat "$work/out")"
+$(printf '%s\n' "$want_all" | awk '/^per /{n=0} /^ +[0-9]/{if (++n > 3) next} {print}')"
+  same "it prints the root, the builds, then the counts" "$want_out" "$(head -n "$(printf '%s\n' "$want_out" | wc -l)" "$work/out")"
+  rest=$(tail -n +"$(($(printf '%s\n' "$want_out" | wc -l) + 1))" "$work/out")
+  same "it prints the slots counted apart by cause after the counts" "widen-origins: test/editor_motions.rb: 5 slot(s) counted apart in 14 classes" "$(printf '%s\n' "$rest" | sed -n 1p)"
+  same "it prints each class once" 14 "$(printf '%s\n' "$rest" | grep -c '^class ')"
+  same "it ends with the guard's own line of the counted-apart slots" "widen-origins: test/editor_motions.rb: 3 widened slot(s) made by Spinel and 2 declared untyped: counted apart, not failed" "$(printf '%s\n' "$rest" | tail -n 1)"
   rm -f "$work/stub/log"
   (cd "$work/tree" && env PATH="$work/tc:$PATH" STUB_DIR="$work/stub" STUB_STATUS=3 sh "$script" run test/editor_motions.rb 3 build/widen -c) > "$work/out" 2> "$work/err"
   same "a compile that fails fails the run" 1 "$?"
