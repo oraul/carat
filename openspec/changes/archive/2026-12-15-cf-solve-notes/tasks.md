@@ -10,3 +10,8 @@
 ## 2. Review findings
 
 - [x] 2.1 Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3 (finding: Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3) [review] (test: sh tools/cf_solve_notes_test.sh pointer)
+
+## 3. Test fixes the verify step needed
+
+- [ ] 3.1 The plans-into moved, proposals, and mapped rows also accept the archived directory of a change (test: sh tools/workflow_test.sh plans-into-archived)
+- [ ] 3.2 The queue pin of docs/queue-feature.md is the file at main 79412b66 (test: sh tools/workflow_test.sh plans-into-queue-feature)
