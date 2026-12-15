@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -761,7 +761,21 @@ group_both_paths() {
   same "a missing snapshot is named" 1 "$(grep -c 'no snapshot test/one.rb.expected' "$d/out" | tr -d ' ')"
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths}
+# group_docs_runner: docs/conventions.md says which path make test-one runs
+# and when, in the command table and where the test runner is described.
+group_docs_runner() {
+  doc=$root/docs/conventions.md
+  row=$(grep -F -e '| `make test-one T=test/NAME.rb` |' "$doc")
+  same "the command table has one row for make test-one" 1 "$(printf '%s\n' "$row" | grep -c . | tr -d ' ')"
+  for word in 'build/test/run_all' 'shard' 'up to date for every file' 'compiles the test alone' 'the runner is missing' 'did not finish' 'in no shard' 'never passes' 'build/test-one' 'byte for byte'; do
+    same "the row of make test-one says: $word" 1 "$(printf '%s\n' "$row" | grep -c -F -e "$word" | tr -d ' ')"
+  done
+  same "the description of the runner no longer says make test-one compiles one test on its own, for quick iteration" 0 "$(grep -c -F -e 'compiles one test on its own, for quick iteration' "$doc" | tr -d ' ')"
+  same "the description of the runner says where make test-one runs a test from" 1 "$(grep -c -F -e 'make test-one T=test/NAME.rb` runs one test from the runner' "$doc" | tr -d ' ')"
+  same "the stage list paragraph no longer says make test-one compiles and runs one test on its own" 0 "$(grep -c -F -e 'make test-one T=test/NAME.rb` compiles and runs one test on its own' "$doc" | tr -d ' ')"
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile runner-path single-path both-paths docs-runner}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -777,6 +791,7 @@ for g in $groups; do
     runner-path) group_runner_path ;;
     single-path) group_single_path ;;
     both-paths) group_both_paths ;;
+    docs-runner) group_docs_runner ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
