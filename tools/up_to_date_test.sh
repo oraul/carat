@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one
+# groups: check stamp test-one docs-one
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -326,12 +326,23 @@ group_test_one() {
   same "a missing binary recompiles" "$n" "$(compiles "$d")"
 }
 
-groups=${*:-check stamp test-one}
+# group_docs_one: docs/conventions.md says what make test-one skips and when.
+group_docs_one() {
+  doc=$root/docs/conventions.md
+  row=$(grep -F -e '| `make test-one T=test/NAME.rb` |' "$doc")
+  same "the command table has one row for make test-one" 1 "$(printf '%s\n' "$row" | grep -c . | tr -d ' ')"
+  for word in 'up to date' 'skips' 'tools/up_to_date.sh' 'build/test-one/NAME.stamp' 'load graph' 'recompiles' 'the pin' 'the snapshot' 'every call' 'no binary'; do
+    same "the row of make test-one says: $word" 1 "$(printf '%s\n' "$row" | grep -c -F -e "$word" | tr -d ' ')"
+  done
+}
+
+groups=${*:-check stamp test-one docs-one}
 for g in $groups; do
   case $g in
     check) group_check ;;
     stamp) group_stamp ;;
     test-one) group_test_one ;;
+    docs-one) group_docs_one ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
