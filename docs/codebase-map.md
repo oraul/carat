@@ -1745,6 +1745,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/scan_locale_test.sh`
 - `tools/seed_reruns_test.sh`
 - `tools/spinel_pin_test.sh`
+- `tools/test_timing_test.sh`
 - `tools/tools_backlog_test.sh`
 - `tools/tools_speed_test.sh`
 - `tools/tools_test.sh`

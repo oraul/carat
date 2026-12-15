@@ -3061,6 +3061,13 @@ expect "tools speed: the design-found group passes" 0 "^ok   tools speed: design
 expect "tools speed: the stamp-serial group passes" 0 "^ok   tools speed: stamp-serial$" sh "$here/tools_speed_test.sh" stamp-serial
 expect "tools speed: the deferred-served group passes" 0 "^ok   tools speed: deferred-served$" sh "$here/tools_speed_test.sh" deferred-served
 
+# The measurement of the change make-test-workflow (tools/test_timing_test.sh):
+# the seconds of each test, make test-one's report, the report and the ranking
+# of tools/test_timing.sh, make test-timing, the counts of assertions.
+section test_timing
+expect "test timing: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/test_timing_test.sh" nope
+expect "test timing: the run-times group passes" 0 "^ok   test timing: run-times$" sh "$here/test_timing_test.sh" run-times
+
 settle_pool
 if [ -n "$only" ]; then
   echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
