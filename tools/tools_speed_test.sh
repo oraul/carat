@@ -5,7 +5,7 @@
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
-# scoped-docs times workflow-shards env rows design
+# scoped-docs times workflow-shards env rows design order
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -378,7 +378,23 @@ group_rows() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows}
+# group_order: the timed probes of the pin test (upstream-*), which wait for
+# every running job and then run alone, are the first rows of tools_test.sh,
+# before any job starts, so they never wait for a long one; the every-group row
+# of workflow_test.sh, the longest case, follows them at once. Without a
+# toolchain the probes are not there and the workflow row is the first.
+group_order() {
+  tools_test TOOLS_TEST_LIST=1
+  rows=$(printf '%s\n' "$out" | grep "$(printf '\t')")
+  if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+    same "the first seven rows are the timed probes" 7 "$(printf '%s\n' "$rows" | head -n 7 | grep -c 'upstream-')"
+    same "no timed probe comes after them" 7 "$(printf '%s\n' "$rows" | grep -c 'upstream-')"
+  fi
+  same "the every-group row of workflow_test.sh is among the first fifteen" 1 "$(printf '%s\n' "$rows" | head -n 15 | grep -c 'workflow: tools/workflow_test.sh passes every group')"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows order}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -393,6 +409,7 @@ for g in $groups; do
     workflow-shards) group_workflow_shards ;;
     env) group_env ;;
     rows) group_rows ;;
+    order) group_order ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
