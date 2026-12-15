@@ -174,12 +174,16 @@ group_message() {
   expect "message: refuses a change with no pr.md" 1 'refused: no pr.md for nochange' sh -c "cd '$work/msg' && sh '$wsh' message nochange"
 }
 
+# JS_SHARED: the shell text and helpers the detached tdd and stage commands of
+# deliver.js share, defined before whatever js names.
+JS_SHARED="GROUP_ALIVE RUN_DONE RUN_EXIT runEnded endGroup detachedStart"
+
 # js NAMES EXPR: prints the JSON of EXPR evaluated after the named
 # top-level functions and constants of deliver.js.
 js() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   {
-    for n in $1; do
+    for n in $1 $JS_SHARED; do
       awk -v n="$n" 'index($0, "function " n "(") == 1 { on = 1 }
         on { print; if ($0 == "}") exit; next }
         index($0, "const " n " = ") == 1 { print; exit }' "$wf"
@@ -516,6 +520,8 @@ async function agent(prompt, opts) {
     if (label.indexOf('runner: docs-lint wait') === 0 && scenario === 'stageslow') return { exit: 0, output: 'still running\nrun-exit=75' }
     // stageceiling: a stage's wait ends it at the ceiling, as the wait command does
     if (scenario === 'stageceiling' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'tail line\nthe stage was still running at 801 s, over the ceiling of 800 s, and its group was ended\nrun-exit=1' }
+    // stageemptyfail: a stage's wait fails with no output, as a wait at a moved head does
+    if (scenario === 'stageemptyfail' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'run-exit=1' }
     // stagefail: a stage's wait ends with its own exit 2 and some output
     if (scenario === 'stagefail' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'boom\nrun-exit=2' }
     if (scenario === 'tddslow' && /^runner: tdd wait/.test(label)) return { exit: 0, output: 'still running\nrun-exit=75' }
@@ -4505,6 +4511,16 @@ group_stage_head() {
   expect "stage-head: a stage that is still going waits as before" 0 '^still running exit 75 $' stage_wait_line "$work/stage-head" 'partial\n'
 }
 
+group_stage_tdd_kept() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "stage-tdd-kept: deliver.js ends a process group in one place, shared by the tdd proof and the stages" 0 '^1$' sh -c "grep -c -F 'kill -TERM' '$wf'; true"
+  expect "stage-tdd-kept: deliver.js tests that a group lives in one place" 0 '^1$' sh -c "grep -c -F '\$2 !~ /^Z/' '$wf'; true"
+  expect "stage-tdd-kept: deliver.js starts a detached run in one place" 0 '^1$' sh -c "grep -c -F 'setsid nohup' '$wf'; true"
+  expect "stage-tdd-kept: the tdd proof's detached rows still pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-detached tdd-still-running tdd-wait-dead tdd-owner-start tdd-owner-doc tdd-owner-guard
+  expect "stage-tdd-kept: the tdd proof still starts and waits under its own labels" 0 '"runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
+  expect "stage-tdd-kept: a stage wait that fails with no output says the head may have moved" 0 '"stopped":"verify failed 3 times: docs-lint failed with exit 1: no output, the head may have moved' flow2 stageemptyfail "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
@@ -4542,7 +4558,7 @@ if [ $# -eq 0 ]; then
   exit "$status"
 fi
 
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still stage-ceiling stage-head}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still stage-ceiling stage-head stage-tdd-kept}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
