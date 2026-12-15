@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -51,6 +51,7 @@ fixture() {
   : > "$d/lib/b.rb"
   mkdir -p "$d/bin" "$d/bench" "$d/test/runner"
   : > "$d/bin/carat.rb"
+  : > "$d/bin/carat-gen-config.rb"
   : > "$d/bench/keys.rb"
   printf '#!/bin/sh\nexit 0\n' > "$d/bench/run.sh"
   for k in 1 2 3 4; do : > "$d/test/runner/shard_$k.rb"; done
@@ -95,7 +96,9 @@ STUB
 dir=${STUB_DIR:?}
 if [ "$1" = flags ]; then
   if [ "${2:-}" = --deps ]; then cat "$dir/deps"; else cat "$dir/flags"; fi
+  exit 0
 fi
+[ "$1" = build ] && { mkdir -p build/bin; exec spinel bin/$2.rb -o build/bin/$2; }
 exit 0
 STUB
   chmod +x "$d/tc/bin/spinel" "$d/tc/bin/spin"
@@ -297,21 +300,21 @@ group_test_one() {
   make_run "$d" test-one T=test/one.rb
   same "then an unchanged rerun skips again" "$n" "$(compiles "$d")"
   # a changed flag
-  make_run "$d" test-one T=test/one.rb TEST_OPT=1
+  make_run "$d" test-one T=test/one.rb $flag
   n=$((n + 1))
   same "a changed flag recompiles" "$n" "$(compiles "$d")"
   grep -q -e '-O 1' "$d/calls" || { echo "fail: the changed flag reached Spinel"; fail=1; }
-  make_run "$d" test-one T=test/one.rb TEST_OPT=1
+  make_run "$d" test-one T=test/one.rb $flag
   same "the changed flag again skips" "$n" "$(compiles "$d")"
   # a changed pin
-  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/one.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   n=$((n + 1))
   same "a changed pin recompiles" "$n" "$(compiles "$d")"
   # a changed Spinel
-  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/one.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   same "the pin again skips" "$n" "$(compiles "$d")"
   echo "spinel unreleased (cccccccccc) [gcc 13 (cc)]" > "$d/version"
-  make_run "$d" test-one T=test/one.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/one.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   n=$((n + 1))
   same "another Spinel recompiles" "$n" "$(compiles "$d")"
   # another test has a binary and a stamp of its own
@@ -319,14 +322,14 @@ group_test_one() {
   : > "$d/test/two.rb.expected"
   touch -t 202001010000 "$d/test/two.rb" "$d/test/two.rb.expected"
   printf '%s\n' "$d/test/two.rb" "$d/lib/a.rb" > "$d/graph"
-  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/two.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   n=$((n + 1))
   same "another test compiles" "$n" "$(compiles "$d")"
-  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/two.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   same "another test skips on its own stamp" "$n" "$(compiles "$d")"
   # a missing binary recompiles
   rm -f "$d/build/test-one/two"
-  make_run "$d" test-one T=test/two.rb TEST_OPT=1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567
+  make_run "$d" test-one T=test/two.rb $flag SPINEL_REF=0123456789abcdef0123456789abcdef01234567
   n=$((n + 1))
   same "a missing binary recompiles" "$n" "$(compiles "$d")"
 }
@@ -367,14 +370,15 @@ bins_of() {
   echo "$b $s"
 }
 
-# dev_compile_case LABEL TARGET WANT BIN...: make TARGET, which compiles WANT
-# programs into the binaries BIN (the label of its compile lines is LABEL),
+# dev_compile_case LABEL TARGET WANT FLAG BIN...: make TARGET, which compiles
+# WANT programs into the binaries BIN (the label of its compile lines is
+# LABEL; FLAG is a make variable the key of its stamp holds),
 # skips the compiles when nothing changed and says so, recompiles on a
 # changed file it loads, a changed flag, and a missing binary, and leaves no
 # binary and no stamp after a compile that warned or failed.
 dev_compile_case() {
-  label=$1 target=$2 want=$3
-  shift 3
+  label=$1 target=$2 want=$3 flag=$4
+  shift 4
   d=$work/dev-$target
   fixture "$d"
   make_run "$d" "$target" ANALYSIS_BOUNDS=
@@ -392,27 +396,27 @@ dev_compile_case() {
   touch -t 202001010000 "$d/lib/a.rb"
   make_run "$d" "$target" ANALYSIS_BOUNDS=
   same "$target: the rerun after the edit skips: the compile took it" "$((want * 2))" "$(compiles "$d")"
-  make_run "$d" "$target" ANALYSIS_BOUNDS= TEST_OPT=1
+  make_run "$d" "$target" ANALYSIS_BOUNDS= $flag
   same "$target: a changed flag recompiles" "$((want * 3))" "$(compiles "$d")"
   rm -f "$d/$1"
-  make_run "$d" "$target" ANALYSIS_BOUNDS= TEST_OPT=1
+  make_run "$d" "$target" ANALYSIS_BOUNDS= $flag
   same "$target: a missing binary recompiles it alone" "$((want * 3 + 1))" "$(compiles "$d")"
   # a compile that warns leaves no binary and no stamp, and removes the old ones
   touch -t 203001010000 "$d/lib/b.rb"
   echo warn > "$d/mode"
-  make_run "$d" "$target" ANALYSIS_BOUNDS= TEST_OPT=1
+  make_run "$d" "$target" ANALYSIS_BOUNDS= $flag
   same "$target: a compile that warns fails the target" 2 "$?"
   same "$target: the warning is reported" yes "$(grep -q warning "$d/out" && echo yes || echo no)"
   same "$target: a compile that warns leaves no binary and no stamp" "0 0" "$(bins_of "$d" "$@")"
   # a compile that fails leaves neither, and a call after it compiles again
   echo ok > "$d/mode"
   touch -t 202001010000 "$d/lib/b.rb"
-  make_run "$d" "$target" ANALYSIS_BOUNDS= TEST_OPT=1
+  make_run "$d" "$target" ANALYSIS_BOUNDS= $flag
   same "$target: the passing compile after it passes" 0 "$?"
   same "$target: the passing compile leaves every binary and its stamp" "$# $#" "$(bins_of "$d" "$@")"
   touch -t 203001010000 "$d/lib/b.rb"
   echo fail > "$d/mode"
-  make_run "$d" "$target" ANALYSIS_BOUNDS= TEST_OPT=1
+  make_run "$d" "$target" ANALYSIS_BOUNDS= $flag
   same "$target: a compile that fails fails the target" 2 "$?"
   same "$target: a compile that fails leaves no binary and no stamp" "0 0" "$(bins_of "$d" "$@")"
 }
@@ -423,12 +427,21 @@ dev_compile_case() {
 # or warned compile.
 group_dev_compile() {
   [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
-  dev_compile_case dev-build dev-build 1 build/dev/carat
-  dev_compile_case test-build test-build 4 build/test/run_all_1 build/test/run_all_2 build/test/run_all_3 build/test/run_all_4
-  dev_compile_case bench-budget bench-budget 1 build/bench/keys-budget
+  dev_compile_case dev-build dev-build 1 TEST_OPT=1 build/dev/carat
+  dev_compile_case test-build test-build 4 TEST_OPT=1 build/test/run_all_1 build/test/run_all_2 build/test/run_all_3 build/test/run_all_4
+  dev_compile_case bench-budget bench-budget 1 TEST_OPT=1 build/bench/keys-budget
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile}
+# group_types_gen_config: make types and make gen-config skip their compile
+# when it is up to date by the same check, recompile on a change, and leave
+# no output and no stamp after a compile that warned or failed.
+group_types_gen_config() {
+  [ -f "$here/up_to_date.sh" ] || { echo "fail: tools/up_to_date.sh does not exist"; fail=1; return; }
+  dev_compile_case types types 1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567 tmp/.types/carat.rbs
+  dev_compile_case gen-config gen-config 1 SPINEL_REF=0123456789abcdef0123456789abcdef01234567 build/bin/carat-gen-config
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -437,6 +450,7 @@ for g in $groups; do
     docs-one) group_docs_one ;;
     figures-one) group_figures_one ;;
     dev-compile) group_dev_compile ;;
+    types-gen-config) group_types_gen_config ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
