@@ -7,7 +7,7 @@
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
 # generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid
-# gitconfig-zeros
+# gitconfig-zeros generators-staleclaim
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -421,6 +421,49 @@ group_generators_nopid() {
   same "and leaves no lock and no claim" 0 "$(find "$work/nopid-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
 }
 
+# group_generators_staleclaim: a claim LOCK.takeover.PID (or .none) left by a
+# run killed during a takeover, older than a minute, is removed by the next
+# run, which then takes the dead lock over; a claim that is fresh is left as
+# it was; a takeover leaves no lock and no claim.
+group_generators_staleclaim() {
+  r=$work/stale-root
+  rm -rf "$r"
+  mkdir -p "$r" "$work/stale-tmp"
+  (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$r" && tar -xf -)
+  : > "$work/stale-hold"
+  gen_run "$r" "$work/s1.log" TMPDIR="$work/stale-tmp" GEN_HOLD="$work/stale-hold" > "$work/s1.status" &
+  holder=$!
+  n=0
+  while [ ! -f "$work/stale-hold.started" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done
+  lock=$(find "$work/stale-tmp" -name '*.lock' | head -n 1)
+  rm -f "$work/stale-hold"
+  wait "$holder"
+  same "the first run ends with status 0" 0 "$(cat "$work/s1.status")"
+  [ -n "$lock" ] || { echo "fail: no lock was seen"; fail=1; return; }
+  sh -c 'exit 0' &
+  dead=$!
+  wait "$dead"
+  # a lock of a process that is gone, a claim just made: left as it was
+  mkdir "$lock" "$lock.takeover.$dead"
+  echo "$dead" > "$lock/pid"
+  same "a run that finds a fresh claim ends with status 0" 0 "$(gen_run "$r" "$work/s2.log" TMPDIR="$work/stale-tmp")"
+  same "it copies to a directory of its own" yes "$([ "$(cat "$work/s2.log")" != "$(cat "$work/s1.log")" ] && echo yes || echo no)"
+  same "it leaves the fresh claim" yes "$([ -d "$lock.takeover.$dead" ] && echo yes || echo no)"
+  # the same claim, older than a minute: removed, the lock taken over
+  touch -t 200001010000 "$lock.takeover.$dead"
+  rm -f "$work/s3.log"
+  same "a run that finds an old claim ends with status 0" 0 "$(gen_run "$r" "$work/s3.log" TMPDIR="$work/stale-tmp")"
+  same "it takes the directory over" "$(cat "$work/s1.log")" "$(cat "$work/s3.log")"
+  same "and leaves no lock and no claim" 0 "$(find "$work/stale-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
+  # a lock with no pid, old, with an old claim .none: the same
+  mkdir "$lock" "$lock.takeover.none"
+  touch -t 200001010000 "$lock" "$lock.takeover.none"
+  rm -f "$work/s4.log"
+  same "a run that finds an old claim of a lock with no pid ends with status 0" 0 "$(gen_run "$r" "$work/s4.log" TMPDIR="$work/stale-tmp")"
+  same "it takes that directory over" "$(cat "$work/s1.log")" "$(cat "$work/s4.log")"
+  same "and leaves no lock and no claim for it" 0 "$(find "$work/stale-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
+}
+
 # group_deferred_stamps: the entry of docs/deferred.md on content-keyed stamps
 # says what the time key of make-test-workflow task 4 cannot see and that the
 # entry stays open, and no longer waits on task 4; the design says the same.
@@ -455,7 +498,7 @@ group_gitconfig_count() {
   same "a count that is a number lists the rows" 0 "$?"
 }
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid gitconfig-zeros}
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid gitconfig-zeros generators-staleclaim}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -469,6 +512,7 @@ for g in $groups; do
     gitconfig-count) group_gitconfig_count ;;
     generators-nopid) group_generators_nopid ;;
     gitconfig-zeros) group_gitconfig_zeros ;;
+    generators-staleclaim) group_generators_staleclaim ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
