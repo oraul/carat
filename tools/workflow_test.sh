@@ -4255,7 +4255,7 @@ path_repo() {
   printf 'out=$(ruby -v 2>&1); s=$?; test "$s" = 127 || exit 1\ncase "$out" in *"never runs a CRuby"*) test -f r.txt ;; *) exit 1 ;; esac\n' > check_r.sh && commit_all "test(t1-4): require r.txt"
   echo r > r.txt && commit_all "feat(t1-4): add r.txt"
   printf 'out=$(ruby -v 2>&1)\ncase "$out" in *"never runs a CRuby"*) exit 1 ;; esac\nexit 0\n' > gone_r.sh
-  printf 'echo "$PATH" >> "$PATHLOG"; test -f l.txt\n' > check_l.sh && commit_all "test(t1-6): require l.txt"
+  printf 'echo "$PATH" >> "$PATHLOG"; test -f l.txt\n' > check_l.sh && printf 'echo "$PATH" >> "$PATHLOG.gone"; exit 1\n' > gone_l.sh && commit_all "test(t1-6): require l.txt"
   echo l > l.txt && commit_all "feat(t1-6): add l.txt"
   mkdir -p openspec/changes/c
   cat > openspec/changes/c/tasks.md <<'EOF2'
@@ -4267,6 +4267,7 @@ path_repo() {
 - [x] 1.4 ruby reaches the stub (test: sh check_r.sh)
 - [x] 1.5 a gone search that runs ruby (gone: sh gone_r.sh)
 - [x] 1.6 the PATH is logged (test: sh check_l.sh)
+- [x] 1.7 a gone search that logs its PATH (gone: sh gone_l.sh)
 EOF2
   commit_all "docs: tasks"
   mkdir -p tmp/.toolchain/bin
@@ -4294,6 +4295,55 @@ group_tdd_path_ruby() {
   [ -d "$work/path" ] || path_repo "$work/path"
   expect "tdd-path-ruby: a test that runs ruby reaches the refusing stub of tools/noruby under the proof" 0 '^confirmed 1\.4$' run_path 1.4
   expect "tdd-path-ruby: a gone search that runs ruby reaches the refusing stub too" 0 '^confirmed 1\.5 \(gone\)$' run_path 1.5
+}
+
+# path_lines: ok when every PATH the proof's runs logged to $PATHLOG, the red
+# and the green run of task 1.6, is the throwaway worktree's tools/noruby, then
+# the main checkout's tmp/.toolchain/bin, then the caller's PATH, the one make
+# gives a recipe.
+path_lines() {
+  top=$(cd "$work/path" && pwd -P)
+  want="$top/tmp/.toolchain/bin:$(path_base)"
+  n=0
+  while IFS= read -r l; do
+    n=$((n + 1))
+    case $l in */wt/tools/noruby:*) ;; *) echo "bad $l"; return 1 ;; esac
+    [ "${l#*/wt/tools/noruby:}" = "$want" ] || { echo "bad $l"; return 1; }
+  done < "$work/path-log"
+  [ "$n" -eq 2 ] && echo ok
+}
+
+# path_gone: ok when the PATH of the gone search 1.7 is the main checkout's.
+path_gone() {
+  top=$(cd "$work/path" && pwd -P)
+  [ "$(cat "$work/path-log.gone")" = "$top/tools/noruby:$top/tmp/.toolchain/bin:$(path_base)" ] && echo ok
+}
+
+# path_memo: ok when the memo holds the verdicts of task 1.6 under the keys of
+# the commit, the command, the sha256 of the installed spinel, and the pin.
+path_memo() {
+  cd "$work/path" || return 1
+  tk=$(sha256sum < tmp/.toolchain/bin/spinel | cut -d ' ' -f 1)
+  for v in "$(git log --format=%H --grep='^test(t1-6)' -1) fail" "$(git log --format=%H --grep='^feat(t1-6)' -1) pass"; do
+    k=$(printf '%s\n%s\n%s' "${v% *}" 'sh check_l.sh' "$tk pin1" | sha256sum | cut -d ' ' -f 1)
+    [ "$(cat "build/workflow/memo/$k")" = "${v#* }" ] || { echo "bad ${v#* }"; cd "$root"; return 1; }
+  done
+  cd "$root"
+  echo ok
+}
+
+# path_again: the lines of the PATH log after a second run of task 1.6.
+path_again() { run_path 1.6 > /dev/null; wc -l < "$work/path-log" | tr -d ' '; }
+
+group_tdd_path_order() {
+  [ -d "$work/path" ] || path_repo "$work/path"
+  rm -f "$work/path-log" "$work/path-log.gone"
+  expect "tdd-path-order: a test of the proof is confirmed with the logged PATH" 0 '^confirmed 1\.6$' run_path 1.6
+  expect "tdd-path-order: its PATH is the worktree's tools/noruby, the toolchain's bin, then the caller's PATH, red and green" 0 '^ok$' path_lines
+  expect "tdd-path-order: a gone search is confirmed with the logged PATH" 0 '^confirmed 1\.7 \(gone\)$' run_path 1.7
+  expect "tdd-path-order: its PATH is the checkout's tools/noruby, the toolchain's bin, then the caller's PATH" 0 '^ok$' path_gone
+  expect "tdd-path-order: the memo keys and verdicts of the pair are unchanged" 0 '^ok$' path_memo
+  expect "tdd-path-order: a second run reads the verdicts from the memo and runs no test again" 0 '^2$' path_again
 }
 
 # One-time checks of a migration, run only by name (tdd proves their
@@ -4333,7 +4383,7 @@ if [ $# -eq 0 ]; then
   exit "$status"
 fi
 
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
