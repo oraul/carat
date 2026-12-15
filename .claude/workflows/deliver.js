@@ -31,6 +31,10 @@ const TDD_WAIT_SECONDS = 540
 const STAGE_WAIT_SECONDS = 540
 const MAX_STAGE_WAITS = 4
 const STAGE_CEILING = 800
+// a stage that passes at 450 seconds or more, three quarters of the runner's
+// 600 second command limit, is flagged in the report; it is a warning only, it
+// never fails or skips a stage and never raises the ceiling
+const STAGE_FLAG = 450
 // norm: a title as lowercase words, every run of other characters one space.
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MIN_TITLE = 12
@@ -566,7 +570,7 @@ async function verify() {
     // a stage that passed is flagged when its seconds reach the warning line: a
     // line of the report only, the stage is neither failed nor skipped
     const seconds = stageSeconds(r.output)
-    if (seconds !== null && seconds >= 450) say(`warning: ${s} took ${seconds} s, at or over the warning line of 450 s`)
+    if (seconds !== null && seconds >= STAGE_FLAG) say(`warning: ${s} took ${seconds} s, at or over the warning line of ${STAGE_FLAG} s`)
   }
   if (plan) {
     const r = await run(at(h, `bad=0; for f in openspec/changes/*/plan.md; do c="\${f#openspec/changes/}"; ${TOOL} plan-check "\${c%/plan.md}" || bad=1; done; test "$bad" = 0`), 'runner: plan-check')
