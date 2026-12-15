@@ -518,6 +518,13 @@ async function tddProof(h) {
   return { ok: false, exit: null, contradiction: false, output: 'the tdd proof did not finish within two hours' }
 }
 
+// stageSeconds: the seconds a finished stage's output reports in its
+// "stage-seconds=N" line, or null when it holds none.
+function stageSeconds(output) {
+  const m = String(output).match(/(?:^|\n)stage-seconds=([0-9]+)[ \t]*(?:\n|$)/)
+  return m ? Number(m[1]) : null
+}
+
 // stageRun: the check stage S at the head H, run detached into a log of the
 // state directory named after the stage and the head, then waited on by later
 // runner starts, each at most STAGE_WAIT_SECONDS, at most MAX_STAGE_WAITS: a
@@ -556,6 +563,10 @@ async function verify() {
     const r = await stageRun(s, h)
     if (r.missed) return { stop: r.output }
     if (!r.ok) return `${s} failed with exit ${r.exit === null ? 'none' : r.exit}: ${r.output.trim() ? r.output.slice(-3000) : 'no output, the head may have moved'}`
+    // a stage that passed is flagged when its seconds reach the warning line: a
+    // line of the report only, the stage is neither failed nor skipped
+    const seconds = stageSeconds(r.output)
+    if (seconds !== null && seconds >= 450) say(`warning: ${s} took ${seconds} s, at or over the warning line of 450 s`)
   }
   if (plan) {
     const r = await run(at(h, `bad=0; for f in openspec/changes/*/plan.md; do c="\${f#openspec/changes/}"; ${TOOL} plan-check "\${c%/plan.md}" || bad=1; done; test "$bad" = 0`), 'runner: plan-check')
