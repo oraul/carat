@@ -500,6 +500,7 @@ test-one:
 	@k=$$(sh tools/shards.sh list | awk -v n="$(basename $(notdir $(T)))" '$$2 == n { print $$1 }'); \
 	if [ -z "$$k" ]; then why="$(T) is in no shard"; \
 	elif [ ! -x $(TEST_BIN) ]; then why="no runner at $(TEST_BIN)"; \
+	elif unfinished=$$(for s in $(TEST_BIN)_*.stamp; do [ $(TEST_BIN) -ot $$s ] && echo $$s; done | head -n 1) && [ -n "$$unfinished" ]; then why="the last test-build did not finish: $(TEST_BIN) is older than $$unfinished"; \
 	elif why=$$(sh tools/up_to_date.sh check $(TEST_BIN)_$$k test/runner/shard_$$k.rb "$(UP_KEY)" $(T)); then why=; \
 	fi; \
 	if [ -z "$$why" ]; then \
