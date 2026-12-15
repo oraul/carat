@@ -1,8 +1,11 @@
 #!/bin/sh
 # The tools tests the way CI runs them (make tools-test-ci): with SPINEL_SRC
 # at an empty directory of its own, so a tools test that reads a Spinel source
-# CI does not provide fails here before the push. The real tmp/.spinel is
-# never the directory the tests read, and never written, moved, or deleted.
+# CI does not provide fails here before the push. With TOOLS_CI_SOURCE=pin the
+# directory is filled the way CI's step make spinel-source fills it, with the
+# pin's sources and nothing else. The real tmp/.spinel is only read, to fetch
+# the pin; it is never the directory the tests read, and never written, moved,
+# or deleted.
 #
 # Usage: sh tools/tools_ci.sh run
 #   runs TOOLS_CI_CMD (default make tools-test, with no TOOLS_TEST_ONLY,
@@ -12,19 +15,43 @@
 # Usage: sh tools/tools_ci.sh plan
 #   prints what run would do, one line each, and does nothing.
 # Environment:
-#   TOOLS_CI_CMD   the command run (default make tools-test)
-#   PREFIX         the installed toolchain, which CI's cache holds (default
-#                  tmp/.toolchain of this repository)
+#   TOOLS_CI_CMD          the command run (default make tools-test)
+#   TOOLS_CI_SOURCE       pin fetches the pin into SPINEL_SRC from the real
+#                         checkout, read only; none (default) leaves it empty
+#   TOOLS_CI_REAL_SPINEL  where the pin is read from (default tmp/.spinel)
+#   TOOLS_CI_REF          the pin (default what make spinel-rev prints)
+#   PREFIX                the installed toolchain, which CI's cache holds (default
+#                         tmp/.toolchain of this repository)
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 
 cmd=${TOOLS_CI_CMD:-make tools-test}
+source_mode=${TOOLS_CI_SOURCE:-none}
+real=${TOOLS_CI_REAL_SPINEL:-$root/tmp/.spinel}
 prefix=${PREFIX:-$root/tmp/.toolchain}
+
+case $source_mode in
+  pin | none) ;;
+  *) echo "tools-test-ci: TOOLS_CI_SOURCE is pin or none, not $source_mode" >&2; exit 2 ;;
+esac
+
+# ref: the pin, from TOOLS_CI_REF or the Makefile.
+ref() {
+  if [ -n "${TOOLS_CI_REF:-}" ]; then
+    printf '%s\n' "$TOOLS_CI_REF"
+  else
+    make --no-print-directory -s -C "$root" spinel-rev 2> /dev/null
+  fi
+}
 
 case ${1:-} in
   plan)
-    echo "SPINEL_SRC: an empty directory"
+    if [ "$source_mode" = pin ]; then
+      echo "SPINEL_SRC: an empty directory, then the pin read from $real"
+    else
+      echo "SPINEL_SRC: an empty directory, left empty"
+    fi
     echo "PREFIX: $prefix"
     echo "would run: $cmd"
     exit 0
@@ -39,6 +66,19 @@ esac
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-ci.XXXXXX") || exit 2
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/spinel"
+if [ "$source_mode" = pin ]; then
+  pin=$(ref)
+  if [ -z "$pin" ]; then
+    echo "tools-test-ci: no pin: make spinel-rev prints nothing" >&2
+    exit 2
+  fi
+  git -C "$work/spinel" init -q || exit 2
+  if ! git -C "$work/spinel" fetch -q --no-tags --depth 1 "$real" "$pin"; then
+    echo "tools-test-ci: the pin $pin cannot be read from $real; make toolchain fetches it" >&2
+    exit 2
+  fi
+  git -C "$work/spinel" checkout -q --detach FETCH_HEAD || exit 2
+fi
 
 cd "$root" || exit 2
 env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST -u TOOLS_TEST_TIMES \
