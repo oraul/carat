@@ -44,8 +44,8 @@
 
 ## 10. Verify fix (sprint task 10)
 
-- [ ] 10.1 The escapes test reads the design of the plan's archive, not the change's, once both are archived [review] (test: sh tools/rbs_escapes_test.sh archived)
-- [ ] 10.2 The plugins test reads the design of the plan's archive, not the change's, once both are archived [review] (test: sh tools/rbs_plugins_test.sh archived)
+- [x] 10.1 The escapes test reads the design of the plan's archive, not the change's, once both are archived [review] (test: sh tools/rbs_escapes_test.sh archived)
+- [x] 10.2 The plugins test reads the design of the plan's archive, not the change's, once both are archived [review] (test: sh tools/rbs_plugins_test.sh archived)
 
 ## Decided by the user
 
