@@ -1,7 +1,8 @@
 #!/bin/sh
 # Tests of tools/workflow.sh and of the pure functions of
 # .claude/workflows/deliver.js, each group in a throwaway directory.
-# Usage: sh tools/workflow_test.sh [GROUP...]   with no group, every group runs;
+# Usage: sh tools/workflow_test.sh [GROUP...]   with no group, every group runs,
+# in WORKFLOW_TEST_SHARDS (8) processes side by side;
 # a group named that has no tests fails, so a task's test is red until
 # its group exists.
 set -u
@@ -173,12 +174,16 @@ group_message() {
   expect "message: refuses a change with no pr.md" 1 'refused: no pr.md for nochange' sh -c "cd '$work/msg' && sh '$wsh' message nochange"
 }
 
+# JS_SHARED: the shell text and helpers the detached tdd and stage commands of
+# deliver.js share, defined before whatever js names.
+JS_SHARED="GROUP_ALIVE RUN_DONE RUN_EXIT runEnded endGroup detachedStart"
+
 # js NAMES EXPR: prints the JSON of EXPR evaluated after the named
 # top-level functions and constants of deliver.js.
 js() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   {
-    for n in $1; do
+    for n in $1 $JS_SHARED; do
       awk -v n="$n" 'index($0, "function " n "(") == 1 { on = 1 }
         on { print; if ($0 == "}") exit; next }
         index($0, "const " n " = ") == 1 { print; exit }' "$wf"
@@ -209,7 +214,7 @@ group_runner() {
 
 group_wiring() {
   a='{"change":"c","branch":"chore/c"}'
-  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome","runner: head","runner: merges","runner: contributor clean","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
+  expect "wiring: the steps run in order on a sprint delivery" 0 '"labels":\["runner: worktree","runner: preflight","contributor: propose","runner: open","contributor: apply 1","runner: open","runner: head","runner: contributor clean","reviewer: review 1.1","runner: reviewer clean","contributor: archive","runner: head","runner: stages","runner: docs-lint start","runner: docs-lint wait 1","runner: gates start","runner: gates wait 1","runner: tdd start","runner: tdd wait 1","runner: outcome","runner: head","runner: merges","runner: contributor clean","reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"\]' flow2 happy "$a"
   expect "wiring: a delivery that merges reports it" 0 '"merged: abc"' flow2 happy "$a"
   expect "wiring: a review loop that fixed findings is reviewed again before the push" 0 '"reviewer: review 1.1".*"runner: merges","runner: contributor clean","reviewer: review 2.1"' flow2 findings "$a"
   expect "wiring: a start that closes no task stops the run" 0 '"stopped":"a start closed no task \(3 open\)' flow2 stuck "$a"
@@ -468,7 +473,7 @@ async function agent(prompt, opts) {
     // count (dropopen), or the first two (dropopentwice)
     if (label === 'runner: open' && (scenario === 'dropopen' || scenario === 'dropopentwice') && dropped < (scenario === 'dropopen' ? 1 : 2)) { dropped++; return { exit: 0, output: opens[0] } }
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
-    if (label === 'runner: stages') out = 'docs-lint gates'
+    if (label === 'runner: stages') out = scenario === 'stagesbuild' ? 'build docs-lint gates' : 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
     if (label === 'runner: reviewer clean' && /^dirty/.test(scenario)) return { exit: 0, output: 'run-exit=1' }
     if (label === 'runner: contributor clean' && scenario === 'contribdirty') return { exit: 0, output: 'run-exit=1' }
@@ -509,6 +514,19 @@ async function agent(prompt, opts) {
       if (scenario === 'tdddropwait' && waits === 1) return { exit: 0, output: 'confirmed 1.1' }
       if (label === 'runner: tdd wait 1' && scenario !== 'tdddropwait') return { exit: 0, output: { tddrunning75: 'still running\nrun-exit=75', tddrunning1: 'still running\nrun-exit=1', tddrunningnone: 'still running' }[scenario] }
     }
+    // stagerunning75, stagerunning1, stagerunningnone: the first wait of docs-lint (both of its
+    // answers) says still running with exit 75, exit 1, or no run-exit line; stageslow: every wait does
+    if (label === 'runner: docs-lint wait 1' && /^stagerunning/.test(scenario)) return { exit: 0, output: { stagerunning75: 'still running\nrun-exit=75', stagerunning1: 'still running\nrun-exit=1', stagerunningnone: 'still running' }[scenario] }
+    if (label.indexOf('runner: docs-lint wait') === 0 && scenario === 'stageslow') return { exit: 0, output: 'still running\nrun-exit=75' }
+    // stageceiling: a stage's wait ends it at the ceiling, as the wait command does
+    if (scenario === 'stageceiling' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'tail line\nthe stage was still running at 801 s, over the ceiling of 800 s, and its group was ended\nrun-exit=1' }
+    // stageemptyfail: a stage's wait fails with no output, as a wait at a moved head does
+    if (scenario === 'stageemptyfail' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'run-exit=1' }
+    // stage449, stage450, stage799, stage801: docs-lint passes in that many seconds; stageslowfail: it fails after 700
+    if (/^stage[0-9]+$/.test(scenario) && label === 'runner: docs-lint wait 1') return { exit: 0, output: `stage-seconds=${scenario.slice(5)}\nrun-exit=0` }
+    if (scenario === 'stageslowfail' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'boom\nstage-seconds=700\nrun-exit=1' }
+    // stagefail: a stage's wait ends with its own exit 2 and some output
+    if (scenario === 'stagefail' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'boom\nrun-exit=2' }
     if (scenario === 'tddslow' && /^runner: tdd wait/.test(label)) return { exit: 0, output: 'still running\nrun-exit=75' }
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
@@ -523,11 +541,11 @@ async function agent(prompt, opts) {
     if (scenario === 'noplan' && label === 'runner: preflight') return { exit: 0, output: 'refused: no plan.md for change c\nrun-exit=1' }
     if (label === 'runner: head') { out = scenario === 'badhead' ? 'x; touch y' : (heads++).toString(16).padStart(40, 'a'); lastHead = out }
     if (/^runner: (stages|docs-lint|gates|build|tdd|sprint-check|plan-check|outcome|push|merge gates|reviewer clean|contributor clean)/.test(label) && !cmd.includes(`: head ${lastHead} &&`)) headless.push(label)
-    if (scenario === 'latefail' && label === 'runner: docs-lint' && lateSeen) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
+    if (scenario === 'latefail' && label === 'runner: docs-lint wait 1' && lateSeen) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
     // conflictverify, redverify: the first verify after the first merge
     // fails; conflictverifyfail, redverifyfail: every verify after it fails
-    if (/^(conflict|red)verify/.test(scenario) && label === 'runner: docs-lint' && merges > 0 && (/fail$/.test(scenario) || verifyFailed++ === 0)) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
-    if (scenario === 'liar' && label === 'runner: docs-lint' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
+    if (/^(conflict|red)verify/.test(scenario) && label === 'runner: docs-lint wait 1' && merges > 0 && (/fail$/.test(scenario) || verifyFailed++ === 0)) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
+    if (scenario === 'liar' && label === 'runner: docs-lint wait 1' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
     return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
   }
   if (opts.agentType === 'reviewer') {
@@ -580,7 +598,7 @@ NODE
 
 group_wiring2() {
   a='{"change":"c","branch":"chore/c"}'
-  expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one detached tdd run" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1"' flow2 happy "$a"
+  expect "wiring2: verify runs each stage the diff needs, then the proof of every task in one detached tdd run" 0 '"runner: stages","runner: docs-lint start","runner: docs-lint wait 1","runner: gates start","runner: gates wait 1","runner: tdd start","runner: tdd wait 1"' flow2 happy "$a"
   expect "wiring2: commits after the reviews are reviewed again before the push" 0 '"reviewer: review 2.1","runner: reviewer clean","contributor: body","runner: head","runner: push","merger 1"' flow2 happy "$a"
   expect "wiring2: the worktree is hidden and holds links to the toolchain" 0 'tmp/\.deliver-c.*ln -s' flow2 happy "$a"
   expect "wiring2: every runner command ends by printing its exit code" 0 'run-exit=\$\?' flow2 happy "$a"
@@ -968,7 +986,7 @@ group_body_words() {
 group_verify_tdd() {
   a='{"change":"c","branch":"chore/c"}'
   expect "verify-tdd: verify starts one detached tdd run for the proof of every done task" 0 '^1$' flow2again '"runner: tdd start"' happy "$a"
-  expect "verify-tdd: the run is started after the stages and waited on before the outcome" 0 '"runner: stages","runner: docs-lint","runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
+  expect "verify-tdd: the run is started after the stages and waited on before the outcome" 0 '"runner: stages","runner: docs-lint start","runner: docs-lint wait 1","runner: gates start","runner: gates wait 1","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
   expect "verify-tdd: there is no ids call" 0 '^0$' flow2again '"runner: ids"' happy "$a"
   expect "verify-tdd: the call is workflow.sh tdd CHANGE alone, no task id" 0 'workflow\.sh tdd c > build/workflow/c/tdd-' flow2 happy "$a"
   expect "verify-tdd: a tdd output with no confirmed task is no proof" 0 'verify failed 3 times: no done task to prove' flow2 tddnone "$a"
@@ -2327,7 +2345,7 @@ tdd_guarded() { s=$(flowcmd happy "$1" 'runner: tdd start') && w=$(flowcmd happy
 
 group_tdd_detached() {
   a='{"change":"c","branch":"chore/c"}'
-  expect "tdd-detached: verify starts the proof, then waits on it, before the outcome" 0 '"runner: gates","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
+  expect "tdd-detached: verify starts the proof, then waits on it, before the outcome" 0 '"runner: gates start","runner: gates wait 1","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
   expect "tdd-detached: the start runs main's copy of tdd detached into a log named after the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && [{] .* [}] && rm -f build/workflow/c/tdd-a{12}\.log build/workflow/c/tdd\.pgid && [{] setsid nohup sh -c 'echo [\$][\$] > build/workflow/c/tdd\.pgid; sh \.\./\.\./\.git/workflow/c/tools/workflow\.sh tdd c > build/workflow/c/tdd-a{12}\.log 2>&1; echo \"run-exit=[\$][?]\" >> build/workflow/c/tdd-a{12}\.log; [^']*' > /dev/null 2>&1 < /dev/null & [}] && echo started" tdd_start_cmd "$a"
   expect "tdd-detached: a wait checks the head under proof and polls the log at most 540 seconds" 0 'test "[$][(]git rev-parse HEAD[)]" = a{39}1 && f=build/workflow/c/tdd-a{12}\.log && for s in [$][(]seq 1 540[)]' flowcmd happy "$a" 'runner: tdd wait 1'
   expect "tdd-detached: the start and a wait pass the runner's guard" 0 '^ok$' tdd_guarded "$a"
@@ -2433,14 +2451,14 @@ askedof() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFi
 
 group_merge_verify_loop() {
   a='{"change":"c","branch":"chore/c"}'
-  expect "merge-verify-loop: a verify that fails after a merge of main starts a contributor, then verify runs again" 0 '"runner: docs-lint","contributor: verify fix after conflict 1\.1","runner: head","runner: stages","runner: docs-lint"' flow2 conflictverify "$a"
-  expect "merge-verify-loop: the contributor is given the verify failure after the merge of main" 0 '^The verify step failed after merging main\. .*docs-lint: FAIL budgets' askedof conflictverify "$a" 1
+  expect "merge-verify-loop: a verify that fails after a merge of main starts a contributor, then verify runs again" 0 '"runner: docs-lint wait 1","contributor: verify fix after conflict 1\.1","runner: head","runner: stages","runner: docs-lint start"' flow2 conflictverify "$a"
+  expect "merge-verify-loop: the contributor is given the verify failure after the merge of main" 0 '^The verify step failed after merging main\. .*docs-lint failed with exit 1: FAIL budgets' askedof conflictverify "$a" 1
   expect "merge-verify-loop: the run goes on to the late review and the push after a merge of main" 0 '"contributor: verify fix after conflict 1\.1",[^]]*"reviewer: review [0-9.]+","runner: reviewer clean","runner: head","runner: push again","merger 2"' flow2 conflictverify "$a"
   expect "merge-verify-loop: the run merges after the fixed verify" 0 '"merged: abc"' flow2 conflictverify "$a"
   expect "merge-verify-loop: a verify that keeps failing stops after 2 contributor fixes" 0 '^2$' flow2again '"contributor: verify fix after conflict 1\.[0-9]"' conflictverifyfail "$a"
-  expect "merge-verify-loop: the stop names verify after conflict" 0 '"stopped":"verify after conflict: docs-lint: FAIL budgets' flow2 conflictverifyfail "$a"
+  expect "merge-verify-loop: the stop names verify after conflict" 0 '"stopped":"verify after conflict: docs-lint failed with exit 1: FAIL budgets' flow2 conflictverifyfail "$a"
   expect "merge-verify-loop: a verify after a CI fix gets the same 2 fixes" 0 '^2$' flow2again '"contributor: verify fix after red 1\.[0-9]"' redverifyfail "$a"
-  expect "merge-verify-loop: the stop names verify after red" 0 '"stopped":"verify after red: docs-lint: FAIL budgets' flow2 redverifyfail "$a"
+  expect "merge-verify-loop: the stop names verify after red" 0 '"stopped":"verify after red: docs-lint failed with exit 1: FAIL budgets' flow2 redverifyfail "$a"
   expect "merge-verify-loop: a verify after a CI fix that passes on the second try goes on to the merge" 0 '"contributor: verify fix after red 1\.1",.*"merged: abc"' flow2 redverify "$a"
 }
 
@@ -3136,7 +3154,7 @@ group_plan_planner() {
   expect "plan-planner: the planner prompt names openspec/changes/NAME/plan.md" 0 'openspec/changes/NAME/plan[.]md' promptof happy "$p" plannerPrompts 0
   expect "plan-planner: the planner prompt names no docs/sp''rints path" 0 '^none$' promptlacks happy "$p" plannerPrompts 0 'docs/sp''rints'
   expect "plan-planner: the planner prompt keeps the user's request" 0 'plan the run_state backlog' promptof happy "$p" plannerPrompts 0
-  expect "plan-planner: the plan verify is a runner start after the gates" 0 '"runner: gates","runner: plan-check"' flow2 happy "$p"
+  expect "plan-planner: the plan verify is a runner start after the gates" 0 '"runner: gates start","runner: gates wait 1","runner: plan-check"' flow2 happy "$p"
   expect "plan-planner: the plan verify loops plan-check over openspec/changes/*/plan.md" 0 'for f in openspec/changes/[*]/plan[.]md; do .*workflow[.]sh plan-check ' flowcmd happy "$p" 'runner: plan-check'
   expect "plan-planner: the plan verify names no docs/sp''rints path and no sprint-check" 0 '^none$' cmdlacks happy "$p" 'runner: plan-check' 'docs/sp''rints|sprint-check'
   expect "plan-planner: the plan verify command passes the runner guard" 0 '^ok$' plan_loop_guarded
@@ -4238,10 +4256,390 @@ group_plan_readers_counts() {
   expect "plan-readers-counts: design.md holds no 157 times" 1 '^0$' sh -c 'grep -c "157 times" "$1"' _ "$dg"
 }
 
+# path_repo DIR: a repository for the PATH of the tdd proof's commands:
+# tools/noruby/ruby committed (the refusing stub), a stub toolchain at
+# tmp/.toolchain/bin (spinel and spin, left untracked), and tasks whose tests
+# run those commands by bare name: 1.1 spinel, 1.2 spin, 1.3 a gone search
+# that runs spinel, 1.4 ruby reaches the refusing stub, 1.5 a gone search that
+# runs ruby, 1.6 a test that logs its PATH to $PATHLOG.
+path_repo() {
+  mkdir -p "$1" && cd "$1" && git_q init -q && echo base > README && mkdir -p tools/noruby && cp "$root/tools/noruby/ruby" tools/noruby/ruby && commit_all "chore: base" && git_q tag base
+  printf 'spinel --version > /dev/null && test -f s.txt\n' > check_s.sh && commit_all "test(t1-1): require s.txt"
+  echo s > s.txt && commit_all "feat(t1-1): add s.txt"
+  printf 'spin --version > /dev/null && test -f p.txt\n' > check_p.sh && commit_all "test(t1-2): require p.txt"
+  echo p > p.txt && commit_all "feat(t1-2): add p.txt"
+  printf 'spinel --gone\n' > gone_s.sh
+  printf 'out=$(ruby -v 2>&1); s=$?; test "$s" = 127 || exit 1\ncase "$out" in *"never runs a CRuby"*) test -f r.txt ;; *) exit 1 ;; esac\n' > check_r.sh && commit_all "test(t1-4): require r.txt"
+  echo r > r.txt && commit_all "feat(t1-4): add r.txt"
+  printf 'out=$(ruby -v 2>&1)\ncase "$out" in *"never runs a CRuby"*) exit 1 ;; esac\nexit 0\n' > gone_r.sh
+  printf 'echo "$PATH" >> "$PATHLOG"; test -f l.txt\n' > check_l.sh && printf 'echo "$PATH" >> "$PATHLOG.gone"; exit 1\n' > gone_l.sh && commit_all "test(t1-6): require l.txt"
+  echo l > l.txt && commit_all "feat(t1-6): add l.txt"
+  mkdir -p openspec/changes/c
+  cat > openspec/changes/c/tasks.md <<'EOF2'
+# Tasks
+
+- [x] 1.1 spinel by bare name (test: sh check_s.sh)
+- [x] 1.2 spin by bare name (test: sh check_p.sh)
+- [x] 1.3 a gone search that runs spinel (gone: sh gone_s.sh)
+- [x] 1.4 ruby reaches the stub (test: sh check_r.sh)
+- [x] 1.5 a gone search that runs ruby (gone: sh gone_r.sh)
+- [x] 1.6 the PATH is logged (test: sh check_l.sh)
+- [x] 1.7 a gone search that logs its PATH (gone: sh gone_l.sh)
+EOF2
+  commit_all "docs: tasks"
+  mkdir -p tmp/.toolchain/bin
+  printf '#!/bin/sh\ncase "$1" in --gone) exit 1 ;; esac\nexit 0\n' > tmp/.toolchain/bin/spinel
+  cp tmp/.toolchain/bin/spinel tmp/.toolchain/bin/spin && chmod +x tmp/.toolchain/bin/spinel tmp/.toolchain/bin/spin
+  cd "$root"
+}
+
+# path_base: the caller's PATH of the path repository's runs, git's directory and the
+# system ones, so no spinel of the machine is on it.
+path_base() { printf '%s:/usr/bin:/bin\n' "$(dirname "$(command -v git)")"; }
+
+# run_path ID: tdd of the path repository for task ID, its log of PATHs in
+# $work/path-log, its stub toolchain's pin fixed.
+run_path() { (cd "$work/path" && PATH=$(path_base) BASE=base WORKFLOW_STATE="$work/path-state" PATHLOG="$work/path-log" SPINEL_REF=pin1 sh "$wsh" tdd c "$1"); }
+
+group_tdd_path_spinel() {
+  [ -d "$work/path" ] || path_repo "$work/path"
+  expect "tdd-path-spinel: a test that runs spinel by bare name is confirmed" 0 '^confirmed 1\.1$' run_path 1.1
+  expect "tdd-path-spinel: a test that runs spin by bare name is confirmed" 0 '^confirmed 1\.2$' run_path 1.2
+  expect "tdd-path-spinel: a gone search that runs spinel by bare name is confirmed" 0 '^confirmed 1\.3 \(gone\)$' run_path 1.3
+}
+
+group_tdd_path_ruby() {
+  [ -d "$work/path" ] || path_repo "$work/path"
+  expect "tdd-path-ruby: a test that runs ruby reaches the refusing stub of tools/noruby under the proof" 0 '^confirmed 1\.4$' run_path 1.4
+  expect "tdd-path-ruby: a gone search that runs ruby reaches the refusing stub too" 0 '^confirmed 1\.5 \(gone\)$' run_path 1.5
+}
+
+# path_lines: ok when every PATH the proof's runs logged to $PATHLOG, the red
+# and the green run of task 1.6, is the throwaway worktree's tools/noruby, then
+# the main checkout's tmp/.toolchain/bin, then the caller's PATH, the one make
+# gives a recipe.
+path_lines() {
+  top=$(cd "$work/path" && pwd -P)
+  want="$top/tmp/.toolchain/bin:$(path_base)"
+  n=0
+  while IFS= read -r l; do
+    n=$((n + 1))
+    case $l in */wt/tools/noruby:*) ;; *) echo "bad $l"; return 1 ;; esac
+    [ "${l#*/wt/tools/noruby:}" = "$want" ] || { echo "bad $l"; return 1; }
+  done < "$work/path-log"
+  [ "$n" -eq 2 ] && echo ok
+}
+
+# path_gone: ok when the PATH of the gone search 1.7 is the main checkout's.
+path_gone() {
+  top=$(cd "$work/path" && pwd -P)
+  [ "$(cat "$work/path-log.gone")" = "$top/tools/noruby:$top/tmp/.toolchain/bin:$(path_base)" ] && echo ok
+}
+
+# path_memo: ok when the memo holds the verdicts of task 1.6 under the keys of
+# the commit, the command, the sha256 of the installed spinel, and the pin.
+path_memo() {
+  cd "$work/path" || return 1
+  tk=$(sha256sum < tmp/.toolchain/bin/spinel | cut -d ' ' -f 1)
+  for v in "$(git log --format=%H --grep='^test(t1-6)' -1) fail" "$(git log --format=%H --grep='^feat(t1-6)' -1) pass"; do
+    k=$(printf '%s\n%s\n%s' "${v% *}" 'sh check_l.sh' "$tk pin1" | sha256sum | cut -d ' ' -f 1)
+    [ "$(cat "build/workflow/memo/$k")" = "${v#* }" ] || { echo "bad ${v#* }"; cd "$root"; return 1; }
+  done
+  cd "$root"
+  echo ok
+}
+
+# path_again: the lines of the PATH log after a second run of task 1.6.
+path_again() { run_path 1.6 > /dev/null; wc -l < "$work/path-log" | tr -d ' '; }
+
+group_tdd_path_order() {
+  [ -d "$work/path" ] || path_repo "$work/path"
+  rm -f "$work/path-log" "$work/path-log.gone"
+  expect "tdd-path-order: a test of the proof is confirmed with the logged PATH" 0 '^confirmed 1\.6$' run_path 1.6
+  expect "tdd-path-order: its PATH is the worktree's tools/noruby, the toolchain's bin, then the caller's PATH, red and green" 0 '^ok$' path_lines
+  expect "tdd-path-order: a gone search is confirmed with the logged PATH" 0 '^confirmed 1\.7 \(gone\)$' run_path 1.7
+  expect "tdd-path-order: its PATH is the checkout's tools/noruby, the toolchain's bin, then the caller's PATH" 0 '^ok$' path_gone
+  expect "tdd-path-order: the memo keys and verdicts of the pair are unchanged" 0 '^ok$' path_memo
+  expect "tdd-path-order: a second run reads the verdicts from the memo and runs no test again" 0 '^2$' path_again
+}
+
+group_tdd_path_usage() {
+  expect "tdd-path-usage: the usage text says the PATH of the proof's commands is the one make gives a recipe" 2 'PATH as make gives a recipe' wsh
+  expect "tdd-path-usage: the usage text names tools/noruby first, then PREFIX/bin, then the caller's PATH" 2 'tools/noruby first, then PREFIX/bin, then the caller.s PATH' wsh
+  expect "tdd-path-usage: the usage text says a gone search runs with it too" 2 'a gone search too' wsh
+}
+
+group_merger_head_prompt() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "merger-head-prompt: the merger's prompt hands it the lookup with the full branch as the head" 0 'pulls -f state=open -f head=OWNER:chore/c' flow2 happy "$a"
+  expect "merger-head-prompt: the prompt says the head is the full branch name, its type/ prefix included" 0 'head=OWNER:chore/c, the full branch name, its type/ prefix included' flow2 happy "$a"
+}
+
+group_merger_head_doc() {
+  m="$root/.claude/agents/merger.md"
+  expect "merger-head-doc: step 1 says the head is the full branch name as given" 0 '^ok$' has "$m" 'head=OWNER:BRANCH, BRANCH the full branch name as given'
+  expect "merger-head-doc: step 1 says its type/ prefix is included, never the change name" 0 '^ok$' has "$m" 'its type/ prefix included, never the change name'
+  expect "merger-head-doc: merger.md stays within its 8 KiB budget" 0 '^ok$' sh -c "test \$(wc -c < '$m') -le 8192 && echo ok"
+}
+
+group_merger_head_guard() {
+  p="$work/merger-head-guard"
+  merge_project "$p"
+  rd() { mergebash "$p" "gh api -X GET repos/$1"; }
+  expect "merger-head-guard: the guard admits the read of a head of type/NAME" 0 '^$' rd "o/r/pulls -f state=open -f head=o:chore/c"
+  expect "merger-head-guard: the guard refuses head=OWNER:NAME with no type, saying the head is the full branch" 2 'the head is the full branch name, type/NAME' rd "o/r/pulls -f state=open -f head=o:c"
+  expect "merger-head-guard: the refusal names the head it was given" 2 'head=o:c' rd "o/r/pulls -f state=open -f head=o:c"
+  expect "merger-head-guard: a head of a fork is still refused as not a command of the profile" 2 'not a command' rd "o/r/pulls -f state=open -f head=x:chore/c"
+}
+
+# stage_cmd SCENARIO ARGS LABEL: the command of flow2's runner start LABEL, its
+# leading brace dropped.
+stage_cmd() { flowcmd "$1" "$2" "$3" | sed 's/^[{] //'; }
+# stage_detach DIR: deliver.js's detached stage start in DIR on a stub step
+# that sleeps 2 seconds: prints what the start printed, whether the run was
+# still going when it returned, whether its group was recorded as a number, and
+# then the log once the run ends.
+stage_detach() {
+  mkdir -p "$1/build" && printf 'sleep 2; echo "stage ran"\n' > "$1/step.sh"
+  cmd=$(jsstr "stageStart" "stageStart('sh step.sh', 'build/s.log', 'build/s.pgid')") || return 1
+  (cd "$1" && sh -c "$cmd")
+  grep -q '^run-exit=' "$1/build/s.log" 2>/dev/null || echo "still going"
+  for i in 1 2 3 4 5 6 7 8 9 10; do test -s "$1/build/s.pgid" && break; sleep 0.1; done
+  case $(cat "$1/build/s.pgid" 2>/dev/null) in ''|*[!0-9]*) echo "no group" ;; *) echo "group recorded" ;; esac
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do grep -q '^run-exit=' "$1/build/s.log" 2>/dev/null && break; sleep 0.5; done
+  cat "$1/build/s.log"
+}
+stage_detach_line() { stage_detach "$1" | tr '\n' ' '; }
+# stage_guarded ARGS LABEL: ok when the stage's start passes the runner guard.
+stage_guarded() { s=$(flowcmd happy "$1" "$2") && runnerguard "$s" && echo ok; }
+
+group_stage_start() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "stage-start: verify starts each check stage, then waits on it, before the next" 0 '"runner: stages","runner: docs-lint start","runner: docs-lint wait 1","runner: gates start","runner: gates wait 1","runner: tdd start"' flow2 happy "$a"
+  expect "stage-start: a stage's start runs its make step detached into a log named after the stage and the head under the state directory" 0 "^cd tmp/\.deliver-c && : head a{39}1 && [{] .* [}] && rm -f build/workflow/c/stage-docs-lint-a{12}\.log build/workflow/c/stage-docs-lint\.pgid build/workflow/c/stage-docs-lint\.pgid\.start && [{] setsid nohup sh -c 'echo [\$][\$] > build/workflow/c/stage-docs-lint\.pgid; date \+%s > build/workflow/c/stage-docs-lint\.pgid\.start; make check-stage S=docs-lint > build/workflow/c/stage-docs-lint-a{12}\.log 2>&1; x=[\$][?]; n=[^;]*; echo \"stage-seconds=[\$]n\" >> build/workflow/c/stage-docs-lint-a{12}\.log; echo \"docs-lint a{12} [\$]n [\$]x\" >> build/workflow/c/stage-seconds\.log; echo \"run-exit=[\$]x\" >> build/workflow/c/stage-docs-lint-a{12}\.log; [^']*' > /dev/null 2>&1 < /dev/null & [}] && echo started" stage_cmd happy "$a" 'runner: docs-lint start'
+  expect "stage-start: the build stage runs make build detached into its own log" 0 'make build > build/workflow/c/stage-build-a{12}\.log 2>&1' stage_cmd stagesbuild "$a" 'runner: build start'
+  expect "stage-start: the build stage is waited on before the others" 0 '"runner: stages","runner: build start","runner: build wait 1","runner: docs-lint start"' flow2 stagesbuild "$a"
+  expect "stage-start: a stage's start passes the runner's guard" 0 '^ok$' stage_guarded "$a" 'runner: docs-lint start'
+  expect "stage-start: the start returns at once while the step goes on, its group recorded" 0 '^started still going group recorded stage ran stage-seconds=[23] run-exit=0 $' stage_detach_line "$work/stage-detach"
+}
+
+# stage_wait DIR LOG [HEAD [PGID [CEILING]]]: deliver.js's stage wait of 1 second
+# in a repository DIR on a log holding LOG (printf text), for HEAD (default
+# DIR's head), the group file PGID (default the test's own live group), a
+# ceiling of CEILING seconds (default 800).
+stage_wait() {
+  [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
+  printf "$2" > "$1/t.log"
+  echo "${4:-$(ps -o pgid= -p $$ | tr -d ' ')}" > "$1/t.pgid"
+  h=${3:-$(git -C "$1" rev-parse HEAD)}
+  cmd=$(jsstr "stageWait" "stageWait('$h', 't.log', 1, 't.pgid', ${5:-800})") || return 1
+  (cd "$1" && sh -c "$cmd")
+}
+# stage_wait_line ARGS: stage_wait's output and exit on one line.
+stage_wait_line() { out=$(stage_wait "$@" 2>&1); printf '%s exit %s\n' "$out" "$?" | tr '\n' ' '; }
+# stage_long: stage_wait on a log of 100 numbered lines and the run-exit line 2.
+stage_long() {
+  log=$(i=1; while [ $i -le 100 ]; do printf 'line %03d\\n' $i; i=$((i + 1)); done; printf 'run-exit=2\\n')
+  stage_wait "$work/stage-long" "$log"
+}
+# stage_long_tail: ok when that output is at most 60 lines and does not start the log.
+stage_long_tail() {
+  out=$(stage_long 2>&1)
+  case $out in *'line 001'*) echo "first line kept"; return 1 ;; *'line 100'*) ;; *) echo "last line missing"; return 1 ;; esac
+  [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" -le 60 ] && echo ok
+}
+
+group_stage_wait() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "stage-wait: a wait polls the stage's log for at most 540 seconds in one runner start" 0 'f=build/workflow/c/stage-docs-lint-a{12}\.log && for s in [$][(]seq 1 540[)]' flowcmd happy "$a" 'runner: docs-lint wait 1'
+  expect "stage-wait: a wait on a finished log exits with the log's run-exit code and ends with the log's last line" 2 'line 100$' stage_long
+  expect "stage-wait: a wait on a long log prints the tail of its output, at most 60 lines" 0 '^ok$' stage_long_tail
+  expect "stage-wait: a stage that exits 2 fails verify with its real exit and its output" 0 '"stopped":"verify failed 3 times: docs-lint failed with exit 2: boom' flow2 stagefail "$a"
+}
+
+group_stage_still() {
+  a='{"change":"c","branch":"chore/c"}'
+  for sc in stagerunning75 stagerunning1 stagerunningnone; do
+    expect "stage-still: a wait that ends in still running ($sc) is followed by the next wait" 0 '"runner: docs-lint wait 1","runner: docs-lint wait 2","runner: gates start"' flow2 $sc "$a"
+    expect "stage-still: no contributor start follows it ($sc)" 0 '^0$' flow2again '"contributor: verify fix' $sc "$a"
+    expect "stage-still: the stage is not started a second time ($sc)" 0 '^1$' flow2again '"runner: docs-lint start"' $sc "$a"
+    expect "stage-still: the run goes on to the merge ($sc)" 0 '"merged: abc"' flow2 $sc "$a"
+  done
+  expect "stage-still: a stage still running after 4 waits fails verify, no 5th wait" 0 '"runner: docs-lint wait 4","contributor: verify fix 1"' flow2 stageslow "$a"
+  expect "stage-still: the failure says the stage did not finish" 0 '"stopped":"verify failed 3 times: docs-lint failed with exit none: the stage docs-lint did not finish' flow2 stageslow "$a"
+}
+
+# stage_ceiling DIR AGO STEP [SECONDS]: deliver.js's stage start of the step
+# STEP (a script's text) in a repository DIR, its recorded start put AGO
+# seconds back, then its wait of 3 seconds with the ceiling of 800 seconds and
+# 2 seconds between TERM and KILL; prints the wait's output, its exit, and
+# whether the step's group was alive after it, and ends the group.
+stage_ceiling() {
+  mkdir -p "$1/build" && printf '%s\n' "$3" > "$1/step.sh"
+  [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
+  rm -f "$1/build/s.log" "$1/build/s.pgid" "$1/build/s.pgid.start"
+  cmd=$(jsstr "stageStart" "stageStart('sh step.sh', 'build/s.log', 'build/s.pgid')") || return 1
+  (cd "$1" && sh -c "$cmd") > /dev/null
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do test -s "$1/build/s.pgid.start" && break; sleep 0.1; done
+  echo $(( $(date +%s) - $2 )) > "$1/build/s.pgid.start"
+  cmd=$(jsstr "stageWait" "stageWait('$(git -C "$1" rev-parse HEAD)', 'build/s.log', 3, 'build/s.pgid', 800, 2)") || return 1
+  out=$(cd "$1" && sh -c "$cmd" 2>&1)
+  status=$?
+  g=$(cat "$1/build/s.pgid")
+  if ps -eo pgid=,stat= | awk -v p="$g" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'; then alive=alive; kill -KILL -"$g" 2>/dev/null; else alive=ended; fi
+  printf '%s exit %s %s\n' "$out" "$status" "$alive" | tr '\n' ' '
+}
+
+group_stage_ceiling() {
+  a='{"change":"c","branch":"chore/c"}'
+  step='echo "step output line"; sleep 60'
+  expect "stage-ceiling: a stage still running past 800 seconds fails with its seconds and the ceiling" 0 'the stage was still running at 80[1-4] s, over the ceiling of 800 s, and its group was ended exit 1 ' stage_ceiling "$work/stage-ceil" 801 "$step"
+  expect "stage-ceiling: its failure holds the tail of the stage's output" 0 'step output line' stage_ceiling "$work/stage-ceil" 801 "$step"
+  expect "stage-ceiling: its group is ended" 0 ' exit 1 ended $' stage_ceiling "$work/stage-ceil" 801 "$step"
+  expect "stage-ceiling: a group that ignores TERM is ended by KILL" 0 ' exit 1 ended $' stage_ceiling "$work/stage-ceil" 801 "trap '' TERM; while :; do sleep 1; done"
+  expect "stage-ceiling: a stage under the ceiling is still running, its group left alone" 0 '^still running exit 75 alive $' stage_ceiling "$work/stage-ceil" 1 "$step"
+  expect "stage-ceiling: the wait of a happy run carries the ceiling of 800 seconds" 0 '[-]ge 800' flowcmd happy "$a" 'runner: docs-lint wait 1'
+  expect "stage-ceiling: the wait passes the runner's guard" 0 '^ok$' stage_guarded "$a" 'runner: docs-lint wait 1'
+  expect "stage-ceiling: a stage ended at the ceiling fails verify with its output and the ceiling" 0 '"stopped":"verify failed 3 times: docs-lint failed with exit 1: tail line.*over the ceiling of 800 s' flow2 stageceiling "$a"
+}
+
+group_stage_head() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "stage-head: a wait carries the head under proof and checks it first" 0 'test "[$][(]git rev-parse HEAD[)]" = a{39}1 && f=build/workflow/c/stage-docs-lint-a{12}\.log' flowcmd happy "$a" 'runner: docs-lint wait 1'
+  expect "stage-head: a wait at another head than the one under proof fails and prints nothing" 0 '^ exit 1 $' stage_wait_line "$work/stage-head" 'run-exit=0\n' 0123456789012345678901234567890123456789
+  expect "stage-head: a finished log decides while the head holds" 0 '^ok exit 0 $' stage_wait_line "$work/stage-head" 'ok\nrun-exit=0\n'
+  expect "stage-head: a stage whose group is gone and whose log has no run-exit line fails at once with that reason" 0 '^the stage ended without its run-exit line exit 1 $' stage_wait_line "$work/stage-head" 'partial\n' '' 999999
+  expect "stage-head: a stage with no group recorded and a log that exists fails at once with that reason" 0 '^the stage ended without its run-exit line exit 1 $' stage_wait_line "$work/stage-head" 'partial\n' '' none
+  expect "stage-head: a stage whose group is gone but whose log has its run-exit line is read from the log" 0 '^ok exit 3 $' stage_wait_line "$work/stage-head" 'ok\nrun-exit=3\n' '' 999999
+  expect "stage-head: a stage that is still going waits as before" 0 '^still running exit 75 $' stage_wait_line "$work/stage-head" 'partial\n'
+}
+
+group_stage_tdd_kept() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "stage-tdd-kept: deliver.js ends a process group in one place, shared by the tdd proof and the stages" 0 '^1$' sh -c "grep -c -F 'kill -TERM' '$wf'; true"
+  expect "stage-tdd-kept: deliver.js tests that a group lives in one place" 0 '^1$' sh -c "grep -c -F '\$2 !~ /^Z/' '$wf'; true"
+  expect "stage-tdd-kept: deliver.js starts a detached run in one place" 0 '^1$' sh -c "grep -c -F 'setsid nohup' '$wf'; true"
+  expect "stage-tdd-kept: the tdd proof's detached rows still pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-detached tdd-still-running tdd-wait-dead tdd-owner-start tdd-owner-doc tdd-owner-guard
+  expect "stage-tdd-kept: the tdd proof still starts and waits under its own labels" 0 '"runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happy "$a"
+  expect "stage-tdd-kept: a stage wait that fails with no output says the head may have moved" 0 '"stopped":"verify failed 3 times: docs-lint failed with exit 1: no output, the head may have moved' flow2 stageemptyfail "$a"
+}
+
+group_stage_docs() {
+  w="$root/docs/workflow.md"
+  expect "stage-docs: workflow.md step 4 says every check stage runs detached" 0 '^ok$' has "$w" 'every check stage runs detached'
+  expect "stage-docs: workflow.md says its log is named after the stage and the head" 0 '^ok$' has "$w" 'build/workflow/CHANGE/stage-NAME-HEAD12.log'
+  expect "stage-docs: workflow.md says a stage is waited on in runner starts of at most 540 seconds" 0 '^ok$' has "$w" 'waits of at most 540 seconds'
+  expect "stage-docs: workflow.md says the ceiling is 800 seconds a stage" 0 '^ok$' has "$w" 'a ceiling of 800 seconds a stage'
+  expect "stage-docs: workflow.md says a stage over the ceiling has its group ended and fails verify" 0 '^ok$' has "$w" 'its group ended (TERM, then KILL) and fails verify with its seconds, the ceiling, and the tail of its output'
+  expect "stage-docs: workflow.md says a still running wait is followed by another wait, never a second run" 0 '^ok$' has "$w" 'never a contributor start or a second run of the stage'
+}
+
+# stage_record DIR LABEL STEP: deliver.js's stage start of the step STEP (a
+# script's text) in DIR, recording into build/seconds.log under LABEL; prints
+# the log once the run ends, then the record file, on one line.
+stage_record() {
+  mkdir -p "$1/build" && printf '%s\n' "$3" > "$1/step.sh"
+  cmd=$(jsstr "stageStart" "stageStart('sh step.sh', 'build/s.log', 'build/s.pgid', 'build/seconds.log', '$2')") || return 1
+  (cd "$1" && sh -c "$cmd") > /dev/null
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do grep -q '^run-exit=' "$1/build/s.log" 2>/dev/null && break; sleep 0.5; done
+  cat "$1/build/s.log" "$1/build/seconds.log" | tr '\n' ' '
+}
+# tdd_seconds ARGS: the number of stage-seconds words in the tdd start of a happy run.
+tdd_seconds() { tdd_start_cmd "$1" | grep -c 'stage-seconds'; true; }
+
+group_stage_seconds() {
+  a='{"change":"c","branch":"chore/c"}'
+  d="$work/stage-seconds"
+  rm -rf "$d"
+  expect "stage-seconds: a stage's log holds its seconds before its run-exit line, and the record file its line" 0 '^hi stage-seconds=[23] run-exit=0 docs-lint abc123def456 [23] 0 $' stage_record "$d" 'docs-lint abc123def456' 'sleep 2; echo hi'
+  expect "stage-seconds: a failing stage of another head records its exit beside its seconds, one line a stage and head" 0 '^stage-seconds=[01] run-exit=3 docs-lint abc123def456 [23] 0 docs-lint 0123456789ab [01] 3 $' stage_record "$d" 'docs-lint 0123456789ab' 'exit 3'
+  expect "stage-seconds: verify's start records under the state directory a line of the stage, the head, the seconds, and the exit" 0 'echo \"docs-lint a{12} [$]n [$]x\" >> build/workflow/c/stage-seconds\.log' flowcmd happy "$a" 'runner: docs-lint start'
+  expect "stage-seconds: the tdd proof's start records no stage seconds" 0 '^0$' tdd_seconds "$a"
+}
+
+group_stage_flag() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "stage-flag: a stage that passes at the warning line of 450 seconds is flagged by name with its seconds and the line" 0 '"report":\[.*"warning: docs-lint took 450 s, at or over the warning line of 450 s"' flow2 stage450 "$a"
+  expect "stage-flag: a stage that passes over the line is flagged with its seconds" 0 '"warning: docs-lint took 799 s, at or over the warning line of 450 s"' flow2 stage799 "$a"
+  expect "stage-flag: a stage that passes under the line is not flagged" 0 '^0$' flow2count 'warning line' stage449 "$a"
+  expect "stage-flag: a stage that fails is not flagged" 0 '^0$' flow2count 'warning line' stageslowfail "$a"
+  expect "stage-flag: a stage that passes with no seconds line is not flagged" 0 '^0$' flow2count 'warning line' happy "$a"
+  expect "stage-flag: the report of a delivery with no slow stage holds no warning" 0 '^0$' flow2count 'warning:' happy "$a"
+}
+
+group_stage_flag_pass() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "stage-flag-pass: the warning line is 450 seconds and the ceiling stays 800, two constants" 0 '^\[450,800\]$' js "STAGE_FLAG STAGE_CEILING" "[STAGE_FLAG, STAGE_CEILING]"
+  expect "stage-flag-pass: the warning line is under the ceiling" 0 '^true$' js "STAGE_FLAG STAGE_CEILING" "STAGE_FLAG < STAGE_CEILING"
+  for sc in stage450 stage799 stage801; do
+    expect "stage-flag-pass: a flagged stage ($sc) does not skip the next stage" 0 '"runner: docs-lint wait 1","runner: gates start","runner: gates wait 1"' flow2 $sc "$a"
+    expect "stage-flag-pass: a flagged stage ($sc) is not failed, no contributor start follows" 0 '^0$' flow2again '"contributor: verify fix' $sc "$a"
+    expect "stage-flag-pass: a flagged stage ($sc) is started and waited on once" 0 '^1$' flow2again '"runner: docs-lint start"' $sc "$a"
+    expect "stage-flag-pass: the run with a flagged stage ($sc) goes on to the merge" 0 '"merged: abc"' flow2 $sc "$a"
+  done
+  expect "stage-flag-pass: the wait of a run with a flagged stage still carries the ceiling of 800 seconds" 0 '[-]ge 800' flowcmd stage450 "$a" 'runner: docs-lint wait 1'
+}
+
+group_stage_flag_docs() {
+  w="$root/docs/workflow.md"
+  expect "stage-flag-docs: workflow.md names the warning line of 450 seconds" 0 '^ok$' has "$w" 'a warning line of 450 seconds'
+  expect "stage-flag-docs: workflow.md says a stage that passes at or over it is flagged by name with its seconds and the line" 0 '^ok$' has "$w" 'is flagged by name with its seconds and the line in the report'
+  expect "stage-flag-docs: workflow.md says the flag never fails or skips a stage and never raises the ceiling" 0 '^ok$' has "$w" 'never fails or skips a stage and never raises the ceiling'
+  expect "stage-flag-docs: workflow.md says each stage's seconds are recorded, a line per stage and head" 0 '^ok$' has "$w" 'build/workflow/CHANGE/stage-seconds.log`, a line per stage and head'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length}; do
+# A run with no group runs the default list in WORKFLOW_TEST_SHARDS (8)
+# processes side by side, each a share of the list in turn (the 1st, 5th, ...
+# group to the first), and prints their output in order and one total, so the
+# longest group, not the sum, bounds the run. A run that names groups, and the
+# shares themselves, run in this process.
+if [ $# -eq 0 ]; then
+  list=$(sed -n 's/^for g in \${\*:-\(.*\)}; do$/\1/p' "$0")
+  if [ -z "$list" ]; then
+    echo "FAIL workflow_test.sh: the default list of groups cannot be read from the for line"
+    exit 1
+  fi
+  shards=${WORKFLOW_TEST_SHARDS:-8}
+  case $shards in
+    '' | *[!0-9]* | 0 | 0[0-9]*)
+      echo "FAIL workflow_test.sh: WORKFLOW_TEST_SHARDS must be a number of 1 or more, not '$shards'"
+      exit 2
+      ;;
+  esac
+  k=1
+  while [ "$k" -le "$shards" ]; do
+    mine=""
+    i=0
+    for g in $list; do
+      if [ $((i % shards + 1)) -eq "$k" ]; then mine="$mine $g"; fi
+      i=$((i + 1))
+    done
+    [ -n "$mine" ] || { k=$((k + 1)); continue; }
+    ( sh "$0" $mine > "$work/shard.$k.out" 2>&1; echo $? > "$work/shard.$k.status" ) &
+    k=$((k + 1))
+  done
+  wait
+  k=1
+  status=0
+  while [ "$k" -le "$shards" ]; do
+    grep -v -E '^[0-9]+/[0-9]+ passed$' "$work/shard.$k.out"
+    [ "$(cat "$work/shard.$k.status")" = 0 ] || status=1
+    k=$((k + 1))
+  done
+  # the total of the shares' own "P/T passed" lines
+  all=$(cat "$work"/shard.*.out | grep -E '^[0-9]+/[0-9]+ passed$' | awk -F'[/ ]' '{ p += $1; t += $2 } END { print p "/" t " passed" }')
+  echo "$all"
+  if ! printf '%s\n' "$all" | grep -q -E '^[0-9]+/[1-9][0-9]* passed$'; then
+    echo "FAIL workflow_test.sh: the total of the shares is not a positive count: $all"
+    exit 1
+  fi
+  exit "$status"
+fi
+
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still stage-ceiling stage-head stage-tdd-kept stage-docs stage-seconds stage-flag stage-flag-pass stage-flag-docs}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then

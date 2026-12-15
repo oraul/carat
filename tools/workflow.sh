@@ -20,8 +20,11 @@
 #       before the fix commit of the same scope, and COMMAND, run in a
 #       throwaway worktree, fails at the red commit and passes at the
 #       fix, with PREFIX, SPINEL_SRC, and SPINEL_CACHE_DIR at the current
-#       worktree's toolchain; "(dup-of: ID)" stands on that task, "(gone: COMMAND)" on a
-#       search that exits 1 at HEAD. A command another task also names
+#       worktree's toolchain and its PATH as make gives a recipe, so spinel,
+#       spin, and a refused ruby run by bare name:
+#       tools/noruby first, then PREFIX/bin, then the caller's PATH, and
+#       a gone search too; "(dup-of: ID)" stands on that task,
+#       "(gone: COMMAND)" on a search that exits 1 at HEAD. A command another task also names
 #       (after dropping "./") is shared, as when rows live in one test
 #       file: besides failing at the red and passing at the fix, it must
 #       pass at the parent of its red commit, so the red fails by its
@@ -158,7 +161,9 @@ plan_file() {
 # kept in LOG when given and dropped otherwise. The worktree add is tried
 # again when it fails. A run that never started (no temporary directory, no
 # worktree) gives 125 and writes no LOG, a status a command is not trusted to
-# give, so a caller never reads it as a failure.
+# give, so a caller never reads it as a failure. The PATH is the one make gives
+# a recipe: the worktree's own tools/noruby (a ruby that refuses), then
+# PREFIX/bin, then the caller's PATH.
 runs_at() {
   dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 125
   # The add is tried up to 5 times, a second apart: 2 proofs run at once, and
@@ -171,7 +176,7 @@ runs_at() {
     sleep 1
   done
   top=$(pwd -P)
-  (cd "$dir/wt" && PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
+  (cd "$dir/wt" && PATH="$dir/wt/tools/noruby:$top/tmp/.toolchain/bin:$PATH" PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
   status=$?
   git worktree remove --force "$dir/wt" > /dev/null 2>&1
   rm -rf "$dir"
@@ -288,7 +293,7 @@ tdd() {
   fi
   # prove_gone ID COMMAND: the proof of a gone task, its line on the output.
   prove_gone() {
-    (sh -c "$2") < /dev/null > /dev/null 2>&1
+    (PATH="$(pwd -P)/tools/noruby:$(pwd -P)/tmp/.toolchain/bin:$PATH" sh -c "$2") < /dev/null > /dev/null 2>&1
     gone_status=$?
     case $gone_status in
       1) echo "confirmed $1 (gone)"; return 0 ;;

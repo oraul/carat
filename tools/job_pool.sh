@@ -24,6 +24,10 @@ pool_finished() {
 # with /..). A script given a path or more arguments reads what an earlier
 # case wrote, so it runs in turn, and so does the group spinel-trap, which
 # sends INT: a job in the background ignores INT, so a trap would never run.
+# The groups of tools/tools_speed_test.sh that take, plant, or forge the real
+# stamp lock (stamp, stamp-trap, stamp-lock, stamp-steal) run in turn too:
+# side by side, stamp-lock and stamp-steal remove and forge the lock a sibling
+# holds.
 pool_fits() {
   if pool_timed "$@"; then
     return 1
@@ -33,6 +37,9 @@ pool_fits() {
     3:sh:*_test.sh)
       case "$3" in
         */* | -* | spinel-trap) return 1 ;;
+      esac
+      case "$2:$3" in
+        *tools_speed_test.sh:stamp | *tools_speed_test.sh:stamp-trap | *tools_speed_test.sh:stamp-lock | *tools_speed_test.sh:stamp-steal) return 1 ;;
       esac
       return 0 ;;
     5:sh:-c)
@@ -70,7 +77,8 @@ pool_quiet() {
 }
 
 # pool_start COMMAND...: run COMMAND in the background, its output and status
-# kept as job number pool_n, once fewer than pool_jobs jobs are running.
+# kept as job number pool_n, once fewer than pool_jobs jobs are running; with
+# pool_times set, also the whole seconds it took (pool_secs N).
 pool_start() {
   while [ $((pool_n - $(pool_finished))) -ge "$pool_jobs" ]; do
     sleep 0.1
@@ -78,12 +86,14 @@ pool_start() {
   pool_n=$((pool_n + 1))
   pool_id=$pool_n
   (
+    [ -z "${pool_times:-}" ] || pool_t0=$(date +%s)
     if cd "${pool_home:-.}" 2> /dev/null; then
       "$@" > "$pool_dir/$pool_id.out" 2>&1 < /dev/null
       pool_got=$?
     else
       pool_got=1
     fi
+    [ -z "${pool_times:-}" ] || echo $(($(date +%s) - pool_t0)) > "$pool_dir/$pool_id.secs"
     echo "$pool_got" > "$pool_dir/$pool_id.tmp"
     mv "$pool_dir/$pool_id.tmp" "$pool_dir/$pool_id.status"
   ) &
@@ -97,6 +107,11 @@ pool_wait() {
 # pool_out N: the output of job N, standard error with it.
 pool_out() {
   cat "$pool_dir/$1.out" 2> /dev/null
+}
+
+# pool_secs N: the whole seconds job N took, 0 when they were not kept.
+pool_secs() {
+  cat "$pool_dir/$1.secs" 2> /dev/null || echo 0
 }
 
 # pool_status N: the exit status of job N.

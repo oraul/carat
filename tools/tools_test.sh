@@ -23,6 +23,7 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
 TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 SCHEME="https:"
 LINK="$SCHEME//example"".org/page"
@@ -33,7 +34,78 @@ total=0
 . "$here/job_pool.sh"
 pool=$work/pool
 pool_init "$pool" "${TOOLS_TEST_JOBS:-4}"
+# TOOLS_TEST_TIMES=FILE: one line a case, the whole seconds, the group, and the
+# name apart by tabs (pooled cases through pool_times, serial ones here).
+pool_times=${TOOLS_TEST_TIMES:-}
+# the run changes into its scratch directory later, so a relative path is made
+# absolute here, where the run started: one file for the whole run
+case $pool_times in
+  "" | /*) ;;
+  *) pool_times=$PWD/$pool_times ;;
+esac
+if [ -n "$pool_times" ]; then : > "$pool_times"; fi
 pool_home=$(cd "$here/.." && pwd)
+
+# TOOLS_TEST_ONLY: a list of groups (commas or spaces), and the run holds only
+# the rows of those groups; TOOLS_TEST_LIST=1 lists the rows, each with its
+# group, and runs none. A group is the tools test script a row runs
+# (NAME_test of tools/NAME_test.sh) or, for a row that runs none, the section
+# line (section NAME) above it; `workflow_test:G` is group G of
+# tools/workflow_test.sh alone. Unset, every row runs, as before. A scoped run
+# that holds no row (a new tools test script no row runs) fails: no row runs.
+exec 3>&2
+only=$(printf '%s' "${TOOLS_TEST_ONLY:-}" | tr ',' ' ')
+list_mode=${TOOLS_TEST_LIST:-}
+# the cases run with none of the three: a tools_test.sh a case runs (a nested
+# run of a copy of the tree) is whole and keeps its own record
+unset TOOLS_TEST_ONLY TOOLS_TEST_LIST TOOLS_TEST_TIMES
+skipped=0
+ran=""
+section_name=""
+workflow_only=""
+workflow_main="workflow: tools/workflow_test.sh passes every group"
+if [ -n "$only" ]; then
+  known=$(sh "$here/tools_scope.sh" groups) || exit 2
+  for item in $only; do
+    base=${item%%:*}
+    case " $(echo $known) " in
+      *" $base "*) ;;
+      *) echo "unknown group: $base"; exit 2 ;;
+    esac
+    case $item in workflow_test:*) workflow_only="$workflow_only ${item#*:}" ;; esac
+  done
+fi
+
+# section NAME: the rows after this line belong to the group NAME, but those
+# that run a tools test script, which belong to its group. The setup code of a
+# section that is not run says nothing on standard error (the rows it would
+# run have not run), so a scoped run prints its own groups alone.
+section() {
+  section_name=$1
+  if [ -n "$only" ]; then
+    if selected "$1" ""; then exec 2>&3; else exec 2> /dev/null; fi
+  elif [ -n "$list_mode" ]; then
+    exec 2> /dev/null
+  fi
+}
+
+# row_group COMMAND...: the group of a row.
+row_group() {
+  g=$(printf '%s\n' "$*" | grep -o -E '[a-z0-9_]+_test[.]sh' | head -n 1)
+  if [ -n "$g" ]; then
+    printf '%s' "${g%.sh}"
+  else
+    printf '%s' "$section_name"
+  fi
+}
+
+# selected GROUP NAME: whether TOOLS_TEST_ONLY holds the group; of a list that
+# names only groups of tools/workflow_test.sh, the one row that runs them.
+selected() {
+  case " $only " in *" $1 "*) return 0 ;; esac
+  if [ -n "$workflow_only" ] && [ "$1" = workflow_test ] && [ "$2" = "$workflow_main" ]; then return 0; fi
+  return 1
+}
 
 # expect NAME STATUS PATTERN COMMAND...: COMMAND exits with STATUS and its
 # output matches the extended regular expression PATTERN. A command that
@@ -45,17 +117,37 @@ pool_home=$(cd "$here/.." && pwd)
 expect() {
   name=$1 want=$2 pattern=$3
   shift 3
+  if [ -n "$only" ] || [ -n "$list_mode" ] || [ -n "$pool_times" ]; then
+    group=$(row_group "$@")
+    if [ -n "$only" ] && ! selected "$group" "$name"; then
+      skipped=$((skipped + 1))
+      return
+    fi
+    case " $ran " in *" $group "*) ;; *) ran="$ran $group" ;; esac
+    if [ -n "$workflow_only" ] && [ "$name" = "$workflow_main" ]; then
+      # a list of groups of tools/workflow_test.sh runs those alone
+      set -- sh "$here/workflow_test.sh" $workflow_only
+    fi
+    if [ -n "$list_mode" ]; then
+      total=$((total + 1))
+      printf '%s\t%s\n' "$group" "$name"
+      return
+    fi
+  fi
   total=$((total + 1))
   if pool_fits "$@"; then
     pool_start "$@"
     printf '%s\n' "$name" > "$pool/$pool_n.name"
     printf '%s\n' "$want" > "$pool/$pool_n.want"
     printf '%s\n' "$pattern" > "$pool/$pool_n.pattern"
+    printf '%s\n' "${group:-}" > "$pool/$pool_n.group"
     return
   fi
   pool_quiet "$@"
+  if [ -n "$pool_times" ]; then t0=$(date +%s); fi
   out=$("$@" 2>&1)
   got=$?
+  if [ -n "$pool_times" ]; then printf '%s\t%s\t%s\n' $(($(date +%s) - t0)) "$group" "$name" >> "$pool_times"; fi
   verdict "$name" "$want" "$pattern" "$got" "$out"
 }
 
@@ -77,6 +169,7 @@ settle_pool() {
   pool_wait
   i=1
   while [ "$i" -le "$pool_n" ]; do
+    if [ -n "$pool_times" ]; then printf '%s\t%s\t%s\n' "$(pool_secs "$i")" "$(cat "$pool/$i.group")" "$(cat "$pool/$i.name")" >> "$pool_times"; fi
     verdict "$(cat "$pool/$i.name")" "$(cat "$pool/$i.want")" "$(cat "$pool/$i.pattern")" "$(pool_status "$i")" "$(pool_out "$i")"
     i=$((i + 1))
   done
@@ -115,6 +208,28 @@ gates() {
 }
 
 # ------------------------------------------------------------ ci_scope.sh
+section ci_scope
+
+# The slow cases first (tools-test-speed): the timed probes of the pin test
+# (upstream-*), which run alone and wait for every running job, start before
+# any job does, so they stall nothing; the longest self-contained cases come
+# next, so the rest of the run fills the pool beside them instead of ending
+# with them.
+if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+  expect "spinel pin: the upstream-cache probe passes" 0 "^ok   spinel pin: upstream-cache$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-cache' _ "$here/.."
+  expect "spinel pin: the upstream-regression probe passes" 0 "^ok   spinel pin: upstream-regression$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-regression' _ "$here/.."
+  expect "spinel pin: the upstream-sga probe passes" 0 "^ok   spinel pin: upstream-sga$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-sga' _ "$here/.."
+  expect "spinel pin: the upstream-handed probe passes" 0 "^ok   spinel pin: upstream-handed$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-handed' _ "$here/.."
+  expect "spinel pin: the upstream-miscompile probe passes" 0 "^ok   spinel pin: upstream-miscompile$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-miscompile' _ "$here/.."
+  expect "spinel pin: the upstream-seeds probe passes" 0 "^ok   spinel pin: upstream-seeds$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-seeds' _ "$here/.."
+  expect "spinel pin: the upstream-reachable probe passes" 0 "^ok   spinel pin: upstream-reachable$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-reachable' _ "$here/.."
+  expect "compile root cause: the load probe passes" 0 "^ok   compile root cause: load$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh load' _ "$here/.."
+  expect "seed reruns: the typed group passes" 0 "^ok   seed reruns: typed$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh typed' _ "$here/.."
+  expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
+  expect "runner shards: the typed group passes" 0 "^ok   runner shards: typed$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh typed' _ "$here/.."
+  expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
+fi
+expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[1-9][0-9]* passed$' sh "$here/workflow_test.sh"
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"
@@ -401,6 +516,7 @@ tools_re=$(. "$here/rules.sh"; printf '%s' "$TOOLS_RE")
 expect "rules: TOOLS_RE matches every repository path tools-test reads" 0 "^checked$" tools_reads "$tools_re"
 
 # ------------------------------------------------------------- metrics.sh
+section metrics
 
 mkdir -p "$work/metrics"
 cd "$work/metrics" || exit 1
@@ -446,6 +562,7 @@ expect "metrics: compare passes with a notice when there is no base" 0 "no base 
   sh "$here/metrics.sh" compare missing.tsv base.tsv
 
 # ------------------------------------------------------------ open_pr.sh
+section open_pr
 
 # The pull request opened on the branch push, over a bare origin: the
 # open-pr workflow's read, gate, and open in a depth-1 checkout of main,
@@ -602,6 +719,7 @@ expect "open_pr: rule takes no argument" 2 "open_pr.sh rule" \
 expect "open_pr: rule refuses without GH_REPO" 1 "GH_REPO is not set" \
   env PATH="$work/openpr-bin:$PATH" GH_DIR="$work/openpr-gh" GH_REPO= sh "$here/open_pr.sh" rule
 # --------------------------------------------------------- agent_guard.sh
+section agent_guard
 
 # guard PROFILE COMMAND: the guard's answer to a Bash call of COMMAND,
 # given already escaped for JSON, in the project PROJECT (default /w).
@@ -1073,6 +1191,7 @@ expect "rules: ci_scope.sh reads the records through documentation" 0 "^yes$" \
 cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
+section docs_lint
 
 # readme_ok: a README.md that passes the docs lint: one mermaid block
 # naming the planner, contributor, reviewer, and merger.
@@ -1256,6 +1375,7 @@ printf '1. `a` (T2, estimated small): one.\n2. `b` (T5, large): two.\n' > docs/q
 expect "docs_lint: refuses a queue item without a size" 1 "FAIL queue: a queue item without .estimated small" doclint
 
 # ----------------------------------------------------------------- new.sh
+section new
 
 # kit NAME: a copy of the files tools/new.sh writes into, from this
 # repository's working tree; changes into it.
@@ -1338,6 +1458,7 @@ expect "new: refuses when an anchor line is gone" 2 "has no line containing" new
 expect "new: a refusal writes nothing" 0 "^same$" sh -c "[ ! -e carat/use_cases/count_words.rb ] && [ \"\$(cat carat.rb docs/codebase-map.md | cksum)\" = '$before' ] && echo same"
 
 # ------------------------------------------------------- spec_validate.sh
+section spec_validate
 
 # A stub openspec: archive merges the change's specs into openspec/specs and
 # moves the change under archive; validate fails on a spec holding TOO LONG,
@@ -1404,6 +1525,7 @@ guard_versions() { grep -o '@fission-ai/openspec@[0-9]' "$here/agent_guard.sh" |
 expect "spec_validate: the guard names the pinned version once" 0 "^1$" guard_versions
 
 # ---------------------------------------------------------------- gates.sh
+section gates
 
 fresh trailer
 echo x >> README.md
@@ -1526,6 +1648,7 @@ commit "chore: add a binary file"
 expect "gates: content reads a binary file" 1 "FAIL content: data[.]bin:[0-9]+: url: " gates content
 
 # ------------------------------------------------------------ scan_text.sh
+section scan_text
 # The one scanner: each URL form, an address, a session id, the two
 # exceptions, a split URL, a quoted string, a ++ line, a binary file, a
 # secret masked, and an unquoted secret assignment. Each host is split
@@ -1593,6 +1716,7 @@ expect "scan_text: refuses an unquoted assignment of an eight-character value in
 expect "scan_text: refuses an unknown option" 2 "Usage: sh tools/scan_text.sh" sh "$here/scan_text.sh" --nope
 
 # ------------------------------------------------- make toolchain, pr_scan.sh
+section pr_scan
 # make toolchain installs no commit hooks: the Makefile has no hooks target
 # and sets core.hooksPath nowhere.
 cd "$work" || exit 1
@@ -1974,6 +2098,7 @@ expect "spinel warnings: the wrapper keeps spinel's status and logs its warnings
   sh -c 'PATH="$1/bin:$PATH" SPINEL_WARNINGS_LOG="$1/out/wrapped.log" "$2" a.rb -o "$1/out/a" 2> /dev/null && grep -c "warning:" "$1/out/wrapped.log"' _ "$tc" "$here/spinel_warnings.sh"
 
 # ------------------------------------------------------------- bench/run.sh
+section bench_run
 
 # A fake benchmark program: what a run allocates is 1000 objects of setup
 # and the keys it was given times the figure the file FAKE_FIGURES lists for
@@ -2041,7 +2166,6 @@ expect "workflow: the v1-records group passes with the tools and every sweep bac
 expect "workflow: the plan-readers-counts group passes with the plugins plan's read counts summed" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" plan_readers_counts
 expect "workflow: sprint-check is no longer a command, the usage answers" 2 '^The deterministic steps of the workflow' sh "$here/workflow.sh" sprint-check
 expect "workflow: plan-check refuses a change that has no plan.md" 1 '^refused: no plan.md for change nochange$' sh -c 'cd "$1" && sh "$2" plan-check nochange' _ "$work" "$here/workflow.sh"
-expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
 
 # The git-tools docs test (tools/git_tools_docs_test.sh): an unknown group is
 # refused, and a directory without the spec or the plugin API fails the
@@ -2197,7 +2321,6 @@ expect "compile root cause: the bisect group passes" 0 "^ok   compile root cause
 expect "compile root cause: the wired group passes" 0 "^ok   compile root cause: wired$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh wired' _ "$here/.."
 expect "compile root cause: the note group passes" 0 "^ok   compile root cause: note$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh note' _ "$here/.."
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "compile root cause: the load probe passes" 0 "^ok   compile root cause: load$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh load' _ "$here/.."
   expect "compile root cause: the required probe passes" 0 "^ok   compile root cause: required$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh required' _ "$here/.."
   expect "compile root cause: the rerun probe passes" 0 "^ok   compile root cause: rerun$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh rerun' _ "$here/.."
 fi
@@ -2224,7 +2347,6 @@ printf 'spinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=1 changed=0\n' > "
 expect "seed reruns: the search names a root whose report settled a slot" 0 "settled.timing: an_settle_seed_boxes changed 3 slot" sh "$here/seed_reruns_test.sh" named "$work/untouched.timing" "$work/settled.timing"
 expect "seed reruns: the search finds none in a report that settled nothing" 1 "^$" sh "$here/seed_reruns_test.sh" named "$work/untouched.timing"
 if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "seed reruns: the typed group passes" 0 "^ok   seed reruns: typed$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh typed' _ "$here/.."
   expect "seed reruns: the host group passes" 0 "^ok   seed reruns: host$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh host' _ "$here/.."
 fi
 
@@ -2236,9 +2358,6 @@ expect "narrow loads: the domain group passes" 0 "^ok   narrow loads: domain$" s
 expect "narrow loads: the rest group passes" 0 "^ok   narrow loads: rest$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh rest' _ "$here/.."
 expect "load budget: every sampled program loads the files of its budget" 0 "^$" sh "$here/load_budget.sh" check
 expect "load budget: an unknown command is refused" 2 "^usage: sh tools/load_budget.sh" sh "$here/load_budget.sh" nope
-if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
-fi
 
 # The shards of the test runner (tools/runner_shards_test.sh): an unknown group
 # is refused, and each group passes.
@@ -2250,9 +2369,6 @@ expect "runner shards: the generator group passes" 0 "^ok   runner shards: gener
 expect "runner shards: the docs group passes" 0 "^ok   runner shards: docs$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh docs' _ "$here/.."
 expect "runner shards: every test of the repository is in one shard" 0 "^shards: [0-9]+ tests in 4 shards, each in one$" sh "$here/shards.sh" check
 expect "runner shards: an unknown command is refused" 2 "^usage: sh tools/shards.sh " sh "$here/shards.sh" nope
-if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "runner shards: the typed group passes" 0 "^ok   runner shards: typed$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh typed' _ "$here/.."
-fi
 
 # The placement of the plugins (tools/plugins_out_test.sh): an unknown group is
 # refused, and the decision group passes.
@@ -2262,15 +2378,6 @@ expect "plugins out: the decision group passes" 0 "^ok   plugins out: decision$"
 # The upstream probes of the pin test (tools/spinel_pin_test.sh, upstream-*):
 # each runs the reduced probe of an entry of the deferred list when the
 # toolchain is installed.
-if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "spinel pin: the upstream-cache probe passes" 0 "^ok   spinel pin: upstream-cache$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-cache' _ "$here/.."
-  expect "spinel pin: the upstream-regression probe passes" 0 "^ok   spinel pin: upstream-regression$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-regression' _ "$here/.."
-  expect "spinel pin: the upstream-sga probe passes" 0 "^ok   spinel pin: upstream-sga$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-sga' _ "$here/.."
-  expect "spinel pin: the upstream-handed probe passes" 0 "^ok   spinel pin: upstream-handed$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-handed' _ "$here/.."
-  expect "spinel pin: the upstream-miscompile probe passes" 0 "^ok   spinel pin: upstream-miscompile$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-miscompile' _ "$here/.."
-  expect "spinel pin: the upstream-seeds probe passes" 0 "^ok   spinel pin: upstream-seeds$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-seeds' _ "$here/.."
-  expect "spinel pin: the upstream-reachable probe passes" 0 "^ok   spinel pin: upstream-reachable$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-reachable' _ "$here/.."
-fi
 
 # The upstream requests (tools/upstream_requests_test.sh): an unknown group is
 # refused, and the groups read the deferred list.
@@ -2285,9 +2392,6 @@ expect "upstream requests: the patches group passes" 0 "^ok   upstream requests:
 expect "balloon fixes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/balloon_fixes_test.sh" nope
 expect "balloon fixes: the tighten group passes" 0 "^ok   balloon fixes: tighten$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh tighten' _ "$here/.."
 expect "balloon fixes: the figures group passes" 0 "^ok   balloon fixes: figures$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh figures' _ "$here/.."
-if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-  expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
-fi
 
 # The build parts left (tools/build_wiring_test.sh): an unknown group is
 # refused, and each group passes; the groups run on a stub toolchain or read
@@ -2911,6 +3015,64 @@ expect "scan locale: the pr-locale group passes" 0 "^ok   scan locale: pr-locale
 expect "scan locale: the docs group passes" 0 "^ok   scan locale: docs$" sh "$here/scan_locale_test.sh" docs
 expect "scan locale: the backlog group passes" 0 "^ok   scan locale: backlog$" sh "$here/scan_locale_test.sh" backlog
 
+# The change tools-test-speed (tools/tools_speed_test.sh): the tools tests keep off
+# the real build stamp, TOOLS_TEST_ONLY scopes a run, and an unknown group is refused.
+expect "tools speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/tools_speed_test.sh" nope
+expect "tools speed: the stamp group passes" 0 "^ok   tools speed: stamp$" sh "$here/tools_speed_test.sh" stamp
+expect "tools speed: the filter group passes" 0 "^ok   tools speed: filter$" sh "$here/tools_speed_test.sh" filter
+expect "tools speed: the scope-map group passes" 0 "^ok   tools speed: scope-map$" sh "$here/tools_speed_test.sh" scope-map
+expect "tools speed: the scope-all group passes" 0 "^ok   tools speed: scope-all$" sh "$here/tools_speed_test.sh" scope-all
+expect "tools speed: the changed group passes" 0 "^ok   tools speed: changed$" sh "$here/tools_speed_test.sh" changed
+expect "tools speed: the full group passes" 0 "^ok   tools speed: full$" sh "$here/tools_speed_test.sh" full
+expect "tools speed: the contributor group passes" 0 "^ok   tools speed: contributor$" sh "$here/tools_speed_test.sh" contributor
+expect "tools speed: the scoped-docs group passes" 0 "^ok   tools speed: scoped-docs$" sh "$here/tools_speed_test.sh" scoped-docs
+expect "tools speed: the times group passes" 0 "^ok   tools speed: times$" sh "$here/tools_speed_test.sh" times
+expect "tools speed: the workflow-shards group passes" 0 "^ok   tools speed: workflow-shards$" sh "$here/tools_speed_test.sh" workflow-shards
+expect "tools speed: the design group passes" 0 "^ok   tools speed: design$" sh "$here/tools_speed_test.sh" design
+expect "tools speed: the order group passes" 0 "^ok   tools speed: order$" sh "$here/tools_speed_test.sh" order
+expect "tools speed: the order-slices group passes" 0 "^ok   tools speed: order-slices$" sh "$here/tools_speed_test.sh" order-slices
+expect "tools speed: the wired group passes" 0 "^ok   tools speed: wired$" sh "$here/tools_speed_test.sh" wired
+expect "tools speed: the workflow-empty group passes" 0 "^ok   tools speed: workflow-empty$" sh "$here/tools_speed_test.sh" workflow-empty
+
+# What a case sees of the scoping: none of it (tools/tools_speed_test.sh env).
+section env_check
+expect "tools-test: a case sees no TOOLS_TEST_ONLY, TOOLS_TEST_LIST, or TOOLS_TEST_TIMES" 0 '^none none none$' sh -c 'echo "${TOOLS_TEST_ONLY:-none} ${TOOLS_TEST_LIST:-none} ${TOOLS_TEST_TIMES:-none}"'
+expect "tools speed: the env group passes" 0 "^ok   tools speed: env$" sh "$here/tools_speed_test.sh" env
+expect "tools speed: the rows group passes" 0 "^ok   tools speed: rows$" sh "$here/tools_speed_test.sh" rows
+
+# The tools tests the way CI runs them (tools/tools_ci.sh, make tools-test-ci).
+expect "tools speed: the ci-source group passes" 0 "^ok   tools speed: ci-source$" sh "$here/tools_speed_test.sh" ci-source
+expect "tools speed: the ci-real-spinel group passes" 0 "^ok   tools speed: ci-real-spinel$" sh "$here/tools_speed_test.sh" ci-real-spinel
+expect "tools speed: the ci-fixture group passes" 0 "^ok   tools speed: ci-fixture$" sh "$here/tools_speed_test.sh" ci-fixture
+expect "tools speed: the ci-shallow group passes" 0 "^ok   tools speed: ci-shallow$" sh "$here/tools_speed_test.sh" ci-shallow
+expect "tools speed: the ci-docs group passes" 0 "^ok   tools speed: ci-docs$" sh "$here/tools_speed_test.sh" ci-docs
+expect "tools speed: the ci-make-env group passes" 0 "^ok   tools speed: ci-make-env$" sh "$here/tools_speed_test.sh" ci-make-env
+expect "tools speed: the ci-env group passes" 0 "^ok   tools speed: ci-env$" sh "$here/tools_speed_test.sh" ci-env
+expect "tools speed: the ci-trap group passes" 0 "^ok   tools speed: ci-trap$" sh "$here/tools_speed_test.sh" ci-trap
+expect "tools speed: the scope-deleted group passes" 0 "^ok   tools speed: scope-deleted$" sh "$here/tools_speed_test.sh" scope-deleted
+expect "tools speed: the times-relative group passes" 0 "^ok   tools speed: times-relative$" sh "$here/tools_speed_test.sh" times-relative
+expect "tools speed: the stamp-trap group passes" 0 "^ok   tools speed: stamp-trap$" sh "$here/tools_speed_test.sh" stamp-trap
+expect "tools speed: the scope-empty group passes" 0 "^ok   tools speed: scope-empty$" sh "$here/tools_speed_test.sh" scope-empty
+expect "tools speed: the ci-trap-fg group passes" 0 "^ok   tools speed: ci-trap-fg$" sh "$here/tools_speed_test.sh" ci-trap-fg
+expect "tools speed: the stamp-lock group passes" 0 "^ok   tools speed: stamp-lock$" sh "$here/tools_speed_test.sh" stamp-lock
+expect "tools speed: the stamp-steal group passes" 0 "^ok   tools speed: stamp-steal$" sh "$here/tools_speed_test.sh" stamp-steal
+expect "tools speed: the workflow-shards-bad group passes" 0 "^ok   tools speed: workflow-shards-bad$" sh "$here/tools_speed_test.sh" workflow-shards-bad
+expect "tools speed: the design-found group passes" 0 "^ok   tools speed: design-found$" sh "$here/tools_speed_test.sh" design-found
+expect "tools speed: the stamp-serial group passes" 0 "^ok   tools speed: stamp-serial$" sh "$here/tools_speed_test.sh" stamp-serial
+expect "tools speed: the deferred-served group passes" 0 "^ok   tools speed: deferred-served$" sh "$here/tools_speed_test.sh" deferred-served
+
 settle_pool
+if [ -n "$only" ]; then
+  echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
+fi
+if [ -n "$only" ] && [ "$total" -eq 0 ]; then
+  # a group the map knows (a new tools test script) that no row runs
+  echo "no row runs group: $only"
+  exit 1
+fi
+if [ -n "$list_mode" ]; then
+  echo "$total rows listed"
+  exit 0
+fi
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

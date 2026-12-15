@@ -566,8 +566,16 @@ config-current:
 
 ## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, tools/scan_text.sh and tools/rules.sh (the one scanner and its rules), tools/pr_scan.sh (the pull request scan), every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
 tools-test:
-	sh tools/tools_test.sh
+	env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST sh tools/tools_test.sh
 	@RBS_FLAGS="$(RBS_FLAGS)" sh tools/rbs_probes.sh --skip-missing
+
+## tools-test-changed: run only the groups of tools-test that read what this branch changed against BASE (default origin/main), by commits, working tree, and new files, through TOOLS_TEST_ONLY (tools/tools_scope.sh): the contributor's loop beside a task's own test; a shared path (docs, the Makefile, .claude, the shared helpers) or one the map does not know runs every group, and verify and CI run the whole make tools-test, never a scoped one
+tools-test-changed:
+	@sh tools/tools_scope.sh run $(if $(BASE),$(BASE),origin/main)
+
+## tools-test-ci: run make tools-test the way CI does, with SPINEL_SRC at a directory of its own that holds the pin's sources and nothing else (tools/tools_ci.sh, which only reads tmp/.spinel), so a test that reads a Spinel source CI does not provide fails here before the push
+tools-test-ci:
+	@TOOLS_CI_SOURCE=$${TOOLS_CI_SOURCE:-pin} sh tools/tools_ci.sh run
 
 ## rbs-probes: compile a probe that widens a slot and one that contradicts a signature (tools/probes/) through the guard with RBS_FLAGS, the flags of every compile, and a clean one, and fail unless the first two fail and the third passes, so the strictness of every compile cannot be dropped silently (tools/rbs_probes.sh); make tools-test runs it with --skip-missing, so a change of documents alone, which CI tests with no toolchain, skips it
 rbs-probes:
@@ -651,4 +659,4 @@ help:
 	@echo
 	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
