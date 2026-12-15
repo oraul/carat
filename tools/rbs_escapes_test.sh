@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet budget_env deferred
+# groups: classes table closed ratchet budget_env deferred wired
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -540,7 +540,20 @@ group_deferred() {
   same "no other skip is named" "$(source_skips | grep -c '#')" "$(printf '%s\n' "$entry" | grep -c '^- `[^`]*`, `[^`]*`: ')"
 }
 
-groups=${*:-classes table closed ratchet budget_env deferred}
+# group_wired: the suite CI runs, tools/tools_test.sh, runs every group of
+# this script: a group named in the usage line of its header has the row
+# that expects its "ok" line, so a group that proves a guard cannot be
+# dropped from the suite with nothing failing.
+group_wired() {
+  listed=$(sed -n 's/^# groups: //p' "$here/rbs_escapes_test.sh")
+  same "the usage line names the groups" 1 "$([ -n "$listed" ] && echo 1 || echo 0)"
+  for g in $listed; do
+    same "tools/tools_test.sh has the row of the group $g" 1 "$(grep -c -F -- "\"^ok   rbs escapes: $g\$\" sh -c 'cd \"\$1\" && sh tools/rbs_escapes_test.sh $g'" "$here/tools_test.sh")"
+  done
+  same "the default groups are the listed ones" "$listed" "$(sed -n 's/^groups=${\*:-\(.*\)}$/\1/p' "$here/rbs_escapes_test.sh")"
+}
+
+groups=${*:-classes table closed ratchet budget_env deferred wired}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
@@ -549,6 +562,7 @@ for g in $groups; do
     ratchet) group_ratchet ;;
     budget_env) group_budget_env ;;
     deferred) group_deferred ;;
+    wired) group_wired ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
