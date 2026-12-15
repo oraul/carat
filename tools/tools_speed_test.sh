@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap
+# ci-trap scope-deleted
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -518,6 +518,32 @@ group_ci_trap() {
 }
 
 
+# group_scope_deleted: a tools test script the branch deletes or renames is no
+# group any more: its path maps to none, so make tools-test-changed never
+# hands tools_test.sh a group it refuses as unknown; one that still exists
+# keeps its own group.
+group_scope_deleted() {
+  same "a tools test script that does not exist maps to none" none "$(scope of tools/zz_gone""_test.sh)"
+  same "a deleted one among others leaves the others" job_pool_test "$(scope of tools/zz_gone""_test.sh tools/job_pool_test.sh)"
+  same "a tools test script that exists still maps to its group" job_pool_test "$(scope of tools/job_pool_test.sh)"
+  repo="$work/deleted"
+  mkdir -p "$repo/docs"
+  cp -r "$here" "$repo/tools"
+  cp "$root/Makefile" "$repo/Makefile"
+  printf 'one\n' > "$repo/docs/a.md"
+  git -C "$repo" init -q -b main
+  git_q add -A
+  git_q commit -q -m base
+  git_q checkout -q -b chore/x
+  git_q rm -q tools/job_pool_test.sh
+  git_q commit -q -m "delete a test"
+  matches "a branch that deletes a tools test reaches no group" '^tools-test-changed: no tools test reads the diff from main$' "$(changed_make)"
+  git_q mv tools/build_repeats_test.sh tools/zz_renamed_test.sh
+  git_q commit -q -m "rename a test"
+  matches "a branch that renames a tools test reaches the new name only" '^tools-test-changed: the diff from main reaches the groups: zz_renamed_test$' "$(changed_make)"
+}
+
+
 # ci_run CMD [NAME=VALUE...]: sh tools/tools_ci.sh run on the fixtures, with
 # CMD as the command of the check and the variables set as given; its status
 # in $st, its output in $out.
@@ -682,7 +708,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -710,6 +736,7 @@ for g in $groups; do
     ci-make-env) group_ci_make_env ;;
     ci-env) group_ci_env ;;
     ci-trap) group_ci_trap ;;
+    scope-deleted) group_scope_deleted ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
