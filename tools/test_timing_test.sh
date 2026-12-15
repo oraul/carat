@@ -144,7 +144,7 @@ report_files() {
 spinel-timing: phase=frontend ms=300.0
 spinel-timing: phase=analysis ms=38100.0
 spinel-timing: phase=codegen_program ms=42000.0
-spinel-timing: phase=cc_compile ms=20250.0 units=40 miss=30 jobs=4
+spinel-timing: phase=cc_compile ms=20240.0 units=40 miss=30 jobs=4
 REPORT
   cat > "$1/test/run_all_2.timing" <<'REPORT'
 spinel-timing: phase=frontend ms=310.0

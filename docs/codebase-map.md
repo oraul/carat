@@ -1591,6 +1591,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/load_budget.sh`
 - `tools/job_pool.sh`
 - `tools/tools_scope.sh`
+- `tools/test_timing.sh`
 - `tools/tools_ci.sh`
 - `tools/load_budget.txt`
 - `tools/build_baseline.sh`
