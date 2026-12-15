@@ -30,23 +30,47 @@ stamp_restore() {
 # (stamp, stamp-trap) take build/.stamp-lock first, a directory made with
 # mkdir whose pid file names the holder, so two of them never plant, copy, and
 # restore the stamp over each other (the pool of tools_test.sh runs both). A
-# run waits while a live holder has it, takes over a lock whose holder is gone,
-# and gives up after 300 seconds (a failure, the group not run). A run that
-# its parent started with TOOLS_STAMP_LOCKED=yes is inside its parent's hold
-# and takes none.
+# run waits while a live holder has it, takes over a lock whose holder is gone
+# (its pid is dead, or its pid file stays empty for 5 looks, the holder gone
+# between mkdir and the pid write), and gives up after 300 seconds (a failure,
+# the group not run). A run that its parent started with TOOLS_STAMP_LOCKED=yes
+# is inside its parent's hold and takes none.
+# A takeover claims the holder first with mkdir of build/.stamp-lock.take.PID
+# (PID the dead holder's, none for an empty file): one run wins it, looks at
+# the pid file once more, and only then removes the lock; the claim stays until
+# the winner's stamp_unlock, so a run that read the same dead pid long before
+# can neither win it nor remove the lock the winner made since.
 stamp_locked=no
+stamp_took=
+stamp_takeover() {
+  stk="$root/build/.stamp-lock.take.${1:-none}"
+  mkdir "$stk" 2> /dev/null || return 1
+  if [ "$(cat "$slock/pid" 2> /dev/null)" = "$1" ]; then
+    rm -rf "$slock"
+    stamp_took="$stamp_took ${1:-none}"
+    return 0
+  fi
+  rmdir "$stk"
+  return 1
+}
 stamp_lock() {
   [ "${TOOLS_STAMP_LOCKED:-}" = yes ] && return 0
   slock="$root/build/.stamp-lock"
   mkdir -p "$root/build"
   sn=0
+  se=0
   until mkdir "$slock" 2> /dev/null; do
     holder=$(cat "$slock/pid" 2> /dev/null)
-    if [ -n "$holder" ] && ! kill -0 "$holder" 2> /dev/null; then
-      # gone: look again, then take it over
-      if [ "$(cat "$slock/pid" 2> /dev/null)" = "$holder" ]; then
-        rm -rf "$slock"
-      fi
+    gone=no
+    if [ -z "$holder" ]; then
+      se=$((se + 1))
+      [ "$se" -ge 5 ] && gone=yes
+    else
+      se=0
+      kill -0 "$holder" 2> /dev/null || gone=yes
+    fi
+    if [ "$gone" = yes ] && stamp_takeover "$holder"; then
+      se=0
       continue
     fi
     sn=$((sn + 1))
@@ -61,9 +85,14 @@ stamp_lock() {
   stamp_locked=yes
 }
 stamp_unlock() {
-  [ "$stamp_locked" = yes ] || return 0
-  stamp_locked=no
-  rm -rf "$root/build/.stamp-lock"
+  if [ "$stamp_locked" = yes ]; then
+    stamp_locked=no
+    rm -rf "$root/build/.stamp-lock"
+  fi
+  for stt in $stamp_took; do
+    rmdir "$root/build/.stamp-lock.take.$stt" 2> /dev/null
+  done
+  stamp_took=
 }
 trap 'stamp_restore; stamp_unlock; rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
