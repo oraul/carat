@@ -96,6 +96,7 @@ require_relative "../editor_visual"
 require_relative "../json"
 require_relative "../lint_boundary"
 require_relative "../lint_headers_tree"
+require_relative "../lint_record_comment"
 require_relative "../lint_threads"
 require_relative "../plugins_dockerfile_state"
 require_relative "../plugins_git_docs"
@@ -207,6 +208,7 @@ module RunnerShard4
     when "json" then JsonTest.main
     when "lint_boundary" then LintBoundaryTest.main
     when "lint_headers_tree" then LintHeadersTreeTest.main
+    when "lint_record_comment" then LintRecordCommentTest.main
     when "lint_threads" then LintThreadsTest.main
     when "plugins_dockerfile_state" then PluginsDockerfileStateTest.main
     when "plugins_git_docs" then PluginsGitDocsTest.main

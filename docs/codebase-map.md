@@ -1573,6 +1573,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/testing_nested_table.rb`
 - `test/lint_abstract.rb`
 - `test/lint_one_line_record.rb`
+- `test/lint_record_comment.rb`
 
 ## Tools and build
 
