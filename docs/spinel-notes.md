@@ -87,6 +87,8 @@ Every Spinel pitfall this project has met, once, at the pinned compiler (`SPINEL
 | d6d4a5f0 | after | runner | warm | 96 | 649 | 45947 | 76676 | 16430 | 31530 | 88012 | 0 | 65453671 | 2514 | 1486 |
 | d6d4a5f0 | after | runner | edit | 94 | 652 | 44388 | 73577 | 16805 | 29985 | 84927 | 417 | 65453675 | 2514 | 1483 |
 
+- Spinel's class-flow solve, `cf_solve` with `cf_call` and `cf_node` beneath it (src/analyze_cls.c at d6d4a5f0): `an_cls_facts` runs `cf_solve` three times, the closed directed walk, the open one, and the unified one, and meets the three results; each solve's round loop (`CF_ROUNDS` 64) calls `cf_node` on every node of the graph each round and skips only the scopes of dead protocols, not the scopes `compute_reachable` (src/analyze.c) left unreached, though reachability is computed before `an_cls_facts` runs. Figures, all from a local scratch experiment outside the repository on carat main 2d472b65, compiling `test/domain_buffer.rb` with `-c -O 0 --warn-widen --strict-rbs` at d6d4a5f0: the three walks take closed 2.9 s (29 rounds, 1.49 million edges), open 3.2 s (25 rounds), and unified 1.3 s, and in the flame data `cf_solve` is about 29 percent of the analysis inclusive and `cf_call` about 21 percent.
+
 ## The compile root cause
 
 - Spinel types and solves every loaded node on every sweep of its fixpoint whether or not anything calls it, and carat's test programs load the whole library, so the analysis, 81 to 84 percent of a warm compile, follows what a program requires, not what it calls. The evidence is in the design of the change compile-root-cause, each cause reproduced by a probe that `sh tools/compile_root_cause_test.sh` runs through Spinel and fails when it does not show the claimed cost; every figure names its pin, d6d4a5f0.
