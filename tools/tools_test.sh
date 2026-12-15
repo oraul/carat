@@ -3005,6 +3005,7 @@ expect "tools speed: the full group passes" 0 "^ok   tools speed: full$" sh "$he
 expect "tools speed: the contributor group passes" 0 "^ok   tools speed: contributor$" sh "$here/tools_speed_test.sh" contributor
 expect "tools speed: the scoped-docs group passes" 0 "^ok   tools speed: scoped-docs$" sh "$here/tools_speed_test.sh" scoped-docs
 expect "tools speed: the times group passes" 0 "^ok   tools speed: times$" sh "$here/tools_speed_test.sh" times
+expect "tools speed: the workflow-shards group passes" 0 "^ok   tools speed: workflow-shards$" sh "$here/tools_speed_test.sh" workflow-shards
 
 settle_pool
 if [ -n "$only" ]; then
