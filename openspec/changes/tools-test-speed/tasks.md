@@ -34,7 +34,7 @@
 - [x] 2.12 A wait at a moved head fails, and a stage that ended without its run-exit line fails at once with that reason [sprint 2] (test: sh tools/workflow_test.sh stage-head)
 - [x] 2.13 The tdd proof keeps its own behavior and rows, sharing the detached start and wait with the stages where the code allows [sprint 2] (test: sh tools/workflow_test.sh stage-tdd-kept)
 - [x] 2.14 docs/workflow.md step 4 says every check stage runs detached with waits of at most 540 s and a ceiling of 800 s a stage [sprint 2] (test: sh tools/workflow_test.sh stage-docs)
-- [ ] 2.15 Each check stage's seconds are measured where it runs and recorded under build/workflow/CHANGE/, a line per stage and head [sprint 2] (test: sh tools/workflow_test.sh stage-seconds)
+- [x] 2.15 Each check stage's seconds are measured where it runs and recorded under build/workflow/CHANGE/, a line per stage and head [sprint 2] (test: sh tools/workflow_test.sh stage-seconds)
 - [ ] 2.16 A stage that passes at or over 450 s is flagged by name with its seconds and the line in verify's report, a stage under it is not [sprint 2] (test: sh tools/workflow_test.sh stage-flag)
 - [ ] 2.17 The flag never fails or skips a stage and never raises the 800 s ceiling [sprint 2] (test: sh tools/workflow_test.sh stage-flag-pass)
 - [ ] 2.18 docs/workflow.md names the warning line of 450 s [sprint 2] (test: sh tools/workflow_test.sh stage-flag-docs)
