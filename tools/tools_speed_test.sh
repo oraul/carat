@@ -161,13 +161,15 @@ matches() {
 # its output and status in $out and $st.
 tools_test() {
   # a run that ignores the filter is the whole suite: give up on it after
-  # 100 seconds, its process group ended (setsid), so a missing filter fails fast
+  # 300 seconds, its process group ended (setsid), so a missing filter fails
+  # fast; a scoped run takes 20 to 70 s alone, and proofs that run side by
+  # side on a busy machine take several times that, so 100 s was too short
   grp=
   command -v setsid > /dev/null 2>&1 && grp=setsid
   $grp env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST -u TOOLS_TEST_TIMES "$@" sh "$here/tools_test.sh" > "$work/tt.out" 2>&1 &
   pid=$!
   n=0
-  while kill -0 "$pid" 2> /dev/null && [ "$n" -lt 100 ]; do
+  while kill -0 "$pid" 2> /dev/null && [ "$n" -lt 300 ]; do
     sleep 1
     n=$((n + 1))
   done
@@ -192,7 +194,7 @@ group_filter() {
   want=$(grep -c -E '^expect .*job_pool_test[.]sh' "$here/tools_test.sh")
   tools_test TOOLS_TEST_ONLY=job_pool_test
   same "a run scoped to job_pool_test exits 0" 0 "$st"
-  [ "$st" -eq 124 ] && { echo "fail: the run did not end in 100 s, so it ran rows of other groups"; return; }
+  [ "$st" -eq 124 ] && { echo "fail: the run did not end in 300 s, so it ran rows of other groups"; return; }
   same "it runs the rows of that group and no other" "$want/$want passed" "$(printf '%s\n' "$out" | grep -E '^[0-9]+/[0-9]+ passed$')"
   matches "it prints which groups ran" '^scoped to: .*job_pool_test' "$out"
   tools_test TOOLS_TEST_ONLY=nope
