@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found
+# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found stamp-serial
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1139,8 +1139,30 @@ group_design_found() {
   same "the design found holds the figures at the start" 1 "$(grep -c '^## Figures at the start$' "$d" 2> /dev/null)"
 }
 
+# group_stamp_serial: the groups that take, plant, or forge the real stamp lock
+# (stamp, stamp-trap, stamp-lock, stamp-steal) never run side by side in the
+# pool of tools_test.sh: run together, stamp-lock and stamp-steal remove and
+# forge the lock a sibling holds, so the pool runs them in turn (pool_fits
+# says no), by path as tools_test.sh runs them and by name; any other group
+# of this script, and a script of another name, still fits.
+group_stamp_serial() {
+  . "$here/job_pool.sh"
+  for g in stamp stamp-trap stamp-lock stamp-steal; do
+    if pool_fits sh "$here/tools_speed_test.sh" "$g"; then got=yes; else got=no; fi
+    same "the pool runs the $g row in turn" no "$got"
+  done
+  if pool_fits sh "$here/tools_speed_test.sh" design; then got=yes; else got=no; fi
+  same "the pool still runs the design row beside others" yes "$got"
+  if pool_fits sh "$here/other_test.sh" stamp; then got=yes; else got=no; fi
+  same "the pool still runs a stamp group of another script beside others" yes "$got"
+  # every row of the four is in tools_test.sh, so none escapes the rule
+  for g in stamp stamp-trap stamp-lock stamp-steal; do
+    same "tools_test.sh runs the $g group by the path the rule names" 1 "$(grep -c -E -e "^expect .*tools_speed_test[.]sh\" $g\$" "$here/tools_test.sh")"
+  done
+}
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found}
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found stamp-serial}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -1173,6 +1195,7 @@ for g in $groups; do
     stamp-steal) group_stamp_steal ;;
     workflow-shards-bad) group_workflow_shards_bad ;;
     design-found) group_design_found ;;
+    stamp-serial) group_stamp_serial ;;
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
     stamp-trap) group_stamp_trap ;;

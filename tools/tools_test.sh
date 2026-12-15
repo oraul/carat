@@ -3058,6 +3058,7 @@ expect "tools speed: the stamp-lock group passes" 0 "^ok   tools speed: stamp-lo
 expect "tools speed: the stamp-steal group passes" 0 "^ok   tools speed: stamp-steal$" sh "$here/tools_speed_test.sh" stamp-steal
 expect "tools speed: the workflow-shards-bad group passes" 0 "^ok   tools speed: workflow-shards-bad$" sh "$here/tools_speed_test.sh" workflow-shards-bad
 expect "tools speed: the design-found group passes" 0 "^ok   tools speed: design-found$" sh "$here/tools_speed_test.sh" design-found
+expect "tools speed: the stamp-serial group passes" 0 "^ok   tools speed: stamp-serial$" sh "$here/tools_speed_test.sh" stamp-serial
 
 settle_pool
 if [ -n "$only" ]; then
