@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad
+# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1125,8 +1125,22 @@ group_ci_env() {
   matches "the group of the check passes inside the check, whose variables are set" '^ok   tools speed: ci-source$' "$nested"
 }
 
+# group_design_found: design_file finds the design of this change and no other
+# whose directory name ends the same: the planning change of it
+# (plan-tools-test-speed, archived beside it) is no design of this one, and the
+# file found holds the section of the figures.
+group_design_found() {
+  d=$(design_file)
+  case $d in
+    */openspec/changes/tools-test-speed/design.md | */openspec/changes/archive/????-??-??-tools-test-speed/design.md) found=yes ;;
+    *) found=no ;;
+  esac
+  same "the design found is the one of the change, not of its planning" yes "$found"
+  same "the design found holds the figures at the start" 1 "$(grep -c '^## Figures at the start$' "$d" 2> /dev/null)"
+}
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad}
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad design-found}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -1158,6 +1172,7 @@ for g in $groups; do
     stamp-lock) group_stamp_lock ;;
     stamp-steal) group_stamp_steal ;;
     workflow-shards-bad) group_workflow_shards_bad ;;
+    design-found) group_design_found ;;
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
     stamp-trap) group_stamp_trap ;;

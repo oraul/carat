@@ -75,3 +75,8 @@
 ## 8. Review round 1.6 of the delivery
 
 - [x] 8.1 WORKFLOW_TEST_SHARDS=0 or a non-number runs no group and exits 0 (finding: WORKFLOW_TEST_SHARDS=0 or a non-number runs no group and exits 0) [review] (test: sh tools/tools_speed_test.sh workflow-shards-bad)
+
+## 9. Verify failure 1 of the delivery
+
+- [ ] 9.1 The design of the change is found among the archives, not the design of its planning change [sprint 1] (test: sh tools/tools_speed_test.sh design-found)
+- [ ] 9.2 The stamp, stamp-trap, stamp-lock, and stamp-steal rows run in turn, never side by side in the pool [sprint 1] (test: sh tools/tools_speed_test.sh stamp-serial)
