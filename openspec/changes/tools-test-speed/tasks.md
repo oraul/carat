@@ -41,7 +41,7 @@
 
 ## 3. A local check the way CI runs it
 
-- [ ] 3.1 A check named tools-test-ci runs make tools-test with SPINEL_SRC at an empty directory, so a test that reads Spinel's sources without CI providing them fails locally [sprint 3] (test: sh tools/tools_speed_test.sh ci-source)
+- [x] 3.1 A check named tools-test-ci runs make tools-test with SPINEL_SRC at an empty directory, so a test that reads Spinel's sources without CI providing them fails locally [sprint 3] (test: sh tools/tools_speed_test.sh ci-source)
 - [ ] 3.2 The check never touches the real tmp/.spinel, its listing and checked-out commit the same before and after [sprint 3] (test: sh tools/tools_speed_test.sh ci-real-spinel)
 - [ ] 3.3 A fixture that reads SPINEL_SRC's sources fails under the check and passes with the source [sprint 3] (test: sh tools/tools_speed_test.sh ci-fixture)
 - [ ] 3.4 The check runs in a clone at depth 2 when the design measures it affordable, and a fixture that reads history past a first parent fails there and passes in a full clone [sprint 3] (test: sh tools/tools_speed_test.sh ci-shallow)
