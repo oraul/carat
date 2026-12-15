@@ -5,7 +5,7 @@
 # check, and the test run, with the seconds the design records before and
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
-# groups: counts-row tools-gain generators-gain harness-gain
+# groups: counts-row tools-gain generators-gain harness-gain deferred-frame
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -258,13 +258,35 @@ RUNNER
   same "the section says no test, assertion, or snapshot is lost" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- kept: ')"
 }
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain}
+# group_deferred_frame: docs/deferred.md holds the entry of the test that make
+# test-one cannot compile alone in 1,200 s (test/adapters_frame_presenter.rb),
+# whole (From, Source, Heading, Where, Accepted when, Entry) and with the
+# figures of the design, for Spinel's side, which this project sends nothing
+# to.
+group_deferred_frame() {
+  doc=$root/docs/deferred.md
+  title='make test-one cannot compile adapters_frame_presenter alone in 1,200 s'
+  same "docs/deferred.md has one section for the test" 1 "$(grep -c -x -e "## $title" "$doc" | tr -d ' ')"
+  entry=$(awk -v t="## $title" '$0 == t { on = 1; next } /^## / { on = 0 } on' "$doc")
+  for field in From Source Heading Where 'Accepted when' Entry; do
+    same "the entry has its $field line" 1 "$(printf '%s\n' "$entry" | grep -c -e "^- $field: ")"
+  done
+  same "the Heading line is the title" 1 "$(printf '%s\n' "$entry" | grep -c -x -e "- Heading: $title")"
+  for fig in 'd6d4a5f0' 'test/adapters_frame_presenter.rb' 'make test-one' '404 s of CPU' '1,200 s' '471 MB' 'sixth minute' 'twentieth' 'in 60 s' 'Spinel'; do
+    same "the entry holds the figure: $fig" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e "$fig")" -ge 1 ] && echo 1 || echo 0)"
+  done
+  same "the entry says this project sends nothing to Spinel" 1 "$(printf '%s\n' "$entry" | grep -c -F -e 'sends nothing to Spinel')"
+  same "the figures of the design are still there" 1 "$(grep -c -F -e 'no answer in 1,200 s' "$root/openspec/changes/make-test-workflow/design.md" | tr -d ' ')"
+}
+
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
     tools-gain) group_tools_gain ;;
     generators-gain) group_generators_gain ;;
     harness-gain) group_harness_gain ;;
+    deferred-frame) group_deferred_frame ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -3118,6 +3118,7 @@ expect "suite faster: the counts-row group passes" 0 "^ok   suite faster: counts
 expect "suite faster: the tools-gain group passes" 0 "^ok   suite faster: tools-gain$" sh "$here/suite_faster_test.sh" tools-gain
 expect "suite faster: the generators-gain group passes" 0 "^ok   suite faster: generators-gain$" sh "$here/suite_faster_test.sh" generators-gain
 expect "suite faster: the harness-gain group passes" 0 "^ok   suite faster: harness-gain$" sh "$here/suite_faster_test.sh" harness-gain
+expect "suite faster: the deferred-frame group passes" 0 "^ok   suite faster: deferred-frame$" sh "$here/suite_faster_test.sh" deferred-frame
 
 settle_pool
 if [ -n "$only" ]; then
