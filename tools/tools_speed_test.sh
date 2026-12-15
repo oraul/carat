@@ -4,7 +4,7 @@
 # tools/tools_scope.sh, make tools-test-changed), the seconds of each case,
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: stamp filter scope-map
+# groups: stamp filter scope-map scope-all
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -191,12 +191,13 @@ group_scope_all() {
 }
 
 
-groups=${*:-stamp filter scope-map}
+groups=${*:-stamp filter scope-map scope-all}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
     filter) group_filter ;;
     scope-map) group_scope_map ;;
+    scope-all) group_scope_all ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
