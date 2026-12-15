@@ -5,7 +5,7 @@
 # the assertions of every test), make test-timing, and the figures the design
 # records.
 # Usage: sh tools/test_timing_test.sh [GROUP...]   with no group, every group runs;
-# groups: run-times
+# groups: run-times one-report
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -71,10 +71,75 @@ bad" "$(cut -f2 "$d/bin/times.tsv")"
   same "a later run holds only the tests it ran" "fast" "$(cut -f2 "$d/bin/times.tsv")"
 }
 
-groups=${*:-run-times}
+# stub_repo DIR: a copy of the Makefile with the repository's tools/ beside a
+# one-test project (test/one.rb and an empty snapshot) and a stub toolchain
+# under DIR/tc/bin, which prints the phase report SP_TIMING asks for: a
+# frontend of 10 ms, an analysis of 2500 ms, C generation of 3000 ms, and a C
+# compile of 800 ms that served 11 of 13 units and missed 2; the compile
+# writes its -o file, an empty script, and logs its call to DIR/calls.
+stub_repo() {
+  d=$1
+  rm -rf "$d"
+  mkdir -p "$d/test" "$d/tc/bin"
+  cp "$root/Makefile" "$d/Makefile"
+  ln -s "$root/tools" "$d/tools"
+  : > "$d/test/one.rb"
+  : > "$d/test/one.rb.expected"
+  cat > "$d/tc/bin/spinel" <<'STUB'
+#!/bin/sh
+out=
+for a in "$@"; do
+  [ "$prev" = -o ] && out=$a
+  prev=$a
+done
+echo "$*" >> "${STUB_DIR:?}/calls"
+[ -n "$out" ] && { printf '#!/bin/sh\n' > "$out"; chmod +x "$out"; }
+if [ -n "${SP_TIMING:-}" ]; then
+  printf 'spinel-timing: phase=frontend ms=10.0\nspinel-timing: phase=analysis ms=2500.0\nspinel-timing: phase=codegen_program ms=3000.0\nspinel-timing: phase=cc_compile ms=800.0 units=13 miss=2 jobs=4\n' >&2
+fi
+exit 0
+STUB
+  cat > "$d/tc/bin/spin" <<'STUB'
+#!/bin/sh
+[ "$1" = flags ] && echo "--strict-require"
+exit 0
+STUB
+  chmod +x "$d/tc/bin/spinel" "$d/tc/bin/spin"
+  : > "$d/calls"
+}
+
+# stub_run DIR TARGET [VAR=VALUE...]: make TARGET in the stub repository.
+stub_run() {
+  d=$1
+  shift
+  env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_DIR="$d" make -s --no-print-directory -C "$d" PREFIX="$d/tc" "$@"
+}
+
+# group_one_report: make test-one keeps the phase report of its compile
+# beside the binary (build/test-one/NAME.timing) and prints the summary line
+# make dev-build prints: the analysis, the C compile, the units it served
+# from the cache and the units it missed.
+group_one_report() {
+  d=$work/one-report
+  stub_repo "$d"
+  stub_run "$d" test-one T=test/one.rb > "$d/out" 2>&1
+  same "make test-one passes on the stub toolchain" 0 "$?"
+  same "make test-one prints the unit summary" "analysis ms=2500.0, C compile ms=800.0 units=13 miss=2 jobs=4" "$(grep '^analysis ' "$d/out")"
+  report=$d/build/test-one/one.timing
+  if [ ! -f "$report" ]; then
+    echo "fail: make test-one kept no phase report at build/test-one/one.timing"
+    fail=1
+    return
+  fi
+  same "the report holds the phase of the analysis" 1 "$(grep -c '^spinel-timing: phase=analysis ms=2500.0$' "$report")"
+  same "the report holds the units the cache missed" 1 "$(grep -c 'phase=cc_compile ms=800.0 units=13 miss=2 jobs=4$' "$report")"
+}
+
+groups=${*:-run-times one-report}
 for g in $groups; do
   case $g in
     run-times) group_run_times ;;
+    one-report) group_one_report ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
