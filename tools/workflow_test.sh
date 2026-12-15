@@ -3570,17 +3570,18 @@ group_plan_stays() {
 # so that no file but the archive names it.
 old_deferred="docs/sp""rints/def""erred.md"
 
-# deferred_history_ok DIR: ok when git log --follow finds more than one commit of
-# docs/deferred.md in DIR. A checkout marked shallow is excused only where the
-# move cannot be asked: the oldest commit that lists the file is a cut-off commit
-# of the checkout, as in CI's of two commits. A shallow checkout that holds that
-# commit and its parent is asked like a whole history.
-deferred_history_ok() {
-  [ "$(git -C "$1" log --follow --format=%h -- docs/deferred.md | wc -l)" -gt 1 ] && { echo ok; return 0; }
+# path_history_ok DIR PATH: ok when git log --follow finds more than one commit of
+# PATH in DIR. A checkout marked shallow is excused only where the move cannot be
+# asked: the oldest commit that lists the file is a cut-off commit of the checkout,
+# as in CI's of two commits. A shallow checkout that holds that commit and its
+# parent is asked like a whole history.
+path_history_ok() {
+  [ "$(git -C "$1" log --follow --format=%h -- "$2" | wc -l)" -gt 1 ] && { echo ok; return 0; }
   [ "$(git -C "$1" rev-parse --is-shallow-repository)" = true ] || return 1
-  oldest=$(git -C "$1" log --format=%H -- docs/deferred.md | tail -n 1)
+  oldest=$(git -C "$1" log --format=%H -- "$2" | tail -n 1)
   test -n "$oldest" && grep -q -x "$oldest" "$(git -C "$1" rev-parse --path-format=absolute --git-path shallow)" && echo ok
 }
+deferred_history_ok() { path_history_ok "$1" docs/deferred.md; }
 
 group_plan_deferred_move() {
   d="$root/docs/deferred.md"
@@ -3813,7 +3814,7 @@ group_plans_into_moved() {
     expect "plans-into-moved: the title of $ch is the sprint file's own" 0 "^# Sprint $ts\$" sh -c 'cd "$1" && sed -n 1p "$2"' _ "$root" "$plan"
     expect "plans-into-moved: plan-check passes for $ch with $count tasks" 0 "^plan: ok, $count tasks\$" sh -c 'cd "$1" && sh "$2" plan-check "$3"' _ "$root" "$wsh" "$ch"
     expect "plans-into-moved: the sprint file of $ch is gone from docs/sp""rints" 0 '^ok$' sh -c 'cd "$1" && test ! -e "docs/sp""rints/sprint.$2.md" && echo ok' _ "$root" "$ts"
-    expect "plans-into-moved: git log --follow reaches the history of the sprint file of $ch" 0 '^ok$' sh -c 'cd "$1" && test "$(git log --follow --format=%h -- "$2" | wc -l | tr -d " ")" -ge 2 && echo ok' _ "$root" "$plan"
+    expect "plans-into-moved: git log --follow reaches the history of the sprint file of $ch" 0 '^ok$' path_history_ok "$root" "$plan"
   done < "$work/into-table"
 }
 
@@ -3839,16 +3840,41 @@ into_map() {
   printf 's|docs/sp''rints/deferred[.]md|docs/deferred.md|g\n'
 }
 
+# into_sums: the md5 of each plan.md, which is its sprint file at main c9bab128
+# with the citations mapped (read from c9bab128 when the sums were taken; CI's
+# checkout of two commits holds no such commit).
+into_sums() {
+  cat <<'EOT'
+20261203T220601Z 878af451cee9348dc6aa9d53f2940adf
+20261203T220602Z 04e0007d49d2ac81f238764e22003835
+20261204T152750Z 13a74055169a60ea64ef89cf1c36b01d
+20261204T215000Z 0b438cac87e7564f4f139594f4742fa1
+20261204T215001Z 0157390d4785f67cc1db4c89bfa5e996
+20261204T215002Z 55a01812b1ec6746fcfe0a62c9f2be51
+20261204T221834Z 8348250545de27708e118296413e0ee0
+20261204T221835Z 072051e6bd5ec534b5d7645d991cf955
+20261204T221836Z c504178b00f9a891c74c363e800f277a
+20261205T113104Z e94d5c1597df8336ad38a98ad0dcf02b
+20261209T055814Z fd453931e8e0b11326df6ad6749ca12a
+20261209T091140Z 2bdba1d1a5cf033770c62613f01b4be6
+20261209T091141Z d705f4a4832db5dd0364b1a23f69137c
+20261210T134632Z e0fcc2e0902faf9a862af1cff389d1fd
+20261211T110418Z 19b808fe6b32e6e220b92cb2771cc598
+20261214T043844Z 42e5a912a53e2cf4b4911126f23084f2
+20261214T061617Z 8db2893baf9d49e3c35740156ccdd3da
+EOT
+}
+into_sum_ok() { [ "$(md5sum < "$root/$1" | cut -d" " -f1)" = "$(into_sums | sed -n "s/^$2 //p")" ] && echo same; }
+
 # Each plan.md is its sprint file at main c9bab128 byte for byte once the
-# citations of the pending files and of the old deferred list are mapped, and
-# cites neither.
+# citations of the pending files and of the old deferred list are mapped (its md5
+# is in into_sums), and cites neither.
 group_plans_into_mapped() {
-  into_map > "$work/into-map.sed"
   into_table > "$work/into-table"
   pend=$(into_table | cut -d" " -f1 | paste -s -d"|" -)
   while read -r ts ch count branch; do
     plan="openspec/changes/$ch/plan.md"
-    expect "plans-into-mapped: $ch is its sprint file at c9bab128 with the citations mapped" 0 '^same$' sh -c 'cd "$1" && git show "c9bab128:docs/sp""rints/sprint.$3.md" | sed -f "$2/into-map.sed" > "$2/into-want" && cmp -s "$2/into-want" "$4" && echo same' _ "$root" "$work" "$ts" "$plan"
+    expect "plans-into-mapped: $ch is its sprint file at c9bab128 with the citations mapped" 0 '^same$' into_sum_ok "$plan" "$ts"
     expect "plans-into-mapped: $ch cites no pending sprint file and no old deferred list" 1 '^0$' grep -c -E "docs/sp""rints/(deferred[.]md|sprint[.]($pend)[.]md)" "$root/$plan"
   done < "$work/into-table"
 }
@@ -3887,8 +3913,24 @@ group_plans_into_oneshot() {
 # its sprint file, keeps its line count and every line of main 33cf1625 that cited
 # none, and stays within its budget, with the budgets and queue checks of docs_lint
 # passing.
+# queue_pins: the line count of a queue at main 33cf1625, the numbers of its lines
+# that cited a sprint file, and the md5 of its other lines (read from 33cf1625 when
+# taken; CI's checkout of two commits may hold no such commit).
+queue_pins() {
+  case $1 in
+    queue-feature.md) echo '40|7 13 14 15 16 25 26 27 28 29 33 34 35 36 37 38|80ae60b696a7244acaa54446189f7a1e' ;;
+    queue-backlog.md) echo '31|13 15 17 23 24 25 26 27 28 31|4f88b86af5c6ecb216eec3b033fdf024' ;;
+  esac
+}
 queue_untouched() {
-  git -C "$root" show "33cf1625:docs/$1" > "$work/queue-old" && awk -v p="docs/sp""rints" 'NR == FNR { a[FNR] = $0; n = FNR; next } { if (index(a[FNR], p) == 0 && a[FNR] != $0) bad++ } END { print (FNR == n ? "same" : "lines"), bad + 0 }' "$work/queue-old" "$root/docs/$1"
+  pins=$(queue_pins "$1")
+  lines=${pins%%|*}
+  rest=${pins#*|}
+  skip=${rest%%|*}
+  sum=${rest#*|}
+  n=$(awk 'END { print NR }' "$root/docs/$1")
+  got=$(awk -v skip="$skip" 'BEGIN { k = split(skip, a, " "); for (i = 1; i <= k; i++) s[a[i]] = 1 } !(NR in s)' "$root/docs/$1" | md5sum | cut -d" " -f1)
+  if [ "$n" = "$lines" ] && [ "$got" = "$sum" ]; then echo "same 0"; else echo "differs 1"; fi
 }
 queue_names() {
   f="$root/docs/$1"
