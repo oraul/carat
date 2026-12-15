@@ -4023,6 +4023,18 @@ group_plans_into_rows() {
 # main c9bab128 or 33cf1625, or the history of a file past two commits, fails in it.
 # The group names itself out of the list it runs, as round3b runs this group too.
 byname_groups() { sed -n 's/^# moves, so the default run never fails on them: \(.*\)[.]$/\1/p' "$here/workflow_test.sh" | tr ' ' '\n' | grep -v -x -e plans-into-ci | paste -s -d' ' -; }
+depth_absent() {
+  src=$1 d=$2
+  shift 2
+  rm -rf "$d" && mkdir -p "$d" || return 1
+  git_q -C "$d" init -q && git_q -C "$d" fetch -q --depth 2 "$src" HEAD || return 1
+  parents=$(git -C "$d" rev-parse 'FETCH_HEAD^@' | tr '\n' ' ')
+  for c in "$@"; do
+    full=$(git -C "$d" rev-parse -q --verify "$c^{commit}" 2>/dev/null) || continue
+    case " $parents" in *" $full "*) ;; *) return 1 ;; esac
+  done
+  echo absent
+}
 in_depth_merge() {
   d=$1
   shift
@@ -4035,7 +4047,7 @@ in_depth_merge() {
   sh "$d/tools/workflow_test.sh" "$@" > "$d/out" 2>&1 && echo ok || { grep -E '^(  [|] )?FAIL' "$d/out"; return 1; }
 }
 group_plans_into_ci() {
-  expect "plans-into-ci: the checkout holds neither main c9bab128 nor 33cf1625" 0 '^absent$' sh -c 'rm -rf "$1" && mkdir -p "$1" && git -C "$1" init -q && git -C "$1" fetch -q --depth 2 "$2" HEAD && ! git -C "$1" cat-file -e c9bab128 2>/dev/null && ! git -C "$1" cat-file -e 33cf1625 2>/dev/null && echo absent' _ "$work/depth-probe" "$root"
+  expect "plans-into-ci: the checkout holds neither main c9bab128 nor 33cf1625" 0 '^absent$' depth_absent "$root" "$work/depth-probe" c9bab128 33cf1625
   expect "plans-into-ci: every by-name group passes in a checkout of two commits" 0 '^ok$' in_depth_merge "$work/depth-merge" $(byname_groups)
 }
 
