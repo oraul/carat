@@ -119,12 +119,14 @@ function tddWait(h, logf, seconds, pidf) {
 // stageStart: the command that first ends an earlier detached run of the
 // same step (its group recorded in PIDF, when its leader runs COMMAND and the
 // group is not the starting shell's own: TERM, then KILL after 10 seconds),
-// then runs COMMAND detached, into the log LOGF, the run's own exit appended
-// as its last line, its group recorded in PIDF and its start, in seconds of
-// the clock, in PIDF.start, the group dropped when the run ends on its own,
-// and prints "started" at once.
-function stageStart(command, logf, pidf) {
-  return detachedStart(`${command} >`, `${logf} ${pidf} ${pidf}.start`, pidf, `echo $$ > ${pidf}; date +%s > ${pidf}.start; ${command} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}`)
+// then runs COMMAND detached, into the log LOGF, its group recorded in PIDF
+// and its start, in seconds of the clock, in PIDF.start, the group dropped
+// when the run ends on its own, and prints "started" at once. Where the run
+// ends it measures its seconds: a "stage-seconds=N" line of the log, then a
+// line "LABEL N EXIT" appended to RECF, then the run's own exit as the log's
+// last line.
+function stageStart(command, logf, pidf, recf = '/dev/null', label = 'stage') {
+  return detachedStart(`${command} >`, `${logf} ${pidf} ${pidf}.start`, pidf, `echo $$ > ${pidf}; date +%s > ${pidf}.start; ${command} > ${logf} 2>&1; x=$?; n=$(( $(date +%s) - $(cat ${pidf}.start) )); echo "stage-seconds=$n" >> ${logf}; echo "${label} $n $x" >> ${recf}; echo "run-exit=$x" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}`)
 }
 
 // stageWait: the command that waits at most SECONDS for the log LOGF of a
@@ -524,7 +526,7 @@ async function tddProof(h) {
 async function stageRun(s, h) {
   const logf = `${state}/stage-${s}-${h.slice(0, 12)}.log`
   const pidf = `${state}/stage-${s}.pgid`
-  const st = await run(at(h, stageStart(s === 'build' ? 'make build' : `make check-stage S=${s}`, logf, pidf)), `runner: ${s} start`)
+  const st = await run(at(h, stageStart(s === 'build' ? 'make build' : `make check-stage S=${s}`, logf, pidf, `${state}/stage-seconds.log`, `${s} ${h.slice(0, 12)}`)), `runner: ${s} start`)
   if (!st.ok) return st
   for (let i = 1; i <= MAX_STAGE_WAITS; i++) {
     const w = await run(at(h, stageWait(h, logf, STAGE_WAIT_SECONDS, pidf, STAGE_CEILING)), `runner: ${s} wait ${i}`)
