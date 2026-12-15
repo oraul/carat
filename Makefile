@@ -566,7 +566,7 @@ config-current:
 
 ## tools-test: test the shell tools in temporary repositories: tools/ci_scope.sh, tools/spinel_warnings.sh (on the build targets with a stub toolchain), tools/metrics.sh, tools/open_pr.sh, tools/agent_guard.sh, tools/docs_lint.sh, tools/new.sh, tools/spec_validate.sh, tools/scan_text.sh and tools/rules.sh (the one scanner and its rules), tools/pr_scan.sh (the pull request scan), every gate of tools/gates.sh, passing and refusing, and tools/workflow_test.sh
 tools-test:
-	sh tools/tools_test.sh
+	env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST sh tools/tools_test.sh
 	@RBS_FLAGS="$(RBS_FLAGS)" sh tools/rbs_probes.sh --skip-missing
 
 ## tools-test-changed: run only the groups of tools-test that read what this branch changed against BASE (default origin/main), by commits, working tree, and new files, through TOOLS_TEST_ONLY (tools/tools_scope.sh): the contributor's loop beside a task's own test; a shared path (docs, the Makefile, .claude, the shared helpers) or one the map does not know runs every group, and verify and CI run the whole make tools-test, never a scoped one

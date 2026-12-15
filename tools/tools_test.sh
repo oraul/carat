@@ -2989,6 +2989,7 @@ expect "tools speed: the filter group passes" 0 "^ok   tools speed: filter$" sh 
 expect "tools speed: the scope-map group passes" 0 "^ok   tools speed: scope-map$" sh "$here/tools_speed_test.sh" scope-map
 expect "tools speed: the scope-all group passes" 0 "^ok   tools speed: scope-all$" sh "$here/tools_speed_test.sh" scope-all
 expect "tools speed: the changed group passes" 0 "^ok   tools speed: changed$" sh "$here/tools_speed_test.sh" changed
+expect "tools speed: the full group passes" 0 "^ok   tools speed: full$" sh "$here/tools_speed_test.sh" full
 
 settle_pool
 if [ -n "$only" ]; then
