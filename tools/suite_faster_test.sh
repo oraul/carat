@@ -5,7 +5,7 @@
 # check, and the test run, with the seconds the design records before and
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
-# groups: counts-row
+# groups: counts-row tools-gain
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -87,10 +87,44 @@ group_counts_row() {
   same "and says so" 1 "$(grep -c '^counts: origin/main is no commit, nothing compared$' "$work/counts-row.out")"
 }
 
-groups=${*:-counts-row}
+# group_tools_gain: the fixture commits of tools/tools_test.sh, and of every
+# tools test script a row runs, are never signed, whatever the user's git
+# configuration says: a signer costs about 70 ms a commit and a test of a
+# tool has no use for a signature. The configuration of the run here signs
+# with a signer that logs each call and refuses; no call reaches it. The list
+# holds every row of the start, and design.md records the seconds before and
+# after.
+group_tools_gain() {
+  signer=$work/signer
+  printf '#!/bin/sh\necho "$*" >> "%s"\nexit 1\n' "$work/signer.log" > "$signer"
+  chmod +x "$signer"
+  : > "$work/signer.log"
+  printf '[commit]\n\tgpgsign = true\n[gpg]\n\tformat = ssh\n[gpg "ssh"]\n\tprogram = %s\n[user]\n\tsigningkey = %s\n' "$signer" "$work/key.pub" > "$work/gitconfig"
+  env -u TOOLS_TEST_ONLY -u TOOLS_TEST_TIMES GIT_CONFIG_GLOBAL="$work/gitconfig" TOOLS_TEST_LIST=1 sh "$here/tools_test.sh" > "$work/list.out" 2>&1
+  same "a list of the rows ends with status 0" 0 "$?"
+  rows=$(sed -n 's/^\([0-9][0-9]*\) rows listed$/\1/p' "$work/list.out")
+  same "the list holds at least the 1358 rows of the start" yes "$([ "${rows:-0}" -ge 1358 ] && echo yes || echo "no (${rows:-0})")"
+  same "the list prints a line a row" "${rows:-0}" "$(grep -c "$(printf '\t')" "$work/list.out" | tr -d ' ')"
+  same "a fixture commit never reaches the signer of the user's configuration" 0 "$(grep -c . "$work/signer.log" | tr -d ' ')"
+  design=$root/openspec/changes/make-test-workflow/design.md
+  sec=$(sed -n '/^## Figures of the faster tools tests$/,/^## /p' "$design")
+  [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the faster tools tests"; fail=1; return; }
+  for key in 'the list of the rows' 'a scoped run of job_pool_test' 'the filter group of tools_speed_test' 'the whole tools-test run'; do
+    line=$(printf '%s\n' "$sec" | grep -e "^- $key: before [0-9.]* s, after [0-9.]* s")
+    same "the section has the line: $key" 1 "$(printf '%s\n' "$line" | grep -c . | tr -d ' ')"
+    before=$(printf '%s\n' "$line" | sed -n 's/.*before \([0-9.]*\) s.*/\1/p')
+    after=$(printf '%s\n' "$line" | sed -n 's/.*after \([0-9.]*\) s.*/\1/p')
+    same "$key is faster after" yes "$(awk -v b="${before:-0}" -v a="${after:-1}" 'BEGIN { print (a < b) ? "yes" : "no" }')"
+    same "$key names the pin and the load of the run" 1 "$(printf '%s\n' "$line" | grep -e 'd6d4a5f0' | grep -c 'load' | tr -d ' ')"
+  done
+  same "the section says the rows kept" 1 "$(printf '%s\n' "$sec" | grep -c -e '^- rows: 1358 of the start, none lost')"
+}
+
+groups=${*:-counts-row tools-gain}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
+    tools-gain) group_tools_gain ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

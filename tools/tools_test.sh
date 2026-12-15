@@ -3105,6 +3105,7 @@ expect "up to date: the figures-runner group passes" 0 "^ok   up to date: figure
 section suite_faster
 expect "suite faster: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/suite_faster_test.sh" nope
 expect "suite faster: the counts-row group passes" 0 "^ok   suite faster: counts-row$" sh "$here/suite_faster_test.sh" counts-row
+expect "suite faster: the tools-gain group passes" 0 "^ok   suite faster: tools-gain$" sh "$here/suite_faster_test.sh" tools-gain
 
 settle_pool
 if [ -n "$only" ]; then
