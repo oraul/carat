@@ -17,7 +17,9 @@
 # directory (make test-one keeps its own under build/test-one, so a call of
 # it never overwrites those of a run of the whole suite), with times.tsv, the
 # milliseconds of each test of the run (the measurement of the change
-# make-test-workflow: tools/test_timing.sh reads it).
+# make-test-workflow: tools/test_timing.sh reads it), and times_history.tsv,
+# the last milliseconds recorded of every test any run ran, by which the next
+# run starts the slowest tests first.
 #
 # RUN_TESTS_JOBS (default 4) tests run at the same time, each in a process of
 # its own; the lines, the diffs, the summary, and the exit status are printed
@@ -55,9 +57,18 @@ done
 # is absent and then making it, which two tests at once can both do and one
 # fails on: it is made here once, before the first test starts.
 mkdir -p build/test-files
+# The tests start the slowest first, by the milliseconds the last runs
+# recorded in times_history.tsv (a test with no record starts before them
+# all, it may be the slowest), so the longest tests do not start last and hold
+# the run at its end; nothing else depends on the order they start in.
+history=$out_dir/times_history.tsv
 for path in "$@"; do
   basename "$path" .rb
-done | xargs -n 1 -P "$jobs" sh -c 'now() { n=$(date +%s%N); case $n in *N) n=$(($(date +%s) * 1000000000)) ;; esac; echo $n; }; t=$(now); "$0" "$2" > "$1/$2.out" 2>&1; echo $? > "$1/$2.status"; echo $((($(now) - t) / 1000000)) > "$1/$2.ms"' "$runner" "$out_dir"
+done | awk -F '\t' -v h="$history" '
+    BEGIN { while ((getline line < h) > 0) { split(line, a, "\t"); ms[a[2]] = a[1] + 0; known[a[2]] = 1 } }
+    { if ($0 in known) print "1\t" ms[$0] "\t" NR "\t" $0; else print "0\t0\t" NR "\t" $0 }' |
+  sort -t "$(printf '\t')" -k1,1n -k2,2nr -k3,3n | cut -f4 |
+  xargs -n 1 -P "$jobs" sh -c 'now() { n=$(date +%s%N); case $n in *N) n=$(($(date +%s) * 1000000000)) ;; esac; echo $n; }; t=$(now); "$0" "$2" > "$1/$2.out" 2>&1; echo $? > "$1/$2.status"; echo $((($(now) - t) / 1000000)) > "$1/$2.ms"' "$runner" "$out_dir"
 
 passed=0
 failed=0
@@ -82,5 +93,8 @@ for path in "$@"; do
     passed=$((passed + 1))
   fi
 done
+# the history: the milliseconds of this run, and what the earlier runs recorded
+# of the tests this one did not run
+{ cat "$out_dir/times.tsv"; cat "$history" 2> /dev/null; } | awk -F '\t' '!seen[$2]++' > "$history.new" && mv "$history.new" "$history"
 echo "$passed/$((passed + failed)) passed"
 test $failed -eq 0
