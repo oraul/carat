@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet budget_env deferred wired marker_words
+# groups: classes table closed ratchet budget_env deferred generators wired marker_words
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -541,6 +541,40 @@ group_deferred() {
   same "no other skip is named" "$(source_skips | grep -c '#')" "$(printf '%s\n' "$entry" | grep -c '^- `[^`]*`, `[^`]*`: ')"
 }
 
+# group_generators: make generators-check compiles a copy of the tree with
+# the five scaffolds written in, under the ratchet, against a held budget of
+# its own: the real rows of tools/escape_budget.txt plus the exact slots the
+# scaffolds add (per shard, never-bound 2 and synth-return 3 at the pin),
+# derived when the check runs, so a lowered real row lowers the copy's, a
+# scaffold that adds a slot more fails the copy's compile, and nothing turns
+# the ratchet off for the copy.
+group_generators() {
+  gc="$here/generators_check.sh"
+  budget=tools/escape_budget.txt
+  design=$(change_file design.md)
+  want=$(awk '/^#/ { next } NF == 3 { d = 0; if ($1 ~ /^test\/runner\/shard_[1-4]\.rb$/) { if ($2 == "never-bound") d = 2; if ($2 == "synth-return") d = 3 } print $1, $2, $3 + d }' "$budget")
+  same "the budget has its 54 rows" 54 "$(printf '%s\n' "$want" | grep -c .)"
+  same "the copy's budget is the real rows plus the held deltas" "$want" "$(sh "$gc" budget 2>&1)"
+
+  mkdir -p "$work/gcroot/tools"
+  printf '%s\n' '# a comment' 'bin/carat.rb never-bound 5' 'test/runner/shard_1.rb never-bound 10' 'test/runner/shard_1.rb synth-return 20' 'test/runner/shard_1.rb untraced-whole 7' > "$work/gcroot/tools/escape_budget.txt"
+  same "a lowered real row lowers the copy's, and a root with no delta keeps its row" "bin/carat.rb never-bound 5
+test/runner/shard_1.rb never-bound 12
+test/runner/shard_1.rb synth-return 23
+test/runner/shard_1.rb untraced-whole 7" "$(sh "$gc" budget "$work/gcroot" 2>&1)"
+
+  same "the generators step writes the budget into the copy" 1 "$(grep -c -F -- '> "$copy/tools/escape_budget.txt"' "$gc")"
+  same "nothing in the script turns the ratchet off" 0 "$(grep -c -E 'ESCAPE_BUDGET|CARAT_TOOLS_TEST' "$gc")"
+
+  sec=$(sed -n '/^## The generators. copy (task 8)$/,/^## [^T]/p' "$design")
+  same "the design has the section of the copy" 1 "$(printf '%s\n' "$sec" | grep -c '^## The generators. copy (task 8)$')"
+  same "it names the pin once" 1 "$(printf '%s\n' "$sec" | grep -c '^Pin: Spinel d6d4a5f0\.$')"
+  matches "it holds the delta of never-bound with its cause" '^\| never-bound \| 2 \| .*call' "$sec"
+  matches "it holds the delta of synth-return with its cause" '^\| synth-return \| 3 \| .*activate.*deactivate.*on_action' "$sec"
+  matches "it says no held count rises" 'no held count rises' "$sec"
+  matches "it says the ratchet stays on for the copy" 'ratchet stays on' "$sec"
+}
+
 # group_wired: the suite CI runs, tools/tools_test.sh, runs every group of
 # this script: a group named in the usage line of its header has the row
 # that expects its "ok" line, so a group that proves a guard cannot be
@@ -571,7 +605,7 @@ group_marker_words() {
   same "the marker is set by some tools test scripts, not all" 1 "$([ "$marked" -lt "$total" ] && echo 1 || echo 0)"
 }
 
-groups=${*:-classes table closed ratchet budget_env deferred wired marker_words}
+groups=${*:-classes table closed ratchet budget_env deferred generators wired marker_words}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
@@ -580,6 +614,7 @@ for g in $groups; do
     ratchet) group_ratchet ;;
     budget_env) group_budget_env ;;
     deferred) group_deferred ;;
+    generators) group_generators ;;
     wired) group_wired ;;
     marker_words) group_marker_words ;;
     *) echo "unknown group: $g"; exit 2 ;;
