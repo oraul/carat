@@ -5,7 +5,7 @@
 # the assertions of every test), make test-timing, and the figures the design
 # records.
 # Usage: sh tools/test_timing_test.sh [GROUP...]   with no group, every group runs;
-# groups: run-times one-report report
+# groups: run-times one-report report slowest
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -185,12 +185,55 @@ one domain_buffer: frontend 0.1 s, analysis 3.8 s, C generation 0.2 s, C compile
   same "an empty directory prints nothing" "" "$(sh "$script" report "$d/empty" "$d/empty" 2>&1)"
 }
 
-groups=${*:-run-times one-report report}
+# group_slowest: tools/test_timing.sh slowest ranks the tests to run by the
+# seconds times.tsv holds and the tests to compile by what each loads, files
+# and lines, which Spinel's load graph names (its analysis follows what a test
+# loads), the most first, the first N only.
+group_slowest() {
+  script=$here/test_timing.sh
+  [ -f "$script" ] || { echo "fail: tools/test_timing.sh does not exist"; fail=1; return; }
+  d=$work/slowest
+  rm -rf "$d"
+  mkdir -p "$d/bin" "$d/lib" "$d/test"
+  printf '1500\talpha\n250\tbeta\n4300\tgamma\n1500\tdelta\n' > "$d/times.tsv"
+  same "the slowest tests to run, the most first, a tie by name" "4.3 s  gamma
+1.5 s  alpha
+1.5 s  delta" "$(sh "$script" slowest run 3 "$d/times.tsv" 2>&1)"
+  same "N larger than the tests lists them all" 4 "$(sh "$script" slowest run 9 "$d/times.tsv" 2>&1 | wc -l | tr -d ' ')"
+  # the files a test loads: lib/x.rb 3 lines, lib/y.rb 10 lines
+  printf 'a\nb\nc\n' > "$d/lib/x.rb"
+  printf '1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n' > "$d/lib/y.rb"
+  : > "$d/test/one.rb"
+  : > "$d/test/two.rb"
+  printf 'load graph: 2 files, 1 sites\nfile 0 %s/test/one.rb\nfile 1 %s/lib/x.rb\nsite 0:1 require_relative "x" -> 1\n' "$d" "$d" > "$d/bin/one.graph"
+  printf 'load graph: 3 files, 2 sites\nfile 0 %s/test/two.rb\nfile 1 %s/lib/x.rb\nfile 2 %s/lib/y.rb\nsite 0:1 require_relative "x" -> 1\n' "$d" "$d" "$d" > "$d/bin/two.graph"
+  cat > "$d/bin/spinel" <<'STUB'
+#!/bin/sh
+root=
+for a in "$@"; do
+  case $a in *.rb) root=$a ;; esac
+done
+n=${root##*/}
+cat "${STUB_GRAPHS:?}/${n%.rb}.graph"
+STUB
+  cat > "$d/bin/spin" <<'STUB'
+#!/bin/sh
+[ "$1" = flags ] && echo "--strict-require"
+exit 0
+STUB
+  chmod +x "$d/bin/spinel" "$d/bin/spin"
+  same "the slowest tests to compile: the most lines loaded first" "3 files, 13 lines  two
+2 files, 3 lines  one" "$(cd "$d" && PATH="$d/bin:$PATH" STUB_GRAPHS="$d/bin" sh "$script" slowest compile 2 test/one.rb test/two.rb 2>&1)"
+  same "the first of the ranking is the heaviest" "3 files, 13 lines  two" "$(cd "$d" && PATH="$d/bin:$PATH" STUB_GRAPHS="$d/bin" sh "$script" slowest compile 1 test/one.rb test/two.rb 2>&1)"
+}
+
+groups=${*:-run-times one-report report slowest}
 for g in $groups; do
   case $g in
     run-times) group_run_times ;;
     one-report) group_one_report ;;
     report) group_report ;;
+    slowest) group_slowest ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

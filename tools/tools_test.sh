@@ -3069,6 +3069,7 @@ expect "test timing: an unknown group is refused" 2 "^unknown group: nope$" sh "
 expect "test timing: the run-times group passes" 0 "^ok   test timing: run-times$" sh "$here/test_timing_test.sh" run-times
 expect "test timing: the one-report group passes" 0 "^ok   test timing: one-report$" sh "$here/test_timing_test.sh" one-report
 expect "test timing: the report group passes" 0 "^ok   test timing: report$" sh "$here/test_timing_test.sh" report
+expect "test timing: the slowest group passes" 0 "^ok   test timing: slowest$" sh "$here/test_timing_test.sh" slowest
 
 settle_pool
 if [ -n "$only" ]; then
