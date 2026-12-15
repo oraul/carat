@@ -64,4 +64,4 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 ## 9. Findings of review round 1.3
 
 - [x] 9.1 A run killed between making the lock and writing its pid leaves a lock no run can take over (finding: A run killed between making the lock and writing its pid leaves a lock no run can take over) [review] (test: sh tools/suite_faster_test.sh generators-nopid)
-- [ ] 9.2 A GIT_CONFIG_COUNT with a leading zero aborts the tools test with Illegal number (finding: A GIT_CONFIG_COUNT with a leading zero aborts the tools test with Illegal number) [review] (test: sh tools/suite_faster_test.sh gitconfig-zeros)
+- [x] 9.2 A GIT_CONFIG_COUNT with a leading zero aborts the tools test with Illegal number (finding: A GIT_CONFIG_COUNT with a leading zero aborts the tools test with Illegal number) [review] (test: sh tools/suite_faster_test.sh gitconfig-zeros)
