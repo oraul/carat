@@ -158,7 +158,9 @@ plan_file() {
 # kept in LOG when given and dropped otherwise. The worktree add is tried
 # again when it fails. A run that never started (no temporary directory, no
 # worktree) gives 125 and writes no LOG, a status a command is not trusted to
-# give, so a caller never reads it as a failure.
+# give, so a caller never reads it as a failure. The PATH is the one make gives
+# a recipe: the worktree's own tools/noruby (a ruby that refuses), then
+# PREFIX/bin, then the caller's PATH.
 runs_at() {
   dir=$(mktemp -d "${TMPDIR:-/tmp}/workflow-tdd.XXXXXX") || return 125
   # The add is tried up to 5 times, a second apart: 2 proofs run at once, and
@@ -171,7 +173,7 @@ runs_at() {
     sleep 1
   done
   top=$(pwd -P)
-  (cd "$dir/wt" && PATH="$top/tools/noruby:$top/tmp/.toolchain/bin:$PATH" PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
+  (cd "$dir/wt" && PATH="$dir/wt/tools/noruby:$top/tmp/.toolchain/bin:$PATH" PREFIX="$top/tmp/.toolchain" SPINEL_SRC="$top/tmp/.spinel" SPINEL_CACHE_DIR="$top/build/spinel-cache" sh -c "$2") < /dev/null > "${3:-/dev/null}" 2>&1
   status=$?
   git worktree remove --force "$dir/wt" > /dev/null 2>&1
   rm -rf "$dir"
