@@ -5,7 +5,7 @@
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
-# scoped-docs times workflow-shards env rows design order order-slices
+# scoped-docs times workflow-shards env rows design order order-slices wired
 # ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
 # Run from anywhere: it finds the repository from its own path.
 set -u
@@ -430,6 +430,20 @@ group_order_slices() {
 }
 
 
+# group_wired: every group of this script's default list has its own row in
+# tools_test.sh, so make tools-test, verify's tools-test stage, and CI run it:
+# the listing of the rows names "tools speed: the GROUP group passes" for each.
+group_wired() {
+  tools_test TOOLS_TEST_LIST=1
+  rows=$(printf '%s\n' "$out" | grep "$(printf '\t')")
+  list=$(sed -n 's/^groups=\${\*:-\(.*\)}$/\1/p' "$here/tools_speed_test.sh")
+  same "the default list of groups is read" yes "$([ -n "$list" ] && echo yes || echo no)"
+  for g in $list; do
+    same "tools_test.sh has a row for the $g group" 1 "$(printf '%s\n' "$rows" | grep -c -F "tools speed: the $g group passes")"
+  done
+}
+
+
 # ci_git DIR ARGS...: git in DIR with an identity.
 ci_git() {
   d=$1
@@ -624,7 +638,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -642,6 +656,7 @@ for g in $groups; do
     design) group_design ;;
     order) group_order ;;
     order-slices) group_order_slices ;;
+    wired) group_wired ;;
     ci-source) group_ci_source ;;
     ci-real-spinel) group_ci_real_spinel ;;
     ci-fixture) group_ci_fixture ;;
