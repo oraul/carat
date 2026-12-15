@@ -63,7 +63,9 @@ generators() {
   # made it; a run that finds a live lock (another run of the same root)
   # copies to a directory of its own, and a lock whose process is gone is
   # taken over by the one run that wins the claim LOCK.takeover.PID (a lock
-  # with no pid, older than a minute, the claim LOCK.takeover.none).
+  # with no pid, older than a minute, the claim LOCK.takeover.none); a claim
+  # older than a minute, left by a run killed during its takeover, is removed
+  # before the claim is tried.
   uid=$(id -u)
   parent=${TMPDIR:-/tmp}/carat-generators-$uid
   stable=$parent/$(printf '%s' "$root" | cksum | cut -d' ' -f1)
@@ -88,6 +90,12 @@ generators() {
       # One run alone wins the claim for a dead lock; under it the lock must
       # still be that one (the same pid, or still no pid file and still old),
       # so a lock another run just made is never removed.
+      # A claim older than a minute was left by a run killed during its
+      # takeover (a takeover holds it for a few statements), so it is removed
+      # first, and the claim below is tried again.
+      if [ -n "$dead" ] && [ -n "$(find "$stable.lock.takeover.$dead" -maxdepth 0 -type d -mmin +1 2> /dev/null)" ]; then
+        rmdir "$stable.lock.takeover.$dead" 2> /dev/null
+      fi
       if [ -n "$dead" ] && mkdir "$stable.lock.takeover.$dead" 2> /dev/null; then
         same_lock=0
         if [ "$dead" != none ]; then
