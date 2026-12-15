@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -527,7 +527,24 @@ group_docs_makefile() {
   same "the row of make config-current says it skips the compile of gen-config" 1 "$(printf '%s\n' "$row" | grep -c -F -e 'up to date' | tr -d ' ')"
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile}
+# group_figures_makefile: design.md records the seconds of the compile stages
+# of make check and of make stages, an unchanged rerun, before and after the
+# skips of tasks 3.1 to 3.3.
+group_figures_makefile() {
+  design=$root/openspec/changes/make-test-workflow/design.md
+  sec=$(sed -n '/^## Figures of the Makefile review$/,/^## /p' "$design")
+  [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the Makefile review"; fail=1; return; }
+  for what in 'make check' 'make stages' 'make dev-build' 'make test-build' 'make bench-budget' 'make gen-config'; do
+    line=$(printf '%s\n' "$sec" | grep -e "^- $what: unchanged rerun: before [0-9.]* s, after [0-9.]* s")
+    same "the section has the line of the unchanged rerun of $what" 1 "$(printf '%s\n' "$line" | grep -c . | tr -d ' ')"
+    before=$(printf '%s\n' "$line" | sed -n 's/.*before \([0-9.]*\) s.*/\1/p')
+    after=$(printf '%s\n' "$line" | sed -n 's/.*after \([0-9.]*\) s.*/\1/p')
+    same "the rerun of $what after the skip is faster than before" yes "$(awk -v b="${before:-0}" -v a="${after:-1}" 'BEGIN { print (a < b && b > 0) ? "yes" : "no" }')"
+    same "the line of $what names the pin and the load of the run" 1 "$(printf '%s\n' "$line" | grep -e 'd6d4a5f0' | grep -c 'load' | tr -d ' ')"
+  done
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile figures-makefile}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -539,6 +556,7 @@ for g in $groups; do
     types-gen-config) group_types_gen_config ;;
     steps) group_steps ;;
     docs-makefile) group_docs_makefile ;;
+    figures-makefile) group_figures_makefile ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
