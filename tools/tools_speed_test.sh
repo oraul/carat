@@ -4,7 +4,7 @@
 # tools/tools_scope.sh, make tools-test-changed), the seconds of each case,
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: stamp filter scope-map scope-all changed
+# groups: stamp filter scope-map scope-all changed full
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -233,7 +233,25 @@ group_changed() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed}
+# group_full: the tools-test stage of verify (make check-stage S=tools-test),
+# make tools-test, and CI's step run every row: the recipe takes
+# TOOLS_TEST_ONLY and TOOLS_TEST_LIST out of the environment it runs in, so a
+# scoped variable left in a shell cannot shrink a verify, and no workflow file
+# or tool of the pipeline sets either.
+group_full() {
+  dry=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -C "$root" tools-test 2>&1)
+  matches "make tools-test runs tools_test.sh with no TOOLS_TEST_ONLY and no TOOLS_TEST_LIST" '^env -u TOOLS_TEST_ONLY -u TOOLS_TEST_LIST sh tools/tools_test[.]sh$' "$dry"
+  dry=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL TOOLS_TEST_ONLY=job_pool_test make -n -C "$root" check-stage S=tools-test 2>&1)
+  matches "the tools-test stage runs make tools-test" 'tools-test' "$dry"
+  same "the stage passes no TOOLS_TEST_ONLY of its own" 0 "$(printf '%s\n' "$dry" | grep -c -E '(^|[[:space:]])TOOLS_TEST_ONLY=')"
+  for f in "$root"/.github/workflows/*.yml "$here/workflow.sh" "$root/.claude/workflows/deliver.js"; do
+    same "$(basename "$f") sets no TOOLS_TEST_ONLY and no TOOLS_TEST_LIST" 0 "$(grep -c -E 'TOOLS_TEST_(ONLY|LIST)' "$f")"
+  done
+  same "CI runs make tools-test whole" yes "$(grep -q -E 'run: make tools-test$' "$root/.github/workflows/ci.yml" && echo yes || echo no)"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -241,6 +259,7 @@ for g in $groups; do
     scope-map) group_scope_map ;;
     scope-all) group_scope_all ;;
     changed) group_changed ;;
+    full) group_full ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
