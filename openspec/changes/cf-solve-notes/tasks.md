@@ -9,4 +9,4 @@
 
 ## 2. Review findings
 
-- [ ] 2.1 Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3 (finding: Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3) [review] (test: sh tools/cf_solve_notes_test.sh pointer)
+- [x] 2.1 Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3 (finding: Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3) [review] (test: sh tools/cf_solve_notes_test.sh pointer)
