@@ -101,6 +101,7 @@ test/domain_undo_tree.rb 67
 test/domain_utf8.rb 7
 test/domain_vim_pattern.rb 5
 test/editor_motions.rb 480
+test/lint_abstract.rb 5
 test/plugins_container_requests.rb 419
 test/plugins_container_requests_disable.rb 419
 test/plugins_containers_table.rb 5
