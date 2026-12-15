@@ -37,6 +37,12 @@ pool_init "$pool" "${TOOLS_TEST_JOBS:-4}"
 # TOOLS_TEST_TIMES=FILE: one line a case, the whole seconds, the group, and the
 # name apart by tabs (pooled cases through pool_times, serial ones here).
 pool_times=${TOOLS_TEST_TIMES:-}
+# the run changes into its scratch directory later, so a relative path is made
+# absolute here, where the run started: one file for the whole run
+case $pool_times in
+  "" | /*) ;;
+  *) pool_times=$PWD/$pool_times ;;
+esac
 if [ -n "$pool_times" ]; then : > "$pool_times"; fi
 pool_home=$(cd "$here/.." && pwd)
 
