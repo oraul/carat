@@ -24,6 +24,10 @@ pool_finished() {
 # with /..). A script given a path or more arguments reads what an earlier
 # case wrote, so it runs in turn, and so does the group spinel-trap, which
 # sends INT: a job in the background ignores INT, so a trap would never run.
+# The groups of tools/tools_speed_test.sh that take, plant, or forge the real
+# stamp lock (stamp, stamp-trap, stamp-lock, stamp-steal) run in turn too:
+# side by side, stamp-lock and stamp-steal remove and forge the lock a sibling
+# holds.
 pool_fits() {
   if pool_timed "$@"; then
     return 1
@@ -33,6 +37,9 @@ pool_fits() {
     3:sh:*_test.sh)
       case "$3" in
         */* | -* | spinel-trap) return 1 ;;
+      esac
+      case "$2:$3" in
+        *tools_speed_test.sh:stamp | *tools_speed_test.sh:stamp-trap | *tools_speed_test.sh:stamp-lock | *tools_speed_test.sh:stamp-steal) return 1 ;;
       esac
       return 0 ;;
     5:sh:-c)

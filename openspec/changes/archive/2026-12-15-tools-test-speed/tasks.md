@@ -79,4 +79,4 @@
 ## 9. Verify failure 1 of the delivery
 
 - [x] 9.1 The design of the change is found among the archives, not the design of its planning change [sprint 1] (test: sh tools/tools_speed_test.sh design-found)
-- [ ] 9.2 The stamp, stamp-trap, stamp-lock, and stamp-steal rows run in turn, never side by side in the pool [sprint 1] (test: sh tools/tools_speed_test.sh stamp-serial)
+- [x] 9.2 The stamp, stamp-trap, stamp-lock, and stamp-steal rows run in turn, never side by side in the pool [sprint 1] (test: sh tools/tools_speed_test.sh stamp-serial)
