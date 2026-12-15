@@ -65,7 +65,7 @@ generators() {
   # taken over by the one run that wins the claim LOCK.takeover.PID (a lock
   # with no pid, older than a minute, the claim LOCK.takeover.none); a claim
   # older than a minute, left by a run killed during its takeover, is removed
-  # before the claim is tried.
+  # before the claim is tried, under a claim of its own (LOCK.takeover.PID.reap).
   uid=$(id -u)
   parent=${TMPDIR:-/tmp}/carat-generators-$uid
   stable=$parent/$(printf '%s' "$root" | cksum | cut -d' ' -f1)
@@ -93,8 +93,19 @@ generators() {
       # A claim older than a minute was left by a run killed during its
       # takeover (a takeover holds it for a few statements), so it is removed
       # first, and the claim below is tried again.
-      if [ -n "$dead" ] && [ -n "$(find "$stable.lock.takeover.$dead" -maxdepth 0 -type d -mmin +1 2> /dev/null)" ]; then
-        rmdir "$stable.lock.takeover.$dead" 2> /dev/null
+      # The removal is itself exclusive: one run alone wins the claim
+      # LOCK.takeover.PID.reap, and under it the claim is checked again, so a
+      # fresh claim another run made after the old one went is never removed
+      # (two runs would both win the claim). A run that loses it goes on and
+      # finds the claim made, so it copies to a directory of its own. A reap
+      # claim left by a run killed within these statements is never removed:
+      # later runs copy to a directory of mktemp (correct, without the cache).
+      if [ -n "$dead" ] && [ -n "$(find "$stable.lock.takeover.$dead" -maxdepth 0 -type d -mmin +1 2> /dev/null)" ] &&
+        mkdir "$stable.lock.takeover.$dead.reap" 2> /dev/null; then
+        if [ -n "$(find "$stable.lock.takeover.$dead" -maxdepth 0 -type d -mmin +1 2> /dev/null)" ]; then
+          rmdir "$stable.lock.takeover.$dead" 2> /dev/null
+        fi
+        rmdir "$stable.lock.takeover.$dead.reap"
       fi
       if [ -n "$dead" ] && mkdir "$stable.lock.takeover.$dead" 2> /dev/null; then
         same_lock=0
