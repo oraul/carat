@@ -11,7 +11,7 @@
 - [x] 1.7 contributor.md tells the contributor to iterate on the task's own command plus make tools-test-changed, within its budget [sprint 1] (test: sh tools/tools_speed_test.sh contributor)
 - [x] 1.8 docs/conventions.md and docs/workflow.md name make tools-test-changed and TOOLS_TEST_ONLY [sprint 1] (test: sh tools/tools_speed_test.sh scoped-docs)
 - [x] 1.9 TOOLS_TEST_TIMES=FILE records the seconds of each case, pooled or serial [sprint 1] (test: sh tools/tools_speed_test.sh times)
-- [ ] 1.10 design.md records the start figures at the pin, the seconds of the slowest groups, and the row counts of tools_test.sh and every script it runs [sprint 1] (test: sh tools/tools_speed_test.sh design)
+- [x] 1.10 design.md records the start figures at the pin, the seconds of the slowest groups, and the row counts of tools_test.sh and every script it runs [sprint 1] (test: sh tools/tools_speed_test.sh design)
 - [x] 1.11 No script that tools_test.sh runs holds fewer assertion calls than design.md lists [sprint 1] (test: sh tools/tools_speed_test.sh rows)
 - [x] 1.12 A case of tools_test.sh sees no TOOLS_TEST_ONLY, TOOLS_TEST_LIST, or TOOLS_TEST_TIMES, so a nested run is whole and keeps its own file [sprint 1] (test: sh tools/tools_speed_test.sh env)
 - [x] 1.13 workflow_test.sh with no group runs its default list in shares side by side, the 270 s of one process cut to the longest share [sprint 1] (test: sh tools/tools_speed_test.sh workflow-shards)
