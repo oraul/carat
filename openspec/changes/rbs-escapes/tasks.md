@@ -30,7 +30,7 @@
 
 ## 7. Review round 1.2 (sprint task 7)
 
-- [ ] 7.1 The budget_env group of rbs_escapes_test.sh is not run by the tools test (finding: The budget_env group of rbs_escapes_test.sh is not run by the tools test) [review] (test: sh tools/rbs_escapes_test.sh wired)
+- [x] 7.1 The budget_env group of rbs_escapes_test.sh is not run by the tools test (finding: The budget_env group of rbs_escapes_test.sh is not run by the tools test) [review] (test: sh tools/rbs_escapes_test.sh wired)
 - [ ] 7.2 Comment says every tools test script sets CARAT_TOOLS_TEST, but only 12 of 53 do (finding: Comment says every tools test script sets CARAT_TOOLS_TEST, but only 12 of 53 do) [review] (test: sh tools/rbs_escapes_test.sh marker_words)
 - [ ] 7.3 A record class line with a trailing comment ending in ' end' is read as a one-line record (finding: A record class line with a trailing comment ending in ' end' is read as a one-line record) [review] (test: make test-one T=test/lint_record_comment.rb)
 
