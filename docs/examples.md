@@ -40,7 +40,7 @@ Wiring: its `require_relative` in `carat.rb` among the entities; its entry in th
 
 ## Port, driver, and double
 
-`ClockPort` raises `NotImplementedError` in each method; an overridden method carries `# @rbs` parameter lines or `# @rbs skip` and states its return in prose. `MonotonicClock` is the driver, constructed only in `bin/carat.rb`; `ManualClock` is the double, whose name starts with `Fake`, `Memory`, `Manual`, or `Fixed`.
+`ClockPort` raises `NotImplementedError` in each method; each of its methods carries its whole signature, with its return, and so does each override of it in the driver and the double. `MonotonicClock` is the driver, constructed only in `bin/carat.rb`; `ManualClock` is the double, whose name starts with `Fake`, `Memory`, `Manual`, or `Fixed`.
 
 Wiring: the port in `carat.rb`; the driver required by `bin/carat.rb` and passed to `EditorAssembly`; the double required only by `carat/test_support.rb` and used by `EditorHarness`; entries in the map groups for all three.
 

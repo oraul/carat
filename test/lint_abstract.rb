@@ -15,12 +15,13 @@ require_relative "lint"
 # reason, and an entry whose method is signed or gone fails.
 module LintAbstractTest
   # The problems the inline RBS rule finds in a text, as its lines joined
-  # with a bar, the path being the one given. A typed helper: a table value
-  # is untyped, and an untyped argument widens the library method it
-  # reaches for every test (docs/spinel-notes.md).
-  #: (untyped) -> String # a table value is mixed
+  # with a bar, the path being the one given. A typed helper: the block
+  # converts the table value before the call, since an untyped argument
+  # widens the library method it reaches for every test
+  # (docs/spinel-notes.md).
+  #: (String) -> String
   def self.problems(input)
-    parts = input.to_s.split("@@")
+    parts = input.split("@@")
     LintTest.inline_rbs_problems(parts[0].to_s, parts[1].to_s.lines).join("|")
   end
 
@@ -60,7 +61,7 @@ module LintAbstractTest
       ["a held entry whose method is signed fails", held_path + "@@" + stale, held_path + ":1: " + reason],
       ["a held entry whose method is gone fails", held_path + "@@" + no_base, held_path + ":1: " + reason]
     ]) do |input|
-      problems(input)
+      problems(input.to_s)
     end
 
     t.finish

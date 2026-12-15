@@ -1473,14 +1473,111 @@ module LintTest
     found
   end
 
+  # The abstract base methods whose return Spinel refuses to type, each as
+  # "path#name" with the reason it stays unsigned. The family of a base takes
+  # a return only when every definition declares it, and a list of program
+  # objects has no typed form Spinel applies, so these stay held here, with
+  # their figures in docs/deferred.md. An entry whose method is signed or gone
+  # fails, so the list only goes down.
+  ABSTRACT_UNSIGNED = {
+    "carat/ports/async_port.rb#running" => "an Array of Domain::RunningTask is a list of program objects, which Spinel types untyped"
+  }
+
+  # Whether the def at the line index has only a raise of NotImplementedError
+  # for its body.
+  #: (Array[String], Integer) -> bool
+  def self.raises_only?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i + 1
+    j += 1 while j < lines.length && lines[j].strip.empty?
+    return false if j >= lines.length
+    return false unless lines[j].strip.start_with?("raise NotImplementedError")
+    k = j + 1
+    k += 1 while k < lines.length && lines[k].strip.empty?
+    k < lines.length && lines[k].strip == "end" && lines[k][/\A */].length == indent
+  end
+
+  # Whether the def at the line index is in a class or module that has no
+  # superclass: the base of a family, not an override of one.
+  #: (Array[String], Integer) -> bool
+  def self.base_scope?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i - 1
+    while j >= 0
+      text = lines[j].strip
+      if !text.empty? && lines[j][/\A */].length < indent && (text.start_with?("class ") || text.start_with?("module "))
+        return !text.include?(" < ")
+      end
+      j -= 1
+    end
+    true
+  end
+
+  # Whether the comment block directly above the def at the line index holds
+  # a whole signature ("#:") or a return pin ("# @rbs return:").
+  #: (Array[String], Integer) -> bool
+  def self.return_signed?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i - 1
+    while j >= 0
+      above = lines[j]
+      break unless above[/\A */].length == indent && above.strip.start_with?("#")
+      text = above.strip
+      return true if text.start_with?("#:") || text.start_with?("# @rbs return:")
+      j -= 1
+    end
+    false
+  end
+
+  # The line indexes of the abstract base methods of a file with no return
+  # signature: a def whose only statement raises NotImplementedError, in a
+  # class or module with no superclass, with no "#:" and no "# @rbs return:"
+  # line above it.
+  #: (Array[String]) -> Array[Integer]
+  def self.unsigned_abstract_lines(lines)
+    found = []
+    lines.each_with_index do |line, i|
+      next if def_name(line.strip).empty?
+      next unless raises_only?(lines, i)
+      next unless base_scope?(lines, i)
+      next if return_signed?(lines, i)
+      found << i
+    end
+    found
+  end
+
+  # What the abstract method rule finds in a file: each unsigned abstract
+  # base method that ABSTRACT_UNSIGNED does not hold, and each held entry of
+  # the file whose method is no longer one.
+  #: (String, Array[String]) -> Array[String]
+  def self.abstract_problems(path, lines)
+    found = []
+    held = []
+    unsigned_abstract_lines(lines).each do |at|
+      name = def_name(lines[at].strip)
+      if ABSTRACT_UNSIGNED.key?(path + "#" + name)
+        held << name
+      else
+        found << "#{path}:#{at + 1}: #{lines[at].strip[0, 40]} raises NotImplementedError and has no return signature: sign it with #: or # @rbs return:"
+      end
+    end
+    ABSTRACT_UNSIGNED.each do |key, why|
+      next unless key.split("#")[0] == path
+      name = key.split("#")[1].to_s
+      found << "#{path}:1: ABSTRACT_UNSIGNED holds #{name}, which is signed or gone: remove its entry" unless held.include?(name)
+    end
+    found
+  end
+
   # What the inline RBS rule finds in the lines of a file: a def with no
   # signature above it (the comment block directly above, at its indent, holds
   # a line starting with "#:" or "# @rbs"), an attr_* with no trailing "#:"
   # type, a record member (Data.define or Struct.new) with no "# @rbs @member:"
-  # pin in its class body, and an untyped in a signature with no reason.
+  # pin in its class body, an abstract base method with no return signature,
+  # and an untyped in a signature with no reason.
   #: (String, Array[String]) -> Array[String]
   def self.inline_rbs_problems(path, lines)
-    found = []
+    found = abstract_problems(path, lines)
     lines.each_with_index do |line, i|
       stripped = line.strip
       problem = untyped_reason_problem(stripped)
