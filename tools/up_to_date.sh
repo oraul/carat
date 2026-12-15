@@ -10,7 +10,9 @@
 #       ROOT, and print "stale: REASON" and exit 1 otherwise. Current means
 #       BIN exists, BIN.stamp exists and holds the key, and no file of the
 #       load graph, no toolchain file is newer than the stamp. The key is ROOT,
-#       the version line of spinel, the flags of spin flags, and KEY, which
+#       the version line of spinel, the flags of spin flags, the checksum of
+#       the content of tools/spinel_warnings.sh and of this script (a guard
+#       or a check changed since the stamp makes BIN stale), and KEY, which
 #       the caller makes of what else decides the compile (the pin, the
 #       flags it adds). The load graph is Spinel's own answer, spinel FLAGS
 #       --dump-load-graph ROOT, every file the program loads (about 50 ms),
@@ -40,11 +42,19 @@ usage() {
   exit 2
 }
 
-# keytext ROOT KEY: the text of the stamp.
+here=$(cd "$(dirname "$0")" && pwd)
+
+# keytext ROOT KEY: the text of the stamp. It holds the checksum of the content
+# of the guard of every compile (spinel_warnings.sh) and of this check, both
+# beside this script, so a guard or a check changed after a binary was stamped
+# makes the binary stale: a compile that a tightened guard would fail is never
+# skipped as up to date.
 keytext() {
   printf 'root %s\n' "$1"
   printf 'spinel %s\n' "$(spinel --version 2> /dev/null | sed -n 1p)"
   printf 'flags %s\n' "$(spin flags 2> /dev/null)"
+  printf 'guard %s\n' "$(cksum < "$here/spinel_warnings.sh" 2> /dev/null | tr ' ' :)"
+  printf 'check %s\n' "$(cksum < "$here/up_to_date.sh" 2> /dev/null | tr ' ' :)"
   printf 'key %s\n' "$2"
 }
 
