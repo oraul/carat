@@ -21,3 +21,13 @@
 ## 5. What only Spinel can change (sprint task 5)
 
 - [x] 5.1 Hold every class only Spinel can change in docs/deferred.md with its figures per root at the pin [sprint 5] (test: sh tools/rbs_escapes_test.sh deferred)
+
+## 6. Review round 1.1 (sprint task 6)
+
+- [ ] 6.1 ESCAPE_BUDGET in the environment silently turns off the ratchet of every make target (finding: ESCAPE_BUDGET in the environment silently turns off the ratchet of every make target) [review] (test: sh tools/rbs_escapes_test.sh budget_env)
+- [ ] 6.2 An assertion of the plugin-layer test is dropped and an archived design is edited so the test passes (finding: An assertion of the plugin-layer test is dropped and an archived design is edited so the test passes) [review] (test: sh tools/rbs_plugins_test.sh untyped)
+- [ ] 6.3 record_member_problems scans past a one-line record to the next end at the same indent (finding: record_member_problems scans past a one-line record to the next end at the same indent) [review] (test: make test-one T=test/lint_record.rb)
+
+## Decided by the user
+
+- The plugin layer's reasoned untyped goes from 8 to 10: the user's answer of 2026-12-15 on task 2.1 ("take the 10 route"): the four Manifest members (actions, commands, options, option_types) are pinned untyped with a reason, as bindings is, the explorer's two lists are typed, the layer's recorded figure and the rows of tools/rbs_plugins_test.sh that read it move to 10, UNTYPED_REASONS stays at 121 (then 119) and PROGRAM_UNTYPED_REASONS at 361, no other figure, budget, ratio or guard is raised, and docs/deferred.md holds the refactor of ManifestCheck that brings the layer back to 6, which is not done here
