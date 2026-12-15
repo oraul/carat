@@ -2324,6 +2324,38 @@ module LintTest
       want_rows << []
     end
     t.assert_equal(want_rows, inline_rows, "an unsigned def, an attr with no type, and an untyped with no reason fail in carat/, test/, bench/, bin/, and test/runner/")
+    # A record's members: a Data.define or Struct.new member needs its
+    # "# @rbs @member:" pin in the class body, in every root the rule reads.
+    data_bare = ["module X\n", "  class Point < Data.define(:row, :col)\n", "  end\n", "end\n"]
+    data_some = ["module X\n", "  class Point < Data.define(:row, :col)\n", "    # @rbs @row: Integer\n", "  end\n", "end\n"]
+    data_all = ["module X\n", "  class Point < Data.define(:row, :col)\n", "    # @rbs @row: Integer\n", "    # @rbs @col: Integer\n", "  end\n", "end\n"]
+    struct_bare = ["class Run < Struct.new(:out, :code, keyword_init: true)\n", "end\n"]
+    struct_all = ["class Run < Struct.new(:out, :code, keyword_init: true)\n", "  # @rbs @out: String\n", "  # @rbs @code: Integer\n", "end\n"]
+    member_reasoned = ["class Box < Data.define(:value)\n", "  # @rbs @value: untyped # a plugin's table, whose empty literal a pinned type refuses\n", "end\n"]
+    member_reasonless = ["class Box < Data.define(:value)\n", "  # @rbs @value: untyped\n", "end\n"]
+    member_string = ["rows = [\"class Command < Data.define(:id)\\nend\\n\"]\n", "rows << \"Point = Struct.new(:x)\\n\"\n"]
+    member_rows = []
+    member_want = []
+    ["carat/domain/x.rb", "test/x.rb", "bench/x.rb", "bin/x.rb"].each do |where|
+      member_rows << inline_rbs_problems(where, data_bare)
+      member_rows << inline_rbs_problems(where, data_some)
+      member_rows << inline_rbs_problems(where, data_all)
+      member_rows << inline_rbs_problems(where, struct_bare)
+      member_rows << inline_rbs_problems(where, struct_all)
+      member_rows << inline_rbs_problems(where, member_reasoned)
+      member_rows << inline_rbs_problems(where, member_reasonless)
+      member_rows << inline_rbs_problems(where, member_string)
+      member_want << ["#{where}:2: the record Point has no # @rbs @row: pin for its member row", "#{where}:2: the record Point has no # @rbs @col: pin for its member col"]
+      member_want << ["#{where}:2: the record Point has no # @rbs @col: pin for its member col"]
+      member_want << []
+      member_want << ["#{where}:1: the record Run has no # @rbs @out: pin for its member out", "#{where}:1: the record Run has no # @rbs @code: pin for its member code"]
+      member_want << []
+      member_want << []
+      member_want << ["#{where}:2: untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"]
+      member_want << []
+    end
+    t.assert_equal(member_want, member_rows, "a Data or Struct member with no pin fails in carat/, test/, bench/, and bin/; pinned, reasoned untyped, and a record in a string pass")
+    t.assert_equal([true, false, true], [untyped_reasoned?(member_reasoned[1]), untyped_reasoned?(member_reasonless[1]), untyped_reasoned?("  # @rbs @code: untyped # the exit code of a hostile run")], "a member pinned untyped with a reason is counted by the budgets")
     t.assert_equal(["", "", "the programs have 364 reasoned untyped, more than the 363 held in PROGRAM_UNTYPED_REASONS: type the signature instead"], [program_untyped_reasons_problem(362, 363), program_untyped_reasons_problem(363, 363), program_untyped_reasons_problem(364, 363)], "the count of reasoned untyped of the programs")
     t.assert_equal([true, true, true, true, false, false, false], [inline_rbs_path?("carat/domain/x.rb"), inline_rbs_path?("test/x.rb"), inline_rbs_path?("test/runner/run_all.rb"), inline_rbs_path?("bench/keys.rb"), inline_rbs_path?("tools/x.rb"), inline_rbs_path?("carat.rb"), inline_rbs_path?("test/x.rb.expected")], "the paths the inline RBS rule reads")
     t.assert_equal(["", "", "the tree has 144 reasoned untyped, more than the 143 held in UNTYPED_REASONS: type the signature instead"], [untyped_reasons_problem(142, 143), untyped_reasons_problem(143, 143), untyped_reasons_problem(144, 143)], "the count of reasoned untyped")
