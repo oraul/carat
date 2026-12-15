@@ -25,7 +25,7 @@
 - [x] 2.3 The PATH of both is the one make gives a recipe, and the memo keys and verdicts of existing tasks are unchanged [sprint 2] (test: sh tools/workflow_test.sh tdd-path-order)
 - [x] 2.4 workflow.sh's usage text says the PATH [sprint 2] (test: sh tools/workflow_test.sh tdd-path-usage)
 - [x] 2.5 The merger's prompt in deliver.js hands it the lookup with the full branch, head=OWNER:BRANCH [sprint 2] (test: sh tools/workflow_test.sh merger-head-prompt)
-- [ ] 2.6 merger.md step 1 says the head is the full branch name, its type/ prefix included, within its 8 KiB budget [sprint 2] (test: sh tools/workflow_test.sh merger-head-doc)
+- [x] 2.6 merger.md step 1 says the head is the full branch name, its type/ prefix included, within its 8 KiB budget [sprint 2] (test: sh tools/workflow_test.sh merger-head-doc)
 - [ ] 2.7 The guard admits the read of a head of type/NAME and refuses head=OWNER:NAME, saying the head is the full branch [sprint 2] (test: sh tools/workflow_test.sh merger-head-guard)
 - [ ] 2.8 Verify starts each check stage detached into a log under build/workflow/CHANGE/ named after the stage and the head, its process group recorded [sprint 2] (test: sh tools/workflow_test.sh stage-start)
 - [ ] 2.9 Verify waits on a stage in runner starts of at most 540 s, the log's run-exit line deciding, and a long stage reports its real exit and the tail of its output [sprint 2] (test: sh tools/workflow_test.sh stage-wait)
