@@ -506,12 +506,12 @@ test-one:
 	if [ -z "$$why" ]; then \
 	  echo "test-one: $(T) runs from the runner $(TEST_BIN)_$$k, up to date for every file it loads"; \
 	  RUN_TESTS_OUT=$(ONE_DIR) sh tools/run_tests.sh $(TEST_BIN) $(T) \
-	    || { echo "test-one: $(T) failed from the runner $(TEST_BIN)_$$k; its output is $(ONE_DIR)/$(basename $(notdir $(T))).out"; exit 1; }; \
+	    || { echo "test-one: $(T) failed from the runner $(TEST_BIN)_$$k; its output is $(ONE_BIN).out"; exit 1; }; \
 	else \
 	  echo "test-one: not from the runner: $$why"; \
 	  $(call dev_compile_stamped_sh,test-one,$(T),$(ONE_BIN),$(T) did not compile); \
 	  RUN_TESTS_OUT=$(ONE_DIR) sh tools/run_tests.sh $(ONE_BIN) $(T) \
-	    || { echo "test-one: $(T) failed from its own compile $(ONE_BIN); its output is $(ONE_DIR)/$(basename $(notdir $(T))).out"; exit 1; }; \
+	    || { echo "test-one: $(T) failed from its own compile $(ONE_BIN); its output is $(ONE_BIN).out"; exit 1; }; \
 	fi
 
 ## test-timing: time each part of PARTS (default test-build, test-run, generators-check, tools-test, and test-one when T names a test), one make target after the other, then print the report of tools/test_timing.sh: the seconds of each part, of each shard's phases (analysis, C generation, C compile, the units of C the cache served and missed), of each test, and of make test-one; a part that fails is reported and fails the target after the others ran
