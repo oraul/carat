@@ -13,7 +13,9 @@
 # output and standard error, merged, must equal test/NAME.rb.expected byte
 # for byte, and it must exit 0. A test without a snapshot fails: nothing here
 # ever compares against an interpreter. The outputs are kept under
-# build/test/ next to the runner for inspection.
+# build/test/ next to the runner for inspection, with times.tsv, the
+# milliseconds of each test of the run (the measurement of the change
+# make-test-workflow: tools/test_timing.sh reads it).
 #
 # RUN_TESTS_JOBS (default 4) tests run at the same time, each in a process of
 # its own; the lines, the diffs, the summary, and the exit status are printed
@@ -42,9 +44,9 @@ case $jobs in
 esac
 
 # Run every test, $jobs at a time: each leaves its merged output in NAME.out
-# and its exit status in NAME.status.
+# and its exit status in NAME.status, and its milliseconds in NAME.ms.
 for path in "$@"; do
-  rm -f "$out_dir/$(basename "$path" .rb).status"
+  rm -f "$out_dir/$(basename "$path" .rb).status" "$out_dir/$(basename "$path" .rb).ms"
 done
 # Many tests make the shared directory build/test-files by checking that it
 # is absent and then making it, which two tests at once can both do and one
@@ -52,12 +54,16 @@ done
 mkdir -p build/test-files
 for path in "$@"; do
   basename "$path" .rb
-done | xargs -n 1 -P "$jobs" sh -c '"$0" "$2" > "$1/$2.out" 2>&1; echo $? > "$1/$2.status"' "$runner" "$out_dir"
+done | xargs -n 1 -P "$jobs" sh -c 'now() { n=$(date +%s%N); case $n in *N) n=$(($(date +%s) * 1000000000)) ;; esac; echo $n; }; t=$(now); "$0" "$2" > "$1/$2.out" 2>&1; echo $? > "$1/$2.status"; echo $((($(now) - t) / 1000000)) > "$1/$2.ms"' "$runner" "$out_dir"
 
 passed=0
 failed=0
+# times.tsv: the milliseconds and the name of each test of this run, apart by
+# a tab, in the order of the arguments (tools/test_timing.sh reads it)
+: > "$out_dir/times.tsv"
 for path in "$@"; do
   name=$(basename "$path" .rb)
+  printf '%s\t%s\n' "$(cat "$out_dir/$name.ms" 2>/dev/null || echo 0)" "$name" >> "$out_dir/times.tsv"
   expected="test/$name.rb.expected"
   actual="$out_dir/$name.out"
   status=$(cat "$out_dir/$name.status" 2>/dev/null || echo 1)
