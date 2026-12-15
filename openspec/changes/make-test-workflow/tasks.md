@@ -69,3 +69,8 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 ## 10. Findings of review round 1.4
 
 - [x] 10.1 A claim directory left by a killed takeover leaves the dead lock for good (finding: A claim directory left by a killed takeover leaves the dead lock for good) [review] (test: sh tools/suite_faster_test.sh generators-staleclaim)
+
+## 11. Findings of review round 1.5
+
+- [ ] 11.1 Two runs can both remove a stale takeover claim and both take over the same dead lock (finding: Two runs can both remove a stale takeover claim and both take over the same dead lock) [review] (test: sh tools/suite_faster_test.sh generators-reapclaim)
+- [ ] 11.2 A lock whose pid was reused by another live process is never taken over (finding: A lock whose pid was reused by another live process is never taken over) [review] (test: sh tools/suite_faster_test.sh generators-pidreuse)
