@@ -107,7 +107,8 @@ DIAGNOSE_INPUTS ?= carat.rb carat test
 # (tools/spinel_warnings.sh): dev-build, test-build, and bench-budget
 # check the report they write; test-one, bench, and types run the compile
 # through its run mode, which streams Spinel's standard error and keeps it
-# beside their output (ONE_DIR, BENCH_KEYS, TYPES_RBS);
+# beside their output (ONE_DIR, BENCH_KEYS, TYPES_RBS), test-one in the
+# report of its phases (dev_compile, below);
 # build and gen-config keep spin's in BUILD_LOG and GEN_CONFIG_LOG and,
 # on a warning, remove the binaries spin wrote (BUILD_BINS, GEN_CONFIG_BIN),
 # since spin compiles nothing while a binary is newer than its sources and
@@ -203,7 +204,7 @@ WIDEN_FLAGS  = -c -O $(TEST_OPT) $(RBS_FLAGS)
 # compiled, and the C compile's wall time, so a log shows how much of the
 # compile cache a build reused.
 UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timing: phase=cc_compile / { sub(/^spinel-timing: phase=cc_compile /, ""); print "analysis " a ", C compile " $$0; exit }'
-# The timed development compile of dev-build, test-build, and bench-budget:
+# The timed development compile of dev-build, test-build, test-one, and bench-budget:
 # $(call dev_compile,LABEL,ROOT,OUTPUT,FAILURE) compiles ROOT with DEV_FLAGS
 # into OUTPUT, with Spinel's phase report in OUTPUT.timing, fails with
 # "LABEL: FAILURE" or on a warning (tools/spinel_warnings.sh), and prints
@@ -446,14 +447,11 @@ $(SHARD_TARGETS): test-build-shard-%:
 test-run:
 	sh tools/run_tests.sh $(TEST_BIN) $(TESTS)
 
-## test-one: compile one test program on its own with the development flags and run it against its snapshot, e.g. make test-one T=test/domain_buffer.rb; a smoke test builds the editor first
+## test-one: compile one test program on its own with the development flags and run it against its snapshot, e.g. make test-one T=test/domain_buffer.rb; the compile keeps Spinel's phase report in build/test-one/NAME.timing and prints its unit summary as dev-build does; a smoke test builds the editor first
 test-one:
 	@case "$(T)" in test/*.rb) ;; *) echo "usage: make test-one T=test/NAME.rb" >&2; exit 2 ;; esac
 	@case "$(T)" in test/smoke_*) $(MAKE) --no-print-directory build ;; esac
-	@mkdir -p $(ONE_DIR)
-	@rm -f $(ONE_BIN)
-	@echo "spinel $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)"
-	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) test-one $(ONE_BIN).log "$(T) did not compile" -- spinel $$(spin flags) $(T) $(DEV_FLAGS) $(RBS_FLAGS) -o $(ONE_BIN)
+	$(call dev_compile,test-one,$(T),$(ONE_BIN),$(T) did not compile)
 	sh tools/run_tests.sh $(ONE_BIN) $(T)
 
 ## lint: compile and run only the lint test program (make test-one T=test/lint.rb)
