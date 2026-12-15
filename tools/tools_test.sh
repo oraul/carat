@@ -32,7 +32,9 @@ trap 'exit 1' HUP INT TERM
 # The count is spliced into the names below, so only digits are used: any other
 # text is no count and starts from 0, and is never run as a command.
 n=${GIT_CONFIG_COUNT:-0}
-case $n in '' | *[!0-9]*) n=0 ;; esac
+# A number with a leading zero (08 is no number for dash) or of more than 4
+# digits (too long for the arithmetic) is no count either.
+case $n in '' | *[!0-9]* | 0?* | ?????*) n=0 ;; esac
 eval "GIT_CONFIG_KEY_$n=commit.gpgsign GIT_CONFIG_VALUE_$n=false"
 eval "export GIT_CONFIG_KEY_$n GIT_CONFIG_VALUE_$n"
 GIT_CONFIG_COUNT=$((n + 1))
