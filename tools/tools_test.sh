@@ -2451,6 +2451,7 @@ expect "rbs escapes: the wired group passes" 0 "^ok   rbs escapes: wired$" sh -c
 expect "rbs escapes: the archived group passes" 0 "^ok   rbs escapes: archived$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh archived' _ "$here/.."
 expect "rbs escapes: the marker_words group passes" 0 "^ok   rbs escapes: marker_words$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh marker_words' _ "$here/.."
 expect "rbs escapes: the docs group passes" 0 "^ok   rbs escapes: docs$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh docs' _ "$here/.."
+expect "rbs escapes: the bench_compile group passes" 0 "^ok   rbs escapes: bench_compile$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh bench_compile' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,

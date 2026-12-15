@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet budget_env deferred generators wired archived marker_words docs
+# groups: classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -641,7 +641,22 @@ group_docs() {
   same "spinel-notes says the carat-side classes fail over their count" 1 "$([ "$(grep -c -E 'carat-side classes.*(fail|over)' "$notes")" -ge 1 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-classes table closed ratchet budget_env deferred generators wired archived marker_words docs}
+# group_bench_compile: the benchmark program of make bench-budget compiles
+# with a cold cache and the C compiler prints nothing of a pointer type
+# mismatch. The typed return of AsyncTask#run left the tick of the manual
+# async double with a nil receiver branch typed const char * against the
+# sp_String * of the dispatch: a warning for an older C compiler, an error
+# for the one CI has, which ends the compile before the budget runs.
+group_bench_compile() {
+  root=$(cd "$here/.." && pwd)
+  toolchain=${PREFIX:-$root/tmp/.toolchain}
+  out=$(cd "$root" && env PATH="$toolchain/bin:$PATH" SPINEL_CACHE_DIR="$work/bench-cache" spinel bench/keys.rb -O 0 --incremental -o "$work/bench-keys" 2>&1)
+  st=$?
+  same "the benchmark program compiles with a cold cache" 0 "$st"
+  lacks "the C compiler prints no pointer type mismatch" 'pointer type mismatch' "$out"
+}
+
+groups=${*:-classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
@@ -655,6 +670,7 @@ for g in $groups; do
     archived) group_archived ;;
     marker_words) group_marker_words ;;
     docs) group_docs ;;
+    bench_compile) group_bench_compile ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
