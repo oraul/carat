@@ -3807,6 +3807,13 @@ into_dups() { into_table | cut -d" " -f2 | sort | uniq -d | wc -l | tr -d " "; }
 # is live, else its archived one, openspec/changes/archive/DATE-CHANGE with a
 # dated prefix (a planning change such as DATE-plan-CHANGE is not it), else the
 # live path, so a change that is nowhere still fails the row that reads it.
+into_dir() {
+  if [ -d "$1/openspec/changes/$2" ]; then echo "openspec/changes/$2"; return 0; fi
+  for d in "$1"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-"$2"; do
+    if [ -d "$d" ]; then echo "openspec/changes/archive/${d##*/}"; return 0; fi
+  done
+  echo "openspec/changes/$2"
+}
 into_fixture() {
   rm -rf "$1" && mkdir -p "$1/openspec/changes/live" "$1/openspec/changes/archive/2026-12-15-done" "$1/openspec/changes/archive/2026-12-14-plan-done" "$1/openspec/changes/archive/2026-12-15-both" "$1/openspec/changes/both" "$1/openspec/changes/archive/2026-12-15-xdone"
 }
@@ -3833,7 +3840,7 @@ group_plans_into_moved() {
   expect "plans-into-moved: the 17 change names are distinct" 0 '^0$' into_dups
   into_table > "$work/into-table"
   while read -r ts ch count branch; do
-    plan="openspec/changes/$ch/plan.md"
+    plan="$(into_dir "$root" "$ch")/plan.md"
     expect "plans-into-moved: $ch has a plan.md" 0 '^ok$' sh -c 'cd "$1" && test -f "$2" && echo ok' _ "$root" "$plan"
     expect "plans-into-moved: the title of $ch is the sprint file's own" 0 "^# Sprint $ts\$" sh -c 'cd "$1" && sed -n 1p "$2"' _ "$root" "$plan"
     expect "plans-into-moved: plan-check passes for $ch with $count tasks" 0 "^plan: ok, $count tasks\$" sh -c 'cd "$1" && sh "$2" plan-check "$3"' _ "$root" "$wsh" "$ch"
@@ -3847,9 +3854,9 @@ group_plans_into_moved() {
 group_plans_into_proposals() {
   into_table > "$work/into-table"
   while read -r ts ch count branch; do
-    d="openspec/changes/$ch"
+    d=$(into_dir "$root" "$ch")
     expect "plans-into-proposals: $ch holds skip_specs: true in its .openspec.yaml" 0 '^skip_specs: true$' sh -c 'cd "$1" && grep -x "skip_specs: true" "$2/.openspec.yaml"' _ "$root" "$d"
-    expect "plans-into-proposals: the proposal of $ch names the change, its plan, and its branch" 0 '^ok$' sh -c 'cd "$1" && p="$2/proposal.md" && head -n 1 "$p" | grep -q -F "# Proposal: $3" && grep -q -F "$2/plan.md" "$p" && grep -q -F "branch $4" "$p" && echo ok' _ "$root" "$d" "$ch" "$branch"
+    expect "plans-into-proposals: the proposal of $ch names the change, its plan, and its branch" 0 '^ok$' sh -c 'cd "$1" && p="$2/proposal.md" && head -n 1 "$p" | grep -q -F "# Proposal: $3" && grep -q -F "openspec/changes/$3/plan.md" "$p" && grep -q -F "branch $4" "$p" && echo ok' _ "$root" "$d" "$ch" "$branch"
     expect "plans-into-proposals: the proposal of $ch is short" 0 '^ok$' sh -c 'cd "$1" && test "$(wc -l < "$2/proposal.md")" -le 14 && echo ok' _ "$root" "$d"
   done < "$work/into-table"
 }
@@ -3897,7 +3904,7 @@ group_plans_into_mapped() {
   into_table > "$work/into-table"
   pend=$(into_table | cut -d" " -f1 | paste -s -d"|" -)
   while read -r ts ch count branch; do
-    plan="openspec/changes/$ch/plan.md"
+    plan="$(into_dir "$root" "$ch")/plan.md"
     expect "plans-into-mapped: $ch is its sprint file at c9bab128 with the citations mapped" 0 '^same$' into_sum_ok "$plan" "$ts"
     expect "plans-into-mapped: $ch cites no pending sprint file and no old deferred list" 1 '^0$' grep -c -E "docs/sp""rints/(deferred[.]md|sprint[.]($pend)[.]md)" "$root/$plan"
   done < "$work/into-table"
