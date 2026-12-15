@@ -4,5 +4,5 @@
 
 - [x] 1.1 The section "Analysis, tests, and the runner" holds one note that names cf_solve and cf_call, the pin d6d4a5f0, and "local scratch experiment" [sprint 1] (test: sh tools/cf_solve_notes_test.sh note)
 - [x] 1.2 The note gives the four ideas, each with what it changes, its figures or "not measured", and what is unknown [sprint 1] (test: sh tools/cf_solve_notes_test.sh ideas)
-- [ ] 1.3 The note says it is local only and never sent, that carat never pins a patched or forked Spinel, names S5 for idea 1 and the narrow loading as carat's lever, and leaves the baseline table alone [sprint 1] (test: sh tools/cf_solve_notes_test.sh links)
+- [x] 1.3 The note says it is local only and never sent, that carat never pins a patched or forked Spinel, names S5 for idea 1 and the narrow loading as carat's lever, and leaves the baseline table alone [sprint 1] (test: sh tools/cf_solve_notes_test.sh links)
 - [ ] 1.4 The test script is in the code map and tools/tools_test.sh runs each group of it [sprint 1] (test: sh tools/cf_solve_notes_test.sh wired)
