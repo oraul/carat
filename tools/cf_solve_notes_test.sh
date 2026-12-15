@@ -76,7 +76,7 @@ group_ideas() {
 # Spinel or its maintainers, and that carat never pins a patched or forked
 # Spinel; names S5 of docs/deferred.md for idea 1 instead of repeating it;
 # says the idea's win for carat holds only if Spinel made the change, and names
-# the narrow loading of compile-root-cause task 2 as carat's own lever; and
+# the narrow loading of task 3 of compile-root-cause as carat's own lever; and
 # the baseline table of the section is whole.
 group_links() {
   note=$(note_lines)
@@ -86,7 +86,7 @@ group_links() {
   same "the note names S5 of docs/deferred.md for idea 1" 1 "$(count "$note" 'Idea 1 is the same root fix as S5 of `docs/deferred[.]md`')"
   same "the note does not repeat the entry of S5" 0 "$(count "$note" 'reached or not')"
   same "the note says the wins hold only if Spinel made the change" 1 "$(count "$note" 'only if Spinel itself made the change')"
-  same "the note names the narrow loading as carat's own lever" 1 "$(count "$note" "carat's own lever for the same cost is the narrow loading of compile-root-cause task 2")"
+  same "the note names the narrow loading as carat's own lever" 1 "$(count "$note" "carat's own lever for the same cost is the narrow loading of task 3 of the change compile-root-cause [(]narrower loads[)]")"
   sec=$(section "$NOTES" "Analysis, tests, and the runner")
   same "the baseline table has its head" 1 "$(count "$sec" '^[|] pin [|] typing [|] compile [|] cache [|] wall s [|]')"
   same "the baseline table has its twelve rows" 12 "$(count "$sec" '^[|] d6d4a5f0 [|] (before|after) [|] (one test|runner) [|] (cold|warm|edit) [|]')"

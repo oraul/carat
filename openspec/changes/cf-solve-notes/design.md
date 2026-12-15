@@ -11,7 +11,7 @@ Spinel's sources at d6d4a5f0 were read in the local checkout and never changed: 
 ## Decisions
 
 - One bullet in the section "Analysis, tests, and the runner", the last item of the section, after the baseline table, so that it sits directly before the section "The compile root cause" that holds the root-cause note (at main the root-cause note has a section of its own, not a bullet of this one). The section's other bullets and the baseline table stay as they are.
-- The note names S5 of `docs/deferred.md` for idea 1 instead of repeating it, and the narrow loading of compile-root-cause task 2 as carat's own lever for the same cost.
+- The note names S5 of `docs/deferred.md` for idea 1 instead of repeating it, and the narrow loading of task 3 of the change compile-root-cause (narrower loads) as carat's own lever for the same cost.
 - The citation of the finished sprint file in the plan is plain text for a deleted file; the note cites functions of Spinel by name, since line numbers move with the pin.
 - The test is a tools test, `tools/cf_solve_notes_test.sh`, with the groups note, ideas, links, and wired, run by `make tools-test` through rows of `tools/tools_test.sh`, and listed in `docs/codebase-map.md`. It reads documents only, so it needs no toolchain.
 - tools-test-speed runs beside this change and owns the Makefile and the tools; this change adds one test script and its rows and edits no other tool.
