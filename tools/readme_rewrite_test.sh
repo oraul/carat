@@ -78,7 +78,7 @@ t runs on pull requests, and check its analysis budget |
 | `make test` | Build, compile every test into the four shards of the test runner, then run each test against its snapshot |
 | `make test-build`, `make test-run` | The two halves of
 e test step: compile the four shards of the runner side by side, run the tests from them |
-| `make test-one T=test/NAME.rb` | Compile one test program on its own and run it against its snapshot |
+| `make test-one T=test/NAME.rb` | Compile one test program on its own and run it against its snapshot; it skips the compile, and says `up to date, no compile`, when `build/test-one/NAME` is up to date: `build/test-one/NAME.stamp` holds the key (the root, the Spinel version line, `spin flags`, the pin, and the flags of the compile) and no file of Spinel's load graph of the test, no toolchain file `spin flags --deps` names, is newer than the stamp (`tools/up_to_date.sh`); it recompiles, naming why, when the test, a file it loads, a flag, the pin, or Spinel changed, or the binary or its stamp is missing, and a compile that fails or warns leaves no binary and no stamp, so a stale one never runs; it compares the snapshot on every call |
 | `make lint` | Run the lint test program only |
 | `make types` | Print the signatures Spinel inferred |
 | `make diagnose` | Run `spinel-doctor` on every compile root: `bin/*.rb` and the test runner |
