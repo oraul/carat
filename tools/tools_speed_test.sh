@@ -6,6 +6,7 @@
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices
+# ci-source ci-real-spinel ci-fixture ci-shallow ci-docs
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -429,7 +430,73 @@ group_order_slices() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices}
+# ci_git DIR ARGS...: git in DIR with an identity.
+ci_git() {
+  d=$1
+  shift
+  git -C "$d" -c user.name=Claude -c user.email=noreply@anthropic.com "$@"
+}
+
+# ci_fixture: the repositories of the checks of tools/tools_ci.sh, made once:
+# $ci_real stands for the real Spinel checkout, one commit that holds
+# src/probe.c, its commit in $ci_pin; $ci_tree stands for the repository the
+# check clones, three commits in a line, so a clone at depth 2 holds two.
+ci_fixture() {
+  [ -z "${ci_ready:-}" ] || return 0
+  ci_ready=1
+  ci_real="$work/ci-real"
+  ci_tree="$work/ci-tree"
+  mkdir -p "$ci_real/src" "$ci_tree"
+  printf 'marker: the line a tools test reads\n' > "$ci_real/src/probe.c"
+  git -C "$ci_real" init -q -b main
+  ci_git "$ci_real" add -A
+  ci_git "$ci_real" commit -q -m "the pin"
+  ci_pin=$(git -C "$ci_real" rev-parse HEAD)
+  git -C "$ci_tree" init -q -b main
+  for n in one two three; do
+    printf '%s\n' "$n" > "$ci_tree/$n.txt"
+    ci_git "$ci_tree" add -A
+    ci_git "$ci_tree" commit -q -m "$n"
+  done
+}
+
+# ci_run CMD [NAME=VALUE...]: sh tools/tools_ci.sh run on the fixtures, with
+# CMD as the command of the check and the variables set as given; its status
+# in $st, its output in $out.
+ci_run() {
+  ci_fixture
+  cmd=$1
+  shift
+  env TOOLS_CI_CMD="$cmd" TOOLS_CI_REAL_SPINEL="$ci_real" TOOLS_CI_REF="$ci_pin" TOOLS_CI_TREE="$ci_tree" "$@" sh "$here/tools_ci.sh" run > "$work/ci.out" 2>&1
+  st=$?
+  out=$(cat "$work/ci.out")
+}
+
+# group_ci_source: the check named tools-test-ci (tools/tools_ci.sh) runs its
+# command, make tools-test, with SPINEL_SRC at an empty directory of its own,
+# never the real checkout and never the one the caller had, and with no
+# TOOLS_TEST_ONLY, TOOLS_TEST_LIST, or TOOLS_TEST_TIMES, so it runs every row;
+# a test that reads Spinel's sources CI does not provide fails there.
+group_ci_source() {
+  ci_run 'echo "src=$SPINEL_SRC"; echo "count=$(ls -A "$SPINEL_SRC" | wc -l | tr -d " ")"; echo "only=${TOOLS_TEST_ONLY:-none} list=${TOOLS_TEST_LIST:-none} times=${TOOLS_TEST_TIMES:-none}"' \
+    TOOLS_TEST_ONLY=job_pool_test TOOLS_TEST_LIST=1 TOOLS_TEST_TIMES=/dev/null SPINEL_SRC="$root/tmp/.spinel"
+  same "the check runs its command and passes" 0 "$st"
+  matches "SPINEL_SRC is an empty directory" '^count=0$' "$out"
+  matches "the check's command sees no filter of the scoped run" '^only=none list=none times=none$' "$out"
+  src=$(printf '%s\n' "$out" | sed -n 's/^src=//p')
+  same "SPINEL_SRC is not the one the caller had" no "$([ "$src" = "$root/tmp/.spinel" ] && echo yes || echo no)"
+  same "SPINEL_SRC is not the real checkout" no "$([ "$src" = "$ci_real" ] && echo yes || echo no)"
+  same "SPINEL_SRC is gone when the check ends" no "$([ -e "$src" ] && echo yes || echo no)"
+  ci_run 'exit 3'
+  same "the command's own status is the check's" 3 "$st"
+  plan=$(sh "$here/tools_ci.sh" plan 2>&1)
+  matches "the plan names the empty SPINEL_SRC" '^SPINEL_SRC: an empty directory' "$plan"
+  matches "the plan runs the whole tools tests" '^would run: make tools-test$' "$plan"
+  same "a word the check does not know is refused with exit 2" 2 "$(sh "$here/tools_ci.sh" nope > /dev/null 2>&1; echo $?)"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -447,6 +514,7 @@ for g in $groups; do
     design) group_design ;;
     order) group_order ;;
     order-slices) group_order_slices ;;
+    ci-source) group_ci_source ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -3028,6 +3028,9 @@ expect "tools-test: a case sees no TOOLS_TEST_ONLY, TOOLS_TEST_LIST, or TOOLS_TE
 expect "tools speed: the env group passes" 0 "^ok   tools speed: env$" sh "$here/tools_speed_test.sh" env
 expect "tools speed: the rows group passes" 0 "^ok   tools speed: rows$" sh "$here/tools_speed_test.sh" rows
 
+# The tools tests the way CI runs them (tools/tools_ci.sh, make tools-test-ci).
+expect "tools speed: the ci-source group passes" 0 "^ok   tools speed: ci-source$" sh "$here/tools_speed_test.sh" ci-source
+
 settle_pool
 if [ -n "$only" ]; then
   echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
