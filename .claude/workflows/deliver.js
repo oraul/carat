@@ -98,11 +98,12 @@ function stageStart(command, logf, pidf) {
 }
 
 // stageWait: the command that waits at most SECONDS for the log LOGF of a
-// stage: a finished log is printed without its run-exit line and exits with
-// its code; an unfinished one prints "still running" and exits 75.
-function stageWait(logf, seconds) {
+// stage at the head H: a finished log is printed, its last 60 lines without
+// its run-exit line, and exits with its code; an unfinished one prints
+// "still running" and exits 75.
+function stageWait(h, logf, seconds) {
   const done = `grep -q '^run-exit=' "$f" 2>/dev/null`
-  return `f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; sleep 1; done && if ${done}; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); else echo "still running"; (exit 75); fi`
+  return `f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; sleep 1; done && if ${done}; then tail -n 60 "$f" | sed '$d'; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); else echo "still running"; (exit 75); fi`
 }
 
 // refreshTools: the command, run from the worktree, that archives origin
@@ -487,7 +488,7 @@ async function stageRun(s, h) {
   const pidf = `${state}/stage-${s}.pgid`
   const st = await run(at(h, stageStart(s === 'build' ? 'make build' : `make check-stage S=${s}`, logf, pidf)), `runner: ${s} start`)
   if (!st.ok) return st
-  return run(at(h, stageWait(logf, STAGE_WAIT_SECONDS)), `runner: ${s} wait 1`)
+  return run(at(h, stageWait(h, logf, STAGE_WAIT_SECONDS)), `runner: ${s} wait 1`)
 }
 
 // verify: each check step the diff needs, then the proof of every done
@@ -509,7 +510,7 @@ async function verify() {
     if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
     const r = await stageRun(s, h)
     if (r.missed) return { stop: r.output }
-    if (!r.ok) return `${s}: ${r.output.slice(-3000)}`
+    if (!r.ok) return `${s} failed with exit ${r.exit === null ? 'none' : r.exit}: ${r.output.slice(-3000)}`
   }
   if (plan) {
     const r = await run(at(h, `bad=0; for f in openspec/changes/*/plan.md; do c="\${f#openspec/changes/}"; ${TOOL} plan-check "\${c%/plan.md}" || bad=1; done; test "$bad" = 0`), 'runner: plan-check')
