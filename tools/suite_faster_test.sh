@@ -7,6 +7,7 @@
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
 # generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid
+# gitconfig-zeros
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -366,6 +367,20 @@ group_generators_takeover() {
   same "and leaves no lock and no claim" 0 "$(find "$work/take-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
 }
 
+# group_gitconfig_zeros: a count with a leading zero (08, 09, 007) or one too
+# long for the shell's arithmetic ends neither the run nor runs as text: the
+# rows are listed with status 0, and a count of zeros alone is a count of 0.
+group_gitconfig_zeros() {
+  d=$work/gitconfig-zeros
+  rm -rf "$d"
+  mkdir -p "$d"
+  for bad in 08 09 007 0 00 000000 99999999999999999999 123456; do
+    (cd "$d" && env GIT_CONFIG_COUNT="$bad" TOOLS_TEST_LIST=1 sh "$here/tools_test.sh" > "$d/out" 2>&1)
+    same "a count of $bad lists the rows" 0 "$?"
+    same "a count of $bad prints no arithmetic error" 0 "$(grep -c -i 'illegal number' "$d/out" | tr -d ' ')"
+  done
+}
+
 # group_generators_nopid: a lock with no pid file, which a run killed between
 # making the lock and writing its pid leaves, is taken over once it is older
 # than a minute, through the claim LOCK.takeover.none; a fresh one, or one
@@ -440,7 +455,7 @@ group_gitconfig_count() {
   same "a count that is a number lists the rows" 0 "$?"
 }
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid}
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid gitconfig-zeros}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -453,6 +468,7 @@ for g in $groups; do
     deferred-stamps) group_deferred_stamps ;;
     gitconfig-count) group_gitconfig_count ;;
     generators-nopid) group_generators_nopid ;;
+    gitconfig-zeros) group_gitconfig_zeros ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
