@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal
+# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -631,6 +631,32 @@ group_workflow_empty() {
 }
 
 
+# group_workflow_shards_bad: a run of workflow_test.sh with no group refuses a
+# shard count that is not a number of 1 or more (0, x, 1x, negative)
+# with exit 2 and no total line, and fails when the shares' total is not a
+# positive T (here shares that print no total line). A copy with one stub group
+# stands for the script, a control run of it passes with 1/1.
+group_workflow_shards_bad() {
+  mkdir -p "$work/ws/tools"
+  awk '/^for g in \$\{\*:-.*\}; do$/ { print "group_stub() { total=$((total + 1)); passed=$((passed + 1)); echo \"ok   stub\"; }"; print "for g in ${*:-stub}; do"; next } { print }' "$here/workflow_test.sh" > "$work/ws/tools/ok.sh"
+  grep -v '^echo "\$passed/\$total passed"$' "$work/ws/tools/ok.sh" > "$work/ws/tools/mute.sh"
+  same "the copy holds the stub list" 1 "$(grep -c '^for g in \${\*:-stub}; do$' "$work/ws/tools/ok.sh")"
+  same "the mute copy lost the final total line" 1 "$(( $(grep -c 'passed"$' "$work/ws/tools/ok.sh") - $(grep -c 'passed"$' "$work/ws/tools/mute.sh") ))"
+  env WORKFLOW_TEST_SHARDS=1 sh "$work/ws/tools/ok.sh" > "$work/ws.ok" 2>&1
+  same "a control run of the copy exits 0" 0 "$?"
+  matches "a control run totals 1/1" '^1/1 passed$' "$(cat "$work/ws.ok")"
+  for bad in 0 x 1x -1; do
+    env WORKFLOW_TEST_SHARDS="$bad" sh "$work/ws/tools/ok.sh" > "$work/ws.bad" 2>&1
+    same "a shard count of '$bad' exits 2" 2 "$?"
+    same "a shard count of '$bad' prints no total" 0 "$(grep -c -E 'passed$' "$work/ws.bad")"
+    same "a shard count of '$bad' runs no shell error" 0 "$(grep -c -E 'Illegal number|No such file' "$work/ws.bad")"
+    matches "a shard count of '$bad' is refused in a FAIL line" '^FAIL .*WORKFLOW_TEST_SHARDS' "$(cat "$work/ws.bad")"
+  done
+  env WORKFLOW_TEST_SHARDS=1 sh "$work/ws/tools/mute.sh" > "$work/ws.mute" 2>&1
+  same "shares that print no total exit 1" 1 "$?"
+  matches "it says so in a FAIL line" '^FAIL .*total' "$(cat "$work/ws.mute")"
+}
+
 # ci_git DIR ARGS...: git in DIR with an identity.
 ci_git() {
   d=$1
@@ -1100,7 +1126,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal workflow-shards-bad}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -1131,6 +1157,7 @@ for g in $groups; do
     ci-trap-fg) group_ci_trap_fg ;;
     stamp-lock) group_stamp_lock ;;
     stamp-steal) group_stamp_steal ;;
+    workflow-shards-bad) group_workflow_shards_bad ;;
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
     stamp-trap) group_stamp_trap ;;
