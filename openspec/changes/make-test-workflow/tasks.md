@@ -55,3 +55,8 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 - [x] 7.1 generators copy sits at a predictable path in the shared temporary directory (finding: generators copy sits at a predictable path in the shared temporary directory) [review] (test: sh tools/suite_faster_test.sh generators-owner)
 - [x] 7.2 lock takeover of a dead run can be won by two runs at once (finding: lock takeover of a dead run can be won by two runs at once) [review] (test: sh tools/suite_faster_test.sh generators-takeover)
 - [x] 7.3 deferred entry on content-keyed stamps for dev-build, test-build, and bench-budget (verify-speed) still says to be weighed after make-test-workflow task 4 (finding: deferred entry on content-keyed stamps still says to be weighed after make-test-workflow task 4) [review] (test: sh tools/suite_faster_test.sh deferred-stamps)
+
+## 8. Findings of review round 1.2
+
+- [ ] 8.1 eval of GIT_CONFIG_COUNT from the environment runs any text it holds (finding: eval of GIT_CONFIG_COUNT from the environment runs any text it holds) [review] (test: sh tools/suite_faster_test.sh gitconfig-count)
+- [ ] 8.2 Stamps ignore the warning guard, so a tightened guard is skipped as up to date (finding: Stamps ignore the warning guard, so a tightened guard is skipped as up to date) [review] (test: sh tools/up_to_date_test.sh guard-key)
