@@ -3946,10 +3946,12 @@ group_plans_into_oneshot() {
 # passing.
 # queue_pins: the line count of a queue at main 33cf1625, the numbers of its lines
 # that cited a sprint file, and the md5 of its other lines (read from 33cf1625 when
-# taken; CI's checkout of two commits may hold no such commit).
+# taken; CI's checkout of two commits may hold no such commit); the pin of docs/queue-feature.md was re-read
+# from main 79412b66, where tools-test-speed's planning (#419) added a bullet to its
+# Decisions after the cited lines, so the count and the sum of the others moved.
 queue_pins() {
   case $1 in
-    queue-feature.md) echo '40|7 13 14 15 16 25 26 27 28 29 33 34 35 36 37 38|80ae60b696a7244acaa54446189f7a1e' ;;
+    queue-feature.md) echo '41|7 13 14 15 16 25 26 27 28 29 33 34 35 36 37 38|9ba62cfed88669dc223265099d0806d4' ;;
     queue-backlog.md) echo '31|13 15 17 23 24 25 26 27 28 31|4f88b86af5c6ecb216eec3b033fdf024' ;;
   esac
 }
