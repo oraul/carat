@@ -9,7 +9,7 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 - [x] 1.3 tools/test_timing.sh report prints the seconds of each part from the phase reports, the times file, and the part seconds [sprint 1] (test: sh tools/test_timing_test.sh report)
 - [x] 1.4 tools/test_timing.sh slowest ranks the tests to run by their seconds and to compile by what they load [sprint 1] (test: sh tools/test_timing_test.sh slowest)
 - [x] 1.5 make test-timing times each part of PARTS and prints the report [sprint 1] (test: sh tools/test_timing_test.sh target)
-- [ ] 1.6 tools/test_timing.sh counts prints the assertions of every test and fails on a count that dropped or a test that vanished against BASE [sprint 1] (test: sh tools/test_timing_test.sh counts)
+- [x] 1.6 tools/test_timing.sh counts prints the assertions of every test and fails on a count that dropped or a test that vanished against BASE [sprint 1] (test: sh tools/test_timing_test.sh counts)
 - [ ] 1.7 design.md records the figures at the pin, the slowest tests, the repeated setups, and each candidate gain for the inner loop and for CI [sprint 1] (test: sh tools/test_timing_test.sh design)
 
 ## 2. make test-one skips a compile nothing changed, and never runs a stale binary
