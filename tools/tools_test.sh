@@ -3070,6 +3070,7 @@ expect "test timing: the run-times group passes" 0 "^ok   test timing: run-times
 expect "test timing: the one-report group passes" 0 "^ok   test timing: one-report$" sh "$here/test_timing_test.sh" one-report
 expect "test timing: the report group passes" 0 "^ok   test timing: report$" sh "$here/test_timing_test.sh" report
 expect "test timing: the slowest group passes" 0 "^ok   test timing: slowest$" sh "$here/test_timing_test.sh" slowest
+expect "test timing: the target group passes" 0 "^ok   test timing: target$" sh "$here/test_timing_test.sh" target
 
 settle_pool
 if [ -n "$only" ]; then

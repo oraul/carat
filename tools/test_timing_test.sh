@@ -5,7 +5,7 @@
 # the assertions of every test), make test-timing, and the figures the design
 # records.
 # Usage: sh tools/test_timing_test.sh [GROUP...]   with no group, every group runs;
-# groups: run-times one-report report slowest
+# groups: run-times one-report report slowest target
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -227,13 +227,48 @@ STUB
   same "the first of the ranking is the heaviest" "3 files, 13 lines  two" "$(cd "$d" && PATH="$d/bin:$PATH" STUB_GRAPHS="$d/bin" sh "$script" slowest compile 1 test/one.rb test/two.rb 2>&1)"
 }
 
-groups=${*:-run-times one-report report slowest}
+# group_target: make test-timing runs each part of PARTS as a make target,
+# times it, keeps going when one fails, and prints the report of
+# tools/test_timing.sh with a line a part; its exit status is that of the
+# worst part. tools/test_timing.sh part NAME COMMAND... runs the command and
+# adds NAME and its seconds to build/test/parts.tsv.
+group_target() {
+  d=$work/target
+  stub_repo "$d"
+  cat >> "$d/Makefile" <<'EXTRA'
+part-fast:
+	@true
+part-slow:
+	@sleep 1
+part-bad:
+	@false
+EXTRA
+  stub_run "$d" test-timing PARTS="part-fast part-slow" > "$d/out" 2>&1
+  same "make test-timing passes when every part passes" 0 "$?"
+  same "the report names the fast part" 1 "$(grep -c '^part part-fast: 0\.[0-9] s$' "$d/out")"
+  same "the report names the slow part" 1 "$(grep -c '^part part-slow: [1-9]\.[0-9] s$' "$d/out")"
+  same "parts.tsv holds the parts in the order they ran" "part-fast
+part-slow" "$(cut -f1 "$d/build/test/parts.tsv" 2> /dev/null)"
+  stub_run "$d" test-timing PARTS="part-bad part-fast" > "$d/out" 2>&1
+  same "make test-timing fails when a part fails" 2 "$?"
+  same "a part after the failed one still runs and is reported" 1 "$(grep -c '^part part-fast: ' "$d/out")"
+  same "the failed part is reported too" 1 "$(grep -c '^part part-bad: ' "$d/out")"
+  same "a run starts a new parts.tsv" "part-bad
+part-fast" "$(cut -f1 "$d/build/test/parts.tsv" 2> /dev/null)"
+  (cd "$d" && sh "$here/test_timing.sh" part part-one true) > /dev/null 2>&1
+  same "part adds its line to parts.tsv" "part-bad
+part-fast
+part-one" "$(cut -f1 "$d/build/test/parts.tsv" 2> /dev/null)"
+}
+
+groups=${*:-run-times one-report report slowest target}
 for g in $groups; do
   case $g in
     run-times) group_run_times ;;
     one-report) group_one_report ;;
     report) group_report ;;
     slowest) group_slowest ;;
+    target) group_target ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
