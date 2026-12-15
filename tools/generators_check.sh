@@ -55,26 +55,35 @@ generators() {
   # the C Spinel generates holds the path of its sources, so a copy at a new
   # directory each time misses every unit of the compile cache and a copy at
   # the same one is served by it (the second run of a root with nothing
-  # changed compiles no unit). The directory is held by a lock holding the
-  # process that made it; a run that finds a live lock (another run of the
-  # same root) copies to a directory of its own, and a lock whose process is
-  # gone is taken over.
-  stable=${TMPDIR:-/tmp}/carat-generators-$(printf '%s' "$root" | cksum | cut -d' ' -f1)
+  # changed compiles no unit). The directory lives in carat-generators-UID,
+  # which the run makes with mode 0700 and uses only when it is a real
+  # directory (no link) owned by the user running the check with that mode,
+  # so no other user can plant a copy or a lock there; any other case copies
+  # to a directory of mktemp. It is held by a lock holding the process that
+  # made it; a run that finds a live lock (another run of the same root)
+  # copies to a directory of its own, and a lock whose process is gone is
+  # taken over.
+  uid=$(id -u)
+  parent=${TMPDIR:-/tmp}/carat-generators-$uid
+  stable=$parent/$(printf '%s' "$root" | cksum | cut -d' ' -f1)
   held=
-  if ! mkdir "$stable.lock" 2> /dev/null; then
-    old=$(cat "$stable.lock/pid" 2> /dev/null)
-    if [ -n "$old" ] && ! kill -0 "$old" 2> /dev/null; then
-      rm -rf "$stable.lock"
-      mkdir "$stable.lock" 2> /dev/null && held=$stable.lock
+  mkdir -m 700 "$parent" 2> /dev/null
+  if [ -n "$(find "$parent" -maxdepth 0 -type d -user "$uid" -perm 700 2> /dev/null)" ]; then
+    if ! mkdir "$stable.lock" 2> /dev/null; then
+      old=$(cat "$stable.lock/pid" 2> /dev/null)
+      if [ -n "$old" ] && ! kill -0 "$old" 2> /dev/null; then
+        rm -rf "$stable.lock"
+        mkdir "$stable.lock" 2> /dev/null && held=$stable.lock
+      fi
+    else
+      held=$stable.lock
     fi
-  else
-    held=$stable.lock
   fi
   if [ -n "$held" ]; then
     echo $$ > "$held/pid"
     copy=$stable
     rm -rf "$copy"
-    mkdir -p "$copy" || exit 2
+    mkdir "$copy" || exit 2
   else
     copy=$(mktemp -d "${TMPDIR:-/tmp}/carat-generators.XXXXXX") || exit 2
   fi
