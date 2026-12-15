@@ -46,3 +46,4 @@
 - [x] 3.3 A fixture that reads SPINEL_SRC's sources fails under the check and passes with the source [sprint 3] (test: sh tools/tools_speed_test.sh ci-fixture)
 - [x] 3.4 The check runs in a clone at depth 2 when the design measures it affordable, and a fixture that reads history past a first parent fails there and passes in a full clone [sprint 3] (test: sh tools/tools_speed_test.sh ci-shallow)
 - [ ] 3.5 The check runs the rows of make tools-test, none skipped, and docs/conventions.md names it and when to run it [sprint 3] (test: sh tools/tools_speed_test.sh ci-docs)
+- [ ] 3.6 The check's command sees no MAKELEVEL, MAKEFLAGS, or MFLAGS of the make that started it, as in CI [sprint 3] (test: sh tools/tools_speed_test.sh ci-make-env)
