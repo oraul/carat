@@ -7,6 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
+# ci-trap
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -494,6 +495,29 @@ ci_fixture() {
   done
 }
 
+# group_ci_trap: a check killed by TERM while its command runs leaves none
+# of its scratch directories (the clone of the head, the Spinel source) in
+# TMPDIR, as when it ends by itself: the script traps the signals as well as
+# its exit.
+group_ci_trap() {
+  ci_fixture
+  mkdir -p "$work/cit"
+  env TMPDIR="$work/cit" TOOLS_CI_CMD="touch $work/cit.started; sleep 3" TOOLS_CI_REAL_SPINEL="$ci_real" TOOLS_CI_REF="$ci_pin" TOOLS_CI_TREE="$ci_tree" sh "$here/tools_ci.sh" run > "$work/cit.out" 2>&1 &
+  pid=$!
+  n=0
+  while [ ! -f "$work/cit.started" ] && [ "$n" -lt 40 ]; do
+    sleep 0.5
+    n=$((n + 1))
+  done
+  same "the command of the check started" yes "$([ -f "$work/cit.started" ] && echo yes || echo no)"
+  same "the clone is in TMPDIR while it runs" yes "$([ -n "$(ls "$work/cit")" ] && echo yes || echo no)"
+  kill -s TERM "$pid" 2> /dev/null
+  wait "$pid"
+  same "the check ends with a failing status" yes "$([ "$?" -ne 0 ] && echo yes || echo no)"
+  same "no scratch directory is left in TMPDIR" "" "$(ls "$work/cit")"
+}
+
+
 # ci_run CMD [NAME=VALUE...]: sh tools/tools_ci.sh run on the fixtures, with
 # CMD as the command of the check and the variables set as given; its status
 # in $st, its output in $out.
@@ -658,7 +682,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -685,6 +709,7 @@ for g in $groups; do
     ci-docs) group_ci_docs ;;
     ci-make-env) group_ci_make_env ;;
     ci-env) group_ci_env ;;
+    ci-trap) group_ci_trap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
