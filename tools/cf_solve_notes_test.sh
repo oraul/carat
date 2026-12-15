@@ -5,7 +5,7 @@
 # at the pin, each with what it changes, its figures or "not measured", and
 # what is unknown. It reads documents only, so it needs no toolchain.
 # Usage: sh tools/cf_solve_notes_test.sh [GROUP...]   with no group, every group runs;
-# groups: note ideas
+# groups: note ideas links
 # Run from the repository root.
 set -u
 fail=0
@@ -72,11 +72,32 @@ group_ideas() {
   done
 }
 
-groups=${*:-note ideas}
+# group_links: the note says plainly that these are local notes, never sent to
+# Spinel or its maintainers, and that carat never pins a patched or forked
+# Spinel; names S5 of docs/deferred.md for idea 1 instead of repeating it;
+# says the idea's win for carat holds only if Spinel made the change, and names
+# the narrow loading of compile-root-cause task 2 as carat's own lever; and
+# the baseline table of the section is whole.
+group_links() {
+  note=$(note_lines)
+  same "the note says these are local notes only, never sent" 1 "$(count "$note" 'These are local notes only, never sent to Spinel or its maintainers')"
+  same "the note quotes the user's decision" 1 "$(count "$note" '"do not send anything to spinel"')"
+  same "the note says carat never pins a patched or forked Spinel" 1 "$(count "$note" 'carat never pins a patched or forked Spinel')"
+  same "the note names S5 of docs/deferred.md for idea 1" 1 "$(count "$note" 'Idea 1 is the same root fix as S5 of `docs/deferred[.]md`')"
+  same "the note does not repeat the entry of S5" 0 "$(count "$note" 'reached or not')"
+  same "the note says the wins hold only if Spinel made the change" 1 "$(count "$note" 'only if Spinel itself made the change')"
+  same "the note names the narrow loading as carat's own lever" 1 "$(count "$note" "carat's own lever for the same cost is the narrow loading of compile-root-cause task 2")"
+  sec=$(section "$NOTES" "Analysis, tests, and the runner")
+  same "the baseline table has its head" 1 "$(count "$sec" '^[|] pin [|] typing [|] compile [|] cache [|] wall s [|]')"
+  same "the baseline table has its twelve rows" 12 "$(count "$sec" '^[|] d6d4a5f0 [|] (before|after) [|] (one test|runner) [|] (cold|warm|edit) [|]')"
+}
+
+groups=${*:-note ideas links}
 for g in $groups; do
   case $g in
     note) group_note ;;
     ideas) group_ideas ;;
+    links) group_links ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
