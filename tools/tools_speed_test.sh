@@ -576,7 +576,27 @@ group_ci_shallow() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture ci-shallow}
+# group_ci_docs: docs/conventions.md names make tools-test-ci, what it does,
+# and when to run it; the target runs the script with no filter, so it runs
+# every row of make tools-test, none skipped; the design records the seconds
+# of the check and of its clone, the reason depth 2 is kept.
+group_ci_docs() {
+  c="$root/docs/conventions.md"
+  same "conventions.md names make tools-test-ci in its checks line" 1 "$(grep -c -E '^- Checks: .*`make tools-test-ci`' "$c")"
+  same "it says to run it before the push, when a test reads Spinel's source or history" 1 "$(grep -c -E '^- Checks: .*`make tools-test-ci`.*before the push' "$c")"
+  same "its commands table has a row for make tools-test-ci" 1 "$(grep -c -F '| `make tools-test-ci` |' "$c")"
+  dry=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -C "$root" tools-test-ci 2>&1)
+  matches "the target runs tools/tools_ci.sh" 'sh tools/tools_ci[.]sh run' "$dry"
+  same "the target sets no filter of its own" 0 "$(printf '%s\n' "$dry" | grep -c -E 'TOOLS_TEST_(ONLY|LIST|TIMES)')"
+  plan=$(env -u TOOLS_CI_CMD sh "$here/tools_ci.sh" plan 2>&1)
+  matches "the check's command is the whole make tools-test" '^would run: make tools-test$' "$plan"
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  matches "the design records the seconds of the check and of its clone" '^- tools-test-ci: [0-9]+ s at the head, the clone and the pin [0-9]+ s of it, depth 2 affordable$' "$(awk '/^## Figures at the start$/ { on = 1; next } /^## / { on = 0 } on' "$d")"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture ci-shallow ci-docs}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -598,6 +618,7 @@ for g in $groups; do
     ci-real-spinel) group_ci_real_spinel ;;
     ci-fixture) group_ci_fixture ;;
     ci-shallow) group_ci_shallow ;;
+    ci-docs) group_ci_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
