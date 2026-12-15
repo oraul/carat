@@ -6,7 +6,7 @@
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
-# generators-owner generators-takeover
+# generators-owner generators-takeover deferred-stamps
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -366,8 +366,23 @@ group_generators_takeover() {
   same "and leaves no lock and no claim" 0 "$(find "$work/take-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
 }
 
+# group_deferred_stamps: the entry of docs/deferred.md on content-keyed stamps
+# says what the time key of make-test-workflow task 4 cannot see and that the
+# entry stays open, and no longer waits on task 4; the design says the same.
+group_deferred_stamps() {
+  doc=$root/docs/deferred.md
+  title='Content-keyed stamps for dev-build, test-build, and bench-budget (verify-speed)'
+  entry=$(awk -v t="## $title" '$0 == t { on = 1; next } /^## / { on = 0 } on' "$doc")
+  [ -n "$entry" ] || { echo "fail: docs/deferred.md has no entry $title"; fail=1; return; }
+  same "the entry no longer waits on task 4" 0 "$(printf '%s\n' "$entry" | grep -c -F -e 'to be weighed after make-test-workflow')"
+  for fig in 'modification times' 'load graph' 'cp -p' 'tar -p' 'older' 'stays open'; do
+    same "the entry holds: $fig" 1 "$([ "$(printf '%s\n' "$entry" | grep -c -F -e "$fig")" -ge 1 ] && echo 1 || echo 0)"
+  done
+  design=$root/openspec/changes/make-test-workflow/design.md
+  same "design.md says the entry stays open" 1 "$([ "$(grep -c -F -e 'so the entry stays open' "$design")" -ge 1 ] && echo 1 || echo 0)"
+}
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover}
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -377,6 +392,7 @@ for g in $groups; do
     deferred-frame) group_deferred_frame ;;
     generators-owner) group_generators_owner ;;
     generators-takeover) group_generators_takeover ;;
+    deferred-stamps) group_deferred_stamps ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
