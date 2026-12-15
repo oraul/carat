@@ -3128,6 +3128,7 @@ section workflow_steps
 expect "workflow steps: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/workflow_steps_test.sh" nope
 expect "workflow steps: the proposals group passes" 0 "^ok   workflow steps: proposals$" sh "$here/workflow_steps_test.sh" proposals
 expect "workflow steps: the docs-commands group passes" 0 "^ok   workflow steps: docs-commands$" sh "$here/workflow_steps_test.sh" docs-commands
+expect "workflow steps: the approved-or-deferred group passes" 0 "^ok   workflow steps: approved-or-deferred$" sh "$here/workflow_steps_test.sh" approved-or-deferred
 
 settle_pool
 if [ -n "$only" ]; then
