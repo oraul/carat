@@ -48,3 +48,9 @@
 - [x] 3.5 The check runs the rows of make tools-test, none skipped, and docs/conventions.md names it and when to run it [sprint 3] (test: sh tools/tools_speed_test.sh ci-docs)
 - [x] 3.6 The check's command sees no MAKELEVEL, MAKEFLAGS, or MFLAGS of the make that started it, as in CI [sprint 3] (test: sh tools/tools_speed_test.sh ci-make-env)
 - [x] 3.7 The check's command sees none of the TOOLS_CI variables, so the check's own tests pass inside it [sprint 3] (test: sh tools/tools_speed_test.sh ci-env)
+
+## 4. Review round 1 of the delivery
+
+- [ ] 4.1 Three tools_speed_test.sh groups (design, order, order-slices) are never run by make tools-test (finding: Three tools_speed_test.sh groups (design, order, order-slices) are never run by make tools-test) [review] (test: sh tools/tools_speed_test.sh wired)
+- [ ] 4.2 workflow_test.sh with no group passes with 0/0 when its default list cannot be read (finding: workflow_test.sh with no group passes with 0/0 when its default list cannot be read) [review] (test: sh tools/tools_speed_test.sh workflow-empty)
+- [ ] 4.3 tools_ci.sh leaves its clones in TMPDIR when interrupted (finding: tools_ci.sh leaves its clones in TMPDIR when interrupted) [review] (test: sh tools/tools_speed_test.sh ci-trap)
