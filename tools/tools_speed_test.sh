@@ -6,7 +6,7 @@
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices
-# ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env
+# ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -610,7 +610,21 @@ group_ci_make_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env}
+# group_ci_env: the check's command sees none of the check's own variables
+# (TOOLS_CI_*), so the tools tests of the check, which run inside make
+# tools-test-ci with the pin's source, find the defaults they test, and a
+# nested check starts clean.
+group_ci_env() {
+  ci_run 'echo "env: ${TOOLS_CI_CMD:-none} ${TOOLS_CI_SOURCE:-none} ${TOOLS_CI_DEPTH:-none} ${TOOLS_CI_TREE:-none} ${TOOLS_CI_REAL_SPINEL:-none} ${TOOLS_CI_REF:-none}"' TOOLS_CI_SOURCE=pin TOOLS_CI_DEPTH=0
+  same "the check passes" 0 "$st"
+  matches "its command sees no TOOLS_CI variable" '^env: none none none none none none$' "$out"
+  ci_run "sh $here/tools_speed_test.sh ci-source" TOOLS_CI_SOURCE=pin TOOLS_CI_DEPTH=0
+  nested=$out
+  matches "the group of the check passes inside the check, whose variables are set" '^ok   tools speed: ci-source$' "$nested"
+}
+
+
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -634,6 +648,7 @@ for g in $groups; do
     ci-shallow) group_ci_shallow ;;
     ci-docs) group_ci_docs ;;
     ci-make-env) group_ci_make_env ;;
+    ci-env) group_ci_env ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
