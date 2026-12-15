@@ -449,7 +449,9 @@ bin/carat.rb representation 1"
   same "no row outside the six roots and the nine classes" 54 "$(grep -c -E '^[^#]' "$budget")"
   same "the counts are defined in one file" "$budget" "$(grep -l -r --exclude='*_test.sh' -E '^(bin/carat|test/runner/[a-z_0-9]+)\.rb [a-z-]+ [0-9]+$' tools Makefile test carat 2> /dev/null)"
 
-  same "only the guard, the Makefile that refuses it, and the tools tests name ESCAPE_BUDGET" "Makefile
+  same "only the guard, the Makefile that refuses it, the tools tests, and the two docs that say so name ESCAPE_BUDGET" "Makefile
+docs/conventions.md
+docs/spinel-notes.md
 tools/spinel_warnings.sh" "$(grep -l -r ESCAPE_BUDGET Makefile .github tools docs bin carat 2> /dev/null | grep -v -e '_test\.sh$' | sort)"
 
   # the design records the ratchet with its pin, and the roots it leaves out

@@ -444,3 +444,9 @@ Measured at the pin, the same on each of the four shards and on a second run:
 | synth-return | 3 | the synthesized returns of the generated plugin's `activate`, `deactivate`, and `on_action` (`carat/plugins/probe_plugin/plugin.rb`) |
 
 The deltas are held at Spinel d6d4a5f0 and are read at the compile: a bump of the pin that moves them is a compile over (or under) the copy's budget and is held again with its figures then, as the rows of the real file are. The scaffolds are no code of the editor, so the real rows hold no slot of them.
+
+## Review round 1.4 (task 9)
+
+Pin: Spinel d6d4a5f0.
+
+The binding docs did not say what the ratchet of task 4 does. `docs/spinel-notes.md` (the guard bullet of the Spinel compiles and the bullet of the counted-apart classes) and the RBS_FLAGS row of `docs/conventions.md` now say that the carat-side classes are held per root in `tools/escape_budget.txt`, that a compile over the held count of a class fails (naming the root, the class, the counts, and the slots) and one under its row passes and says to lower the row, and that only the tools tests name `ESCAPE_BUDGET` (`make` refuses it without `CARAT_TOOLS_TEST`). The never-failed list of the guard bullet no longer names a synthesized node, since the synthesized returns of carat's own code are held. The group `docs` of `tools/rbs_escapes_test.sh` reads both docs, and the row of the ratchet group that lists the files naming `ESCAPE_BUDGET` lists the two docs beside the guard and the Makefile; no figure, budget, or guard moves.
