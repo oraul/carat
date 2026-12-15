@@ -2438,6 +2438,7 @@ expect "rbs guard: the exported group passes" 0 "^ok   rbs guard: exported$" sh 
 expect "rbs escapes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_escapes_test.sh" nope
 expect "rbs escapes: the classes group passes" 0 "^ok   rbs escapes: classes$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh classes' _ "$here/.."
 expect "rbs escapes: the table group passes" 0 "^ok   rbs escapes: table$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh table' _ "$here/.."
+expect "rbs escapes: the closed group passes" 0 "^ok   rbs escapes: closed$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh closed' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,

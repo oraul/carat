@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table
+# groups: classes table closed
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -248,11 +248,100 @@ group_table() {
   done
 }
 
-groups=${*:-classes table}
+# source_skips: every method that carries `# @rbs skip` in carat/ and bin/,
+# as FILE#METHOD, one per line, in the order of the files.
+source_skips() {
+  find carat bin -name '*.rb' | LC_ALL=C sort | while read -r f; do
+    awk -v f="$f" '
+      /^ *# @rbs skip$/ { pending = 1; next }
+      pending && /^ *def / { n = $0; sub(/^ *def (self\.)?/, "", n); sub(/[ (].*$/, "", n); print f "#" n; pending = 0; next }
+      pending && !/^ *#/ { pending = 0 }' "$f"
+  done
+}
+
+# group_closed: the design holds, for each root the guard compiles as a
+# whole, the counts of its fourteen classes before and after the signatures
+# of task 3, each after the pin, with what the closing changed: the classes
+# a signature closes fall, none grows apart from the ones the design names,
+# the after counts sum to the guard's line recorded beside them, and the
+# analysis of the root (its rounds, its seed settles, its write sweeps, and
+# its milliseconds) holds or falls; every `# @rbs skip` that stays is named
+# with its reason.
+group_closed() {
+  design=$(change_file design.md)
+  if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
+  sec=$(sed -n '/^## Closing the carat-side classes (task 3)$/,/^## [^C]/p' "$design")
+  same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c '^## Closing the carat-side classes (task 3)$')"
+  same "it names the pin once" 1 "$(printf '%s\n' "$sec" | grep -c '^Pin: Spinel d6d4a5f0\.$')"
+  before=$(sed -n '/^## Counted-apart slots by cause$/,/^## /p' "$design")
+  classes="splat construction no-form declared toolchain untraced-whole untraced-pins untraced-skip untraced-other never-bound synth-return skip-return abstract-return representation"
+  for root in bin/carat.rb test/runner/run_all.rb test/runner/shard_1.rb test/runner/shard_2.rb test/runner/shard_3.rb test/runner/shard_4.rb; do
+    one=$(printf '%s\n' "$sec" | sed -n "/^### After: $(printf '%s' "$root" | sed 's#/#\\/#g')\$/,/^###* /p")
+    task1=$(printf '%s\n' "$before" | sed -n "/^### $(printf '%s' "$root" | sed 's#/#\\/#g')\$/,/^### /p")
+    same "the after table of $root is there" 1 "$(printf '%s\n' "$one" | grep -c "^### After: $root\$")"
+    guard=$(printf '%s\n' "$one" | sed -n 's/^The guard says after: \([0-9]*\) widened slot(s) made by Spinel and \([0-9]*\) declared untyped: counted apart, not failed\.$/\1 \2/p')
+    same "the table of $root records the guard's line after" 1 "$(printf '%s\n' "$guard" | grep -c '^[0-9][0-9]* [0-9][0-9]*$')"
+    want=$(printf '%s\n' "$guard" | awk '{ print $1 + $2 }')
+    sum=0
+    for c in $classes; do
+      row=$(printf '%s\n' "$one" | grep "^| $c | [a-z]* | [0-9][0-9]* | [0-9][0-9]* |\$")
+      same "the table of $root has one row of $c" 1 "$(printf '%s\n' "$row" | grep -c '^|')"
+      b=$(printf '%s\n' "$row" | awk -F'|' '{ gsub(/ /, "", $4); print $4 }')
+      a=$(printf '%s\n' "$row" | awk -F'|' '{ gsub(/ /, "", $5); print $5 }')
+      t1=$(printf '%s\n' "$task1" | grep "^| $c | " | awk -F'|' '{ gsub(/ /, "", $4); print $4 }')
+      same "the before of $c at $root is the count of the table of task 1" "$t1" "$b"
+      case $c in
+        splat | construction | no-form | toolchain | never-bound | representation)
+          same "$c at $root is not closed by a signature and does not move" "$b" "$a" ;;
+        abstract-return | skip-return | synth-return)
+          if [ -n "$a" ] && [ -n "$b" ] && [ "$a" -gt "$b" ]; then echo "fail: $c at $root grew from $b to $a"; fail=1; fi ;;
+      esac
+      sum=$((sum + ${a:-0}))
+    done
+    same "the classes after of $root sum to the guard's made plus declared" "$want" "$sum"
+    total=$(printf '%s\n' "$one" | sed -n 's/^| total | | \([0-9][0-9]*\) | \([0-9][0-9]*\) |$/\1 \2/p')
+    same "the total row of $root is the sum before and after" "$(printf '%s\n' "$task1" | sed -n 's/^| total | | \([0-9][0-9]*\) | | |$/\1/p') $want" "$total"
+    same "the total of $root falls" 1 "$(printf '%s\n' "$total" | awk '{ print ($2 < $1) ? 1 : 0 }')"
+    for c in abstract-return skip-return; do
+      row=$(printf '%s\n' "$one" | grep "^| $c | ")
+      same "$c at $root falls to at most one" 1 "$(printf '%s\n' "$row" | awk -F'|' '{ gsub(/ /, "", $5); print ($5 <= 1) ? 1 : 0 }')"
+    done
+  done
+
+  # the analysis: rounds, seed settles, write sweeps, milliseconds
+  rounds=$(sed -n 's/^ANALYSIS_ROUNDS[ ?:]*=[ ]*\([0-9][0-9]*\)$/\1/p' Makefile)
+  same "the Makefile holds one ANALYSIS_ROUNDS" 1 "$(printf '%s\n' "$rounds" | grep -c '^[0-9]')"
+  an=$(printf '%s\n' "$sec" | sed -n '/^### Analysis before and after$/,/^###* [^A]/p')
+  same "the analysis table is there" 1 "$(printf '%s\n' "$an" | grep -c '^### Analysis before and after$')"
+  for root in bin/carat.rb test/runner/run_all.rb test/runner/shard_1.rb test/runner/shard_2.rb test/runner/shard_3.rb test/runner/shard_4.rb; do
+    row=$(printf '%s\n' "$an" | grep -m 1 "^| $root | ")
+    same "the analysis of $root has its row" 1 "$(printf '%s\n' "$row" | grep -c '^| [^|]* | [0-9]* | [0-9]* | [0-9]* | [0-9]* | [0-9]* | [0-9]* | [0-9]* | [0-9]* | [0-9.]* | [0-9.]* |$')"
+    same "the fixpoint rounds of $root hold or fall" 1 "$(printf '%s\n' "$row" | awk -F'|' '{ print ($4 + 0 <= $3 + 0) ? 1 : 0 }')"
+    same "the re-narrowing rounds of $root hold or fall" 1 "$(printf '%s\n' "$row" | awk -F'|' '{ print ($6 + 0 <= $5 + 0) ? 1 : 0 }')"
+    same "the re-narrowing rounds of $root are within ANALYSIS_ROUNDS" 1 "$(printf '%s\n' "$row" | awk -F'|' -v max="$rounds" '{ print ($6 + 0 <= max + 0) ? 1 : 0 }')"
+    same "the seed settles of $root are none" 0 "$(printf '%s\n' "$row" | awk -F'|' '{ print $8 + 0 }')"
+    same "the write sweeps of $root hold or fall" 1 "$(printf '%s\n' "$row" | awk -F'|' '{ print ($10 + 0 <= $9 + 0) ? 1 : 0 }')"
+  done
+
+  # what stays: every `# @rbs skip` of carat/ and bin/ is named, once, with
+  # its reason, and the count is the one the design says
+  stay=$(printf '%s\n' "$sec" | sed -n '/^### What stays `# @rbs skip`$/,/^###* [^W]/p')
+  same "the stays list is there" 1 "$(printf '%s\n' "$stay" | grep -c '^### What stays `# @rbs skip`$')"
+  skips=$(source_skips)
+  n=$(printf '%s\n' "$skips" | grep -c '#')
+  same "the design counts the skips that stay" 1 "$(printf '%s\n' "$stay" | grep -c "^92 \`# @rbs skip\` of carat/ and bin/ before, $n after\.\$")"
+  for m in $skips; do
+    same "the skip of $m is named once with its reason" 1 "$(printf '%s\n' "$stay" | grep -c -F -- "- \`$m\`: ")"
+  done
+  same "the stays list names no more than the source holds" "$n" "$(printf '%s\n' "$stay" | grep -c '^- `[^`]*#[^`]*`: ')"
+}
+
+groups=${*:-classes table closed}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
     table) group_table ;;
+    closed) group_closed ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
