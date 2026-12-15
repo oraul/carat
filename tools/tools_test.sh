@@ -48,6 +48,10 @@ pool_home=$(cd "$here/.." && pwd)
 # tools/workflow_test.sh alone. Unset, every row runs, as before.
 exec 3>&2
 only=$(printf '%s' "${TOOLS_TEST_ONLY:-}" | tr ',' ' ')
+list_mode=${TOOLS_TEST_LIST:-}
+# the cases run with none of the three: a tools_test.sh a case runs (a nested
+# run of a copy of the tree) is whole and keeps its own record
+unset TOOLS_TEST_ONLY TOOLS_TEST_LIST TOOLS_TEST_TIMES
 skipped=0
 ran=""
 section_name=""
@@ -73,7 +77,7 @@ section() {
   section_name=$1
   if [ -n "$only" ]; then
     if selected "$1" ""; then exec 2>&3; else exec 2> /dev/null; fi
-  elif [ -n "${TOOLS_TEST_LIST:-}" ]; then
+  elif [ -n "$list_mode" ]; then
     exec 2> /dev/null
   fi
 }
@@ -106,7 +110,7 @@ selected() {
 expect() {
   name=$1 want=$2 pattern=$3
   shift 3
-  if [ -n "$only" ] || [ -n "${TOOLS_TEST_LIST:-}" ] || [ -n "${TOOLS_TEST_TIMES:-}" ]; then
+  if [ -n "$only" ] || [ -n "$list_mode" ] || [ -n "$pool_times" ]; then
     group=$(row_group "$@")
     if [ -n "$only" ] && ! selected "$group" "$name"; then
       skipped=$((skipped + 1))
@@ -117,7 +121,7 @@ expect() {
       # a list of groups of tools/workflow_test.sh runs those alone
       set -- sh "$here/workflow_test.sh" $workflow_only
     fi
-    if [ -n "${TOOLS_TEST_LIST:-}" ]; then
+    if [ -n "$list_mode" ]; then
       total=$((total + 1))
       printf '%s\t%s\n' "$group" "$name"
       return
@@ -3007,11 +3011,16 @@ expect "tools speed: the scoped-docs group passes" 0 "^ok   tools speed: scoped-
 expect "tools speed: the times group passes" 0 "^ok   tools speed: times$" sh "$here/tools_speed_test.sh" times
 expect "tools speed: the workflow-shards group passes" 0 "^ok   tools speed: workflow-shards$" sh "$here/tools_speed_test.sh" workflow-shards
 
+# What a case sees of the scoping: none of it (tools/tools_speed_test.sh env).
+section env_check
+expect "tools-test: a case sees no TOOLS_TEST_ONLY, TOOLS_TEST_LIST, or TOOLS_TEST_TIMES" 0 '^none none none$' sh -c 'echo "${TOOLS_TEST_ONLY:-none} ${TOOLS_TEST_LIST:-none} ${TOOLS_TEST_TIMES:-none}"'
+expect "tools speed: the env group passes" 0 "^ok   tools speed: env$" sh "$here/tools_speed_test.sh" env
+
 settle_pool
 if [ -n "$only" ]; then
   echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
 fi
-if [ -n "${TOOLS_TEST_LIST:-}" ]; then
+if [ -n "$list_mode" ]; then
   echo "$total rows listed"
   exit 0
 fi
