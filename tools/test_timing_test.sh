@@ -5,7 +5,7 @@
 # the assertions of every test), make test-timing, and the figures the design
 # records.
 # Usage: sh tools/test_timing_test.sh [GROUP...]   with no group, every group runs;
-# groups: run-times one-report report slowest target
+# groups: run-times one-report report slowest target counts
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -261,7 +261,44 @@ part-fast
 part-one" "$(cut -f1 "$d/build/test/parts.tsv" 2> /dev/null)"
 }
 
-groups=${*:-run-times one-report report slowest target}
+# group_counts: tools/test_timing.sh counts prints the assertions of every
+# test, the number its snapshot's last line says, and counts check BASE fails
+# a test whose count dropped against the snapshot at BASE or whose snapshot
+# vanished, and passes with a notice when BASE is no commit.
+group_counts() {
+  script=$here/test_timing.sh
+  [ -f "$script" ] || { echo "fail: tools/test_timing.sh does not exist"; fail=1; return; }
+  d=$work/counts
+  rm -rf "$d"
+  mkdir -p "$d/test"
+  git -C "$d" init -q
+  printf 'ok   one\na: 5 passed, 0 failed\n' > "$d/test/a.rb.expected"
+  printf 'ok   one\nb: 3 passed, 0 failed\n' > "$d/test/b.rb.expected"
+  : > "$d/test/a.rb"
+  : > "$d/test/b.rb"
+  git -C "$d" add -A
+  git -C "$d" -c user.name=probe -c user.email=probe -c commit.gpgsign=false -c core.hooksPath=/dev/null commit -q -m base
+  same "counts prints a line a test and the total" "a 5
+b 3
+total: 8 assertions in 2 tests" "$(cd "$d" && sh "$script" counts 2>&1)"
+  (cd "$d" && sh "$script" counts check HEAD) > "$d/out" 2>&1
+  same "an unchanged tree loses nothing" 0 "$?"
+  same "the clean line" "counts: 2 tests, 8 assertions, none lost against HEAD" "$(cat "$d/out")"
+  # a dropped count, a vanished test, and a new test
+  printf 'ok   one\na: 4 passed, 0 failed\n' > "$d/test/a.rb.expected"
+  rm "$d/test/b.rb.expected"
+  printf 'c: 2 passed, 0 failed\n' > "$d/test/c.rb.expected"
+  (cd "$d" && sh "$script" counts check HEAD) > "$d/out" 2>&1
+  same "a drop and a vanished test fail" 1 "$?"
+  same "the dropped test is named" 1 "$(grep -c '^FAIL a: 5 assertions at HEAD, 4 now$' "$d/out")"
+  same "the vanished test is named" 1 "$(grep -c '^FAIL b: no snapshot now, 3 assertions at HEAD$' "$d/out")"
+  same "a new test is no failure" 0 "$(grep -c 'FAIL c' "$d/out")"
+  (cd "$d" && sh "$script" counts check no-such-commit) > "$d/out" 2>&1
+  same "a BASE that is no commit passes" 0 "$?"
+  same "and says so" 1 "$(grep -c '^counts: no-such-commit is no commit, nothing compared$' "$d/out")"
+}
+
+groups=${*:-run-times one-report report slowest target counts}
 for g in $groups; do
   case $g in
     run-times) group_run_times ;;
@@ -269,6 +306,7 @@ for g in $groups; do
     report) group_report ;;
     slowest) group_slowest ;;
     target) group_target ;;
+    counts) group_counts ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
