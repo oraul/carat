@@ -15,7 +15,7 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 ## 2. make test-one skips a compile nothing changed, and never runs a stale binary
 
 - [x] 2.1 tools/up_to_date.sh check says up to date only when the binary, its stamp, and the key of Spinel, the flags, and the pin agree and no file of the load graph is newer [sprint 2] (test: sh tools/up_to_date_test.sh check)
-- [ ] 2.2 The stamp is written only after a compile that passed, and a compile that fails or warns leaves no binary and no stamp [sprint 2] (test: sh tools/up_to_date_test.sh stamp)
+- [x] 2.2 The stamp is written only after a compile that passed, and a compile that fails or warns leaves no binary and no stamp [sprint 2] (test: sh tools/up_to_date_test.sh stamp)
 - [ ] 2.3 make test-one skips the compile and says so when up to date, recompiles on a changed test, loaded file, flag, pin, or Spinel, and compares the snapshot on every call [sprint 2] (test: sh tools/up_to_date_test.sh test-one)
 - [ ] 2.4 docs/conventions.md says what make test-one skips and when [sprint 2] (test: sh tools/up_to_date_test.sh docs-one)
 - [ ] 2.5 design.md records the seconds of an unchanged rerun of make test-one T=test/domain_buffer.rb before and after [sprint 2] (test: sh tools/up_to_date_test.sh figures-one)
