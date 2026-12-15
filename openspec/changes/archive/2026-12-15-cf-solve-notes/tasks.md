@@ -10,7 +10,7 @@
 ## 2. Review findings
 
 - [x] 2.1 Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3 (finding: Note points at compile-root-cause task 2 for the narrow loading, but the change's narrow loads are task 3) [review] (test: sh tools/cf_solve_notes_test.sh pointer)
-- [ ] 2.2 pr.md still describes the 41-line queue pin that task 3.3 reverted (finding: pr.md still describes the 41-line queue pin that task 3.3 reverted) [review] (test: sh tools/cf_solve_notes_test.sh prtext)
+- [x] 2.2 pr.md still describes the 41-line queue pin that task 3.3 reverted (finding: pr.md still describes the 41-line queue pin that task 3.3 reverted) [review] (test: sh tools/cf_solve_notes_test.sh prtext)
 
 ## 3. Test fixes the verify step needed
 
