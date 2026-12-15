@@ -79,6 +79,10 @@ export CARAT_BIN ?= build/bin/carat
 # The tests make test-run runs: every test/*.rb when empty, e.g.
 # make test-run TESTS=test/smoke_editor.rb.
 TESTS      ?=
+# The parts make test-timing times, each a make target run in turn: the runner's
+# compile, the tests, the generators check, the tools tests, and make test-one
+# when T names a test.
+PARTS      ?= test-build test-run generators-check tools-test $(if $(T),test-one)
 # The benchmark binary make bench-budget builds with DEV_FLAGS: it counts
 # objects, not time, and every scenario allocated the same objects and
 # bytes per key at -O 0 as at -O 2, so it needs no release build. make
@@ -454,6 +458,17 @@ test-one:
 	$(call dev_compile,test-one,$(T),$(ONE_BIN),$(T) did not compile)
 	sh tools/run_tests.sh $(ONE_BIN) $(T)
 
+## test-timing: time each part of PARTS (default test-build, test-run, generators-check, tools-test, and test-one when T names a test), one make target after the other, then print the report of tools/test_timing.sh: the seconds of each part, of each shard's phases (analysis, C generation, C compile, the units of C the cache served and missed), of each test, and of make test-one; a part that fails is reported and fails the target after the others ran
+test-timing:
+	@mkdir -p $(dir $(TEST_BIN))
+	@: > $(dir $(TEST_BIN))parts.tsv
+	@status=0; \
+	for part in $(PARTS); do \
+	  PARTS_FILE=$(dir $(TEST_BIN))parts.tsv sh tools/test_timing.sh part $$part $(MAKE) --no-print-directory $$part || status=1; \
+	done; \
+	sh tools/test_timing.sh report $(dir $(TEST_BIN)) $(ONE_DIR); \
+	exit $$status
+
 ## lint: compile and run only the lint test program (make test-one T=test/lint.rb)
 lint:
 	@$(MAKE) --no-print-directory test-one T=test/lint.rb
@@ -655,6 +670,6 @@ help:
 	@echo "Carat targets:"
 	@grep -E '^## [a-z-]+:' $(MAKEFILE_LIST) | sed -E 's/^## ([a-z-]+): (.*)/  \1\t\2/' | expand -t 16
 	@echo
-	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
+	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  PARTS=\"$(PARTS)\"  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one test-timing lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help

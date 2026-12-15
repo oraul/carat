@@ -17,6 +17,10 @@
 #                              part (make test-timing)
 #         one NAME: ...        one line a NAME.timing under ONE_DIR (make
 #                              test-one)
+#   tools/test_timing.sh part NAME COMMAND...
+#       run COMMAND, add the line "NAME, a tab, the seconds" to PARTS_FILE
+#       (default build/test/parts.tsv), and exit with COMMAND's status (make
+#       test-timing runs each of its parts so)
 #   tools/test_timing.sh slowest run [N [TIMES]]
 #       the N (default 10) slowest tests to run, the most first, a tie by
 #       name, one line "SECONDS s  NAME", from TIMES (default
@@ -96,6 +100,28 @@ report() {
   done
 }
 
+# now_ms: the milliseconds since the epoch, the seconds alone where date has
+# no nanoseconds.
+now_ms() {
+  n=$(date +%s%N)
+  case $n in *N) n=$(($(date +%s) * 1000000000)) ;; esac
+  echo $((n / 1000000))
+}
+
+# part NAME COMMAND...
+part() {
+  name=$1
+  shift
+  file=${PARTS_FILE:-build/test/parts.tsv}
+  mkdir -p "$(dirname "$file")"
+  t=$(now_ms)
+  "$@"
+  status=$?
+  ms=$(($(now_ms) - t))
+  printf '%s\t%d.%03d\n' "$name" $((ms / 1000)) $((ms % 1000)) >> "$file"
+  return $status
+}
+
 # slowest_run N TIMES
 slowest_run() {
   [ -f "$2" ] || { echo "test_timing: no $2; make test-run writes it" >&2; exit 1; }
@@ -129,5 +155,6 @@ slowest() {
 case "${1:-}" in
   report) shift; report "$@" ;;
   slowest) shift; slowest "$@" ;;
+  part) shift; [ $# -ge 2 ] || usage; part "$@" ;;
   *) usage ;;
 esac
