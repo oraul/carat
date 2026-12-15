@@ -14,6 +14,7 @@ Checks what escaped from adding RBS: lint now fails a record member with no pin 
 - Make lint fail a base method that raises NotImplementedError with no return signature, and sign the Host family, the ports, the task and the runner with their families, which takes the 92 skipped signatures of carat and bin to 8.
 - Type the explorer lists and Testing assert_true, and move the plugin layer's reasoned untyped from 8 to 10 as the user decided, with UNTYPED_REASONS lowered from 121 to 119 and PROGRAM_UNTYPED_REASONS held at 361.
 - Change make generators-check so the copy compiles against a budget of its own, the real rows plus the exact slots the five scaffolds add (never-bound 2, synth-return 3 per shard), derived at run time with the ratchet left on.
+- Type the ticked task as present in the tick of the manual async double of carat/doubles/manual_async.rb, so the benchmark program of make bench-budget compiles with no pointer type mismatch under the C compiler CI has, and add the bench_compile group that proves it.
 - Read ESCAPE_BUDGET only when CARAT_TOOLS_TEST is set, and make the Makefile refuse it otherwise, so an exported variable cannot turn the ratchet off.
 - Fix a record read in lint that scanned past a one-line record or took a trailing comment ending in end for a one-line record.
 - Document the ratchet in spinel-notes and conventions, hold the classes only Spinel can change in docs/deferred.md with their figures per root, and add a deferred entry to refactor ManifestCheck so the layer can come back to 6.
@@ -22,9 +23,9 @@ Checks what escaped from adding RBS: lint now fails a record member with no pin 
 
 ## Testing
 
-- Run the tdd check of the workflow on every task pair of tasks 1.1 to 10.2, each red commit fails and each fix passes, run-exit 0.
+- Run the tdd check of the workflow on every task pair of tasks 1.1 to 12.1, each red commit fails and each fix passes, run-exit 0.
 - Run make lint, all pass.
-- Run make tools-test-changed, 1407 of 1407 pass.
+- Run make tools-test-changed, 1409 of 1409 pass.
 - Run the code review of the worktree diff in four rounds, which raised eight findings, each closed by a review task with its own test, and the last round left no open finding.
 - Run the security review of the worktree diff, which left no open finding on the last round.
 
