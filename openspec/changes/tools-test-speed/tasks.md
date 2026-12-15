@@ -61,4 +61,4 @@
 
 - [x] 5.1 A relative TOOLS_TEST_TIMES path is truncated in one directory and written in another (finding: A relative TOOLS_TEST_TIMES path is truncated in one directory and written in another) [review] (test: sh tools/tools_speed_test.sh times-relative)
 - [x] 5.2 group_stamp can leave its planted stamp in the real build/build.stamp when interrupted (finding: group_stamp can leave its planted stamp in the real build/build.stamp when interrupted) [review] (test: sh tools/tools_speed_test.sh stamp-trap)
-- [ ] 5.3 A new tools test script that tools_test.sh does not run gives a scoped run that passes with 0 rows (finding: A new tools test script that tools_test.sh does not run gives a scoped run that passes with 0 rows) [review] (test: sh tools/tools_speed_test.sh scope-empty)
+- [x] 5.3 A new tools test script that tools_test.sh does not run gives a scoped run that passes with 0 rows (finding: A new tools test script that tools_test.sh does not run gives a scoped run that passes with 0 rows) [review] (test: sh tools/tools_speed_test.sh scope-empty)
