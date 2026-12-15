@@ -4,7 +4,7 @@
 # tools/tools_scope.sh, make tools-test-changed), the seconds of each case,
 # and the figures the design records.
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: stamp filter
+# groups: stamp filter scope-map
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -127,11 +127,76 @@ group_filter() {
   same "a list of a group and a section holds the rows of both and no other" "$((want + bench))" "$(printf '%s\n' "$out" | grep -c "$tab")"
 }
 
-groups=${*:-stamp filter}
+# scope ARGS...: the map of tools/tools_scope.sh on the command line.
+scope() {
+  sh "$here/tools_scope.sh" "$@" 2>&1
+}
+
+# has NAME TEXT LINE: the lines of TEXT include LINE.
+has() {
+  same "$1" yes "$(printf '%s\n' "$2" | grep -q -x -F -e "$3" && echo yes || echo no)"
+}
+
+# lacks NAME TEXT LINE: the lines of TEXT do not include LINE.
+lacks() {
+  same "$1" no "$(printf '%s\n' "$2" | grep -q -x -F -e "$3" && echo yes || echo no)"
+}
+
+# group_scope_map: tools_scope.sh of PATH... prints the groups that read the
+# paths, one a line, sorted, no group twice: a tools test script is its own
+# group; a tools script is the section of its name and each tools test script
+# that names it; a file of a change is each script that names the change; a
+# path no script reads prints none.
+group_scope_map() {
+  known=$(scope groups)
+  same "a tools test script maps to its own group" "build_repeats_test" "$(scope of tools/build_repeats_test.sh)"
+  same "another tools test script maps to its own group" "job_pool_test" "$(scope of tools/job_pool_test.sh)"
+  out=$(scope of tools/ci_scope.sh)
+  has "a tools script maps to the section of its name" "$out" ci_scope
+  has "a tools script maps to a script that names it" "$out" tools_backlog_test
+  lacks "a tools script maps to no script that does not name it" "$out" job_pool_test
+  lacks "a tools script maps to no group twice" "$(printf '%s\n' "$out" | sort | uniq -d)" ci_scope
+  out=$(scope of tools/metrics.sh)
+  has "metrics.sh maps to its section" "$out" metrics
+  lacks "metrics.sh does not map to the ci_scope section" "$out" ci_scope
+  for g in $(scope of tools/ci_scope.sh tools/metrics.sh); do
+    has "the group $g is one tools_test.sh knows" "$known" "$g"
+  done
+  has "a file of a change maps to the script that names the change" "$(scope of openspec/changes/tools-test-speed/design.md)" tools_speed_test
+  same "a file of a change no script names maps to none" none "$(scope of openspec/changes/zz-nothing-names-this/tasks.md)"
+  same "two paths map to their two groups" "build_repeats_test
+job_pool_test" "$(scope of tools/job_pool_test.sh tools/build_repeats_test.sh)"
+}
+
+# group_scope_all: docs/, the Makefile, .claude/, the shared helpers, the
+# tools tests' own runner, and any path the map does not know map to every
+# group (the word all); one such path among others makes the whole answer
+# all; a diff of documents alone is all.
+group_scope_all() {
+  for p in docs/architecture.md docs/workflow.md Makefile .claude/agents/contributor.md .claude/workflows/deliver.js \
+    tools/job_pool.sh tools/rules.sh tools/workflow.sh tools/tools_test.sh carat/domain/buffer.rb unknown/path.txt tools/zz_unknown.sh; do
+    same "$p maps to every group" all "$(scope of "$p")"
+  done
+  same "one path of every group among others makes all" all "$(scope of tools/job_pool_test.sh docs/a.md)"
+  repo="$work/docs-only"
+  mkdir -p "$repo/docs"
+  git -C "$repo" init -q -b main
+  printf 'one\n' > "$repo/docs/a.md"
+  git -C "$repo" add -A
+  git -C "$repo" -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m base
+  git -C "$repo" checkout -q -b chore/x
+  printf 'two\n' > "$repo/docs/a.md"
+  git -C "$repo" -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -a -m docs
+  same "a diff of documents alone is every group" all "$(cd "$repo" && sh "$here/tools_scope.sh" diff main 2>&1)"
+}
+
+
+groups=${*:-stamp filter scope-map}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
     filter) group_filter ;;
+    scope-map) group_scope_map ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
