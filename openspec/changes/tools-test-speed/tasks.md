@@ -31,7 +31,7 @@
 - [x] 2.9 Verify waits on a stage in runner starts of at most 540 s, the log's run-exit line deciding, and a long stage reports its real exit and the tail of its output [sprint 2] (test: sh tools/workflow_test.sh stage-wait)
 - [x] 2.10 A wait whose output ends in still running is followed by another wait, never a contributor start or a second run [sprint 2] (test: sh tools/workflow_test.sh stage-still)
 - [x] 2.11 A stage still running at 800 s has its group ended (TERM, then KILL) and fails verify with its seconds, the ceiling, and its output's tail [sprint 2] (test: sh tools/workflow_test.sh stage-ceiling)
-- [ ] 2.12 A wait at a moved head fails, and a stage that ended without its run-exit line fails at once with that reason [sprint 2] (test: sh tools/workflow_test.sh stage-head)
+- [x] 2.12 A wait at a moved head fails, and a stage that ended without its run-exit line fails at once with that reason [sprint 2] (test: sh tools/workflow_test.sh stage-head)
 - [ ] 2.13 The tdd proof keeps its own behavior and rows, sharing the detached start and wait with the stages where the code allows [sprint 2] (test: sh tools/workflow_test.sh stage-tdd-kept)
 - [ ] 2.14 docs/workflow.md step 4 says every check stage runs detached with waits of at most 540 s and a ceiling of 800 s a stage [sprint 2] (test: sh tools/workflow_test.sh stage-docs)
 - [ ] 2.15 Each check stage's seconds are measured where it runs and recorded under build/workflow/CHANGE/, a line per stage and head [sprint 2] (test: sh tools/workflow_test.sh stage-seconds)
