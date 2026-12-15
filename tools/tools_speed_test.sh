@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock
+# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -752,6 +752,135 @@ group_stamp_lock() {
 }
 
 
+# group_stamp_steal: taking over the stamp lock of a holder that is gone
+# never removes the lock of a live run, and never waits for a lock that
+# holds no pid. Two runs find the lock of a dead holder; a stand-in for cat
+# stops the first at its second read of the pid file (the one before its
+# takeover) while the second looks at the lock: the second must not take the
+# lock the first has not yet removed, and no pid but the first's may name the
+# lock while both run. A lock with no pid file, its holder gone between mkdir
+# and the pid write, is taken over after a few seconds, not after 300.
+group_stamp_steal() {
+  stamp_lock || return 0
+  stamp="$root/build/build.stamp"
+  keep="$work/keep.stamp"
+  had=no
+  if [ -f "$stamp" ]; then
+    had=yes
+    cp -p "$stamp" "$keep"
+  fi
+  stamp_planted=yes
+  grp=
+  command -v setsid > /dev/null 2>&1 && grp=setsid
+  # a lock with no pid file
+  rm -f "$root/build/.stamp-lock/pid"
+  stamp_locked=no
+  mkdir -p "$work/ss0"
+  env -u TOOLS_STAMP_LOCKED TMPDIR="$work/ss0" $grp sh "$here/tools_speed_test.sh" stamp > "$work/ss0.out" 2>&1 &
+  zpid=$!
+  n=0
+  while kill -0 "$zpid" 2> /dev/null && [ "$n" -lt 40 ]; do
+    sleep 1
+    n=$((n + 1))
+  done
+  if kill -0 "$zpid" 2> /dev/null; then
+    echo "fail: a lock with no pid file was not taken over in 40 seconds"
+    fail=1
+    if [ -n "$grp" ]; then kill -s KILL -- "-$zpid" 2> /dev/null; else kill -s KILL "$zpid" 2> /dev/null; fi
+  fi
+  wait "$zpid"
+  same "a lock with no pid file is taken over and the group passes" 0 "$?"
+  rm -rf "$root/build/.stamp-lock" "$root"/build/.stamp-lock.take.*
+  # two runs find the lock of a dead holder
+  stamp_lock || return 0
+  dead=$(sh -c 'echo $$')
+  printf '%s\n' "$dead" > "$root/build/.stamp-lock/pid"
+  stamp_locked=no
+  state="$work/shim-state"
+  mkdir -p "$work/shim" "$state" "$work/ssa" "$work/ssb"
+  cat > "$work/shim/cat" <<'SHIM'
+#!/bin/sh
+# the pid file of the stamp lock: the second read of any run stops until the
+# file go exists; every read is counted in the state directory
+case "${1:-}" in
+  */.stamp-lock/pid)
+    n=1
+    until mkdir "$SHIM_STATE/r$n" 2> /dev/null; do n=$((n + 1)); done
+    v=$("$SHIM_REAL" "$@" 2> /dev/null)
+    s=$?
+    if [ "$n" -eq 2 ]; then
+      : > "$SHIM_STATE/paused"
+      w=0
+      while [ ! -e "$SHIM_STATE/go" ] && [ "$w" -lt 600 ]; do
+        sleep 0.1
+        w=$((w + 1))
+      done
+    fi
+    printf '%s\n' "$v"
+    exit "$s"
+    ;;
+esac
+exec "$SHIM_REAL" "$@"
+SHIM
+  chmod +x "$work/shim/cat"
+  realcat=$(command -v cat)
+  env -u TOOLS_STAMP_LOCKED PATH="$work/shim:$PATH" SHIM_STATE="$state" SHIM_REAL="$realcat" TMPDIR="$work/ssa" $grp sh "$here/tools_speed_test.sh" stamp > "$work/ssa.out" 2>&1 &
+  apid=$!
+  n=0
+  while [ ! -e "$state/paused" ] && [ "$n" -lt 150 ]; do
+    sleep 0.1
+    n=$((n + 1))
+  done
+  same "the first run reads the lock of the dead holder twice" yes "$([ -e "$state/paused" ] && echo yes || echo no)"
+  env -u TOOLS_STAMP_LOCKED PATH="$work/shim:$PATH" SHIM_STATE="$state" SHIM_REAL="$realcat" TMPDIR="$work/ssb" $grp sh "$here/tools_speed_test.sh" stamp > "$work/ssb.out" 2>&1 &
+  bpid=$!
+  n=0
+  while [ ! -d "$state/r3" ] && [ "$n" -lt 150 ]; do
+    sleep 0.1
+    n=$((n + 1))
+  done
+  same "the second run looks at the lock" yes "$([ -d "$state/r3" ] && echo yes || echo no)"
+  sleep 1.5
+  : > "$state/go"
+  seen=
+  n=0
+  while [ "$n" -lt 100 ]; do
+    p=$(cat "$root/build/.stamp-lock/pid" 2> /dev/null)
+    if [ -n "$p" ] && [ "$p" != "$dead" ] && kill -0 "$apid" 2> /dev/null && kill -0 "$bpid" 2> /dev/null; then
+      case " $seen " in
+        *" $p "*) ;;
+        *) seen="$seen $p" ;;
+      esac
+    fi
+    if ! kill -0 "$apid" 2> /dev/null || ! kill -0 "$bpid" 2> /dev/null; then
+      break
+    fi
+    sleep 0.1
+    n=$((n + 1))
+  done
+  same "no pid but one names the lock while both runs live" yes "$([ "$(printf '%s\n' $seen | grep -c .)" -le 1 ] && echo yes || echo no)"
+  n=0
+  while { kill -0 "$apid" 2> /dev/null || kill -0 "$bpid" 2> /dev/null; } && [ "$n" -lt 120 ]; do
+    sleep 1
+    n=$((n + 1))
+  done
+  for k in "$apid" "$bpid"; do
+    if kill -0 "$k" 2> /dev/null; then
+      if [ -n "$grp" ]; then kill -s KILL -- "-$k" 2> /dev/null; else kill -s KILL "$k" 2> /dev/null; fi
+    fi
+  done
+  wait "$apid"
+  same "the first run passes" 0 "$?"
+  wait "$bpid"
+  same "the second run passes" 0 "$?"
+  rm -rf "$root/build/.stamp-lock" "$root"/build/.stamp-lock.take.*
+  # the stamp the runs left is the one that was there
+  stamp_lock || return 0
+  stamp_restore
+  stamp_unlock
+}
+
+
 # group_scope_deleted: a tools test script the branch deletes or renames is no
 # group any more: its path maps to none, so make tools-test-changed never
 # hands tools_test.sh a group it refuses as unknown; one that still exists
@@ -942,7 +1071,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock stamp-steal}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -972,6 +1101,7 @@ for g in $groups; do
     ci-trap) group_ci_trap ;;
     ci-trap-fg) group_ci_trap_fg ;;
     stamp-lock) group_stamp_lock ;;
+    stamp-steal) group_stamp_steal ;;
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
     stamp-trap) group_stamp_trap ;;

@@ -3055,6 +3055,7 @@ expect "tools speed: the stamp-trap group passes" 0 "^ok   tools speed: stamp-tr
 expect "tools speed: the scope-empty group passes" 0 "^ok   tools speed: scope-empty$" sh "$here/tools_speed_test.sh" scope-empty
 expect "tools speed: the ci-trap-fg group passes" 0 "^ok   tools speed: ci-trap-fg$" sh "$here/tools_speed_test.sh" ci-trap-fg
 expect "tools speed: the stamp-lock group passes" 0 "^ok   tools speed: stamp-lock$" sh "$here/tools_speed_test.sh" stamp-lock
+expect "tools speed: the stamp-steal group passes" 0 "^ok   tools speed: stamp-steal$" sh "$here/tools_speed_test.sh" stamp-steal
 
 settle_pool
 if [ -n "$only" ]; then
