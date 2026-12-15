@@ -211,6 +211,11 @@ UNIT_SUMMARY := awk '/^spinel-timing: phase=analysis / { a = $$3 } /^spinel-timi
 # What decides a stamped compile besides Spinel's version and flags (the key of
 # tools/up_to_date.sh): the pin, the development flags, and the checks.
 UP_KEY = $(SPINEL_REF) $(DEV_FLAGS) $(RBS_FLAGS)
+# The same for make types and make gen-config, whose compiles carry no
+# development flags (spin build takes none either, so its own up-to-date check
+# never skips with the checks on): the pin, the checks, and the kind.
+TYPES_KEY      = $(SPINEL_REF) $(RBS_FLAGS) types
+GEN_CONFIG_KEY = $(SPINEL_REF) $(RBS_FLAGS) gen-config
 # The timed development compile of dev-build, test-build, test-one, and bench-budget:
 # $(call dev_compile,LABEL,ROOT,OUTPUT,FAILURE) compiles ROOT with DEV_FLAGS
 # into OUTPUT, with Spinel's phase report in OUTPUT.timing, fails with
@@ -580,14 +585,28 @@ widen-origins:
 ## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped
 types:
 	@mkdir -p $(dir $(TYPES_RBS))
-	@$(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb $(RBS_FLAGS) --emit-rbs -o $(TYPES_RBS) > /dev/null
+	@if sh tools/up_to_date.sh check $(TYPES_RBS) bin/carat.rb "$(TYPES_KEY)" > /dev/null; then \
+	  echo "types: bin/carat.rb up to date, no compile ($(TYPES_RBS))" >&2; \
+	else \
+	  sh tools/up_to_date.sh begin $(TYPES_RBS); \
+	  $(SPINEL_RUN) types $(TYPES_RBS).log "bin/carat.rb did not compile" -- spinel $$(spin flags) bin/carat.rb $(RBS_FLAGS) --emit-rbs -o $(TYPES_RBS) > /dev/null \
+	    || { sh tools/up_to_date.sh drop $(TYPES_RBS); exit 1; }; \
+	  sh tools/up_to_date.sh stamp $(TYPES_RBS) bin/carat.rb "$(TYPES_KEY)"; \
+	fi
 	@cat $(TYPES_RBS)
 
 ## gen-config: regenerate carat/domain/default_config.rb and carat/plugins/registry.rb from config/
 gen-config:
 	@mkdir -p $(dir $(GEN_CONFIG_LOG))
-	@echo "spin build carat-gen-config, then run it"
-	@SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) || { rm -f $(GEN_CONFIG_BIN); exit 1; }
+	@if sh tools/up_to_date.sh check $(GEN_CONFIG_BIN) bin/carat-gen-config.rb "$(GEN_CONFIG_KEY)" > /dev/null; then \
+	  echo "gen-config: bin/carat-gen-config.rb up to date, no compile ($(GEN_CONFIG_BIN)), then run it"; \
+	else \
+	  echo "spin build carat-gen-config, then run it"; \
+	  sh tools/up_to_date.sh begin $(GEN_CONFIG_BIN); \
+	  SPINEL_WARN_UNRESOLVED=1 $(SPINEL_RUN) gen-config $(GEN_CONFIG_LOG) "spin build carat-gen-config failed" -- spin build carat-gen-config -- $(RBS_FLAGS) \
+	    || { sh tools/up_to_date.sh drop $(GEN_CONFIG_BIN); exit 1; }; \
+	  sh tools/up_to_date.sh stamp $(GEN_CONFIG_BIN) bin/carat-gen-config.rb "$(GEN_CONFIG_KEY)"; \
+	fi
 	@$(GEN_CONFIG_BIN)
 
 ## config-current: run gen-config and fail when it changed the config mirror or the plugin registry, which were then stale
