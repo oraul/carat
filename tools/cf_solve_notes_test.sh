@@ -5,7 +5,7 @@
 # at the pin, each with what it changes, its figures or "not measured", and
 # what is unknown. It reads documents only, so it needs no toolchain.
 # Usage: sh tools/cf_solve_notes_test.sh [GROUP...]   with no group, every group runs;
-# groups: note ideas links wired pointer
+# groups: note ideas links wired pointer prtext
 # Run from the repository root.
 set -u
 fail=0
@@ -117,7 +117,25 @@ group_pointer() {
   same "the design does not name task 2 of compile-root-cause" 0 "$(count "$design" 'compile-root-cause task 2')"
 }
 
-groups=${*:-note ideas links wired pointer}
+# group_prtext: pr.md of the change, which the pull request body is built from,
+# says what the change did: the queue pin keeps main's 40 lines (never 41),
+# the Testing section lists the six groups of workflow_test.sh with their row
+# counts and the tdd proof with every task, and this script has six groups.
+group_prtext() {
+  pr=$(cat openspec/changes/archive/20??-??-??-cf-solve-notes/pr.md openspec/changes/cf-solve-notes/pr.md 2>/dev/null)
+  same "pr.md exists" 1 "$([ -n "$pr" ] && echo 1 || echo 0)"
+  same "pr.md does not state a pin of 41 lines" 0 "$(count "$pr" '41 lines')"
+  same "pr.md does not say the queue pin moved" 0 "$(count "$pr" 'queue pin moved')"
+  same "pr.md says the pin keeps main's 40 lines and the filtered read" 1 "$(count "$pr" "pin keeps main's 40 lines, and queue_untouched reads the file without the Tools test speed bullet")"
+  same "pr.md lists the six groups with their row counts" 1 "$(count "$pr" 'plans-into-archived, plans-into-queue-feature, plans-into-queue-pin, plans-into-moved, plans-into-proposals, and plans-into-mapped, all pass with 4, 5, 2, 87, 51, and 34 rows')"
+  same "pr.md names every task in the tdd proof" 1 "$(count "$pr" 'tasks 1[.]1 to 1[.]4, 2[.]1, 2[.]2, 3[.]1, 3[.]2, and 3[.]3, all confirmed')"
+  names=$(sed -n 's/^# groups: //p' tools/cf_solve_notes_test.sh | head -n 1)
+  same "this script has six groups" 6 "$(printf '%s\n' $names | grep -c .)"
+  same "pr.md says this script has six groups" 1 "$(count "$pr" 'tools/cf_solve_notes_test.sh with six groups')"
+  same "pr.md counts the two findings of the code review" 1 "$(count "$pr" 'the code review of the diff, two findings')"
+}
+
+groups=${*:-note ideas links wired pointer prtext}
 for g in $groups; do
   case $g in
     note) group_note ;;
@@ -125,6 +143,7 @@ for g in $groups; do
     links) group_links ;;
     wired) group_wired ;;
     pointer) group_pointer ;;
+    prtext) group_prtext ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
