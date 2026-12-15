@@ -1460,8 +1460,10 @@ module LintTest
     indent = lines[i][/\A */].length
     pinned = []
     j = i + 1
-    # A one-line record ends on its own line and has no body to read.
-    j = lines.length if stripped.end_with?(" end") || stripped.end_with?(";end")
+    # A one-line record ends on its own line and has no body to read; a
+    # trailing comment is no part of the line's code, whatever it ends in.
+    code = stripped.split(" #", 2)[0].to_s.rstrip
+    j = lines.length if code.end_with?(" end") || code.end_with?(";end")
     while j < lines.length
       text = lines[j].strip
       break if text == "end" && lines[j][/\A */].length == indent
