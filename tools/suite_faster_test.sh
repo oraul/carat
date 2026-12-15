@@ -6,7 +6,7 @@
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
-# generators-owner
+# generators-owner generators-takeover
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -328,9 +328,46 @@ group_generators_owner() {
   fi
 }
 
+# group_generators_takeover: a lock of a dead process is taken over only by
+# the run that wins the claim LOCK.takeover.PID (one mkdir), after reading the
+# pid again under the claim; a run that finds the claim made copies to a
+# directory of its own and leaves the lock as it was, and a takeover leaves
+# no claim.
+group_generators_takeover() {
+  r=$work/take-root
+  rm -rf "$r"
+  mkdir -p "$r" "$work/take-tmp"
+  (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$r" && tar -xf -)
+  : > "$work/take-hold"
+  gen_run "$r" "$work/t1.log" TMPDIR="$work/take-tmp" GEN_HOLD="$work/take-hold" > "$work/t1.status" &
+  holder=$!
+  n=0
+  while [ ! -f "$work/take-hold.started" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done
+  lock=$(find "$work/take-tmp" -name '*.lock' | head -n 1)
+  rm -f "$work/take-hold"
+  wait "$holder"
+  same "the first run ends with status 0" 0 "$(cat "$work/t1.status")"
+  [ -n "$lock" ] || { echo "fail: no lock was seen"; fail=1; return; }
+  sh -c 'exit 0' &
+  dead=$!
+  wait "$dead"
+  # another run is taking this lock over: its claim is made
+  mkdir "$lock" "$lock.takeover.$dead"
+  echo "$dead" > "$lock/pid"
+  same "a run that finds the claim made ends with status 0" 0 "$(gen_run "$r" "$work/t2.log" TMPDIR="$work/take-tmp")"
+  same "it copies to a directory of its own" yes "$([ "$(cat "$work/t2.log")" != "$(cat "$work/t1.log")" ] && echo yes || echo no)"
+  same "it leaves the lock as it was" "$dead" "$(cat "$lock/pid")"
+  same "it leaves the claim of the other run" yes "$([ -d "$lock.takeover.$dead" ] && echo yes || echo no)"
+  rmdir "$lock.takeover.$dead"
+  # no claim: the lock is taken over, and no claim is left
+  rm -f "$work/t3.log"
+  same "a run on a lock of a process that is gone ends with status 0" 0 "$(gen_run "$r" "$work/t3.log" TMPDIR="$work/take-tmp")"
+  same "it takes the directory over" "$(cat "$work/t1.log")" "$(cat "$work/t3.log")"
+  same "and leaves no lock and no claim" 0 "$(find "$work/take-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
+}
 
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner}
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -339,6 +376,7 @@ for g in $groups; do
     harness-gain) group_harness_gain ;;
     deferred-frame) group_deferred_frame ;;
     generators-owner) group_generators_owner ;;
+    generators-takeover) group_generators_takeover ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

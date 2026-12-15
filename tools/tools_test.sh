@@ -3120,6 +3120,7 @@ expect "suite faster: the generators-gain group passes" 0 "^ok   suite faster: g
 expect "suite faster: the harness-gain group passes" 0 "^ok   suite faster: harness-gain$" sh "$here/suite_faster_test.sh" harness-gain
 expect "suite faster: the deferred-frame group passes" 0 "^ok   suite faster: deferred-frame$" sh "$here/suite_faster_test.sh" deferred-frame
 expect "suite faster: the generators-owner group passes" 0 "^ok   suite faster: generators-owner$" sh "$here/suite_faster_test.sh" generators-owner
+expect "suite faster: the generators-takeover group passes" 0 "^ok   suite faster: generators-takeover$" sh "$here/suite_faster_test.sh" generators-takeover
 
 # The workflow's own steps of the change make-test-workflow
 # (tools/workflow_steps_test.sh): the proposals with their seconds per
