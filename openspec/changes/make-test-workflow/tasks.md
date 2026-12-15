@@ -73,4 +73,4 @@ Each plan task is a theme, in the order of the dependence: the measurement (plan
 ## 11. Findings of review round 1.5
 
 - [x] 11.1 Two runs can both remove a stale takeover claim and both take over the same dead lock (finding: Two runs can both remove a stale takeover claim and both take over the same dead lock) [review] (test: sh tools/suite_faster_test.sh generators-reapclaim)
-- [ ] 11.2 A lock whose pid was reused by another live process is never taken over (finding: A lock whose pid was reused by another live process is never taken over) [review] (test: sh tools/suite_faster_test.sh generators-pidreuse)
+- [x] 11.2 A lock whose pid was reused by another live process is never taken over (finding: A lock whose pid was reused by another live process is never taken over) [review] (test: sh tools/suite_faster_test.sh generators-pidreuse)
