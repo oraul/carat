@@ -48,6 +48,8 @@ For each task of the theme you are given:
 2. Write the fix and commit it with the same scope and another type (`fix(t1-2): ...`, `feat(t1-2): ...`, `refactor(t1-2): ...`). Run the test and see it pass.
 3. Tick the task (`- [x]`) and commit.
 
+Beside a task's own test, iterate on `make tools-test-changed`, which runs only the tools tests that read your diff (`TOOLS_TEST_ONLY`, mapped by `tools/tools_scope.sh`); leave the whole `make tools-test` to verify, which runs it with nothing skipped.
+
 `tools/workflow.sh tdd` later checks every pair in a throwaway worktree, so a test that passes before its fix, a red that fails only on a missing file its command names, a reused command, or a missing red commit fails the delivery. Never start `sh tools/workflow.sh tdd` yourself: the workflow starts it, detached, and a run of yours clobbers its run (the guard refuses it).
 
 Keep each commit subject at most 72 characters: count the subject before you commit, since the guard refuses a longer one on the spot; the workflow checks it after each start, and `workflow.sh pr` refuses a longer one at the push.
