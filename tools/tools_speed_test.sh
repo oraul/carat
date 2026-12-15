@@ -272,6 +272,8 @@ group_scoped_docs() {
     same "docs/$d.md names TOOLS_TEST_ONLY" 1 "$([ "$(grep -c -F 'TOOLS_TEST_ONLY' "$f")" -ge 1 ] && echo 1 || echo 0)"
     same "docs/$d.md says verify and CI run the whole suite" 1 "$([ "$(grep -c -F 'verify and CI run the whole' "$f")" -ge 1 ] && echo 1 || echo 0)"
   done
+  same "docs/conventions.md lists the target in its commands table" 1 "$(grep -c -F '| `make tools-test-changed` |' "$root/docs/conventions.md")"
+  same "docs/workflow.md names the map" 1 "$([ "$(grep -c -F 'tools/tools_scope.sh' "$root/docs/workflow.md")" -ge 1 ] && echo 1 || echo 0)"
 }
 
 
