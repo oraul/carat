@@ -28,6 +28,12 @@
 - [x] 6.2 An assertion of the plugin-layer test is dropped and an archived design is edited so the test passes (finding: An assertion of the plugin-layer test is dropped and an archived design is edited so the test passes) [review] (test: sh tools/rbs_plugins_test.sh untyped)
 - [x] 6.3 record_member_problems scans past a one-line record to the next end at the same indent (finding: record_member_problems scans past a one-line record to the next end at the same indent) [review] (test: make test-one T=test/lint_one_line_record.rb)
 
+## 7. Review round 1.2 (sprint task 7)
+
+- [ ] 7.1 The budget_env group of rbs_escapes_test.sh is not run by the tools test (finding: The budget_env group of rbs_escapes_test.sh is not run by the tools test) [review] (test: sh tools/rbs_escapes_test.sh wired)
+- [ ] 7.2 Comment says every tools test script sets CARAT_TOOLS_TEST, but only 12 of 53 do (finding: Comment says every tools test script sets CARAT_TOOLS_TEST, but only 12 of 53 do) [review] (test: sh tools/rbs_escapes_test.sh marker_words)
+- [ ] 7.3 A record class line with a trailing comment ending in ' end' is read as a one-line record (finding: A record class line with a trailing comment ending in ' end' is read as a one-line record) [review] (test: make test-one T=test/lint_record_comment.rb)
+
 ## Decided by the user
 
 - The plugin layer's reasoned untyped goes from 8 to 10: the user's answer of 2026-12-15 on task 2.1 ("take the 10 route"): the four Manifest members (actions, commands, options, option_types) are pinned untyped with a reason, as bindings is, the explorer's two lists are typed, the layer's recorded figure and the rows of tools/rbs_plugins_test.sh that read it move to 10, UNTYPED_REASONS stays at 121 (then 119) and PROGRAM_UNTYPED_REASONS at 361, no other figure, budget, ratio or guard is raised, and docs/deferred.md holds the refactor of ManifestCheck that brings the layer back to 6, which is not done here
