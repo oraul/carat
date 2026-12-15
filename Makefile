@@ -443,7 +443,7 @@ build:
 	@echo "  fish:          alias carat '$(CURDIR)/build/bin/carat'"
 	@echo "Or run make install PREFIX=dir to copy it to dir/bin, a directory on your PATH, instead."
 
-## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build
+## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build; it skips the compile when the binary is up to date (build/dev/carat.stamp, tools/up_to_date.sh)
 dev-build:
 	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile,stamped)
 	$(ANALYSIS_BOUNDS) $(call ratio_repeat,bin/carat.rb,$(DEV_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
@@ -471,7 +471,7 @@ clean:
 ## test: compile the editor (make build; the smoke test runs build/bin/carat) and the test runner (make test-build), then run every test from the runner against its committed snapshot (make test-run); a compile failure stops before any test runs
 test: build test-build test-run
 
-## test-build: compile the shards of the test runner, every test program in four, side by side into build/test/run_all_K with the development flags (-O 0, --incremental), check the analysis of each against the analysis budget, and write build/test/run_all, which runs a test from its shard, and build/test/run_all.timing, the report of the slowest shard
+## test-build: compile the shards of the test runner, every test program in four, side by side into build/test/run_all_K with the development flags (-O 0, --incremental), check the analysis of each against the analysis budget, and write build/test/run_all, which runs a test from its shard, and build/test/run_all.timing, the report of the slowest shard; a shard whose compile is up to date is skipped (build/test/run_all_K.stamp)
 test-build:
 	@$(MAKE) --no-print-directory -j $(words $(TEST_SHARDS)) --output-sync=target $(SHARD_TARGETS)
 	sh tools/shards.sh dispatcher $(TEST_BIN)
@@ -559,7 +559,7 @@ bench:
 	@$(SPINEL_RUN) bench $(BENCH_KEYS).log "bench/keys.rb did not compile" -- spinel $$(spin flags) bench/keys.rb $(RBS_FLAGS) -o $(BENCH_KEYS)
 	BENCH_BIN=$(BENCH_KEYS) sh bench/run.sh $(SCENARIOS)
 
-## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it
+## bench-budget: build the key benchmark with the development flags into build/bench/keys-budget (allocations are the same at -O 0 as at -O 2) and fail when one key of the cursor scenario (lh) allocates ALLOC_BUDGET objects or more (default 24) or one key of the float, finder, palette, grep, reading, or cmdline-tab scenario allocates its maximum of SCENARIO_BUDGETS or more (default lh-float:34 finder:384 palette:450 grep:1100 reading:35 cmdline-tab:128, each under twice its figure but the finder's, at 20 and 120 keys), since a grep key takes milliseconds; the time of the grep scenario over 150,000 lines has no budget, since machines differ, and make metrics records it; CI runs it; its compile is skipped when up to date (build/bench/keys-budget.stamp)
 bench-budget:
 	$(call dev_compile,bench-budget,bench/keys.rb,$(BUDGET_BIN),bench/keys.rb did not compile,stamped)
 	BENCH_BIN=$(BUDGET_BIN) sh bench/run.sh --budget lh $(ALLOC_BUDGET)
@@ -591,7 +591,7 @@ build-baseline:
 widen-origins:
 	sh tools/widen_origins.sh run $(if $(T),$(T),$(WIDEN_ROOT)) $(WIDEN_TOP) $(WIDEN_DIR) $(WIDEN_FLAGS)
 
-## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped
+## types: print the signatures Spinel inferred for the editor, marking where inference widened to untyped; it skips the compile when tmp/.types/carat.rbs is up to date
 types:
 	@mkdir -p $(dir $(TYPES_RBS))
 	@if sh tools/up_to_date.sh check $(TYPES_RBS) bin/carat.rb "$(TYPES_KEY)" > /dev/null; then \
@@ -604,7 +604,7 @@ types:
 	fi
 	@cat $(TYPES_RBS)
 
-## gen-config: regenerate carat/domain/default_config.rb and carat/plugins/registry.rb from config/
+## gen-config: regenerate carat/domain/default_config.rb and carat/plugins/registry.rb from config/; it skips the compile of carat-gen-config when the binary is up to date (a passing make build stamps it), and always runs it
 gen-config:
 	@mkdir -p $(dir $(GEN_CONFIG_LOG))
 	@if sh tools/up_to_date.sh check $(GEN_CONFIG_BIN) bin/carat-gen-config.rb "$(GEN_CONFIG_KEY)" > /dev/null; then \

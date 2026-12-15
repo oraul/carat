@@ -71,29 +71,29 @@ apshot fails instead of being compared against a CRuby |
 | `make spinel-header` | Regenerate the vendored Spinel 
 ; run it when bumping the pin, before `make toolchain` |
 | `make toolchain-clean` | Remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default `tmp/.spinel` and `tmp/.toolchain`), and nothing else of `tmp/`, where the delivery worktrees live |
-| `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere |
+| `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere; a build that passed also stamps `build/bin/carat-gen-config` for `make gen-config`, which then finds it up to date (`tools/up_to_date.sh`), and one that fails or warns leaves no such binary and stamp |
 | `make dev-build` | Compile the editor with the develop
-t runs on pull requests, and check its analysis budget |
+t runs on pull requests, and check its analysis budget; it skips the compile
 | `make run FILE=path` | Build and run the editor on a file |
 | `make test` | Build, compile every test into the four shards of the test runner, then run each test against its snapshot |
 | `make test-build`, `make test-run` | The two halves of
-e test step: compile the four shards of the runner side by side, run the tests from them |
+e test step: compile the four shards of the runner side by side, run the tests from them; each shard skips its compile
 | `make test-one T=test/NAME.rb` | Compile one test program on its own and run it against its snapshot; it skips the compile, and says `up to date, no compile`, when `build/test-one/NAME` is up to date: `build/test-one/NAME.stamp` holds the key (the root, the Spinel version line, `spin flags`, the pin, and the flags of the compile) and no file of Spinel's load graph of the test, no toolchain file `spin flags --deps` names, is newer than the stamp (`tools/up_to_date.sh`); it recompiles, naming why, when the test, a file it loads, a flag, the pin, or Spinel changed, or the binary or its stamp is missing, and a compile that fails or warns leaves no binary and no stamp, so a stale one never runs; it compares the snapshot on every call |
 | `make lint` | Run the lint test program only |
-| `make types` | Print the signatures Spinel inferred |
+| `make types` | Print the signatures Spinel inferred; it skips the compile, saying `up to date, no compile` on standard error, when `tmp/.types/carat.rbs` is up to date (its `.stamp`, `tools/up_to_date.sh`) and recompiles on a change, and a compile that fails or warns leaves no binary (the output) and no stamp |
 | `make diagnose` | Run `spinel-doctor` on every compile root: `bin/*.rb` and the test runner |
 | `make diagnose-one T=path` | Run `spinel-doctor` on one file |
 | `make bench` | Build and run the key benchmark: time, 
 ytes written, collector share, and allocations per key |
 | `make bench-budget` | Build the benchmark with the dev
-ey of the grep scenario over 150,000 lines; CI runs it |
+ey of the grep scenario over 150,000 lines; CI runs it; it skips the compile
 | `make analysis-budget` | Fail when Spinel's analysis o
 ake test-build` check their own reports on every build |
 | `make profile` | Build the benchmark with `spinel --pr
  and print the top functions with `perf` when it works |
 | `make snapshots` | Rebuild the test runner and rewrite every test's snapshot from it |
-| `make gen-config` | Regenerate the default config mirror and the plugin registry |
-| `make config-current` | Fail when `make gen-config` rewrote the config mirror or the plugin registry |
+| `make gen-config` | Regenerate the default config mirror and the plugin registry; it skips the compile of `carat-gen-config`, and says `up to date, no compile`, when `build/bin/carat-gen-config` is up to date (its `.stamp`, `tools/up_to_date.sh`, which a passing `make build` writes too) and always runs the binary; a compile that fails or warns leaves no binary and no stamp, and a change recompiles |
+| `make config-current` | Fail when `make gen-config` rewrote the config mirror or the plugin registry; with the generator up to date (after a passing `make build`) it compiles nothing |
 | `make docs-lint` | Check the documents agents read: `d
  item of the lane queues tagged with a tier and a size |
 | `make tools-test` | Test the shell tools behind CI and the workflow in temporary repositories |
