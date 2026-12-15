@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg
+# ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -26,7 +26,7 @@ stamp_restore() {
     rm -f "$stamp"
   fi
 }
-trap 'stamp_restore; rm -rf "$work"' EXIT
+trap 'stamp_restore; drop_lock; rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
 
 # same NAME WANT GOT: report a difference between two texts.
@@ -654,6 +654,85 @@ group_ci_trap_fg() {
 }
 
 
+# group_stamp_lock: the groups that plant the real build/build.stamp (stamp
+# and stamp-trap) never overlap: each takes build/.stamp-lock (a directory
+# made with mkdir, its pid file the holder's) before it touches the stamp and
+# waits while another holds it, so a run started while the lock is held plants
+# nothing until the lock goes; a lock whose holder is gone is taken over; and
+# the lock is gone when the group ends.
+lock_held=no
+hold_lock() {
+  lock="$root/build/.stamp-lock"
+  mkdir -p "$root/build"
+  n=0
+  until mkdir "$lock" 2> /dev/null; do
+    n=$((n + 1))
+    if [ "$n" -ge 300 ]; then
+      echo "fail: the stamp lock is held by another run for 300 seconds"
+      fail=1
+      return 1
+    fi
+    sleep 1
+  done
+  printf '%s\n' "$$" > "$lock/pid"
+  lock_held=yes
+}
+drop_lock() {
+  [ "$lock_held" = yes ] || return 0
+  lock_held=no
+  rm -rf "$root/build/.stamp-lock"
+}
+
+# stamp_lock_run GROUP: the group in a run of its own while this test holds
+# the lock; what it did meanwhile and how it ended are checked.
+stamp_lock_run() {
+  hold_lock || return 0
+  mkdir -p "$work/sl"
+  grp=
+  command -v setsid > /dev/null 2>&1 && grp=setsid
+  env -u TOOLS_STAMP_LOCKED TMPDIR="$work/sl" $grp sh "$here/tools_speed_test.sh" "$1" > "$work/sl.out" 2>&1 &
+  slpid=$!
+  planted=no
+  n=0
+  while [ "$n" -lt 12 ]; do
+    grep -q -F 'planted by tools_speed_test.sh' "$root/build/build.stamp" 2> /dev/null && planted=yes
+    sleep 0.25
+    n=$((n + 1))
+  done
+  alive=no
+  kill -0 "$slpid" 2> /dev/null && alive=yes
+  same "the $1 group plants nothing while another run holds the lock" no "$planted"
+  same "the $1 group waits while another run holds the lock" yes "$alive"
+  drop_lock
+  n=0
+  while kill -0 "$slpid" 2> /dev/null && [ "$n" -lt 120 ]; do
+    sleep 1
+    n=$((n + 1))
+  done
+  if kill -0 "$slpid" 2> /dev/null; then
+    if [ -n "$grp" ]; then kill -s KILL -- "-$slpid" 2> /dev/null; else kill -s KILL "$slpid" 2> /dev/null; fi
+  fi
+  wait "$slpid"
+  same "the $1 group passes once the lock is released" 0 "$?"
+  matches "the $1 group reports its pass" "^ok   tools speed: $1\$" "$(cat "$work/sl.out")"
+  same "the lock is gone when the $1 group ends" absent "$([ -d "$root/build/.stamp-lock" ] && echo present || echo absent)"
+}
+
+group_stamp_lock() {
+  stamp_lock_run stamp
+  stamp_lock_run stamp-trap
+  # a lock whose holder is gone does not block the next run
+  hold_lock || return 0
+  dead=$(sh -c 'echo $$')
+  printf '%s\n' "$dead" > "$root/build/.stamp-lock/pid"
+  lock_held=no
+  env -u TOOLS_STAMP_LOCKED TMPDIR="$work/sl" sh "$here/tools_speed_test.sh" stamp > "$work/sl.out" 2>&1
+  same "a lock of a holder that is gone is taken over and the group passes" 0 "$?"
+  same "the taken-over lock is gone when the group ends" absent "$([ -d "$root/build/.stamp-lock" ] && echo present || echo absent)"
+  rm -rf "$root/build/.stamp-lock"
+}
+
+
 # group_scope_deleted: a tools test script the branch deletes or renames is no
 # group any more: its path maps to none, so make tools-test-changed never
 # hands tools_test.sh a group it refuses as unknown; one that still exists
@@ -844,7 +923,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap scope-empty ci-trap-fg stamp-lock}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -873,6 +952,7 @@ for g in $groups; do
     ci-env) group_ci_env ;;
     ci-trap) group_ci_trap ;;
     ci-trap-fg) group_ci_trap_fg ;;
+    stamp-lock) group_stamp_lock ;;
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
     stamp-trap) group_stamp_trap ;;
