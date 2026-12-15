@@ -510,6 +510,8 @@ async function agent(prompt, opts) {
       if (scenario === 'tdddropwait' && waits === 1) return { exit: 0, output: 'confirmed 1.1' }
       if (label === 'runner: tdd wait 1' && scenario !== 'tdddropwait') return { exit: 0, output: { tddrunning75: 'still running\nrun-exit=75', tddrunning1: 'still running\nrun-exit=1', tddrunningnone: 'still running' }[scenario] }
     }
+    // stagefail: a stage's wait ends with its own exit 2 and some output
+    if (scenario === 'stagefail' && label === 'runner: docs-lint wait 1') return { exit: 0, output: 'boom\nrun-exit=2' }
     if (scenario === 'tddslow' && /^runner: tdd wait/.test(label)) return { exit: 0, output: 'still running\nrun-exit=75' }
     if (scenario === 'tddrefuse' && /^runner: tdd/.test(label)) return { exit: 0, output: 'confirmed 1.1\nrefused 1.2: its test passes at its red commit abc123def456\nconfirmed 1.3\nrun-exit=1' }
     if (scenario === 'tddnoline' && /^runner: tdd/.test(label)) return { exit: 0, output: 'boom\nrun-exit=1' }
@@ -2435,13 +2437,13 @@ askedof() { flow2 "$1" "$2" | node -e 'const j = JSON.parse(require("fs").readFi
 group_merge_verify_loop() {
   a='{"change":"c","branch":"chore/c"}'
   expect "merge-verify-loop: a verify that fails after a merge of main starts a contributor, then verify runs again" 0 '"runner: docs-lint wait 1","contributor: verify fix after conflict 1\.1","runner: head","runner: stages","runner: docs-lint start"' flow2 conflictverify "$a"
-  expect "merge-verify-loop: the contributor is given the verify failure after the merge of main" 0 '^The verify step failed after merging main\. .*docs-lint: FAIL budgets' askedof conflictverify "$a" 1
+  expect "merge-verify-loop: the contributor is given the verify failure after the merge of main" 0 '^The verify step failed after merging main\. .*docs-lint failed with exit 1: FAIL budgets' askedof conflictverify "$a" 1
   expect "merge-verify-loop: the run goes on to the late review and the push after a merge of main" 0 '"contributor: verify fix after conflict 1\.1",[^]]*"reviewer: review [0-9.]+","runner: reviewer clean","runner: head","runner: push again","merger 2"' flow2 conflictverify "$a"
   expect "merge-verify-loop: the run merges after the fixed verify" 0 '"merged: abc"' flow2 conflictverify "$a"
   expect "merge-verify-loop: a verify that keeps failing stops after 2 contributor fixes" 0 '^2$' flow2again '"contributor: verify fix after conflict 1\.[0-9]"' conflictverifyfail "$a"
-  expect "merge-verify-loop: the stop names verify after conflict" 0 '"stopped":"verify after conflict: docs-lint: FAIL budgets' flow2 conflictverifyfail "$a"
+  expect "merge-verify-loop: the stop names verify after conflict" 0 '"stopped":"verify after conflict: docs-lint failed with exit 1: FAIL budgets' flow2 conflictverifyfail "$a"
   expect "merge-verify-loop: a verify after a CI fix gets the same 2 fixes" 0 '^2$' flow2again '"contributor: verify fix after red 1\.[0-9]"' redverifyfail "$a"
-  expect "merge-verify-loop: the stop names verify after red" 0 '"stopped":"verify after red: docs-lint: FAIL budgets' flow2 redverifyfail "$a"
+  expect "merge-verify-loop: the stop names verify after red" 0 '"stopped":"verify after red: docs-lint failed with exit 1: FAIL budgets' flow2 redverifyfail "$a"
   expect "merge-verify-loop: a verify after a CI fix that passes on the second try goes on to the merge" 0 '"contributor: verify fix after red 1\.1",.*"merged: abc"' flow2 redverify "$a"
 }
 
@@ -4406,6 +4408,40 @@ group_stage_start() {
   expect "stage-start: the start returns at once while the step goes on, its group recorded" 0 '^started still going group recorded stage ran run-exit=0 $' stage_detach_line "$work/stage-detach"
 }
 
+# stage_wait DIR LOG [HEAD [PGID [CEILING]]]: deliver.js's stage wait of 1 second
+# in a repository DIR on a log holding LOG (printf text), for HEAD (default
+# DIR's head), the group file PGID (default the test's own live group), a
+# ceiling of CEILING seconds (default 800).
+stage_wait() {
+  [ -d "$1/.git" ] || { git_q init -q "$1" && git_q -C "$1" commit -q --allow-empty -m init; }
+  printf "$2" > "$1/t.log"
+  echo "${4:-$(ps -o pgid= -p $$ | tr -d ' ')}" > "$1/t.pgid"
+  h=${3:-$(git -C "$1" rev-parse HEAD)}
+  cmd=$(jsstr "stageWait" "stageWait('$h', 't.log', 1, 't.pgid', ${5:-800})") || return 1
+  (cd "$1" && sh -c "$cmd")
+}
+# stage_wait_line ARGS: stage_wait's output and exit on one line.
+stage_wait_line() { out=$(stage_wait "$@" 2>&1); printf '%s exit %s\n' "$out" "$?" | tr '\n' ' '; }
+# stage_long: stage_wait on a log of 100 numbered lines and the run-exit line 2.
+stage_long() {
+  log=$(i=1; while [ $i -le 100 ]; do printf 'line %03d\\n' $i; i=$((i + 1)); done; printf 'run-exit=2\\n')
+  stage_wait "$work/stage-long" "$log"
+}
+# stage_long_tail: ok when that output is at most 60 lines and does not start the log.
+stage_long_tail() {
+  out=$(stage_long 2>&1)
+  case $out in *'line 001'*) echo "first line kept"; return 1 ;; *'line 100'*) ;; *) echo "last line missing"; return 1 ;; esac
+  [ "$(printf '%s\n' "$out" | wc -l | tr -d ' ')" -le 60 ] && echo ok
+}
+
+group_stage_wait() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "stage-wait: a wait polls the stage's log for at most 540 seconds in one runner start" 0 'f=build/workflow/c/stage-docs-lint-a{12}\.log && for s in [$][(]seq 1 540[)]' flowcmd happy "$a" 'runner: docs-lint wait 1'
+  expect "stage-wait: a wait on a finished log exits with the log's run-exit code and ends with the log's last line" 2 'line 100$' stage_long
+  expect "stage-wait: a wait on a long log prints the tail of its output, at most 60 lines" 0 '^ok$' stage_long_tail
+  expect "stage-wait: a stage that exits 2 fails verify with its real exit and its output" 0 '"stopped":"verify failed 3 times: docs-lint failed with exit 2: boom' flow2 stagefail "$a"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
@@ -4443,7 +4479,7 @@ if [ $# -eq 0 ]; then
   exit "$status"
 fi
 
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start}; do
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
