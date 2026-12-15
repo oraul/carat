@@ -52,12 +52,12 @@ module Carat
         @failure = ""
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "container list"
       end

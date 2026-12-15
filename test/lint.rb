@@ -369,6 +369,7 @@ module LintTest
     "show" => "shows a language server on the bar, answering whether the slot changed",
     "hold" => "shows a language server waiting for :LspStart on the bar, answering whether the slot changed",
     "drain" => "handles the queued messages of the language servers, answering whether any",
+    "take_served" => "answers whether a slice changed the state since the last call, and clears it",
     "set_lsp" => "sets the lsp slot, answering whether it changed",
     "count_diagnostics" => "counts a buffer's diagnostics into the diagnostics slot, answering whether a count changed",
     "read_header" => "reads a frame's headers, answering whether they are complete",

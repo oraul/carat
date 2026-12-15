@@ -18,12 +18,12 @@ module DriversFiberRunnerNamesTest
       @what = what
     end
 
-    # @rbs skip
+    #: () -> String
     def owner
       @who
     end
 
-    # @rbs skip
+    #: () -> String
     def label
       @what
     end

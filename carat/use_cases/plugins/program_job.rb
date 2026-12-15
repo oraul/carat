@@ -49,13 +49,13 @@ module Carat
         @failure = ""
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
       # The program's name, the first word.
-      # @rbs skip
+      #: () -> String
       def label
         "program #{@argv[0]}"
       end

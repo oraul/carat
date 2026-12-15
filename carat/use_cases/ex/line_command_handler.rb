@@ -17,14 +17,14 @@ module Carat
       end
 
       # True: the range is the lines the command works on.
-      # @rbs skip
+      #: () -> bool
       def ranged?
         true
       end
 
       # Whether the command takes a bang: false here, so lines_of answers
       # E477; :j takes one.
-      # @rbs skip
+      #: () -> bool
       def bang?
         false
       end

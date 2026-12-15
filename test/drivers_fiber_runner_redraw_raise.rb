@@ -27,7 +27,7 @@ module DriversFiberRunnerRedrawRaiseTest
       @log << "apply"
     end
 
-    # @rbs skip
+    #: () -> bool
     def redraw?
       raise NotImplementedError, "redraw not done"
     end

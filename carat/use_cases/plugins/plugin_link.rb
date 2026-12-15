@@ -335,7 +335,7 @@ module Carat
       end
 
       # Returns a TextResponse.
-      # @rbs skip
+      #: () -> PluginApi::TextResponse
       def working_directory
         why = refusal
         return PluginApi::TextResponse.failure(why) unless why.empty?

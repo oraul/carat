@@ -29,7 +29,7 @@ module PortsAsyncAbandonTest
       @log << "apply"
     end
 
-    # @rbs skip
+    #: () -> void
     def abandon
       @log << "abandon"
     end

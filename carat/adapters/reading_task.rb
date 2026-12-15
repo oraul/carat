@@ -56,12 +56,12 @@ module Carat
         @done = false
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "rebuild reading view"
       end

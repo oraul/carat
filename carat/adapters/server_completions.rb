@@ -54,7 +54,7 @@ module Carat
       end
 
       # Answers the request shared with the language gateway.
-      # @rbs skip
+      #: () -> Domain::CompletionRequest
       def shared_request
         @request
       end

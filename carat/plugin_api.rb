@@ -967,7 +967,7 @@ module Carat
       # Returns a TextResponse with the absolute path of the editor's
       # working directory.
       # The base answers a failure rather than raising, as icon does.
-      # @rbs skip
+      #: () -> TextResponse
       def working_directory
         TextResponse.failure("Host#working_directory is not implemented")
       end

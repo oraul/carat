@@ -95,7 +95,7 @@ module Carat
       # a directory of the PATH that is itself absolute, so a project's own
       # program in the working directory never counts. The base answers
       # false rather than raising, as timed_out? does. Returns a bool.
-      # @rbs skip
+      #: (String) -> bool
       def installed?(name)
         false
       end
@@ -104,7 +104,7 @@ module Carat
       # deadline and was killed, rather than because it could not start.
       # The base answers false rather than raising, as Host#stat does
       # (spinel-notes, Known miscompilations). Returns a bool.
-      # @rbs skip
+      #: () -> bool
       def timed_out?
         false
       end

@@ -43,21 +43,21 @@ module Carat
       # Who the task works for: "editor" for the editor's own work, a plugin's
       # name for a plugin's task. Empty for a task that names nothing; the
       # port lists it with the label.
-      # @rbs skip
+      #: () -> String
       def owner
         ""
       end
 
       # What the task does, one line a notice or a task list can show.
       # Empty for a task that names nothing.
-      # @rbs skip
+      #: () -> String
       def label
         ""
       end
 
       # Whether applying the result changed what the screen shows, so the
       # loop draws it: true unless a task knows nothing changed.
-      # @rbs skip
+      #: () -> bool
       def redraw?
         true
       end

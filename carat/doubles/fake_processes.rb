@@ -255,14 +255,14 @@ module Carat
       end
 
       # Whether the command was installed by a test; a bool.
-      # @rbs name: String
+      #: (String) -> bool
       def installed?(name)
         @installed.include?(name)
       end
 
       # Whether the last capture was of a command made to time out; a
       # bool.
-      # @rbs skip
+      #: () -> bool
       def timed_out?
         @timed_out
       end

@@ -69,12 +69,12 @@ module Carat
         @steps = 0
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "idle work"
       end
@@ -146,14 +146,14 @@ module Carat
 
       # Whether a slice changed the state since the last take_served, so the
       # port draws the screen when the task ends.
-      # @rbs skip
+      #: () -> bool
       def redraw?
         @served
       end
 
       # Returns whether a slice changed the state since the last call, and
       # clears it, so the loop draws what the slices changed.
-      # @rbs skip
+      #: () -> bool
       def take_served
         taken = @served
         @served = false

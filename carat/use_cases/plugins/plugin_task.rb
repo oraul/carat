@@ -44,13 +44,13 @@ module Carat
       end
 
       # The plugin's name.
-      # @rbs skip
+      #: () -> String
       def owner
         @plugin_name
       end
 
       # What the task is called in the port's list.
-      # @rbs skip
+      #: () -> String
       def label
         @label
       end

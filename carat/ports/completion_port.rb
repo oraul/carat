@@ -40,7 +40,7 @@ module Carat
       # Spinel f34005bf a versioned entry joins a raising base's nil into
       # the overrides' return, and the calls on the result go unresolved
       # (spinel-notes, Known miscompilations).
-      # @rbs skip
+      #: () -> Domain::CompletionRequest
       def shared_request
         Domain::CompletionRequest.new
       end

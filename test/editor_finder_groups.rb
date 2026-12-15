@@ -32,7 +32,7 @@ module EditorFinderGroupsTest
     end
 
     # Returns a TextResponse with the project's path.
-    # @rbs skip
+    #: () -> Carat::PluginApi::TextResponse
     def working_directory
       API::TextResponse.success("/p")
     end

@@ -70,7 +70,7 @@ module Carat
       end
 
       # Answers a request nobody fills: the double answers at once.
-      # @rbs skip
+      #: () -> Domain::CompletionRequest
       def shared_request
         @request
       end

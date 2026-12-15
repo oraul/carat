@@ -228,14 +228,14 @@ module Carat
       # Whether the program starts: the file a name with a slash gives is an
       # executable file, any other name has an absolute PATH entry holding an
       # executable file of it (program_path); a bool.
-      # @rbs name: String
+      #: (String) -> bool
       def installed?(name)
         return File.file?(name) && File.executable?(name) if name.include?("/")
         !program_path(name).empty?
       end
 
       # Whether the last capture was killed at the deadline; a bool.
-      # @rbs skip
+      #: () -> bool
       def timed_out?
         @timed_out
       end

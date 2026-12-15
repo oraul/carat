@@ -46,12 +46,12 @@ module Carat
         nil
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "container #{@verb}"
       end

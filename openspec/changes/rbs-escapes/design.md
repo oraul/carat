@@ -206,6 +206,187 @@ Tried and kept untyped: `RuntimeQueue#@queue` (a `Queue` pin is not applied) and
 
 The counted-apart counts at the pin, after, against the tables above: bin/carat.rb 985 and 162 (the same), shard_1 1277 and 338 (339), shard_2 1257 and 332 (333), shard_3 1259 and 338 (339), shard_4 1235 and 338 (339); the made-by-Spinel counts and the analysis rounds (9 fixpoint rounds, 1 re-narrowing round per shard) are unchanged, and no `--strict-rbs` error or dropped pin is printed. `make test-build` and `make lint` pass.
 
+## Closing the carat-side classes (task 3)
+
+Pin: Spinel d6d4a5f0.
+
+Measured at main c9550636 (before) and at this branch after tasks 3.1 and 3.2 (after) with `make widen-origins T=ROOT` for the six roots of the table of task 1, one compile after another on one machine; the before is the table of task 1, and the after sums to the guard's line recorded beside it. Every compile passes the guard: no failing slot, no `--strict-rbs` error, no pin not applied or dropped.
+
+What was signed. A base method that only raises NotImplementedError took its return with its whole family in one commit (task 3.1; `lint` fails a base without one, with `AsyncPort#running` held in `ABSTRACT_UNSIGNED`): the 49 base methods of `PluginApi::Host` with `PluginLink`, the ports, `AsyncTask` with its tasks and doubles, and the runner. The returns a `# @rbs skip` left synthesized took a `#:` signature (this task): the owner, label, redraw?, bang?, ranged?, installed?, timed_out?, shared_request, and working_directory overrides of carat/ and the doubles of test/ that override them, `IdleTask#take_served`, `ReadingPacer#lap`, `WindowRequests#in_window` (`#: (Integer, Integer) { () -> Outcome } -> Outcome`), and the `abandon` doubles of two test programs. Only comment lines changed: no assertion of a double or a port test moved.
+
+What the numbers say. The abstract-return class falls from 40 to 1 on the editor root (`AsyncPort#running`, held), the skip-return class from 9 to 0, and the synthesized returns from 101 to 74; the total of the carat-side classes falls with them, 1,147 to 1,075 on the editor root and 2,387 to 2,207 on the runner. The untraced-whole class gains 3 on the editor root and 4 to 14 on the runner: a slot that was an abstract return (a base signed in prose only) is, once its whole signature stands, an untraced chain at a method with a whole signature, the same slot counted in the class that now fits it, so the total, not that class, is what a signature closes. The slots of Spinel's own (the splat parameters, the no-form, the toolchain's), the never-bound parameters, and the representation returns do not move: no signature names them. No counted-apart slot is new, and the guard's verdict is the same on every compile.
+
+### After: bin/carat.rb
+
+The guard says after: 946 widened slot(s) made by Spinel and 129 declared untyped: counted apart, not failed.
+
+| class | side | before | after |
+| --- | --- | --- | --- |
+| splat | spinel | 734 | 734 |
+| construction | spinel | 0 | 0 |
+| no-form | spinel | 2 | 2 |
+| declared | declared | 73 | 73 |
+| toolchain | toolchain | 2 | 2 |
+| untraced-whole | carat | 51 | 54 |
+| untraced-pins | carat | 4 | 4 |
+| untraced-skip | carat | 1 | 1 |
+| untraced-other | carat | 0 | 0 |
+| never-bound | carat | 122 | 122 |
+| synth-return | carat | 101 | 74 |
+| skip-return | carat | 9 | 0 |
+| abstract-return | carat | 40 | 1 |
+| representation | carat | 8 | 8 |
+| total | | 1147 | 1075 |
+
+### After: test/runner/run_all.rb
+
+The guard says after: 1513 widened slot(s) made by Spinel and 694 declared untyped: counted apart, not failed.
+
+| class | side | before | after |
+| --- | --- | --- | --- |
+| splat | spinel | 1100 | 1100 |
+| construction | spinel | 0 | 0 |
+| no-form | spinel | 4 | 4 |
+| declared | declared | 486 | 485 |
+| toolchain | toolchain | 13 | 13 |
+| untraced-whole | carat | 193 | 207 |
+| untraced-pins | carat | 20 | 6 |
+| untraced-skip | carat | 6 | 1 |
+| untraced-other | carat | 0 | 0 |
+| never-bound | carat | 144 | 144 |
+| synth-return | carat | 312 | 237 |
+| skip-return | carat | 43 | 0 |
+| abstract-return | carat | 57 | 1 |
+| representation | carat | 9 | 9 |
+| total | | 2387 | 2207 |
+
+### After: test/runner/shard_1.rb
+
+The guard says after: 1190 widened slot(s) made by Spinel and 292 declared untyped: counted apart, not failed.
+
+| class | side | before | after |
+| --- | --- | --- | --- |
+| splat | spinel | 890 | 890 |
+| construction | spinel | 0 | 0 |
+| no-form | spinel | 4 | 4 |
+| declared | declared | 197 | 196 |
+| toolchain | toolchain | 10 | 10 |
+| untraced-whole | carat | 91 | 95 |
+| untraced-pins | carat | 4 | 4 |
+| untraced-skip | carat | 1 | 1 |
+| untraced-other | carat | 0 | 0 |
+| never-bound | carat | 133 | 133 |
+| synth-return | carat | 198 | 139 |
+| skip-return | carat | 24 | 0 |
+| abstract-return | carat | 55 | 1 |
+| representation | carat | 9 | 9 |
+| total | | 1616 | 1482 |
+
+### After: test/runner/shard_2.rb
+
+The guard says after: 1178 widened slot(s) made by Spinel and 292 declared untyped: counted apart, not failed.
+
+| class | side | before | after |
+| --- | --- | --- | --- |
+| splat | spinel | 888 | 888 |
+| construction | spinel | 0 | 0 |
+| no-form | spinel | 4 | 4 |
+| declared | declared | 191 | 190 |
+| toolchain | toolchain | 2 | 2 |
+| untraced-whole | carat | 96 | 101 |
+| untraced-pins | carat | 6 | 4 |
+| untraced-skip | carat | 3 | 1 |
+| untraced-other | carat | 0 | 0 |
+| never-bound | carat | 137 | 137 |
+| synth-return | carat | 186 | 133 |
+| skip-return | carat | 23 | 0 |
+| abstract-return | carat | 45 | 1 |
+| representation | carat | 9 | 9 |
+| total | | 1590 | 1470 |
+
+### After: test/runner/shard_3.rb
+
+The guard says after: 1178 widened slot(s) made by Spinel and 298 declared untyped: counted apart, not failed.
+
+| class | side | before | after |
+| --- | --- | --- | --- |
+| splat | spinel | 884 | 884 |
+| construction | spinel | 0 | 0 |
+| no-form | spinel | 4 | 4 |
+| declared | declared | 187 | 186 |
+| toolchain | toolchain | 2 | 2 |
+| untraced-whole | carat | 102 | 111 |
+| untraced-pins | carat | 11 | 5 |
+| untraced-skip | carat | 3 | 1 |
+| untraced-other | carat | 0 | 0 |
+| never-bound | carat | 136 | 136 |
+| synth-return | carat | 187 | 137 |
+| skip-return | carat | 26 | 0 |
+| abstract-return | carat | 47 | 1 |
+| representation | carat | 9 | 9 |
+| total | | 1598 | 1476 |
+
+### After: test/runner/shard_4.rb
+
+The guard says after: 1154 widened slot(s) made by Spinel and 299 declared untyped: counted apart, not failed.
+
+| class | side | before | after |
+| --- | --- | --- | --- |
+| splat | spinel | 864 | 864 |
+| construction | spinel | 0 | 0 |
+| no-form | spinel | 4 | 4 |
+| declared | declared | 194 | 193 |
+| toolchain | toolchain | 2 | 2 |
+| untraced-whole | carat | 96 | 104 |
+| untraced-pins | carat | 11 | 5 |
+| untraced-skip | carat | 2 | 1 |
+| untraced-other | carat | 0 | 0 |
+| never-bound | carat | 133 | 133 |
+| synth-return | carat | 188 | 137 |
+| skip-return | carat | 27 | 0 |
+| abstract-return | carat | 44 | 1 |
+| representation | carat | 9 | 9 |
+| total | | 1574 | 1453 |
+
+### Analysis before and after
+
+The analysis is the one of `tools/analysis_budget.sh`, read from the timing report each compile wrote: the rounds of the fixpoint and of the re-narrowing, the slots the pass an_settle_seed_boxes changed, the sweeps of infer_write_types, and the milliseconds of the analysis, which move with the load of the machine and are no budget; `ANALYSIS_ROUNDS` (1) and every allocation budget hold, and the rounds, the settles, and the sweeps are the same before and after on every root.
+
+| root | fixpoint rounds before | after | re-narrowing rounds before | after | seed settles before | after | write sweeps before | after | analysis ms before | after |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| bin/carat.rb | 7 | 7 | 1 | 1 | 0 | 0 | 14 | 14 | 27366.5 | 28140.6 |
+| test/runner/run_all.rb | 9 | 9 | 1 | 1 | 0 | 0 | 16 | 16 | 91610.5 | 78529.8 |
+| test/runner/shard_1.rb | 9 | 9 | 1 | 1 | 0 | 0 | 16 | 16 | 41694.9 | 42999.8 |
+| test/runner/shard_2.rb | 9 | 9 | 1 | 1 | 0 | 0 | 16 | 16 | 44017.7 | 43977.4 |
+| test/runner/shard_3.rb | 9 | 9 | 1 | 1 | 0 | 0 | 16 | 16 | 43272.1 | 43493.2 |
+| test/runner/shard_4.rb | 9 | 9 | 1 | 1 | 0 | 0 | 16 | 16 | 44018.6 | 44364.3 |
+
+The milliseconds per phase, the same two compiles:
+
+| root | an_cls_facts ms before | after | fixpoint ms before | after | re-narrowing ms before | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| bin/carat.rb | 6884.4 | 7489.3 | 11019.0 | 10543.3 | 824.1 | 704.7 |
+| test/runner/run_all.rb | 20532.6 | 17486.9 | 37339.1 | 33016.3 | 2225.9 | 1942.9 |
+| test/runner/shard_1.rb | 9640.6 | 10479.8 | 17332.8 | 17709.9 | 1090.5 | 1169.5 |
+| test/runner/shard_2.rb | 9853.9 | 10197.0 | 17370.1 | 18390.6 | 1320.2 | 1173.8 |
+| test/runner/shard_3.rb | 10166.4 | 9088.4 | 18221.3 | 19102.1 | 1276.5 | 1232.8 |
+| test/runner/shard_4.rb | 10384.5 | 10076.3 | 17942.2 | 18709.1 | 1243.8 | 1098.1 |
+
+### What stays `# @rbs skip`
+
+92 `# @rbs skip` of carat/ and bin/ before, 8 after.
+
+Each stays for the reason measured at the pin, and goes to task 5:
+
+- `carat/use_cases/concerns/guarded.rb#guarded`: a concern's method, a signature on a mixed-in method is not applied and `lint` requires the skip.
+- `carat/use_cases/concerns/reporting.rb#report`: a concern's method, as above.
+- `carat/use_cases/concerns/undo_syncing.rb#synced_walk`: a concern's method, as above; its untraced slot is the one untraced-skip of the editor root.
+- `carat/ports/async_port.rb#running`: a list of program objects (`Domain::RunningTask`) has no typed form, so the base keeps its return in prose and the one abstract-return slot of every root.
+- `carat/drivers/fiber_runner.rb#running`: an override of the method above, the same list, and the no-form slot it makes.
+- `carat/doubles/manual_async.rb#running`: an override of the method above, the same list.
+- `carat/drivers/process_runner.rb#write_input`: its parameter is a `Queue`, whose pin Spinel does not apply, and its return is a `Thread`.
+- `carat/drivers/process_runner.rb#drain`: its parameter is the same `Queue`.
+
 ## What use-case-readers re-reads
 
 This change signs `carat/use_cases/windows/tab_request.rb` (TabRequest, 2 members) and the override family of `PluginApi::Host#message` and its siblings (`carat/plugin_api.rb`, `carat/use_cases/plugins/plugin_link.rb`, the 49 base methods that raise). Use-case-readers (the four changes use-case-readers-commands, -core, -language, -plugins) later removes the `attr_reader` of use cases and moves callers to ask: it re-reads the readers of `PluginLink` (task 6 of its plugins change names `plugin_link.rb` neighbours `PluginTask` and `CommitListener`) and the signature lines this change leaves above them; neither change edits the other's lines. This change adds no reader, accessor, or holder of any use case.

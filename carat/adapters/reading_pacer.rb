@@ -27,7 +27,7 @@ module Carat
       end
 
       # Counts the lap and parks the task at every SLICE-th.
-      # @rbs skip
+      #: () -> void
       def lap
         @laps += 1
         return nil if @laps < SLICE

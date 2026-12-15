@@ -20,7 +20,7 @@ module PortsAsyncCancelRaiseTest
     def apply(result)
     end
 
-    # @rbs skip
+    #: () -> void
     def abandon
       raise "abandon failed"
     end
@@ -44,7 +44,7 @@ module PortsAsyncCancelRaiseTest
     def apply(result)
     end
 
-    # @rbs skip
+    #: () -> void
     def abandon
       @log << "abandon"
     end

@@ -46,7 +46,7 @@ module Carat
       end
 
       # True: the bang is accepted and changes nothing.
-      # @rbs skip
+      #: () -> bool
       def bang?
         true
       end
