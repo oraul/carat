@@ -29,7 +29,10 @@ trap 'exit 1' HUP INT TERM
 # tool under test has no use for a signature. Set through the environment, so
 # the tools test scripts a row runs inherit it, after any setting the run
 # started with.
+# The count is spliced into the names below, so only digits are used: any other
+# text is no count and starts from 0, and is never run as a command.
 n=${GIT_CONFIG_COUNT:-0}
+case $n in '' | *[!0-9]*) n=0 ;; esac
 eval "GIT_CONFIG_KEY_$n=commit.gpgsign GIT_CONFIG_VALUE_$n=false"
 eval "export GIT_CONFIG_KEY_$n GIT_CONFIG_VALUE_$n"
 GIT_CONFIG_COUNT=$((n + 1))
