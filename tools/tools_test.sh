@@ -3083,6 +3083,7 @@ expect "up to date: the check group passes" 0 "^ok   up to date: check$" sh "$he
 expect "up to date: the stamp group passes" 0 "^ok   up to date: stamp$" sh "$here/up_to_date_test.sh" stamp
 expect "up to date: the test-one group passes" 0 "^ok   up to date: test-one$" sh "$here/up_to_date_test.sh" test-one
 expect "up to date: the docs-one group passes" 0 "^ok   up to date: docs-one$" sh "$here/up_to_date_test.sh" docs-one
+expect "up to date: the figures-one group passes" 0 "^ok   up to date: figures-one$" sh "$here/up_to_date_test.sh" figures-one
 
 settle_pool
 if [ -n "$only" ]; then

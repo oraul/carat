@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one
+# groups: check stamp test-one docs-one figures-one
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -336,13 +336,28 @@ group_docs_one() {
   done
 }
 
-groups=${*:-check stamp test-one docs-one}
+# group_figures_one: design.md records the seconds of an unchanged rerun of
+# make test-one T=test/domain_buffer.rb before and after the skip.
+group_figures_one() {
+  design=$root/openspec/changes/make-test-workflow/design.md
+  sec=$(sed -n '/^## Figures of the up-to-date check$/,/^## /p' "$design")
+  [ -n "$sec" ] || { echo "fail: design.md has no section Figures of the up-to-date check"; fail=1; return; }
+  line=$(printf '%s\n' "$sec" | grep -e '^- make test-one T=test/domain_buffer.rb unchanged rerun: before [0-9.]* s, after [0-9.]* s')
+  same "the section has the line of the unchanged rerun of domain_buffer" 1 "$(printf '%s\n' "$line" | grep -c . | tr -d ' ')"
+  before=$(printf '%s\n' "$line" | sed -n 's/.*before \([0-9.]*\) s.*/\1/p')
+  after=$(printf '%s\n' "$line" | sed -n 's/.*after \([0-9.]*\) s.*/\1/p')
+  same "the rerun after the skip is faster than before" yes "$(awk -v b="${before:-0}" -v a="${after:-1}" 'BEGIN { print (a < b && b > 0) ? "yes" : "no" }')"
+  same "the line names the pin and the load of the run" 1 "$(printf '%s\n' "$line" | grep -e 'd6d4a5f0' | grep -c 'load' | tr -d ' ')"
+}
+
+groups=${*:-check stamp test-one docs-one figures-one}
 for g in $groups; do
   case $g in
     check) group_check ;;
     stamp) group_stamp ;;
     test-one) group_test_one ;;
     docs-one) group_docs_one ;;
+    figures-one) group_figures_one ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
