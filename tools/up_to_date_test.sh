@@ -4,7 +4,7 @@
 # program loads, and what make test-one, make dev-build, and the other
 # compiles of the Makefile do with it, on a stub toolchain.
 # Usage: sh tools/up_to_date_test.sh [GROUP...]   with no group, every group runs;
-# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps
+# groups: check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -509,7 +509,25 @@ group_steps() {
   same "the design lists the steps reviewed and kept" yes "$([ "$(printf '%s\n' "$sec" | grep -c -e '^- reviewed and kept: ')" -ge 3 ] && echo yes || echo no)"
 }
 
-groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps}
+# group_docs_makefile: docs/conventions.md's command table says what dev-build,
+# test-build, bench-budget, types, and gen-config skip, and when, and what
+# make build shares with gen-config.
+group_docs_makefile() {
+  doc=$root/docs/conventions.md
+  for cmd in '`make dev-build`' '`make test-build`, `make test-run`' '`make bench-budget`' '`make types`' '`make gen-config`'; do
+    row=$(grep -F -e "| $cmd |" "$doc")
+    same "the command table has one row for $cmd" 1 "$(printf '%s\n' "$row" | grep -c . | tr -d ' ')"
+    for word in 'up to date' 'skips' 'tools/up_to_date.sh' 'recompiles' 'no binary' 'no stamp'; do
+      same "the row of $cmd says: $word" 1 "$(printf '%s\n' "$row" | grep -c -F -e "$word" | tr -d ' ')"
+    done
+  done
+  row=$(grep -F -e '| `make build` |' "$doc")
+  same "the row of make build says it stamps the generator for make gen-config" 1 "$(printf '%s\n' "$row" | grep -c -F -e 'carat-gen-config' | tr -d ' ')"
+  row=$(grep -F -e '| `make config-current` |' "$doc")
+  same "the row of make config-current says it skips the compile of gen-config" 1 "$(printf '%s\n' "$row" | grep -c -F -e 'up to date' | tr -d ' ')"
+}
+
+groups=${*:-check stamp test-one docs-one figures-one dev-compile types-gen-config steps docs-makefile}
 for g in $groups; do
   case $g in
     check) group_check ;;
@@ -520,6 +538,7 @@ for g in $groups; do
     dev-compile) group_dev_compile ;;
     types-gen-config) group_types_gen_config ;;
     steps) group_steps ;;
+    docs-makefile) group_docs_makefile ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
