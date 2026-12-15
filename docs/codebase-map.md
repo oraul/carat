@@ -1757,6 +1757,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/up_to_date_test.sh`
 - `tools/upstream_requests_test.sh`
 - `tools/widen_origins_test.sh`
+- `tools/workflow_steps_test.sh`
 - `tools/workflow_test.sh`
 
 ## Documents

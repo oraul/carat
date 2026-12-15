@@ -3120,6 +3120,14 @@ expect "suite faster: the generators-gain group passes" 0 "^ok   suite faster: g
 expect "suite faster: the harness-gain group passes" 0 "^ok   suite faster: harness-gain$" sh "$here/suite_faster_test.sh" harness-gain
 expect "suite faster: the deferred-frame group passes" 0 "^ok   suite faster: deferred-frame$" sh "$here/suite_faster_test.sh" deferred-frame
 
+# The workflow's own steps of the change make-test-workflow
+# (tools/workflow_steps_test.sh): the proposals with their seconds per
+# delivery, the documented commands, and the approval each change to
+# deliver.js or tools/workflow.sh waits for.
+section workflow_steps
+expect "workflow steps: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/workflow_steps_test.sh" nope
+expect "workflow steps: the proposals group passes" 0 "^ok   workflow steps: proposals$" sh "$here/workflow_steps_test.sh" proposals
+
 settle_pool
 if [ -n "$only" ]; then
   echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
