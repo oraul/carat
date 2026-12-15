@@ -83,8 +83,9 @@
 # The classes of Spinel's own and of the toolchain are never held, and a
 # root with no row is not ratcheted. check never reads the rows.
 # ESCAPE_BUDGET names another file of rows and is read only when
-# CARAT_TOOLS_TEST is set too, as every tools test script does, and make
-# refuses it with no marker, so nothing else turns the ratchet off.
+# CARAT_TOOLS_TEST is set too, as the tools test scripts that run the guard
+# over a stub toolchain do, and make refuses it with no marker, so nothing
+# else turns the ratchet off.
 #
 # Any other arguments: the compiler spinel-doctor runs when SPINEL names
 # this file. Runs spinel with the arguments, copies its standard error

@@ -463,8 +463,9 @@ tools/spinel_warnings.sh" "$(grep -l -r ESCAPE_BUDGET Makefile .github tools doc
 
 # group_budget_env: ESCAPE_BUDGET turns the ratchet off, so nothing but a
 # tools test may set it: the guard reads the variable only when
-# CARAT_TOOLS_TEST is set (every tools test script sets both), and make
-# refuses a run that sets it with no marker, as it refuses RBS_WIDEN_SCOPE.
+# CARAT_TOOLS_TEST is set (the tools test scripts that run the guard over a
+# stub toolchain set both), and make refuses a run that sets it with no
+# marker, as it refuses RBS_WIDEN_SCOPE.
 group_budget_env() {
   held="bin/carat.rb untraced-whole 1
 bin/carat.rb untraced-pins 1
