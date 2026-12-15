@@ -51,6 +51,10 @@
 
 - [x] 11.1 The benchmark program of make bench-budget compiles with no pointer type mismatch in the manual async double (test: sh tools/rbs_escapes_test.sh bench_compile)
 
+## 12. Review round 3.1 (sprint task 12)
+
+- [ ] 12.1 The pull request text predates the CI fix of task 11.1 and its Testing figures are stale (finding: The pull request text predates the CI fix of task 11.1 and its Testing figures are stale) [review] (test: sh tools/rbs_escapes_test.sh pr_text)
+
 ## Decided by the user
 
 - The plugin layer's reasoned untyped goes from 8 to 10: the user's answer of 2026-12-15 on task 2.1 ("take the 10 route"): the four Manifest members (actions, commands, options, option_types) are pinned untyped with a reason, as bindings is, the explorer's two lists are typed, the layer's recorded figure and the rows of tools/rbs_plugins_test.sh that read it move to 10, UNTYPED_REASONS stays at 121 (then 119) and PROGRAM_UNTYPED_REASONS at 361, no other figure, budget, ratio or guard is raised, and docs/deferred.md holds the refactor of ManifestCheck that brings the layer back to 6, which is not done here

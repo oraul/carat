@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile
+# groups: classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile pr_text
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -656,7 +656,20 @@ group_bench_compile() {
   lacks "the C compiler prints no pointer type mismatch" 'pointer type mismatch' "$out"
 }
 
-groups=${*:-classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile}
+# group_pr_text: the pull request text of the change (pr.md) is kept with the
+# tasks: its Testing section names the range of tasks 1.1 to the last task of
+# tasks.md, and its Changes section names the typed present of the tick of
+# the manual async double that task 11.1 added.
+group_pr_text() {
+  pr=$(change_file pr.md)
+  tasks=$(change_file tasks.md)
+  last=$(sed -n 's/^- \[.\] \([0-9][0-9]*\.[0-9][0-9]*\) .*/\1/p' "$tasks" | sort -t. -k1,1n -k2,2n | tail -n 1)
+  same "tasks.md holds a last task" 1 "$([ -n "$last" ] && echo 1 || echo 0)"
+  same "the Testing section names the range of tasks 1.1 to $last" 1 "$([ "$(grep -c -F -- "of tasks 1.1 to $last," "$pr")" -ge 1 ] && echo 1 || echo 0)"
+  same "the Changes section names the manual async double" 1 "$([ "$(grep -c -F -- 'carat/doubles/manual_async.rb' "$pr")" -ge 1 ] && echo 1 || echo 0)"
+}
+
+groups=${*:-classes table closed ratchet budget_env deferred generators wired archived marker_words docs bench_compile pr_text}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
@@ -671,6 +684,7 @@ for g in $groups; do
     marker_words) group_marker_words ;;
     docs) group_docs ;;
     bench_compile) group_bench_compile ;;
+    pr_text) group_pr_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
