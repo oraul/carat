@@ -14,7 +14,20 @@ here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 fail=0
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-speed-test.XXXXXX")
-trap 'rm -rf "$work"' EXIT
+# the stamp group plants a stamp in the real build/, so a TERM, INT, or HUP
+# that ends the run puts the stamp back too (stamp_restore, idempotent)
+stamp_planted=no
+stamp_restore() {
+  [ "$stamp_planted" = yes ] || return 0
+  stamp_planted=no
+  if [ "$had" = yes ]; then
+    cp -p "$keep" "$stamp"
+  else
+    rm -f "$stamp"
+  fi
+}
+trap 'stamp_restore; rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
 
 # same NAME WANT GOT: report a difference between two texts.
 same() {
@@ -41,6 +54,7 @@ group_stamp() {
     cp -p "$stamp" "$keep"
   fi
   mkdir -p "$root/build"
+  stamp_planted=yes
   printf 'planted by tools_speed_test.sh\n' > "$stamp"
   cp -p "$stamp" "$work/planted.stamp"
   (
@@ -60,11 +74,7 @@ group_stamp() {
     same "the real build stamp keeps its bytes" same "$(cmp -s "$stamp" "$work/planted.stamp" && echo same || echo changed)"
     same "the real build stamp keeps its modification time" same "$({ [ "$stamp" -nt "$work/planted.stamp" ] || [ "$work/planted.stamp" -nt "$stamp" ]; } && echo changed || echo same)"
   fi
-  if [ "$had" = yes ]; then
-    cp -p "$keep" "$stamp"
-  else
-    rm -f "$stamp"
-  fi
+  stamp_restore
 }
 
 # matches NAME PATTERN TEXT: the text holds a line the extended pattern matches.
