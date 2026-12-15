@@ -1596,6 +1596,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/up_to_date.sh`
 - `tools/tools_ci.sh`
 - `tools/load_budget.txt`
+- `tools/escape_budget.txt`
 - `tools/build_baseline.sh`
 - `tools/demo_copy.sh`
 - `tools/demo_privacy.sh`

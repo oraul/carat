@@ -14,6 +14,9 @@
 # Run from the repository root. The groups that compile use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
+# A stub toolchain's slots are no measure of the editor's: its compiles of the
+# real roots are held by no row of tools/escape_budget.txt.
+export ESCAPE_BUDGET=/dev/null
 # no group reads a scope from the environment it was run in
 unset RBS_WIDEN_SCOPE RBS_STRICT_SCOPE
 here=$(cd "$(dirname "$0")" && pwd)

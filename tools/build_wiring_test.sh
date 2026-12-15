@@ -9,6 +9,9 @@
 # groups: measured fresh inputs subsets tdd diagnose
 # Run from the repository root or anywhere: it finds the repository from its own path.
 set -u
+# A stub toolchain's slots are no measure of the editor's: its compiles of the
+# real roots are held by no row of tools/escape_budget.txt.
+export ESCAPE_BUDGET=/dev/null
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
 fail=0

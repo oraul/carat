@@ -387,6 +387,23 @@ Each stays for the reason measured at the pin, and goes to task 5:
 - `carat/drivers/process_runner.rb#write_input`: its parameter is a `Queue`, whose pin Spinel does not apply, and its return is a `Thread`.
 - `carat/drivers/process_runner.rb#drain`: its parameter is the same `Queue`.
 
+## The ratchet (task 4)
+
+Pin: Spinel d6d4a5f0.
+
+Where. `tools/escape_budget.txt` holds the counts, one row `ROOT CLASS COUNT` for each of the nine classes of carat's own code (the three untraced ones with untraced-other, never-bound, synth-return, skip-return, abstract-return, and representation) of each of six roots: bin/carat.rb, the test runner (test/runner/run_all.rb), and its four shards. The figures are the after counts of the tables of task 3, 54 rows, set at what was measured and only ever lowered; the file is the one place that defines them (as `UNTYPED_REASONS` is for lint), and its rows are read by `tools/spinel_warnings.sh` in its run mode, and by nothing else.
+
+How. `run` takes the root of a compile from its command, the first argument after the program that is a .rb file and no flag, so no target of the Makefile passes it and the delivery changes no Makefile. When the file holds rows of that root, `run` asks the classifier for the slots (`WANT_SLOTS=yes`, which only `classes` and a held root set) and compares each class with its row: a class over fails the compile with `LABEL: ROOT: the class CLASS has N slot(s), over the M held in tools/escape_budget.txt` and a line `  FILE:LINE KIND METHOD` for each slot of that class, so a new escape is caught where it is written; a class under passes and says `lower its row in tools/escape_budget.txt to N`; a class at its row says nothing. The guard's verdict, its failing lines, its summary line, and its counted-apart line are the bytes they were: the ratchet adds a verdict and never hides one, a failing slot still fails, and `check` never reads the rows. Nothing reads `RBS_WIDEN_SCOPE` outside `check --count-scope`. The classes of Spinel's own (splat, construction, no-form), the toolchain's, and the declared (which lint counts with its budgets) are never held.
+
+Where it runs. `make dev-build` and `make types` (bin/carat.rb), `make test-build` (each shard), `make analysis-budget` (bin/carat.rb and the runner), and the second compile of the ratio check (the same roots) are ratcheted. Roots left out, each because it has no row:
+
+- `test/NAME.rb`: `make test-one` compiles a test program alone when its shard is not up to date, and the count of a program follows the test and the files it loads, so there is no one figure to hold; the shards that hold it are held.
+- `bench/keys.rb`: the benchmark and profile roots hold no carat class of the editor's, and their counts are not a ratchet's to hold.
+- the release build and `gen-config` (`spin build`, no .rb in the command): the same sources as bin/carat.rb, held by dev-build.
+- `tools/spinel/gen_respond_to_tables.rb` and the probes of `make rbs-probes`: generator and probe sources, not code of the editor.
+
+The held counts at the pin, bin/carat.rb: untraced-whole 54, untraced-pins 4, untraced-skip 1, untraced-other 0, never-bound 122, synth-return 74, skip-return 0, abstract-return 1, representation 8; the rows of the runner and the shards are those of the tables of task 3. A compile at them passes; `make dev-build` and `make test-build` print no ratchet line at the pin.
+
 ## What use-case-readers re-reads
 
 This change signs `carat/use_cases/windows/tab_request.rb` (TabRequest, 2 members) and the override family of `PluginApi::Host#message` and its siblings (`carat/plugin_api.rb`, `carat/use_cases/plugins/plugin_link.rb`, the 49 base methods that raise). Use-case-readers (the four changes use-case-readers-commands, -core, -language, -plugins) later removes the `attr_reader` of use cases and moves callers to ask: it re-reads the readers of `PluginLink` (task 6 of its plugins change names `plugin_link.rb` neighbours `PluginTask` and `CommitListener`) and the signature lines this change leaves above them; neither change edits the other's lines. This change adds no reader, accessor, or holder of any use case.

@@ -70,6 +70,20 @@
 # The guard never reads a class: they come from the same classify, which
 # prints a "@slot" line for each of them only when WANT_SLOTS is yes.
 #
+# The ratchet. tools/escape_budget.txt holds, for each root a check stage
+# compiles through run (bin/carat.rb, the test runner, and its four shards),
+# the count of each of the nine classes of carat's own code that classes
+# names (the untraced ones, never-bound, the returns, representation), as
+# rows "ROOT CLASS COUNT", only ever lowered. The root of a
+# compile is the first .rb file of its command; run fails a compile of a
+# root with rows when a class has more slots than its row, with a line
+# "LABEL: ROOT: the class CLASS has N slot(s), over the M held in
+# tools/escape_budget.txt" and a line "  FILE:LINE KIND METHOD" for each of
+# the slots of that class, and says to lower the row when a class has fewer.
+# The classes of Spinel's own and of the toolchain are never held, and a
+# root with no row is not ratcheted. check never reads the rows. ESCAPE_BUDGET
+# names another file of rows and is set by the tools tests alone.
+#
 # Any other arguments: the compiler spinel-doctor runs when SPINEL names
 # this file. Runs spinel with the arguments, copies its standard error
 # back, appends its warning and error lines and the notes after them to
@@ -543,6 +557,63 @@ classes_table() {
     }'
 }
 
+# compile_root COMMAND...: the root of a compile, the first argument of the
+# command after its program that is a .rb file and no flag; empty with none.
+compile_root() {
+  shift
+  for a in "$@"; do
+    case $a in
+      -*) ;;
+      *.rb) echo "$a"; return 0 ;;
+    esac
+  done
+}
+
+# budget_file: the file of the held counts, tools/escape_budget.txt beside
+# this script, or the file ESCAPE_BUDGET names, which only the tools tests
+# set (a stub toolchain's slots are no measure of the editor's): no target
+# of the Makefile and no workflow sets it.
+budget_file() {
+  echo "${ESCAPE_BUDGET:-$(dirname "$0")/escape_budget.txt}"
+}
+
+# held_root ROOT: whether tools/escape_budget.txt holds a row of the root.
+held_root() {
+  [ -n "$1" ] && [ -f "$(budget_file)" ] && grep -q "^$1 " "$(budget_file)"
+}
+
+# ratchet LABEL ROOT REPORT: compare the slots of each class of carat's own
+# code in a classify report that carries them (WANT_SLOTS=yes) with the row
+# of the root in tools/escape_budget.txt; print what is over or under, and
+# return 1 when a class is over.
+ratchet() {
+  printf '%s\n' "$3" | LC_ALL=C awk -v label="$1" -v root="$2" -v budget="$(budget_file)" '
+    BEGIN {
+      n = split("untraced-whole untraced-pins untraced-skip untraced-other never-bound synth-return skip-return abstract-return representation", C, " ")
+      while ((getline row < budget) > 0) {
+        if (row ~ /^#/) continue
+        split(row, F, " ")
+        if (F[1] == root) held[F[2]] = F[3] + 0
+      }
+      close(budget)
+    }
+    /^@slot / { found[$2]++; slots[$2] = slots[$2] sprintf("  %s:%d %s %s\n", $3, $4, $5, $6) }
+    END {
+      bad = 0
+      for (i = 1; i <= n; i++) {
+        c = C[i]
+        if (found[c] > held[c]) {
+          printf "%s: %s: the class %s has %d slot(s), over the %d held in tools/escape_budget.txt\n", label, root, c, found[c], held[c]
+          printf "%s", slots[c]
+          bad = 1
+        } else if (found[c] < held[c]) {
+          printf "%s: %s: the class %s has %d slot(s), under the %d held: lower its row in tools/escape_budget.txt to %d\n", label, root, c, found[c], held[c], found[c]
+        }
+      }
+      exit bad
+    }'
+}
+
 COUNT_SCOPE=no
 if [ "${1:-}" = check ]; then
   shift
@@ -604,9 +675,16 @@ if [ "${1:-}" = run ]; then
     echo "$label: $what" >&2
     exit 1
   fi
+  root=$(compile_root "$@")
+  WANT_SLOTS=
+  if held_root "$root"; then WANT_SLOTS=yes; fi
   report=$(classify "$log")
   say "$label" "$report" yes
-  exit $?
+  verdict=$?
+  if [ "$WANT_SLOTS" = yes ]; then
+    ratchet "$label" "$root" "$report" >&2 || verdict=1
+  fi
+  exit $verdict
 fi
 
 if [ -z "${SPINEL_WARNINGS_LOG:-}" ]; then

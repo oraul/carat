@@ -7,6 +7,8 @@
 # groups: classes table closed ratchet
 # Run from the repository root.
 set -u
+# The ratchet group reads the budget of its own fixtures, never one a caller names.
+unset ESCAPE_BUDGET
 here=$(cd "$(dirname "$0")" && pwd)
 script="$here/spinel_warnings.sh"
 fail=0
@@ -446,6 +448,8 @@ bin/carat.rb representation 1"
   same "no class of Spinel's own or of the toolchain is held" 0 "$(grep -v '^#' "$budget" | grep -c -E ' (splat|construction|no-form|declared|toolchain) ')"
   same "no row outside the six roots and the nine classes" 54 "$(grep -c -E '^[^#]' "$budget")"
   same "the counts are defined in one file" "$budget" "$(grep -l -r --exclude='*_test.sh' -E '^(bin/carat|test/runner/[a-z_0-9]+)\.rb [a-z-]+ [0-9]+$' tools Makefile test carat 2> /dev/null)"
+
+  same "only the guard and the tools tests name ESCAPE_BUDGET" "tools/spinel_warnings.sh" "$(grep -l -r ESCAPE_BUDGET Makefile .github tools docs bin carat 2> /dev/null | grep -v -e '_test\.sh$' | sort)"
 
   # the design records the ratchet with its pin, and the roots it leaves out
   rat=$(sed -n '/^## The ratchet (task 4)$/,/^## [^T]/p' "$design")

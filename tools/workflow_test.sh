@@ -6,6 +6,9 @@
 # a group named that has no tests fails, so a task's test is red until
 # its group exists.
 set -u
+# A stub toolchain's slots are no measure of the editor's: its compiles of the
+# real roots are held by no row of tools/escape_budget.txt.
+export ESCAPE_BUDGET=/dev/null
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 wsh="$here/workflow.sh"
