@@ -7,7 +7,7 @@
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
 # workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
-# ci-trap scope-deleted times-relative
+# ci-trap scope-deleted times-relative stamp-trap
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -309,6 +309,56 @@ group_times_relative() {
   )
   same "a run with a relative times path exits 0" 0 "$?"
   same "the relative file is in the directory the run started in, a line a case" "$want" "$(grep -c . "$work/rel/times.tsv" 2> /dev/null)"
+}
+
+
+# group_stamp_trap: a run of the stamp group that TERM ends after it planted its
+# stamp puts the real build/build.stamp back as it found it (bytes, or none),
+# as a run that fails does; this test keeps its own copy of the stamp and puts
+# it back too, so a group that does not leaves the developer's stamp alone.
+group_stamp_trap() {
+  stamp="$root/build/build.stamp"
+  mine="$work/trap.keep"
+  mine_had=no
+  if [ -f "$stamp" ]; then
+    mine_had=yes
+    cp -p "$stamp" "$mine"
+  fi
+  mkdir -p "$work/inner"
+  grp=
+  command -v setsid > /dev/null 2>&1 && grp=setsid
+  env TMPDIR="$work/inner" $grp sh "$here/tools_speed_test.sh" stamp > "$work/trap.out" 2>&1 &
+  pid=$!
+  n=0
+  planted=no
+  while [ "$n" -lt 60 ] && kill -0 "$pid" 2> /dev/null; do
+    if grep -q -F 'planted by tools_speed_test.sh' "$stamp" 2> /dev/null; then
+      planted=yes
+      break
+    fi
+    sleep 1
+    n=$((n + 1))
+  done
+  same "the stamp group planted its stamp before the end" yes "$planted"
+  if kill -0 "$pid" 2> /dev/null; then
+    if [ -n "$grp" ]; then kill -s TERM -- "-$pid" 2> /dev/null; else kill -TERM "$pid" 2> /dev/null; fi
+  fi
+  n=0
+  while [ "$n" -lt 30 ] && kill -0 "$pid" 2> /dev/null; do
+    sleep 1
+    n=$((n + 1))
+  done
+  if kill -0 "$pid" 2> /dev/null; then
+    if [ -n "$grp" ]; then kill -s KILL -- "-$pid" 2> /dev/null; else kill -KILL "$pid" 2> /dev/null; fi
+  fi
+  wait "$pid" 2> /dev/null
+  if [ "$mine_had" = yes ]; then
+    same "the interrupted run put the real stamp back with its bytes" same "$(cmp -s "$stamp" "$mine" && echo same || echo changed)"
+    cp -p "$mine" "$stamp"
+  else
+    same "the interrupted run left no stamp where there was none" absent "$([ -f "$stamp" ] && echo present || echo absent)"
+    rm -f "$stamp"
+  fi
 }
 
 
@@ -724,7 +774,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env ci-trap scope-deleted times-relative stamp-trap}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -754,6 +804,7 @@ for g in $groups; do
     ci-trap) group_ci_trap ;;
     scope-deleted) group_scope_deleted ;;
     times-relative) group_times_relative ;;
+    stamp-trap) group_stamp_trap ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
