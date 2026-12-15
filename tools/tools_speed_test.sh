@@ -6,7 +6,7 @@
 # Usage: sh tools/tools_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: stamp filter scope-map scope-all changed full contributor
 # scoped-docs times workflow-shards env rows design order order-slices wired
-# ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
+# workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -444,6 +444,26 @@ group_wired() {
 }
 
 
+# group_workflow_empty: a run of workflow_test.sh with no group whose default
+# list cannot be read (the for line reformatted, here wrapped) fails with a
+# FAIL line and exit 1 before it starts a share, instead of printing 0/0
+# passed; and the row of tools_test.sh that runs it refuses a total of 0.
+group_workflow_empty() {
+  mkdir -p "$work/wt/tools"
+  awk '/^for g in \$\{\*:-.*\}; do$/ { sub(/; do$/, ""); print; print "do"; next } { print }' "$here/workflow_test.sh" > "$work/wt/tools/workflow_test.sh"
+  same "the copy holds the wrapped for line" 1 "$(grep -c '^do$' "$work/wt/tools/workflow_test.sh")"
+  env -u WORKFLOW_TEST_SHARDS sh "$work/wt/tools/workflow_test.sh" > "$work/wt.out" 2>&1
+  same "a list that cannot be read exits 1" 1 "$?"
+  matches "it says so in a FAIL line" '^FAIL .*list' "$(cat "$work/wt.out")"
+  same "it prints no total" 0 "$(grep -c -E '^[0-9]+/[0-9]+ passed$' "$work/wt.out")"
+  pat=$(sed -n "s/^expect \"workflow: tools\/workflow_test[.]sh passes every group\" 0 '\([^']*\)' .*/\1/p" "$here/tools_test.sh")
+  same "the row of the every-group run is found" 1 "$(printf '%s\n' "$pat" | grep -c .)"
+  same "its pattern refuses 0/0 passed" 0 "$(printf '0/0 passed\n' | grep -c -E -e "$pat")"
+  same "its pattern takes 7/7 passed" 1 "$(printf '7/7 passed\n' | grep -c -E -e "$pat")"
+  same "its pattern takes 120/130 passed" 1 "$(printf '120/130 passed\n' | grep -c -E -e "$pat")"
+}
+
+
 # ci_git DIR ARGS...: git in DIR with an identity.
 ci_git() {
   d=$1
@@ -638,7 +658,7 @@ group_ci_env() {
 }
 
 
-groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env}
+groups=${*:-stamp filter scope-map scope-all changed full contributor scoped-docs times workflow-shards env rows design order order-slices wired workflow-empty ci-source ci-real-spinel ci-fixture ci-shallow ci-docs ci-make-env ci-env}
 for g in $groups; do
   case $g in
     stamp) group_stamp ;;
@@ -657,6 +677,7 @@ for g in $groups; do
     order) group_order ;;
     order-slices) group_order_slices ;;
     wired) group_wired ;;
+    workflow-empty) group_workflow_empty ;;
     ci-source) group_ci_source ;;
     ci-real-spinel) group_ci_real_spinel ;;
     ci-fixture) group_ci_fixture ;;
