@@ -24,6 +24,16 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
+# The fixture commits of the rows are never signed, whatever the git
+# configuration of the user says: a signer costs about 70 ms a commit, and a
+# tool under test has no use for a signature. Set through the environment, so
+# the tools test scripts a row runs inherit it, after any setting the run
+# started with.
+n=${GIT_CONFIG_COUNT:-0}
+eval "GIT_CONFIG_KEY_$n=commit.gpgsign GIT_CONFIG_VALUE_$n=false"
+eval "export GIT_CONFIG_KEY_$n GIT_CONFIG_VALUE_$n"
+GIT_CONFIG_COUNT=$((n + 1))
+export GIT_CONFIG_COUNT
 TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 SCHEME="https:"
 LINK="$SCHEME//example"".org/page"
