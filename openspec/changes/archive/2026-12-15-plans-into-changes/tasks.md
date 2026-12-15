@@ -33,4 +33,4 @@
 
 ## 5. CI repair
 
-- [ ] 5.1 Every by-name group of workflow_test.sh passes in a checkout of two commits, as CI's, which holds no main c9bab128 or 33cf1625 [sprint 3] (test: sh tools/workflow_test.sh plans-into-ci)
+- [x] 5.1 Every by-name group of workflow_test.sh passes in a checkout of two commits, as CI's, which holds no main c9bab128 or 33cf1625 [sprint 3] (test: sh tools/workflow_test.sh plans-into-ci)
