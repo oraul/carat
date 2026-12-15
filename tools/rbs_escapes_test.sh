@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed
+# groups: classes table closed ratchet
 # Run from the repository root.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -336,12 +336,133 @@ group_closed() {
   same "the stays list names no more than the source holds" "$n" "$(printf '%s\n' "$stay" | grep -c '^- `[^`]*#[^`]*`: ')"
 }
 
-groups=${*:-classes table closed}
+# ratchet_tree: a tree under $work/rt with a copy of the guard, an empty
+# held-counts file (rows of ROOT CLASS COUNT), the fixture of group_classes, and a second source file b.rb with one more synthesized
+# return; the logs all.log (one slot of every class) and more.log (all.log
+# with that one more).
+ratchet_tree() {
+  fixture
+  rt="$work/rt"
+  rm -rf "$rt"
+  mkdir -p "$rt/tools"
+  cp -R "$tree/carat" "$rt/carat"
+  cp "$tree/all.log" "$rt/all.log"
+  cp "$script" "$rt/tools/spinel_warnings.sh"
+  : > "$rt/tools/escape_budget.txt"
+  printf 'module B\n  #: (Integer) -> Integer\n  def extra(x)\n    x\n  end\nend\n' > "$rt/carat/in/b.rb"
+  {
+    cat "$rt/all.log"
+    echo "spinel: carat/in/b.rb:3:3: warning: the return of \`extra\` widened to untyped (boxed poly slow path)"
+    echo "spinel: note: returned a synthesized node (no source) is untyped -- born here: no untyped input"
+  } > "$rt/more.log"
+  {
+    cat "$rt/all.log"
+    echo "spinel: carat/in/b.rb:3:3: warning: parameter \`__condk\` of \`extra\` widened to untyped (boxed poly slow path)"
+    echo "spinel: note: by construction: a splat parameter holds the extra keywords of every call"
+  } > "$rt/splat.log"
+}
+
+# ratchet_run LOG ROOT: the run mode of the copy of the guard on a stub
+# compile of ROOT that prints the log; status and output in $rt/status and
+# $rt/out.
+ratchet_run() {
+  (cd "$rt" && sh tools/spinel_warnings.sh run lbl "$rt/run.log" "stub failed" -- sh -c 'cat "$1" >&2' stub "$1" -c "$2" -o x > "$rt/out" 2>&1; echo $? > "$rt/status")
+}
+
+# group_ratchet: the run mode of the guard holds the counts of the classes
+# of carat's own code per root, in tools/escape_budget.txt, once each, and
+# fails a compile over them with the root, the class, the counts, and the
+# slots; the real file holds the counts the design records after task 3.
+group_ratchet() {
+  held="bin/carat.rb untraced-whole 1
+bin/carat.rb untraced-pins 1
+bin/carat.rb untraced-skip 1
+bin/carat.rb untraced-other 1
+bin/carat.rb never-bound 1
+bin/carat.rb synth-return 1
+bin/carat.rb skip-return 1
+bin/carat.rb abstract-return 1
+bin/carat.rb representation 1"
+  ratchet_tree
+  printf '%s\n' "$held" > "$rt/tools/escape_budget.txt"
+
+  ratchet_run all.log bin/carat.rb
+  same "a compile at the held counts passes" 0 "$(cat "$rt/status")"
+  lacks "a compile at the held counts prints no ratchet line" 'the class ' "$(cat "$rt/out")"
+  matches "the guard's own line is kept" '^lbl: 9 widened slot\(s\) made by Spinel and 6 declared untyped: counted apart, not failed$' "$(cat "$rt/out")"
+
+  ratchet_run more.log bin/carat.rb
+  out=$(cat "$rt/out")
+  same "a compile over a held count fails" 1 "$(cat "$rt/status")"
+  matches "the line names the root, the class, the found and the held counts" '^lbl: bin/carat.rb: the class synth-return has 2 slot\(s\), over the 1 held in tools/escape_budget.txt$' "$out"
+  matches "it names the slot of the new escape with its file and line" '^  carat/in/b.rb:3 return extra$' "$out"
+  matches "it names the slots the class held" '^  carat/in/a.rb:[0-9]+ return synth_ret$' "$out"
+  same "only the class that grew is named" 1 "$(printf '%s\n' "$out" | grep -c 'the class ')"
+  lacks "the guard prints no class line" '^(class|top|@slot) ' "$out"
+
+  ratchet_run splat.log bin/carat.rb
+  same "a slot Spinel makes is not ratcheted" 0 "$(cat "$rt/status")"
+
+  ratchet_run more.log test/runner/shard_1.rb
+  same "a root with no held count is not ratcheted" 0 "$(cat "$rt/status")"
+
+  printf '%s\n' "$held" | sed 's/synth-return 1/synth-return 3/' > "$rt/tools/escape_budget.txt"
+  ratchet_run more.log bin/carat.rb
+  out=$(cat "$rt/out")
+  same "a compile under the held count passes" 0 "$(cat "$rt/status")"
+  matches "it says to lower the number" '^lbl: bin/carat.rb: the class synth-return has 2 slot\(s\), under the 3 held: lower its row in tools/escape_budget.txt to 2$' "$out"
+
+  printf '%s\n' "$held" > "$rt/tools/escape_budget.txt"
+  RBS_WIDEN_SCOPE="carat/in/b.rb" ratchet_run more.log bin/carat.rb
+  same "RBS_WIDEN_SCOPE changes nothing of the ratchet" 1 "$(cat "$rt/status")"
+  matches "the class is still named whole" 'the class synth-return has 2 slot' "$(cat "$rt/out")"
+
+  # the guard still fails every slot it fails: the ratchet adds, never hides
+  {
+    cat "$rt/all.log"
+    echo "spinel: carat/in/a.rb:3:9: warning: parameter \`x\` of \`failing\` widened to untyped (boxed poly slow path)"
+    echo "spinel: carat/in/a.rb:4:5: note: passed \`x\` is untyped"
+    echo "spinel: carat/in/a.rb:4:5: note: from \`x\` is untyped -- born here: no untyped input"
+  } > "$rt/failing.log"
+  ratchet_run failing.log bin/carat.rb
+  same "a failing slot still fails" 1 "$(cat "$rt/status")"
+  matches "its summary line is kept" '^lbl: Spinel printed 1 warning\(s\) that fail a build' "$(cat "$rt/out")"
+
+  # the real file: nine classes of carat's own code for each of six roots,
+  # the counts the design records after task 3, each defined once
+  budget=tools/escape_budget.txt
+  if [ ! -f "$budget" ]; then echo "fail: $budget does not exist"; fail=1; return; fi
+  design=$(change_file design.md)
+  sec=$(sed -n '/^## Closing the carat-side classes (task 3)$/,/^## [^C]/p' "$design")
+  for root in bin/carat.rb test/runner/run_all.rb test/runner/shard_1.rb test/runner/shard_2.rb test/runner/shard_3.rb test/runner/shard_4.rb; do
+    one=$(printf '%s\n' "$sec" | sed -n "/^### After: $(printf '%s' "$root" | sed 's#/#\\/#g')\$/,/^###* /p")
+    for c in untraced-whole untraced-pins untraced-skip untraced-other never-bound synth-return skip-return abstract-return representation; do
+      same "the row of $c at $root is there once" 1 "$(grep -c -x "$root $c [0-9][0-9]*" "$budget")"
+      held_n=$(grep -x "$root $c [0-9][0-9]*" "$budget" | awk '{ print $3 }')
+      after_n=$(printf '%s\n' "$one" | grep "^| $c | " | awk -F'|' '{ gsub(/ /, "", $5); print $5 }')
+      same "the held count of $c at $root is the one measured after task 3" "$after_n" "$held_n"
+    done
+  done
+  same "no class of Spinel's own or of the toolchain is held" 0 "$(grep -v '^#' "$budget" | grep -c -E ' (splat|construction|no-form|declared|toolchain) ')"
+  same "no row outside the six roots and the nine classes" 54 "$(grep -c -E '^[^#]' "$budget")"
+  same "the counts are defined in one file" "$budget" "$(grep -l -r --exclude='*_test.sh' -E '^(bin/carat|test/runner/[a-z_0-9]+)\.rb [a-z-]+ [0-9]+$' tools Makefile test carat 2> /dev/null)"
+
+  # the design records the ratchet with its pin, and the roots it leaves out
+  rat=$(sed -n '/^## The ratchet (task 4)$/,/^## [^T]/p' "$design")
+  same "the design has the ratchet section" 1 "$(printf '%s\n' "$rat" | grep -c '^## The ratchet (task 4)$')"
+  same "it names the pin once" 1 "$(printf '%s\n' "$rat" | grep -c '^Pin: Spinel d6d4a5f0\.$')"
+  matches "it names the file of the held counts" 'tools/escape_budget\.txt' "$rat"
+  matches "it names a root it leaves out and why" '^- `[^`]*\.rb`: .' "$rat"
+  matches "it says the delivery changes no Makefile" 'changes no Makefile' "$rat"
+}
+
+groups=${*:-classes table closed ratchet}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
     table) group_table ;;
     closed) group_closed ;;
+    ratchet) group_ratchet ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
