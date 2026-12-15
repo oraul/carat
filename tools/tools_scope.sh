@@ -9,7 +9,8 @@
 #   scripts (NAME_test of tools/NAME_test.sh).
 # Usage: sh tools/tools_scope.sh of PATH...
 #   prints the groups that read the paths, one a line, sorted, none twice:
-#   a tools test script is its own group; a tools script is the section of
+#   a tools test script is its own group, none once the branch deleted or
+#   renamed it; a tools script is the section of
 #   its name, each section of tools/tools_test.sh whose rows name it, and each
 #   tools test script that names it; a file of the change NAME under
 #   openspec/changes is each tools test script that names changes/NAME. A
@@ -57,7 +58,7 @@ groups_of() {
       echo all ;;
     tools/*_test.sh)
       b=${1##*/}
-      printf '%s\n' "${b%.sh}" ;;
+      if [ -f "$here/$b" ]; then printf '%s\n' "${b%.sh}"; fi ;;
     tools/*.sh)
       got=$(readers "${1##*/}")
       if [ -n "$got" ]; then printf '%s\n' "$got"; else echo all; fi ;;
