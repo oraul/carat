@@ -6,7 +6,7 @@
 # after.
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
-# generators-owner generators-takeover deferred-stamps
+# generators-owner generators-takeover deferred-stamps gitconfig-count
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -382,7 +382,25 @@ group_deferred_stamps() {
   same "design.md says the entry stays open" 1 "$([ "$(grep -c -F -e 'so the entry stays open' "$design")" -ge 1 ] && echo 1 || echo 0)"
 }
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps}
+# group_gitconfig_count: tools/tools_test.sh names its signing setting through
+# GIT_CONFIG_COUNT, and a count that is text, not a number, is never run as a
+# command (the run lists its rows, which runs none, so the test is quick); a
+# count that is a number is kept.
+group_gitconfig_count() {
+  d=$work/gitconfig-count
+  rm -rf "$d"
+  mkdir -p "$d"
+  for bad in "0; touch $d/ran" "\$(touch $d/ran)" "1 2" "-1" "x"; do
+    rm -f "$d/ran"
+    (cd "$d" && env GIT_CONFIG_COUNT="$bad" TOOLS_TEST_LIST=1 sh "$here/tools_test.sh" > "$d/out" 2>&1)
+    same "a count of $bad lists the rows" 0 "$?"
+    same "a count of $bad runs no text" no "$([ -e "$d/ran" ] && echo yes || echo no)"
+  done
+  (cd "$d" && env GIT_CONFIG_COUNT=2 GIT_CONFIG_KEY_0=a.b GIT_CONFIG_VALUE_0=c GIT_CONFIG_KEY_1=d.e GIT_CONFIG_VALUE_1=f TOOLS_TEST_LIST=1 sh "$here/tools_test.sh" > "$d/out" 2>&1)
+  same "a count that is a number lists the rows" 0 "$?"
+}
+
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -393,6 +411,7 @@ for g in $groups; do
     generators-owner) group_generators_owner ;;
     generators-takeover) group_generators_takeover ;;
     deferred-stamps) group_deferred_stamps ;;
+    gitconfig-count) group_gitconfig_count ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

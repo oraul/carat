@@ -3122,6 +3122,7 @@ expect "suite faster: the deferred-frame group passes" 0 "^ok   suite faster: de
 expect "suite faster: the generators-owner group passes" 0 "^ok   suite faster: generators-owner$" sh "$here/suite_faster_test.sh" generators-owner
 expect "suite faster: the generators-takeover group passes" 0 "^ok   suite faster: generators-takeover$" sh "$here/suite_faster_test.sh" generators-takeover
 expect "suite faster: the deferred-stamps group passes" 0 "^ok   suite faster: deferred-stamps$" sh "$here/suite_faster_test.sh" deferred-stamps
+expect "suite faster: the gitconfig-count group passes" 0 "^ok   suite faster: gitconfig-count$" sh "$here/suite_faster_test.sh" gitconfig-count
 
 # The workflow's own steps of the change make-test-workflow
 # (tools/workflow_steps_test.sh): the proposals with their seconds per
