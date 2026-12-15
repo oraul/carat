@@ -38,6 +38,10 @@
 
 - [x] 8.1 make generators-check fails under the ratchet of task 4.1: the five scaffolds add slots over the held counts of the shards (finding: make generators-check fails under the ratchet of task 4.1) [review] (test: sh tools/rbs_escapes_test.sh generators)
 
+## 9. Review round 1.4 (sprint task 9)
+
+- [ ] 9.1 spinel-notes and conventions do not describe the escape ratchet and still say the carat-side counted-apart slots are never failed (finding: spinel-notes and conventions do not describe the escape ratchet and still say the carat-side counted-apart slots are never failed) [review] (test: sh tools/rbs_escapes_test.sh docs)
+
 ## Decided by the user
 
 - The plugin layer's reasoned untyped goes from 8 to 10: the user's answer of 2026-12-15 on task 2.1 ("take the 10 route"): the four Manifest members (actions, commands, options, option_types) are pinned untyped with a reason, as bindings is, the explorer's two lists are typed, the layer's recorded figure and the rows of tools/rbs_plugins_test.sh that read it move to 10, UNTYPED_REASONS stays at 121 (then 119) and PROGRAM_UNTYPED_REASONS at 361, no other figure, budget, ratio or guard is raised, and docs/deferred.md holds the refactor of ManifestCheck that brings the layer back to 6, which is not done here
