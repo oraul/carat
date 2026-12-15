@@ -7,7 +7,7 @@
 # Usage: sh tools/suite_faster_test.sh [GROUP...]   with no group, every group runs;
 # groups: counts-row tools-gain generators-gain harness-gain deferred-frame
 # generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid
-# gitconfig-zeros generators-staleclaim generators-reapclaim
+# gitconfig-zeros generators-staleclaim generators-reapclaim generators-pidreuse
 # Run from anywhere: it finds the repository from its own path.
 set -u
 
@@ -512,6 +512,42 @@ group_generators_reapclaim() {
   same "and makes no claim of the removal" no "$([ -e "$lock.takeover.$dead.reap" ] && echo yes || echo no)"
 }
 
+# group_generators_pidreuse: a lock older than an hour is dead whatever its
+# pid, so a pid reused by another live process does not keep a lock for good;
+# a lock with a live pid that is not that old is left as it was.
+group_generators_pidreuse() {
+  r=$work/reuse-root
+  rm -rf "$r"
+  mkdir -p "$r" "$work/gen-tmp"
+  (cd "$root" && tar -cf - --exclude=./.git --exclude=./tmp --exclude=./build .) | (cd "$r" && tar -xf -)
+  : > "$work/reuse-hold"
+  gen_run "$r" "$work/u1.log" GEN_HOLD="$work/reuse-hold" > "$work/u1.status" &
+  holder=$!
+  n=0
+  while [ ! -f "$work/reuse-hold.started" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done
+  lock=$(find "$work/gen-tmp" -name '*.lock' | head -n 1)
+  rm -f "$work/reuse-hold"
+  wait "$holder"
+  same "the first run ends with status 0" 0 "$(cat "$work/u1.status")"
+  [ -n "$lock" ] || { echo "fail: no lock was seen"; fail=1; return; }
+  sleep 60 &
+  live=$!
+  # a live pid and a lock made a moment ago: the lock is live, left as it was
+  mkdir "$lock"
+  echo "$live" > "$lock/pid"
+  same "a run that finds a live recent lock ends with status 0" 0 "$(gen_run "$r" "$work/u2.log")"
+  same "it copies to a directory of its own" yes "$([ "$(cat "$work/u2.log")" != "$(cat "$work/u1.log")" ] && echo yes || echo no)"
+  same "it leaves the lock" yes "$([ -d "$lock" ] && echo yes || echo no)"
+  # the same live pid, the lock older than an hour: taken over
+  touch -t 200001010000 "$lock"
+  rm -f "$work/u3.log"
+  same "a run that finds a live pid on an old lock ends with status 0" 0 "$(gen_run "$r" "$work/u3.log")"
+  same "it takes the directory over" "$(cat "$work/u1.log")" "$(cat "$work/u3.log")"
+  same "and leaves no lock and no claim" 0 "$(find "$work/gen-tmp" -name '*lock*' | grep -c . | tr -d ' ')"
+  kill "$live" 2> /dev/null
+  wait "$live" 2> /dev/null
+}
+
 # group_deferred_stamps: the entry of docs/deferred.md on content-keyed stamps
 # says what the time key of make-test-workflow task 4 cannot see and that the
 # entry stays open, and no longer waits on task 4; the design says the same.
@@ -546,7 +582,7 @@ group_gitconfig_count() {
   same "a count that is a number lists the rows" 0 "$?"
 }
 
-groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid gitconfig-zeros generators-staleclaim generators-reapclaim}
+groups=${*:-counts-row tools-gain generators-gain harness-gain deferred-frame generators-owner generators-takeover deferred-stamps gitconfig-count generators-nopid gitconfig-zeros generators-staleclaim generators-reapclaim generators-pidreuse}
 for g in $groups; do
   case $g in
     counts-row) group_counts_row ;;
@@ -562,7 +598,7 @@ for g in $groups; do
     gitconfig-zeros) group_gitconfig_zeros ;;
     generators-staleclaim) group_generators_staleclaim ;;
     generators-reapclaim) group_generators_reapclaim ;;
-   ) group_generators_pidreuse ;;
+    generators-pidreuse) group_generators_pidreuse ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
