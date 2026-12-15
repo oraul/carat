@@ -4,7 +4,7 @@
 # tools/spinel_warnings.sh counts apart, and the table of them the design of
 # the change holds per root.
 # Usage: sh tools/rbs_escapes_test.sh [GROUP...]   with no group, every group runs;
-# groups: classes table closed ratchet
+# groups: classes table closed ratchet deferred
 # Run from the repository root.
 set -u
 # The ratchet group reads the budget of its own fixtures, never one a caller names.
@@ -460,13 +460,52 @@ bin/carat.rb representation 1"
   matches "it says the delivery changes no Makefile" 'changes no Makefile' "$rat"
 }
 
-groups=${*:-classes table closed ratchet}
+# group_deferred: what only Spinel can change is held by docs/deferred.md,
+# in the list's format, with its figures per root at the pin as the design
+# measured them after task 3: the entry of the slots Spinel makes and the
+# signatures it refuses, a row per root, and the rows of the toolchain's
+# entry, where that class already was held; no entry says anything went to
+# Spinel or its maintainers.
+group_deferred() {
+  def=docs/deferred.md
+  design=$(change_file design.md)
+  head="## What only Spinel can change in the counted-apart slots of each root"
+  entry=$(awk -v h="$head" '$0 == h { on = 1; print; next } /^## / { on = 0 } on { print }' "$def")
+  same "the entry is there" 1 "$(printf '%s\n' "$entry" | grep -c -x -F -- "$head")"
+  order=$(printf '%s\n' "$entry" | sed -n 's/^- \(From\|Source\|Heading\|Where\|Accepted when\|Entry\): .*/\1/p' | tr '\n' ',')
+  same "it has the six bullets of the list's format, in order" "From,Source,Heading,Where,Accepted when,Entry," "$order"
+  same "its heading bullet repeats its heading" 1 "$(printf '%s\n' "$entry" | grep -c -x -F -- "- Heading: ${head#\#\# }")"
+  lacks "it holds no link and no address" 'https?:|[A-Za-z0-9._-]+@[A-Za-z0-9-]+\.[a-z]' "$entry"
+  lacks "it says nothing went to Spinel or its maintainers" '(sent|filed|reported|opened|offered)[^.]*(Spinel|maintainer)' "$entry"
+  matches "it names the pin" 'd6d4a5f0' "$entry"
+  matches "it names the held counts it leaves to the ratchet" 'tools/escape_budget\.txt' "$entry"
+  sec=$(sed -n '/^## Closing the carat-side classes (task 3)$/,/^## [^C]/p' "$design")
+  for root in bin/carat.rb test/runner/run_all.rb test/runner/shard_1.rb test/runner/shard_2.rb test/runner/shard_3.rb test/runner/shard_4.rb; do
+    one=$(printf '%s\n' "$sec" | sed -n "/^### After: $(printf '%s' "$root" | sed 's#/#\\/#g')\$/,/^###* /p")
+    figs=
+    for c in splat construction no-form synth-return abstract-return; do
+      figs="$figs$(printf '%s\n' "$one" | grep "^| $c | " | awk -F'|' '{ gsub(/ /, "", $5); print $5 }') | "
+    done
+    same "the row of $root holds the figures of the design" 1 "$(printf '%s\n' "$entry" | grep -c -x -F -- "| d6d4a5f0 | $root | ${figs% | } |")"
+    tc=$(printf '%s\n' "$one" | grep '^| toolchain | ' | awk -F'|' '{ gsub(/ /, "", $5); print $5 }')
+    toolchain=$(awk '/^## The slots born in the toolchain.s bundled files$/ { on = 1; next } /^## / { on = 0 } on { print }' "$def")
+    same "the toolchain's entry has a row of $root with the count of the design" 1 "$(printf '%s\n' "$toolchain" | grep -c -E "^\| d6d4a5f0[^|]* \| $root \| $tc \| ")"
+  done
+  # a path with a hash is no path for docs lint: the file and the method are two spans
+  for m in $(source_skips); do
+    same "the skip of $m that stays is named once with its reason" 1 "$(printf '%s\n' "$entry" | grep -c -F -- "- \`${m%%#*}\`, \`${m#*#}\`: ")"
+  done
+  same "no other skip is named" "$(source_skips | grep -c '#')" "$(printf '%s\n' "$entry" | grep -c '^- `[^`]*`, `[^`]*`: ')"
+}
+
+groups=${*:-classes table closed ratchet deferred}
 for g in $groups; do
   case $g in
     classes) group_classes ;;
     table) group_table ;;
     closed) group_closed ;;
     ratchet) group_ratchet ;;
+    deferred) group_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -2443,6 +2443,7 @@ expect "rbs escapes: the classes group passes" 0 "^ok   rbs escapes: classes$" s
 expect "rbs escapes: the table group passes" 0 "^ok   rbs escapes: table$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh table' _ "$here/.."
 expect "rbs escapes: the closed group passes" 0 "^ok   rbs escapes: closed$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh closed' _ "$here/.."
 expect "rbs escapes: the ratchet group passes" 0 "^ok   rbs escapes: ratchet$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh ratchet' _ "$here/.."
+expect "rbs escapes: the deferred group passes" 0 "^ok   rbs escapes: deferred$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh deferred' _ "$here/.."
 
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,
