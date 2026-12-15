@@ -17,6 +17,17 @@
 #                              part (make test-timing)
 #         one NAME: ...        one line a NAME.timing under ONE_DIR (make
 #                              test-one)
+#   tools/test_timing.sh slowest run [N [TIMES]]
+#       the N (default 10) slowest tests to run, the most first, a tie by
+#       name, one line "SECONDS s  NAME", from TIMES (default
+#       build/test/times.tsv)
+#   tools/test_timing.sh slowest compile [N [TEST.rb...]]
+#       the N (default 10) tests that load the most, the most lines first,
+#       one line "F files, L lines  NAME", from Spinel's load graph of each
+#       test (default every test/*.rb): the analysis of a test follows what
+#       it loads, so this ranks what a compile costs without compiling; the
+#       seconds of a compile are those of make test-one (the one lines of
+#       report)
 #       A compile line reads: frontend, analysis, C generation (the
 #       codegen_program phase less the analysis it holds), C compile, and the
 #       units of C, those the cache served and those it missed.
@@ -85,7 +96,38 @@ report() {
   done
 }
 
+# slowest_run N TIMES
+slowest_run() {
+  [ -f "$2" ] || { echo "test_timing: no $2; make test-run writes it" >&2; exit 1; }
+  sort -t "$(printf '\t')" -k1,1nr -k2,2 "$2" | head -n "$1" | awk -F '\t' '{ printf "%.1f s  %s\n", $1 / 1000 + 0.000001, $2 }'
+}
+
+# slowest_compile N TEST...
+slowest_compile() {
+  n=$1
+  shift
+  [ $# -gt 0 ] || set -- test/*.rb
+  for t in "$@"; do
+    graph=$(spinel $(spin flags) --dump-load-graph "$t" 2> /dev/null) || continue
+    list=$(printf '%s\n' "$graph" | sed -n 's/^file [0-9]* //p')
+    files=$(printf '%s\n' "$list" | wc -l | tr -d ' ')
+    lines=$(printf '%s\n' "$list" | tr '\n' '\0' | xargs -0 cat 2> /dev/null | wc -l | tr -d ' ')
+    printf '%s %s %s\n' "$lines" "$files" "$(basename "$t" .rb)"
+  done | sort -k1,1nr -k3,3 | head -n "$n" | awk '{ printf "%d files, %d lines  %s\n", $2, $1, $3 }'
+}
+
+slowest() {
+  kind=${1:-}
+  [ $# -gt 0 ] && shift
+  case $kind in
+    run) slowest_run "${1:-10}" "${2:-build/test/times.tsv}" ;;
+    compile) c=${1:-10}; [ $# -gt 0 ] && shift; slowest_compile "$c" "$@" ;;
+    *) usage ;;
+  esac
+}
+
 case "${1:-}" in
   report) shift; report "$@" ;;
+  slowest) shift; slowest "$@" ;;
   *) usage ;;
 esac
