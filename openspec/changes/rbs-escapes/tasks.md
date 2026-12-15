@@ -40,7 +40,7 @@
 
 ## 9. Review round 1.4 (sprint task 9)
 
-- [ ] 9.1 spinel-notes and conventions do not describe the escape ratchet and still say the carat-side counted-apart slots are never failed (finding: spinel-notes and conventions do not describe the escape ratchet and still say the carat-side counted-apart slots are never failed) [review] (test: sh tools/rbs_escapes_test.sh docs)
+- [x] 9.1 spinel-notes and conventions do not describe the escape ratchet and still say the carat-side counted-apart slots are never failed (finding: spinel-notes and conventions do not describe the escape ratchet and still say the carat-side counted-apart slots are never failed) [review] (test: sh tools/rbs_escapes_test.sh docs)
 
 ## Decided by the user
 
