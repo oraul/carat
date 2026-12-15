@@ -187,7 +187,7 @@ generators() {
 
 # budget_rows: the rows of ROOT's tools/escape_budget.txt, a shard's
 # never-bound and synth-return raised by the slots the scaffolds add, held
-# exactly: the generated use case's two never-bound param slots (its call) and
+# exactly: the two never-bound slots of the generated use case's call and
 # the three synthesized returns of the generated plugin (activate,
 # deactivate, on_action), each in every shard. No other class, and no root
 # but the four shards, gets a delta, and no figure is read from a compile.
