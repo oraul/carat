@@ -20,3 +20,54 @@
 
 All at Spinel d6d4a5f0 on this machine, the full default run, TOOLS_TEST_JOBS 4, four cores.
 
+
+## Row counts at the start
+
+The assertion calls of each tools test script at 79412b66, as tools_speed_test.sh counts them (a line that sets fail=1 or calls expect, same, matches, check, has, lacks, says, unsays, holds, refuse, need_in, or verdict); the rows group fails when a script holds fewer. tools_test.sh ran 1,302 rows at the start (1,089 expect lines, the loops expanded) and lists at least that many.
+
+- tools/architecture_map_test.sh: 71
+- tools/async_port_test.sh: 31
+- tools/backlog_sweep_test.sh: 298
+- tools/backlog_sweeps_sprint_test.sh: 3
+- tools/balloon_fixes_test.sh: 27
+- tools/build_baseline_test.sh: 111
+- tools/build_repeats_test.sh: 191
+- tools/build_wiring_test.sh: 53
+- tools/code_band_docs_test.sh: 16
+- tools/commit_subject_guard_test.sh: 169
+- tools/compile_review_test.sh: 47
+- tools/compile_root_cause_test.sh: 35
+- tools/git_tools_docs_test.sh: 18
+- tools/glass_warm_docs_test.sh: 60
+- tools/glass_warm_floats_test.sh: 9
+- tools/glass_warm_grid_test.sh: 50
+- tools/glass_warm_plan_test.sh: 4
+- tools/glass_warm_review_test.sh: 26
+- tools/guard_lows_test.sh: 79
+- tools/job_pool_test.sh: 12
+- tools/narrow_loads_test.sh: 41
+- tools/plugins_out_test.sh: 17
+- tools/preview_thirds_review_test.sh: 6
+- tools/rbs_adapters_test.sh: 76
+- tools/rbs_domain_test.sh: 59
+- tools/rbs_guard_test.sh: 136
+- tools/rbs_helpers_test.sh: 28
+- tools/rbs_plugins_test.sh: 74
+- tools/rbs_review_test.sh: 27
+- tools/rbs_strict_test.sh: 200
+- tools/rbs_tests_test.sh: 62
+- tools/rbs_use_cases_test.sh: 49
+- tools/reading_look_test.sh: 23
+- tools/readme_demo_test.sh: 59
+- tools/readme_rewrite_test.sh: 50
+- tools/runner_shards_test.sh: 62
+- tools/scan_locale_test.sh: 41
+- tools/seed_reruns_test.sh: 40
+- tools/spinel_pin_test.sh: 49
+- tools/toolchain_path_test.sh: 6
+- tools/tools_backlog_test.sh: 543
+- tools/tools_test.sh: 1202
+- tools/untyped_reasons_test.sh: 49
+- tools/upstream_requests_test.sh: 27
+- tools/widen_origins_test.sh: 48
+- tools/workflow_test.sh: 1170

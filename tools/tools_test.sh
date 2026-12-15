@@ -3015,6 +3015,7 @@ expect "tools speed: the workflow-shards group passes" 0 "^ok   tools speed: wor
 section env_check
 expect "tools-test: a case sees no TOOLS_TEST_ONLY, TOOLS_TEST_LIST, or TOOLS_TEST_TIMES" 0 '^none none none$' sh -c 'echo "${TOOLS_TEST_ONLY:-none} ${TOOLS_TEST_LIST:-none} ${TOOLS_TEST_TIMES:-none}"'
 expect "tools speed: the env group passes" 0 "^ok   tools speed: env$" sh "$here/tools_speed_test.sh" env
+expect "tools speed: the rows group passes" 0 "^ok   tools speed: rows$" sh "$here/tools_speed_test.sh" rows
 
 settle_pool
 if [ -n "$only" ]; then
