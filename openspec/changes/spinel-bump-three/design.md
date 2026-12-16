@@ -87,3 +87,12 @@ Each place the sprint's fourth task lists, and each hand-written loop a search o
 - `Integer.sqrt`: none found, because no code of `carat/` takes a square root by hand.
 - `const_defined?`: none found, because no module of `carat/` names a constant of a mixin through a splice.
 - The notes and the conventions: unchanged, because none contradicts a supported method (`docs/spinel-notes.md` names no method of this list as unsupported).
+
+## Reopened on main's amended plan
+
+Main's plan.md for this change (amended on 2026-12-13) replaces the earlier run's sprint file. The sections above are that run's record at 5d4a2888; none of them holds for the new pin until its task is done again.
+
+- The gate of the amendment comes first (task 1.6): make analysis-budget and make metrics-compare at the newest commit with their bounds as they stand, and the seconds of every verify step, each 600 s or less, are recorded here before SPINEL_REF moves; when either fails SPINEL_REF stays at d6d4a5f0, the regression goes to docs/deferred.md, and the run stops to ask the user. The earlier run measured test-build over 600 s at 5d4a2888 (see Risks), which the gate judges again.
+- The pin is the newest commit of Spinel's default branch when the delivery runs (task 1.7), recorded in full here, not 5d4a2888.
+- Task 5 of the plan is theme 6 (the alias H = D::MessageHistory, whose miscompile the council found at 3f2edb3f); it is delivered right after the pin moves, before the make check of theme 1, and its cc failure is recorded here (task 6.1).
+- The merge of main put every file of the earlier run back to main's: SPINEL_REF at d6d4a5f0, the pin test and its rows, the notes, the workaround removals, the typed slices, and the lint rule of assignment spacing. The earlier run's code is in the branch's history.
