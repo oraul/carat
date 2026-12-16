@@ -47,7 +47,10 @@
 #       (SPINEL_REF, else the Makefile's), and a later run reads the
 #       verdict instead of running the pair again; a refusal is never
 #       stored. It runs at most 2 proofs at once, their lines printed in
-#       the order of the tasks.
+#       the order of the tasks. A gone verdict (a search that exits 1 at HEAD)
+#       is memoized the same way, under a kind of its own that no test
+#       verdict reads, and only a search that exits 1 is stored; a worktree
+#       with uncommitted changes neither reads nor writes it.
 #   sh tools/workflow.sh outcome CHANGE   reports each task of the change's
 #       plan.md (open, or archived with the change, which the Ship step
 #       runs after) "done N: TITLE" when every tasks.md line marked
