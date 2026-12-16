@@ -4835,6 +4835,45 @@ group_gone_memo_hit() {
   expect "gone-memo-hit: a second tdd at the same head runs the search no more, the memo holds one verdict, and both runs confirm" 0 '^runs1=1 runs2=1 files=1 confirmed 1\.1 \(gone\) confirmed 1\.1 \(gone\)$' gone_hit "$work/gone-hit"
 }
 
+# The key of a gone verdict holds the commit, the command (its spaces
+# squeezed), the compiler, and the pin: the runs counted after tdd of 1.1 (a
+# run), 1.1 again (none), 1.2 (the same command with its spaces apart: none),
+# 1.3 (another command: a run), a new commit (a run), a compiler of the
+# toolchain (a run), the same compiler (none), another compiler (a run), a pin
+# (a run), and the same pin (none).
+gone_key() {
+  d=$1
+  gone_repo "$d" "$d.count" "- [x] 1.1 gone (gone: sh search.sh)" "- [x] 1.2 gone, spaced (gone: sh  search.sh)" "- [x] 1.3 gone, another (gone: sh search.sh 1)"
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq=$(memo_runs "$d.count")
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  gone_tdd "$d" 1.2 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  gone_tdd "$d" 1.3 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  (cd "$d" && echo more >> README && commit_all "chore: touch README")
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  mkdir -p "$d/tmp/.toolchain/bin" && echo one > "$d/tmp/.toolchain/bin/spinel"
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  echo two > "$d/tmp/.toolchain/bin/spinel"
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  SPINEL_REF=pin-a gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  SPINEL_REF=pin-a gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  echo "runs: $seq"
+}
+
+group_gone_memo_key() {
+  expect "gone-memo-key: a new commit, another command, another compiler, and another pin run the search again, the same ones and a spacing read the memo" 0 '^runs: 1 1 1 2 3 4 4 5 6 6$' gone_key "$work/gone-key"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
