@@ -57,7 +57,7 @@ module Carat
         return PluginApi::Response.failure(PluginApi::TASKS_FULL) unless @running.room?(name)
         none = [""]
         none.clear
-        PluginApi::Response.success("", @running.hold(job_for(name, shown, kind, args[0].to_i, none)))
+        PluginApi::Response.success("", @running.hold_job(job_for(name, shown, kind, args[0].to_i, none)))
       end
 
       # Cancels the plugin's own running task, which delivers nothing.
@@ -85,7 +85,7 @@ module Carat
         return PluginApi::Response.failure(why) unless why.empty?
         return PluginApi::Response.failure(PluginApi::TASKS_FULL) unless @running.room?(name)
         words = args.map { |word| word.dup }
-        PluginApi::Response.success("", @running.hold(job_for(name, shown, "program", 0, words)))
+        PluginApi::Response.success("", @running.hold_job(job_for(name, shown, "program", 0, words)))
       end
 
       # The task of the kind for the plugin; the words only a program has.
