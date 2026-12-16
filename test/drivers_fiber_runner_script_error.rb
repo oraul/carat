@@ -18,18 +18,27 @@ module DriversFiberRunnerScriptErrorTest
       @in_apply = in_apply
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       raise NotImplementedError, "not done" unless @in_apply
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       raise NotImplementedError, "not done" if @in_apply
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_script_error")
 
@@ -37,11 +46,11 @@ module DriversFiberRunnerScriptErrorTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     log = [""]
     log.clear
-    runner.submit(Unfinished.new(false))
+    runner.submit(as_task(Unfinished.new(false)))
     runner.spawn do
       raise NotImplementedError, "not done"
     end
-    runner.submit(Unfinished.new(true))
+    runner.submit(as_task(Unfinished.new(true)))
     runner.spawn do
       log << "after"
     end

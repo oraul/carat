@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/ex_range"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -11,6 +11,7 @@ module DomainExRangeTest
   # row, after a linewise selection of rows top to bottom (none when top is
   # -1): [first, last, error]. Typed: a table value is untyped
   # (docs/spinel-notes.md).
+  #: (untyped, untyped, untyped, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.resolve(text, row, lines, top, bottom)
     selection = D::Selection.none
     if top.to_i >= 0
@@ -23,11 +24,13 @@ module DomainExRangeTest
   # The target address text gives on a buffer of lines lines with the
   # cursor on row, with no selection: [line, error]. Typed: a table value
   # is untyped.
+  #: (untyped, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.target(text, row, lines)
     r = D::ExRange.target(text.to_s, row.to_i, lines.to_i, D::Selection.none)
     [r.first, r.error]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_ex_range")
 

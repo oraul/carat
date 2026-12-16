@@ -11,7 +11,7 @@ module Carat
     # hints show beside its keys; a plugin's actions are described by its
     # manifest instead.
     class ActionTable
-      # @rbs @handlers: Array[untyped]
+      # @rbs @handlers: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @index: Hash[String, Integer]
       # @rbs @names: Array[String]
       # @rbs @descriptions: Array[String]

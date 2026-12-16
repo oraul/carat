@@ -99,6 +99,7 @@ module Carat
           @modified = view.modified
           @stage = FIND
           ask(host, Argv.read("", ["rev-parse", "--show-toplevel"]))
+          nil
         end
 
         # Cancels the task in flight, whose answer is then never delivered.
@@ -151,6 +152,7 @@ module Carat
           else
             show_blame(host, result.text)
           end
+          nil
         end
 
         private
@@ -170,12 +172,14 @@ module Carat
           else
             host.message("git: #{response.message}", true)
           end
+          nil
         end
 
         # Says why nothing is shown, as an error.
         #: (Carat::PluginApi::Host, String) -> void
         def refuse(host, text)
           host.message("git: #{text}", true)
+          nil
         end
 
         # The root answered: the chain goes on only with exactly one absolute
@@ -198,6 +202,7 @@ module Carat
           @path = PluginApi::Paths.relative(@root, @full)
           @stage = TRACKED
           ask(host, Argv.literal(@root, ["ls-files", "--error-unmatch", "-z", "--", @path]))
+          nil
         end
 
         # The one line of the root's answer without its one trailing line
@@ -227,6 +232,7 @@ module Carat
           end
           @stage = FILTERS
           ask(host, Argv.read(@root, FilterCheck::WORDS))
+          nil
         end
 
         # The check of the filter drivers answered: refused while the
@@ -241,6 +247,7 @@ module Carat
           end
           @stage = COMMIT
           ask(host, Argv.read(@root, ["rev-parse", "--verify", "--quiet", "HEAD"]))
+          nil
         end
 
         # HEAD answered: none means a repository with no commit, which has
@@ -259,6 +266,7 @@ module Carat
             @stage = HOLDS
             ask(host, Argv.read(@root, ["cat-file", "-t", "HEAD:./#{@path}"]))
           end
+          nil
         end
 
         # Whether HEAD holds the file answered: a file added and not
@@ -271,6 +279,7 @@ module Carat
           end
           @stage = RUN
           ask(host, Argv.read(@root, ["blame", "--porcelain", "--no-textconv", "-L", "#{@line},#{@line}", "--", @path]))
+          nil
         end
 
         # Opens the diff in the scratch buffer of the panel's slot, or says
@@ -283,10 +292,11 @@ module Carat
           end
           opened = host.open_scratch(TITLE, side(host), size(host), diff_rows(text), KEYMAP)
           unless opened.ok
-            host.message(opened.message, true)
+            host.message(opened.message.to_s, true)
             return
           end
           note(host)
+          nil
         end
 
         # The rows of the diff: the marker row that makes the buffer a diff
@@ -322,14 +332,15 @@ module Carat
           @float = 0
           width = 1
           rows.each { |row| width = row.length if row.length > width }
-          options = PluginApi::FloatOptions.new(anchor: "cursor", row: 1, col: anchor_col(host), height: rows.length, width: width, border: true, title: FLOAT_TITLE, z: 50, enter: false)
+          options = PluginApi::FloatOptions.new(anchor: "cursor", row: 1, col: anchor_col(host), height: rows.length, width: width, border: true, title: FLOAT_TITLE, z: 50, enter: false, wrap: false)
           opened = host.open_float(options, rows)
           if opened.ok
             @float = opened.window
             note(host)
           else
-            host.message(opened.message, true)
+            host.message(opened.message.to_s, true)
           end
+          nil
         end
 
         # The box's column from the cursor under the border the host draws:
@@ -345,6 +356,7 @@ module Carat
         #: (Carat::PluginApi::Host) -> void
         def note(host)
           host.message("git: The #{@kind} is of the saved file, not of the unsaved changes of this buffer", false) if @modified
+          nil
         end
 
         # The slot the diff opens in: the panel's.

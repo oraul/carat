@@ -1,4 +1,14 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fake_containers"
+require_relative "../carat/doubles/fake_processes"
+require_relative "../carat/doubles/fake_terminal"
+require_relative "../carat/doubles/fixed_completions"
+require_relative "../carat/doubles/fixed_config"
+require_relative "../carat/doubles/manual_async"
+require_relative "../carat/doubles/manual_clock"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/doubles/memory_queue"
+require_relative "../carat/drivers/fiber_runner"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -12,14 +22,12 @@ require_relative "../carat/testing"
 module PluginsTasksCrashTest
   # Processes whose children raise as they start.
   class Raising < Carat::Doubles::FakeProcesses
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_capture(argv, environment)
       raise "no pipe left"
     end
 
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_job(argv, environment)
       raise "no pipe left"
     end
@@ -39,7 +47,7 @@ module PluginsTasksCrashTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "submitter", version: "1.0.0", api_version: "2.18",
@@ -85,6 +93,15 @@ module PluginsTasksCrashTest
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks_crash")
 
@@ -119,7 +136,7 @@ module PluginsTasksCrashTest
     # A program job that raised tells its listener.
     listening = Listening.new
     job = Carat::UseCases::ProgramJob.new(processes: processes, tasks: runner, listener: listening, argv: ["git", "log"], environment: {})
-    runner.submit(job)
+    runner.submit(as_task(job))
     runner.tick(0.0)
     t.assert_equal(["-1 the job failed"], listening.ended_with, "a job that raised tells its listener it failed")
 

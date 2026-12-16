@@ -1,5 +1,7 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/manual_clock"
+require_relative "../carat/drivers/fiber_runner"
 require_relative "../carat/testing"
+require_relative "../carat/use_cases/plugins/program_read"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
 # with every other test in one program; the guard at the end runs it when
@@ -26,16 +28,14 @@ module PluginsProgramTaskLimitTest
       @killed = []
     end
 
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_capture(argv, environment)
       path = "#{DIR}/spill.txt"
       File.write(path, @text)
       File.open(path, "r")
     end
 
-    # @rbs output: IO
-    # @rbs kill: bool
+    #: (IO, bool) -> void
     def end_capture(output, kill)
       output.close
       @killed << kill
@@ -47,24 +47,27 @@ module PluginsProgramTaskLimitTest
   class Reading < Carat::Domain::AsyncTask
     # @rbs @read: Carat::UseCases::ProgramRead
     # @rbs @argv: Array[String]
+    # @rbs @environment: Hash[String, String]
 
     #: (Carat::UseCases::ProgramRead, Array[String]) -> void
     def initialize(read, argv)
       @read = read
       @argv = argv
+      @environment = {}
     end
 
-    # @rbs skip
+    #: () -> String
     def run
-      @read.read(@argv, {})
+      @read.read(@argv, @environment)
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -79,7 +82,7 @@ module PluginsProgramTaskLimitTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     processes = Spill.new(text)
     read = Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner)
-    runner.submit(Reading.new(read, ["git", "log"]))
+    runner.submit(as_task(Reading.new(read, ["git", "log"])))
     i = 0
     while runner.running.length > 0 && i < 100
       runner.tick(0.0)
@@ -88,6 +91,15 @@ module PluginsProgramTaskLimitTest
     processes.killed
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_program_task_limit")
     make_dirs(DIR)

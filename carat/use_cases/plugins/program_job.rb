@@ -49,27 +49,27 @@ module Carat
         @failure = ""
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
       # The program's name, the first word.
-      # @rbs skip
+      #: () -> String
       def label
         "program #{@argv[0]}"
       end
 
       # Starts the program and reads it to its end, line by line, then its
       # exit status; answers no text.
-      # @rbs skip
+      #: () -> String
       def run
-        output = @processes.begin_job(@argv, @environment)
+        @output = @processes.begin_job(@argv, @environment)
+        output = @output
         if output.nil?
           @failure = "cannot run #{@argv[0]}"
           return ""
         end
-        @output = output
         pending = +""
         while true
           chunk = @tasks.read_within(output, 0, WAIT)
@@ -90,9 +90,10 @@ module Carat
       end
 
       # Tells the listener how the job ended, on the editor thread.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @listener.ended(@status, @failure)
+        nil
       end
 
       # Ends the child of a job cancelled before its end, or whose run raised;
@@ -102,9 +103,10 @@ module Carat
       def abandon
         @failure = "the job failed" if @failure.empty?
         output = @output
-        return if output.nil?
+        return nil if output.nil?
         @output = nil
         @processes.end_job(output, true)
+        nil
       end
 
       private
@@ -148,11 +150,12 @@ module Carat
           cut = cut_point(text)
           deliver(text.byteslice(0, cut).to_s)
           deliver(text.byteslice(cut, text.bytesize - cut).to_s)
-          return
+          return nil
         end
         line = text
         line = line.byteslice(0, line.bytesize - 1).to_s if line.getbyte(line.bytesize - 1).to_i == 13
         @listener.line(line.valid_encoding? ? line : NOT_UTF8)
+        nil
       end
     end
   end

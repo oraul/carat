@@ -10,6 +10,7 @@ module EditorBuffersTest
 
   # A 24 by 80 editor on "a.txt" (three lines) with "b.txt" and "c.txt"
   # on disk, after typing keys.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     h = Carat::Doubles::EditorHarness.default(disk, 24, 80)
     h.open("a.txt")
@@ -18,6 +19,7 @@ module EditorBuffersTest
   end
 
   # "a.txt" (three lines), "b.txt", and "c.txt".
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -28,6 +30,7 @@ module EditorBuffersTest
 
   # The session under option.gt tabpages, where the top row shows tab
   # pages and :q and :bd keep Neovim's window rules.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.tabpages(keys)
     h = Carat::Doubles::EditorHarness.new(files: disk, config: Carat::Doubles::FixedConfig.with("option.gt tabpages\n"), rows: 24, cols: 80, plugins: [])
     h.open("a.txt")
@@ -36,16 +39,19 @@ module EditorBuffersTest
   end
 
   # The path the current window shows, "" for an unnamed buffer.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.path(h)
     current = h.buffer.path
     current.nil? ? "" : current
   end
 
   # E37 and E162 naming the buffer, as quitting over its changes shows.
+  #: (String) -> String
   def self.unsaved(name)
     "E37: No write since last change\nE162: No write since last change for buffer \"#{name}\""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_buffers")
 

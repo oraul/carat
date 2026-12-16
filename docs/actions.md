@@ -253,6 +253,8 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `plugin.finder.word` | `finder` | `<leader>fw` | Find a line in the files of the project by the word under the cursor, an empty search when the cursor is on no word |
 | `plugin.finder.next` | `finder` | `<C-n>`, `<Down>` in the finder | Highlight the next file in the finder |
 | `plugin.finder.previous` | `finder` | `<C-p>`, `<Up>` in the finder | Highlight the previous file in the finder |
+| `plugin.finder.page_down` | `finder` | `<C-d>` in the finder | Highlight the match half a page of the finder's list down, the list scrolling with it |
+| `plugin.finder.page_up` | `finder` | `<C-u>` in the finder | Highlight the match half a page of the finder's list up, the list scrolling with it |
 | `plugin.finder.open_split` | `finder` | `<C-x>`, `<C-s>` in the finder | Open the highlighted file in a horizontal split |
 | `plugin.finder.open_vsplit` | `finder` | `<C-v>` in the finder | Open the highlighted file in a vertical split |
 | `plugin.finder.open_tab` | `finder` | `<C-t>` in the finder | Open the highlighted file as a tab: a buffer tab under option.gt buffers, a tab page under option.gt tabpages |

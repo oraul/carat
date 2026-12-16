@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/control_text"
+require_relative "../carat/domain/rpc_framer"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -9,6 +10,7 @@ module DomainRpcFramerTest
 
   # The bodies a framer answers for the chunks, then "refused" when it
   # refused the stream.
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.bodies_of(chunks)
     framer = D::RpcFramer.new
     out = []
@@ -24,14 +26,17 @@ module DomainRpcFramerTest
     out
   end
 
+  #: (untyped, untyped) -> String # a table value is mixed
   def self.strip(text, limit)
     D::ControlText.strip(text.to_s, limit.to_i)
   end
 
+  #: (untyped, untyped) -> String # a table value is mixed
   def self.line(text, limit)
     D::ControlText.line(text.to_s, limit.to_i)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_rpc_framer")
 

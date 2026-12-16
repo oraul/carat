@@ -33,7 +33,7 @@ module EditorSyntaxTest
     words.join(" ")
   end
 
-  #: (Array[untyped]) -> Carat::Doubles::EditorHarness
+  #: (Array[untyped]) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(plugins)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.rb", "def go = \"hi\" # note\nx = 1\ny = 2\n")
@@ -56,16 +56,13 @@ module EditorSyntaxTest
   # A tokenizer that raises disables its plugin and leaves the buffer plain.
   class Boom < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "boom", version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["ruby"])
     end
 
     # Raises.
-    # @rbs filetype: String
-    # @rbs text: String
-    # @rbs state: Integer
-    # @rbs tokens: Array[Integer]
+    #: (String, String, Integer, Array[Integer]) -> Integer
     def tokenize(filetype, text, state, tokens)
       raise ArgumentError, "bad line"
     end
@@ -94,6 +91,7 @@ module EditorSyntaxTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_syntax")
 

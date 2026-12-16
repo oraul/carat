@@ -22,7 +22,7 @@ module Carat
         end
 
         # Returns the manifest.
-        # @rbs skip
+        #: () -> Carat::PluginApi::Manifest
         def manifest
           Carat::PluginApi::Manifest.new(name: NAME, version: "1.0.0", api_version: Carat::PluginApi::VERSION, actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["dockerfile"])
         end
@@ -42,10 +42,7 @@ module Carat
         end
 
         # Returns the state at the end of the line.
-        # @rbs filetype: String
-        # @rbs text: String
-        # @rbs state: Integer
-        # @rbs tokens: Array[Integer]
+        #: (String, String, Integer, Array[Integer]) -> Integer
         def tokenize(filetype, text, state, tokens)
           @tokenizer.call(text, state, tokens)
         end

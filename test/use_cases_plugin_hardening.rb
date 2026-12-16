@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -38,7 +39,7 @@ module UseCasesPluginHardeningTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       action = "plugin.#{@name}.go"
       Carat::PluginApi::Manifest.new(name: @name, version: "1.0.0", api_version: "2.0", actions: { action => "Go" }, commands: @commands, bindings: ["keymap.normal #{@keys} #{action}"], events: @events, options: [], option_types: {}, filetypes: [])
@@ -52,6 +53,7 @@ module UseCasesPluginHardeningTest
         r = host.run_ex("tabnew")
         @log << "activate #{r.ok} #{r.message}".rstrip
       end
+      nil
     end
 
     #: () -> Integer
@@ -78,6 +80,7 @@ module UseCasesPluginHardeningTest
       @runs += 1
       r = host.run_ex(command.name)
       @log << r.message unless r.ok
+      nil
     end
 
     #: (String, Carat::PluginApi::Context) -> void
@@ -130,6 +133,7 @@ module UseCasesPluginHardeningTest
         r = h.rename_path(h.working_directory.text, @arg, "c.txt")
         @log << "rename #{r.ok}"
       end
+      nil
     end
 
     private
@@ -147,17 +151,19 @@ module UseCasesPluginHardeningTest
   # A plugin whose manifest gives a string for its actions.
   class Crooked < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "crooked", version: "1.0.0", api_version: "2.0", actions: "nope", commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: [])
     end
   end
 
+  #: (String, String, Array[String]) -> UseCasesPluginHardeningTest::Rig
   def self.rig(name, mode, events)
     Rig.new(name, mode, events, {}, "<leader>r" + name[0, 1])
   end
 
   # An editor over a.txt and b.txt with the plugins, on a.txt.
+  #: (Array[untyped]) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(plugins)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -170,6 +176,7 @@ module UseCasesPluginHardeningTest
     h
   end
 
+  #: () -> void
   def self.main
     # The plugin host's hardening: every call into a plugin is guarded, events
     # are queued and bounded, buffers and windows are addressed by id, edits

@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/line_cache"
+require_relative "../carat/domain/motions"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -10,7 +11,7 @@ module DomainLineCacheTest
   # The code points of a decoded line and the display column where each
   # starts, with one more column, the width of the line, through the
   # readers, which a plain line answers without arrays.
-  #: (Carat::Domain::DecodedLine) -> Array[untyped]
+  #: (Carat::Domain::DecodedLine) -> Array[untyped] # the rows read are mixed
   def self.layout_of(decoded)
     codes = []
     cols = []
@@ -24,6 +25,7 @@ module DomainLineCacheTest
     [codes, cols]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_line_cache")
 

@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/container"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -11,10 +11,12 @@ require_relative "../carat/testing"
 module DomainContainerTest
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> bool # a table value is mixed
   def self.id_ok(text)
     Carat::Domain::Container.id?(text.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_container")
 

@@ -1,3 +1,5 @@
+require_relative "position"
+
 module Carat
   module Domain
     # The current position plus want_col, the column aimed for when moving

@@ -33,6 +33,7 @@ module EditorContainersPortTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_port")
 

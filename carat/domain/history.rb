@@ -86,7 +86,7 @@ module Carat
       #: (String) -> void
       def newer(typed)
         self.moved = false
-        return unless recalling && typed == recalled
+        return nil unless recalling && typed == recalled
         i = at + 1
         while i < entries.length
           entry = entries[i]
@@ -94,13 +94,14 @@ module Carat
             self.at = i
             self.recalled = entry
             self.moved = true
-            return
+            return nil
           end
           i += 1
         end
         self.at = entries.length
         self.recalled = prefix
         self.moved = true
+        nil
       end
     end
   end

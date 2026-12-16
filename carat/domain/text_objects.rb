@@ -297,8 +297,8 @@ module Carat
         return nil if opener.nil?
         found = find_closer(buffer, opener, open, close)
         return nil if found.nil?
-        start = opener
-        stop = found
+        start = Position.sure(opener)
+        stop = Position.sure(found)
         if around
           return Range.new(from: start, to: Position.new(row: stop.row, col: stop.col + 1), kind: :charwise, inclusive: false)
         end

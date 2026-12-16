@@ -241,6 +241,7 @@ module AdaptersIndentGuidesTest
     draw(s).cell(1, 1).code
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_indent_guides")
 

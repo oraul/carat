@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/options"
+require_relative "../carat/domain/start_art"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -9,6 +10,7 @@ module DomainIconsTest
   I = Carat::Domain::Icons
 
   # Every name has a glyph in every set, with the set's character class.
+  #: (String) -> String
   def self.classify(glyph)
     codes = glyph.codepoints
     return "empty" if codes.empty?
@@ -26,10 +28,12 @@ module DomainIconsTest
   end
 
   # The names whose glyph in the set is the glyph.
+  #: (untyped, untyped) -> Array[String] # a table value is mixed
   def self.holders(glyph, set)
     I::NAMES.select { |name| I.glyph(name, set) == glyph }
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_icons")
 

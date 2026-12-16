@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/manifest_check"
+require_relative "../carat/plugins/dockerfile/plugin"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -17,17 +18,17 @@ module PluginsDockerfileTokensTest
   # The tokens of each line, tokenized in order from state 0, as
   # "Group:text" words, a line with no token as "". A table row's lines
   # are untyped, so each is converted before it reaches the tokenizer.
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.show(lines)
     out = []
     state = 0
     lines.each do |line|
       tokens = Array.new(0, 0)
-      text = line.to_s
-      state = TK.call(text, state, tokens)
+      state = TK.call(line.to_s, state, tokens)
       words = []
       i = 0
       while i + 2 < tokens.length
-        words << "#{G::NAMES[tokens[i + 2]]}:#{text[tokens[i], tokens[i + 1]]}"
+        words << "#{G::NAMES[tokens[i + 2]]}:#{line[tokens[i], tokens[i + 1]]}"
         i += 3
       end
       out << words.join(" ")
@@ -35,6 +36,7 @@ module PluginsDockerfileTokensTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_dockerfile_tokens")
 

@@ -121,6 +121,7 @@ module EditorFinderGrepStreamTest
     words.length < 2 ? -1 : words[1].to_s.to_i
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_grep_stream")
 

@@ -211,13 +211,15 @@ module Carat
           read_token
           step
         end
-        return unless @error.empty?
+        return nil unless @error.empty?
         refuse("E54: Unmatched \\(") unless @starts.empty?
+        nil
       end
 
       #: (String) -> void
       def refuse(message)
         @error = message if @error.empty?
+        nil
       end
 
       # Reads the next token into @code and @kind.
@@ -227,7 +229,7 @@ module Carat
         if code != 92 || @pos >= @bytes
           @code = code
           @kind = special_plain?(code) ? SPECIAL : LITERAL
-          return
+          return nil
         end
         code = next_code
         @code = code
@@ -236,6 +238,7 @@ module Carat
         else
           @kind = special_escaped?(code) ? SPECIAL : LITERAL
         end
+        nil
       end
 
       # The code point at @pos, which moves past it; U+FFFD for a byte
@@ -292,6 +295,7 @@ module Carat
         else
           special(code)
         end
+        nil
       end
 
       # The name of a special character as typed in the current mode, for
@@ -321,6 +325,7 @@ module Carat
         when 37 then percent
         else refuse("Not implemented: #{typed(code)} in a pattern")
         end
+        nil
       end
 
       # ^ anchors where a branch starts, once: a second ^ right after it
@@ -330,12 +335,13 @@ module Carat
       def caret
         if !@at_start || @caret_seen
           literal(94)
-          return
+          return nil
         end
         @out << "^"
         @can_multi = false
         @after_multi = false
         @caret_seen = true
+        nil
       end
 
       # $ anchors at the end of the pattern and before \| or \).
@@ -343,12 +349,13 @@ module Carat
       def dollar
         unless dollar_ends?
           literal(36)
-          return
+          return nil
         end
         @out << "$"
         @can_multi = false
         @after_multi = false
         @at_start = false
+        nil
       end
 
       #: () -> bool
@@ -369,9 +376,10 @@ module Carat
       def star
         if @at_start
           literal(42)
-          return
+          return nil
         end
         multi("*", 42)
+        nil
       end
 
       # A multi after the last atom: "*", "+", or "?".
@@ -382,6 +390,7 @@ module Carat
         @out << text
         @can_multi = false
         @after_multi = true
+        nil
       end
 
       # \{n,m}, \{n}, \{n,}, \{,m}, \{}, and their lazy forms \{-...}.
@@ -423,6 +432,7 @@ module Carat
         grow(@last * (factor > 1 ? factor - 1 : 0))
         @can_multi = false
         @after_multi = true
+        nil
       end
 
       # The decimal number at @pos, -1 when there is none; a number past
@@ -454,6 +464,7 @@ module Carat
         end
         text << ")"
         atom(text, codes.length > 0 ? codes.length : 1)
+        nil
       end
 
       # A group, capturing when capturing is true.
@@ -471,6 +482,7 @@ module Carat
         @caret_seen = false
         @can_multi = false
         @after_multi = false
+        nil
       end
 
       #: () -> void
@@ -483,6 +495,7 @@ module Carat
         @at_start = false
         @can_multi = true
         @after_multi = false
+        nil
       end
 
       #: () -> void
@@ -492,6 +505,7 @@ module Carat
         @caret_seen = false
         @can_multi = false
         @after_multi = false
+        nil
       end
 
       # \< and \>: a word boundary, after which no multi may follow.
@@ -501,6 +515,7 @@ module Carat
         @at_start = false
         @can_multi = false
         @after_multi = false
+        nil
       end
 
       # \%( opens a group; every other \% item is not implemented.
@@ -509,9 +524,10 @@ module Carat
         if @pos < @bytes && @source.getbyte(@pos) == 40
           @pos += 1
           open_group(false)
-          return
+          return nil
         end
         refuse("Not implemented: #{typed(37)} in a pattern")
+        nil
       end
 
       # A backslash and a letter or digit.
@@ -521,7 +537,7 @@ module Carat
         set = class_of(name)
         unless set.empty?
           atom(set, 1)
-          return
+          return nil
         end
         case name
         when "c" then @case_flag = 1
@@ -535,6 +551,7 @@ module Carat
         when "r" then atom("\\r", 1)
         else refuse("Not implemented: \\#{name} in a pattern")
         end
+        nil
       end
 
       # The bracket expression of a class escape, "" for another letter.
@@ -573,12 +590,14 @@ module Carat
         @at_start = false
         @can_multi = true
         @after_multi = false
+        nil
       end
 
       #: (Integer) -> void
       def grow(size)
         @size += size
         refuse(TOO_BIG) if @size > MAX_SIZE
+        nil
       end
 
       # A character that matches itself.
@@ -586,6 +605,7 @@ module Carat
       def literal(code)
         @upper = true if code >= 65 && code <= 90
         atom(literal_text(code), 1)
+        nil
       end
 
       # How a character that matches itself is written for the engine.
@@ -611,7 +631,7 @@ module Carat
         stop = VimPattern.collection_close(@source, @pos)
         if stop < 0
           literal(91)
-          return
+          return nil
         end
         out = +"["
         if @pos < stop && @source.getbyte(@pos) == 94
@@ -644,10 +664,11 @@ module Carat
           out << class_text(code)
           previous = code
         end
-        return unless @error.empty?
+        return nil unless @error.empty?
         @pos = stop + 1
         out << "]"
         atom(out, 1)
+        nil
       end
 
       # One character of a collection at @pos, which moves past it, with

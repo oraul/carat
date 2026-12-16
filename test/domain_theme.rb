@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/adapters/sgr_table"
+require_relative "../carat/domain/options"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -348,12 +349,14 @@ module DomainThemeTest
   end
 
   # The options of text read as the project file.
+  #: (String) -> Carat::Domain::Options
   def self.theme_of(text)
     config = D::Config.new
     config.read(".caratrc", text, false)
     D::Options.from_config(config)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme")
 

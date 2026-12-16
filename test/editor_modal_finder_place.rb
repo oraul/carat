@@ -8,12 +8,14 @@ require_relative "../carat/testing"
 # The finder and the grep picker are modal floats with one place on every
 # screen (docs/design.md section 9): the top border on row 2, the bottom
 # border on rows - 4 so a dimmed code row is free above and below, the box
-# min(cols - 2, 140) wide and centred by floor. Checked on the drawn boxes
-# at 80 by 24, 120 by 36, and 160 by 48, rows and columns 0-based.
+# cols - 2 wide from column 1. Checked on the drawn boxes
+# at 80 by 24, 120 by 36, 160 by 48, and 200 by 50, rows and columns
+# 0-based.
 # Scenario: The finder stands on row 2 at every size.
 module EditorModalFinderPlaceTest
   ROOT = "/p"
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -23,6 +25,7 @@ module EditorModalFinderPlaceTest
   end
 
   # The picker of the keys over the files at the size.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows.to_i, cols.to_i, [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/alpha.rb")
@@ -33,6 +36,7 @@ module EditorModalFinderPlaceTest
   # The first row, the last row, the first column, and the last column of
   # the place of the floats of the layer, as one text: their boxes and the
   # row and the column of their depth step, a cell each.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.extent(h)
     layer = h.state.tab.floats
     first = layer.at(0)
@@ -48,18 +52,20 @@ module EditorModalFinderPlaceTest
     "rows #{top}-#{bottom}, cols #{first.box_left}-#{last.box_right}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_modal_finder_place")
 
     # Scenario "The finder and grep stand on row 2": rows 2 to rows - 4,
-    # centred at min(cols - 2, 140) wide: cols 1-78 at 80, 1-118 at 120,
-    # 10-149 at 160.
+    # cols - 2 wide from column 1: cols 1-78 at 80, 1-118 at 120, 1-158 at
+    # 160, and 1-198 at 200.
     want = {
       80 => "rows 2-20, cols 1-78",
       120 => "rows 2-32, cols 1-118",
-      160 => "rows 2-44, cols 10-149"
+      160 => "rows 2-44, cols 1-158",
+      200 => "rows 2-46, cols 1-198"
     }
-    sizes = [[24, 80], [36, 120], [48, 160]]
+    sizes = [[24, 80], [36, 120], [48, 160], [50, 200]]
     sizes.each do |size|
       rows = size[0].to_i
       cols = size[1].to_i

@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/plugins/explorer/git_state"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -21,6 +21,7 @@ module PluginsExplorerGitConflictTest
     state.letter("#{ROOT}/f.rb")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_explorer_git_conflict")
 

@@ -1,5 +1,6 @@
 require_relative "../../plugin_api"
 require_relative "node"
+require_relative "node_list"
 require_relative "file_icons"
 require_relative "git_state"
 
@@ -21,7 +22,7 @@ module Carat
         # @rbs @show_hidden: bool
         # @rbs @ignore: Array[String]
         # @rbs @marked: String
-        # @rbs @nodes: Array[untyped]
+        # @rbs @nodes: Array[Node]
         # @rbs @git: GitState
         # @rbs @width: Integer
         # @rbs @dot: String
@@ -233,8 +234,8 @@ module Carat
         def walk(host, dir, depth)
           entries = children(host, dir, depth)
           i = 0
-          while i < entries.length
-            n = child(entries, i)
+          while i < entries.count
+            n = entries.at(i)
             @nodes << n
             walk(host, n.path, depth + 1) if n.directory && @expanded.key?(n.path)
             i += 1
@@ -243,12 +244,15 @@ module Carat
 
         # The visible entries of dir as nodes, directories first, each
         # group sorted by name ignoring case.
-        #: (PluginApi::Host, String, Integer) -> Array[untyped]
+        #: (PluginApi::Host, String, Integer) -> NodeList
         def children(host, dir, depth)
-          out = []
+          out = NodeList.new
           listing = host.list_dir(dir)
           return out unless listing.ok
-          names = sorted(visible(listing.lines))
+          listed = [""]
+          listed.clear
+          listing.lines.each { |name| listed << name.to_s }
+          names = sorted(visible(listed))
           dirs = []
           files = []
           i = 0
@@ -265,20 +269,15 @@ module Carat
           end
           i = 0
           while i < dirs.length
-            out << dirs[i]
+            out.add(dirs[i])
             i += 1
           end
           i = 0
           while i < files.length
-            out << files[i]
+            out.add(files[i])
             i += 1
           end
           out
-        end
-
-        #: (Array[untyped], Integer) -> Node
-        def child(list, i)
-          list[i]
         end
 
         # The names left after dropping hidden ones (unless shown) and

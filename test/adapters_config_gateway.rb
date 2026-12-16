@@ -26,8 +26,7 @@ module AdaptersConfigGatewayTest
   # A file system whose project file is there but raises on read.
   class UnreadableFiles < Carat::Doubles::MemoryFiles
     # Raises for the project file and reads the others.
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       raise ArgumentError, "Permission denied" if path == PROJECT
       super(path, limit)
@@ -50,6 +49,7 @@ module AdaptersConfigGatewayTest
 
   # A file system holding one hostile arrangement of the user and project
   # files, by name.
+  #: (String) -> Carat::Doubles::MemoryFiles
   def self.hostile(kind)
     files = Carat::Doubles::MemoryFiles.new
     case kind
@@ -82,16 +82,19 @@ module AdaptersConfigGatewayTest
   end
 
   # The configuration the gateway reads over the files.
+  #: (untyped) -> Carat::Domain::Config # a table value is mixed
   def self.load(files)
     Carat::Adapters::RcConfigGateway.new(files: files).load
   end
 
   # The tabstop the configuration sets and its problems.
+  #: (untyped) -> Array[untyped] # a table value is mixed
   def self.tabstop(files)
     config = load(files)
     [D::Options.from_config(config).tabstop, config.report]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_config_gateway")
 

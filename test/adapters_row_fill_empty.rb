@@ -19,6 +19,7 @@ module AdaptersRowFillEmptyTest
   # An editor of the size over a root whose only entries are ignored, so
   # the tree lists none, with the tree opened and focused; with the entries
   # shown when full.
+  #: (Integer, Integer, bool) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, full)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/p")
@@ -31,6 +32,7 @@ module AdaptersRowFillEmptyTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_row_fill_empty")
     side = H::SIDEBAR_LAYER

@@ -39,7 +39,7 @@ module EditorContainersLogsTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "prober", version: "1.0.0", api_version: "2.25",
@@ -61,11 +61,12 @@ module EditorContainersLogsTest
       if name == "plugin.prober.cancel"
         cancelled = host.cancel_task(@task)
         @responses << (cancelled.ok ? "cancelled #{@task}" : "failed #{cancelled.message}")
-        return
+      else
+        response = host.follow_container_logs(name == "plugin.prober.follow" ? ID : "--all")
+        @task = response.task if response.ok
+        @responses << (response.ok ? "ok #{response.task} #{response.buffer}" : "failed #{response.message}")
       end
-      response = host.follow_container_logs(name == "plugin.prober.follow" ? ID : "--all")
-      @task = response.task if response.ok
-      @responses << (response.ok ? "ok #{response.task} #{response.buffer}" : "failed #{response.message}")
+      nil
     end
   end
 
@@ -187,6 +188,7 @@ module EditorContainersLogsTest
     false
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_logs")
 

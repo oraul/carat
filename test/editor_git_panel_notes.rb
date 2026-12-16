@@ -23,6 +23,7 @@ module EditorGitPanelNotesTest
   # A trusted editor of the size over a.txt in a repository at /project with
   # the git plugin alone, the panel opened over the status; a status of nil
   # runs past its deadline.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, status)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -43,6 +44,7 @@ module EditorGitPanelNotesTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_panel_notes")
     sizes = [[24, 80, 24], [36, 120, 33], [48, 160, 36]]

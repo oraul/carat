@@ -19,6 +19,7 @@ module EditorCompletionFrameTest
 
   # An editor of the size on a.txt holding "_tail" and the three
   # candidates, "fi" typed at the start of its line, so the popup shows.
+  #: (Integer, Integer, String, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, text, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text.to_s)
@@ -33,24 +34,28 @@ module EditorCompletionFrameTest
   end
 
   # The popup's float.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.popup(h)
     floats = h.state.tab.floats
     floats.at(floats.index_of(h.assembly.completion_menu.float_id))
   end
 
   # The screen column of the typed word's first character.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.word_col(h)
     window = h.state.tab.layout_window
     window.col + window.gutter_width(h.state.options) + window.cursor.col - window.left - 2
   end
 
   # The screen row of the cursor.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.cursor_row(h)
     window = h.state.tab.layout_window
     window.row + window.row_offset(window.cursor.row)
   end
 
   # The codes of the cells at the columns from from, count of them, joined.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.codes(h, row, from, count)
     out = +""
     i = 0
@@ -61,6 +66,7 @@ module EditorCompletionFrameTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_completion_frame")
 

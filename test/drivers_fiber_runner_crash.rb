@@ -18,13 +18,13 @@ module DriversFiberRunnerCrashTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @log << "run"
       raise "crashed on purpose"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply #{result.length}"
     end
@@ -42,12 +42,21 @@ module DriversFiberRunnerCrashTest
 
   # Language services whose poll raises.
   class Failing < Carat::Doubles::FakeLanguageServices
-    # @rbs state: Carat::Domain::EditorState
+    #: (Carat::Domain::EditorState) -> bool
     def poll(state)
       raise "poll failed"
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_crash")
 
@@ -55,7 +64,7 @@ module DriversFiberRunnerCrashTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     log = [""]
     log.clear
-    runner.submit(Crashing.new(log))
+    runner.submit(as_task(Crashing.new(log)))
     runner.tick(0.0)
     t.assert_equal([["run", "abandon", "crashed", "apply 0"], 1, 0], [log, runner.failures, runner.running.length], "a task that raised abandons what it holds, is told it crashed, and applies an empty result")
 
@@ -66,7 +75,7 @@ module DriversFiberRunnerCrashTest
     config = Carat::Doubles::FixedConfig.new(value: Carat::Doubles::FixedConfig.defaults)
     assembly = Carat::Adapters::EditorAssembly.new(terminal: terminal, clock: clock, files: files, config: config, processes: Carat::Doubles::FakeProcesses.new, messages: Carat::Doubles::MemoryQueue.new, completions: Carat::Doubles::FixedCompletions.new, tasks: runner, containers: Carat::Doubles::FakeContainers.new(tasks: Carat::Doubles::ManualAsync.new), plugin_list: [])
     idle = Carat::Adapters::IdleTask.new(state: assembly.state, tasks: runner, clock: clock, services: Failing.new, notices: assembly.notices, show_completion: assembly.show_completion, completion_request: assembly.completions.shared_request, show_hover: assembly.show_hover, hover: assembly.hover, show_definition: assembly.show_definition, show_signature: assembly.show_signature, signature: assembly.signature, plugins: assembly.plugins)
-    runner.submit(idle)
+    runner.submit(as_task(idle))
     runner.tick(0.0)
     t.assert_equal([true, 2, 0], [idle.done, runner.failures, runner.running.length], "an idle task whose slice raised is done")
 

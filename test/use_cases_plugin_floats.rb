@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -8,6 +9,7 @@ module UseCasesPluginFloatsTest
   API = Carat::PluginApi
 
   # A 12 by 40 editor on "a.txt".
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -18,6 +20,7 @@ module UseCasesPluginFloatsTest
 
   # The step of the frame the host answers to the plugin "test" for a
   # bordered float on a terminal of that many colors, with NO_COLOR or not.
+  #: (Integer, bool) -> Integer
   def self.step_at(colors, plain)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -30,18 +33,21 @@ module UseCasesPluginFloatsTest
 
   # Opens a float as the plugin "test", entered or not; answers the
   # window id.
+  #: (Carat::Doubles::EditorHarness, bool) -> Integer
   def self.open(h, enter)
-    options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 2, width: 10, border: true, title: "", z: 50, enter: enter)
+    options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 2, width: 10, border: true, title: "", z: 50, enter: enter, wrap: false)
     h.plugins.window_requests.open_float("test", options, ["alpha", "beta"]).window
   end
 
   # The window id of the plugin's unlisted float the request helper finds
   # for the plugin and id, -1 for none.
+  #: (Carat::Doubles::EditorHarness, String, Integer) -> Integer
   def self.found(h, name, id)
     float = h.plugins.window_requests.unlisted_float(name, id)
     float.nil? ? -1 : float.window.id
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugin_floats")
 
@@ -71,7 +77,7 @@ module UseCasesPluginFloatsTest
     t.assert_equal([1, 1, 0, 0, 0], [step_at(d::TRUECOLOR, false), step_at(d::COLORS_256, false), step_at(d::COLORS_16, false), step_at(d::COLORS_256, true), step_at(d::TRUECOLOR, true)], "FloatFrame#step is 1 at 24 bits and 256 colors, 0 at 16 colors and under NO_COLOR")
     t.assert_equal(0, API::FloatFrame.failure("no").step, "a failed frame takes no step")
     t.assert_equal([true, 1, 1, 1, 1], [API::FloatFrame.success(1, 1, 1, 1).ok, API::FloatFrame.success(1, 1, 1, 1).edge, API::FloatFrame.success(1, 1, 1, 1).padding, API::FloatFrame.success(1, 1, 1, 1).margin, API::FloatFrame.success(1, 1, 1, 1).step], "success carries the step")
-    t.assert_equal("2.25", API::VERSION, "the plugin API is 2.25")
+    t.assert_equal("2.26", API::VERSION, "the plugin API is 2.26")
     t.finish
   end
 end

@@ -1,0 +1,7 @@
+ok   a comment ending in ' end' leaves the pins of the record read
+ok   a comment ending in ';end' leaves the pins of the record read
+ok   a comment of another ending leaves the pins of the record read
+ok   a record with a comment ending in ' end' and no pin is refused
+ok   a one-line record with that comment is still refused
+ok   a one-line record is still refused, not given a later pin
+lint_record_comment: 6 passed, 0 failed

@@ -1,4 +1,5 @@
 require_relative "vim_pattern"
+require_relative "ex_command"
 
 module Carat
   module Domain

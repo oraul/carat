@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/buffer"
+require_relative "../carat/domain/buffer_feed"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -9,16 +10,19 @@ module DomainUndoTreeTest
 
   # A buffer with one edit per call: x at the start of row 0, each closed
   # as a transaction of its own and so an undo state.
+  #: (Array[String]) -> Carat::Domain::Buffer
   def self.buffer_of(lines)
     D::Buffer.new(lines: lines, path: nil, line_ending: "\n")
   end
 
+  #: (Carat::Domain::Buffer) -> void
   def self.cut(b)
     b.begin_transaction(D::Position.new(row: 0, col: 0))
     b.delete(D::Range.charwise(D::Position.new(row: 0, col: 0), D::Position.new(row: 0, col: 1)))
     b.commit_transaction(D::Position.new(row: 0, col: 0))
   end
 
+  #: (Carat::Domain::Buffer) -> Integer
   def self.undo(b)
     tree = b.undo
     b.begin_history(D::Position.new(row: 0, col: 0))
@@ -27,6 +31,7 @@ module DomainUndoTreeTest
     b.settle_saved
   end
 
+  #: (Carat::Domain::Buffer, Integer) -> Integer
   def self.go(b, target)
     tree = b.undo
     path = tree.path_to(target)
@@ -45,6 +50,7 @@ module DomainUndoTreeTest
     b.settle_saved
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_undo_tree")
 

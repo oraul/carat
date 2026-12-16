@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/plugins/git_signs/line_diff"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -20,6 +20,7 @@ module PluginsGitSignsDiffTest
   end
 
   # The marks of the buffer text against the text at HEAD, as letters.
+  #: (untyped, untyped) -> String # a table value is mixed
   def self.marks_of(old_text, new_text)
     out = +""
     D.marks(lines_of(old_text.to_s, false), lines_of(new_text.to_s, true)).each { |mark| out << LETTERS[mark] }
@@ -35,6 +36,7 @@ module PluginsGitSignsDiffTest
     list.join(" ")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_signs_diff")
 

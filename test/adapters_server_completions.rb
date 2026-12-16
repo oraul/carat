@@ -81,13 +81,14 @@ module AdaptersServerCompletionsTest
 
   # An editor over an empty a.rb in the trusted /project with ruby-lsp
   # installed, its initialize answered with the capabilities given.
+  #: (Hash[String, untyped]) -> AdaptersServerCompletionsTest::Rig # a table value is mixed
   def self.rig(capabilities)
     rig_with(capabilities, "")
   end
 
   # rig with the lines of extra added to the user file; the Dockerfile
   # of the project and the docker-langserver program are there too.
-  #: (Hash[String, untyped], String) -> Rig
+  #: (Hash[String, untyped], String) -> Rig # a table value is mixed
   def self.rig_with(capabilities, extra)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -113,11 +114,13 @@ module AdaptersServerCompletionsTest
   end
 
   # A server that completes.
+  #: () -> AdaptersServerCompletionsTest::Rig
   def self.completing
     rig({ "completionProvider" => { "triggerCharacters" => ["."] }, "textDocumentSync" => { "change" => 2 } })
   end
 
   # Idle ticks until a request of the method was sent, at most limit.
+  #: (AdaptersServerCompletionsTest::Rig, String, Integer) -> void
   def self.until_sent(r, name, limit)
     n = 0
     while n < limit.to_i && !r.sent.include?(name.to_s)
@@ -128,6 +131,7 @@ module AdaptersServerCompletionsTest
   end
 
   # The last body sent with the method, parsed.
+  #: (AdaptersServerCompletionsTest::Rig, String) -> untyped # the rows read are mixed
   def self.last_of(r, name)
     bodies = r.processes.bodies
     i = bodies.length - 1
@@ -140,24 +144,29 @@ module AdaptersServerCompletionsTest
   end
 
   # Answers the request of an id with the items.
+  #: (AdaptersServerCompletionsTest::Rig, untyped, Array[untyped]) -> void # a table value is mixed
   def self.answer(r, id, items)
     r.messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => id.to_i, "result" => { "isIncomplete" => false, "items" => items } }))
   end
 
+  #: (String, Integer) -> Hash[String, untyped] # the rows read are mixed
   def self.item(label, kind)
     { "label" => label.to_s, "kind" => kind.to_i }
   end
 
+  #: () -> Array[untyped] # the rows read are mixed
   def self.three
     [item("file_name", 6), item("filter", 3), item("final", 14)]
   end
 
   # An item with data the server wants back when resolving.
+  #: (String, Integer, Integer) -> Hash[String, untyped] # the rows read are mixed
   def self.described(label, kind, n)
     { "label" => label.to_s, "kind" => kind.to_i, "data" => { "n" => n.to_i } }
   end
 
   # The rows of the documentation float, empty when none shows.
+  #: (AdaptersServerCompletionsTest::Rig) -> Array[String]
   def self.docs_lines(r)
     menu = r.assembly.completion_menu
     floats = r.assembly.state.tab.floats
@@ -190,10 +199,12 @@ module AdaptersServerCompletionsTest
   end
 
   # How many times a method was sent.
+  #: (AdaptersServerCompletionsTest::Rig, String) -> Integer
   def self.count_of(r, name)
     r.sent.count(name.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_server_completions")
 

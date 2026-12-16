@@ -63,7 +63,11 @@ module Carat
         plugin = entry.plugin
         text = @text
         tokens = @tokens
-        ok = guarded(entry) { @end_state = state_of(plugin.tokenize(syntax, text, start, tokens)) }
+        ok = guarded(entry) do
+          returned = plugin.tokenize(syntax, text, start, tokens)
+          @end_state = returned.is_a?(Integer) ? returned.to_i : 0
+          @end_state = 0 if @end_state < 0
+        end
         ok ? @end_state : Domain::SyntaxLine::FAILED
       end
 
@@ -87,17 +91,6 @@ module Carat
           i += 3
         end
         copy
-      end
-
-      private
-
-      # A returned state as the host keeps it: a non-negative integer, 0
-      # for anything else.
-      #: (untyped) -> Integer
-      def state_of(value)
-        return 0 unless value.is_a?(Integer)
-        state = value.to_i
-        state < 0 ? 0 : state
       end
     end
   end

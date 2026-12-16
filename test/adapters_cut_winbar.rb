@@ -19,6 +19,7 @@ module AdaptersCutWinbarTest
 
   # The window of a reading view of sample.md whose one row is the heading
   # section, the cursor on it, width cells wide.
+  #: (String, Integer) -> Carat::Domain::Window
   def self.reading(section, width)
     buffer = D::Buffer.new(lines: ["text"], path: nil, line_ending: "\n")
     buffer.owner = D::Buffer::READING_OWNER
@@ -32,6 +33,7 @@ module AdaptersCutWinbarTest
   end
 
   # The winbar of the window painted on a frame of one row, 30 cells wide.
+  #: (Carat::Domain::Window, bool) -> Carat::Domain::Frame
   def self.painted(window, ascii)
     frame = D::Frame.new(rows: 1, cols: 30)
     BAR.paint(frame, window, 0, true, ascii)
@@ -39,6 +41,7 @@ module AdaptersCutWinbarTest
   end
 
   # The highlight of count cells of the frame's row from column from.
+  #: (Carat::Domain::Frame, Integer, Integer) -> Array[Integer]
   def self.groups(frame, from, count)
     out = [0]
     out.clear
@@ -50,6 +53,7 @@ module AdaptersCutWinbarTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_cut_winbar")
 

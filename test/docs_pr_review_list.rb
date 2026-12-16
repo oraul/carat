@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # id, the last after "and".
 module DocsPrReviewListTest
   # The line of a text that starts with a prefix, or an empty string.
+  #: (String, String) -> String
   def self.line_starting(text, prefix)
     text.split("\n").each do |line|
       return line if line.start_with?(prefix)
@@ -18,6 +19,7 @@ module DocsPrReviewListTest
   end
 
   # The ids of the review tasks of tasks.md after round 1 (8.x).
+  #: (String) -> Array[String]
   def self.later_ids(tasks)
     ids = []
     tasks.split("\n").each do |line|
@@ -28,6 +30,7 @@ module DocsPrReviewListTest
     ids
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("docs_pr_review_list")
     dir = "openspec/changes/archive/2026-12-04-facet-polish"

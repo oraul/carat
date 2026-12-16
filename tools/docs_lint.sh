@@ -39,12 +39,19 @@
 #             QUEUE_BUDGET_FEATURE or QUEUE_BUDGET_BACKLOG; only the lane
 #             being checked
 #             (own_lane, DOCS_LINT_LANE feature, backlog, or all), both on
-#             main, a detached head, and a branch adding a sprint file
+#             main, a detached head, and a branch adding a plan.md
 #   placeholders  no line of docs/actions.md, docs/compatibility.md, or
 #             docs/codebase-map.md, and no line of a file under carat/ or
 #             config/, holds "TODO: ", and no comment line of a file under
 #             test/ does: the text the generators of tools/new.sh write
 #             for an author to replace, so none reaches a merge
+#   freeze    only the plan.md a branch adds is edited or deleted by it:
+#             a branch, a planner's too, that edits or deletes an
+#             openspec/changes/NAME/plan.md, an archived one too, which
+#             stood at the merge base of BASE, committed (a merge
+#             commit's too), swapped for a symlink, or staged, fails,
+#             but for the archive move of its own change's plan.md, byte
+#             for byte, into openspec/changes/archive/DATE-NAME/plan.md
 #   required  each file of REQUIRED exists (docs/design.md, the binding look)
 set -u
 
@@ -288,13 +295,16 @@ $hits"
 # the lane whose queue holds the checked change's item (own_change), else
 # the branch's type: feature/ the feature lane, another type the backlog
 # lane. Main and a detached head (CI) check all lanes.
-# planner_branch: whether the branch adds a sprint file from BASE, committed
-# or staged, which
-# only the planner does, moving items out of both lane queues.
+# planner_branch: whether the branch adds a plan.md
+# (openspec/changes/NAME/plan.md, not one under openspec/changes/archive/,
+# which an archive move adds) from BASE, committed or staged, which
+# only the planner does, moving items out of both lane queues; it lifts no
+# freeze, which check_freeze holds for every branch.
 planner_branch() {
-  [ -n "$(git log --first-parent --no-merges --no-renames --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'docs/sprints/sprint.*.md' 2>/dev/null |
+  [ -n "$({ git log --first-parent --no-merges --no-renames --diff-filter=A --name-only --format= "${BASE:-origin/main}..HEAD" -- 'openspec/changes/*/plan.md' 2>/dev/null |
       while IFS= read -r p; do [ -z "$p" ] || ! git cat-file -e "HEAD:$p" 2>/dev/null || echo "$p"; done
-    git diff --cached --no-renames --name-only --diff-filter=A -- 'docs/sprints/sprint.*.md' 2>/dev/null)" ]
+    git diff --cached --no-renames --name-only --diff-filter=A -- 'openspec/changes/*/plan.md' 2>/dev/null; } |
+      grep -E '^openspec/changes/[^/]+/plan[.]md$' | grep -v '^openspec/changes/archive/')" ]
 }
 
 own_lane() {
@@ -413,6 +423,47 @@ $hits"
   [ $failed -ne $start ] || ok "no TODO: placeholder in the files the generators write"
 }
 
+# frozen_plans: the plan.md paths that the commits of the branch from BASE,
+# and its staged changes, change (modify, delete, or swap for a symlink:
+# every status but an add), one "STATUS<tab>PATH" per line, an archived
+# plan.md (openspec/changes/archive/DATE-NAME/plan.md) as well as an open
+# one: the archive move of a change is an add there. The net change
+# of the merge base against HEAD is read too, for an edit that only a merge
+# commit carries.
+frozen_plans() {
+  { git log --first-parent --no-merges --no-renames --name-status --format= "${BASE:-origin/main}..HEAD" -- 'openspec/changes/*/plan.md' 2>/dev/null
+    git diff --no-renames --name-status "$(git merge-base "${BASE:-origin/main}" HEAD 2>/dev/null)" HEAD -- 'openspec/changes/*/plan.md' 2>/dev/null
+    git diff --cached --no-renames --name-status -- 'openspec/changes/*/plan.md' 2>/dev/null; } |
+    awk -F'\t' '$1 != "A" && $2 ~ /^openspec\/changes\/([^\/]+|archive\/[^\/]+)\/plan[.]md$/ { print }' | sort -u
+}
+
+# archived_plan NAME PATH: the index holds, under
+# openspec/changes/archive/DATE-NAME/plan.md, the very bytes PATH had
+# where the branch began (an archive move of the change's plan.md).
+archived_plan() {
+  old=$(git rev-parse "$(git merge-base "${BASE:-origin/main}" HEAD 2>/dev/null)":"$2" 2>/dev/null) || return 1
+  git ls-files -s -- 'openspec/changes/archive/*/plan.md' |
+    awk -v blob="$old" -v name="$1" '$2 == blob { n = $4; sub(/^openspec\/changes\/archive\/[0-9]+-[0-9]+-[0-9]+-/, "", n); sub(/\/plan[.]md$/, "", n); if (n == name) found = 1 } END { exit !found }'
+}
+
+check_freeze() {
+  gate=freeze
+  start=$failed
+  own=$(own_change) || own=""
+  tab=$(printf '\t')
+  mb=$(git merge-base "${BASE:-origin/main}" HEAD 2>/dev/null) || mb=""
+  hits=$(frozen_plans | while IFS="$tab" read -r st path; do
+    # a plan.md the branch adds stood nowhere at its base: its own
+    [ -z "$mb" ] || git cat-file -e "$mb:$path" 2>/dev/null || continue
+    name=${path#openspec/changes/}
+    name=${name%/plan.md}
+    [ "$st" = D ] && [ "$name" = "$own" ] && archived_plan "$name" "$path" && continue
+    printf '%s ' "$path"
+  done)
+  [ -z "$hits" ] || bad "a plan.md is the planner's, frozen once written, but this branch edits or deletes: $hits"
+  [ $failed -ne $start ] || ok "no plan.md is edited or deleted but by its own archive move"
+}
+
 check_budgets
 check_required
 check_paragraphs
@@ -422,5 +473,6 @@ check_wraps
 check_paths
 check_refs
 check_queue
+check_freeze
 check_placeholders
 [ "$failed" -eq 0 ]

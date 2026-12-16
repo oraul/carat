@@ -18,6 +18,7 @@ module AdaptersNoticeTitleTest
   # An editor of the size with a tab row on a.txt, with the user's lines,
   # NO_COLOR when plain, holding an info, a warning, and an error notice
   # of 16 cells, so the frame is 20 cells wide.
+  #: (Integer, Integer, String, bool) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, user, plain)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -34,11 +35,13 @@ module AdaptersNoticeTitleTest
 
   # The glyph's code and the three title cells' groups of the border row, from
   # the blank after the corner: the blank, the glyph, the blank.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Array[Integer]
   def self.title(h, row, left)
     glyph = h.frame.code_at(row, left + 2)
     [glyph, h.frame.hl_at(row, left + 1), h.frame.hl_at(row, left + 2), h.frame.hl_at(row, left + 3)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_notice_title")
 

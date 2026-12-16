@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
 require_relative "../carat/testing"
 require_relative "domain_theme"
 
@@ -42,6 +42,7 @@ module DomainThemeGroupsTest
     count
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_groups")
     bold = D::Theme::BOLD

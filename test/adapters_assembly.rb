@@ -9,12 +9,14 @@ module AdaptersAssemblyTest
   # The labels of the holders whose object is not the expected one, by
   # identity: equal values are not enough, since a keyword default would
   # build a second object that compares equal while sharing nothing.
+  #: (untyped, Array[untyped]) -> Array[untyped] # a table value is mixed
   def self.strangers(expected, holders)
     out = []
     holders.each { |label, held| out << label unless held.equal?(expected) }
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_assembly")
 

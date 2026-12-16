@@ -22,8 +22,6 @@
 # Numeric, Range, Enumerator, Exception, and the class-side tables of
 # src/core_singleton_methods.inc and src/builtin_method_tables.inc) and
 # reads none from lib/sp_poly_cold.c but the Exception arm's if-chain.
-# At 5d4a2888 neither of Spinel's two script files changed, and the header
-# stayed as it was: the generator of 5d4a2888, which is the one of d6d4a5f0, unchanged.
 # A Spinel bump whose generator changes ports the change here in the
 # same pull request.
 module GenRespondToTables
@@ -150,6 +148,43 @@ module GenRespondToTables
   QUOTED = /"((?:[^"\\]|\\.)*)"/
   GATED = /strcmp\(m, "([^"]+)"\)/
 
+  # The names of each family, by the family's name: a hash of arrays is typed
+  # untyped by Spinel, so the arrays are held by entries that name them.
+  class NameTable
+    # @rbs @entries: Array[NameEntry]
+
+    #: () -> void
+    def initialize
+      @entries = []
+    end
+
+    # Holds the names of the family, replacing none: a family is set once.
+    #: (String, Array[String]) -> void
+    def []=(family, names)
+      @entries << NameEntry.new(family: family, names: names)
+      nil
+    end
+
+    # The names of the family, which must have been set.
+    #: (String) -> Array[String]
+    def fetch(family)
+      @entries.each { |entry| return entry.names if entry.family == family }
+      raise "no family #{family}"
+    end
+  end
+
+  # A family and the names its array holds.
+  class NameEntry
+    attr_reader :family #: String
+    attr_reader :names #: Array[String]
+
+    #: (family: String, names: Array[String]) -> void
+    def initialize(family:, names:)
+      @family = family
+      @names = names
+    end
+  end
+
   # One bop_rows row: the kind of receiver and the method name.
   class Row
     attr_reader :kind #: String
@@ -172,7 +207,7 @@ module GenRespondToTables
     ccm = File.read(File.join(root, "src/core_class_methods.inc")).to_s
     own = core_methods(ccm, "CCM", ", 1)")
     undefined = core_methods(ccm, "CCU", ")")
-    base = {}
+    base = NameTable.new
     BASE_FAMILIES.each do |family|
       names = []
       family.classes.each { |klass| names.concat(names_of(own, klass)) }
@@ -180,7 +215,7 @@ module GenRespondToTables
     end
     uni = base.fetch("Object")
     arrays = { "uni" => uni }
-    core = {}
+    core = NameTable.new
     CORE_FAMILIES.each do |family|
       excluded = CORE_EXCLUDES.fetch(family.name, []) + names_of(undefined, family.classes[0].to_s)
       shared = []

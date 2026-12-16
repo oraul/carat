@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -20,6 +20,7 @@ module DomainReadingCodeTest
   # fenced block a highlighter tokenized (0 for none). A typed helper: a
   # table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (String, String, Carat::Domain::DocsSurface, Integer) -> Carat::Domain::DocsText
   def self.doc_of(text, set, surface, lit)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
@@ -30,6 +31,7 @@ module DomainReadingCodeTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -42,12 +44,14 @@ module DomainReadingCodeTest
   end
 
   # The reading surface of a window cols wide.
+  #: (Integer) -> Carat::Domain::DocsSurface
   def self.surface_of(cols)
     D::DocsSurface.reading(cols.to_i, true)
   end
 
   # A page with no margin whose measure is cells, so a band starts at 0
   # with its code, and is 2 cells wider than the measure.
+  #: (Integer) -> Carat::Domain::DocsSurface
   def self.flat(cells)
     D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells)
   end
@@ -56,6 +60,7 @@ module DomainReadingCodeTest
   # wrapped row and a space), the code, spaces, and the label ending 2
   # cells before the edge, where the band's right inset begins, when there
   # is one.
+  #: (String, String, Integer, String) -> String
   def self.band_row(lead, code, width, label)
     used = lead.length + code.length
     return lead + code + " " * (width - used) if label.empty?
@@ -64,6 +69,7 @@ module DomainReadingCodeTest
 
   # The band's first cell in a window cols wide: max(2, m - 2), m the
   # margin (80, 120, and 160 columns).
+  #: (Integer) -> Integer
   def self.left_of(cols)
     return 2 if cols == 80
     cols == 120 ? 22 : 42
@@ -71,6 +77,7 @@ module DomainReadingCodeTest
 
   # The band's last cell in a window cols wide: min(W - 3, m + M + 1), M
   # the measure.
+  #: (Integer) -> Integer
   def self.right_of(cols)
     return 77 if cols == 80
     cols == 120 ? 97 : 117
@@ -80,6 +87,7 @@ module DomainReadingCodeTest
   # up to the band, 2 cells of inset, the code, and the label ending at
   # the measure end e = R - 2 (the band's last cell less 2), 2 cells of
   # inset after it; a row with no label is padded to the band's last cell.
+  #: (Integer, String, String) -> String
   def self.band_text(cols, code, label)
     right = right_of(cols)
     row = " " * left_of(cols) + "  " + code
@@ -87,6 +95,7 @@ module DomainReadingCodeTest
     row + " " * (right - 1 - label.length - row.length) + label + "  "
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_code")
 

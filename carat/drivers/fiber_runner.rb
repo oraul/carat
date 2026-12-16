@@ -74,7 +74,7 @@ module Carat
       def submit(job)
         id = spawn do
           begin
-            finish(job.run)
+            finish(job.run.to_s)
           rescue StandardError, ScriptError, SystemStackError
             ended_by_raise(job)
           end
@@ -104,12 +104,12 @@ module Carat
         end
       end
 
-      # @rbs skip
+      #: () -> Float
       def overrun
         @overrun
       end
 
-      # @rbs skip
+      #: () -> bool
       def take_applied
         taken = @applied
         @applied = false
@@ -121,6 +121,7 @@ module Carat
       #: (IO) -> void
       def listen(io)
         @inputs << io
+        nil
       end
 
       # The tasks that run or wait to start, with the owner and label of
@@ -149,18 +150,20 @@ module Carat
       #: () -> void
       def pass
         Fiber.yield if @current > 0
+        nil
       end
 
-      # @rbs io: IO
+      #: (IO) -> void
       def wait_readable(io)
         return if @current == 0
         @tasks[@at].park(io)
         Fiber.yield
+        nil
       end
 
       # Reads READ_CHUNK bytes at a time and passes after each, so a source
       # that is always readable still lets the loop turn.
-      # @rbs io: IO
+      #: (IO) -> String
       def read_all(io)
         out = +""
         while true
@@ -180,9 +183,7 @@ module Carat
       # Reads like read_all, but stops once more than limit bytes were read
       # and answers what it read (a chunk past the limit may be in it), or
       # nil when the seconds pass first with the handle still open.
-      # @rbs io: IO
-      # @rbs limit: Integer
-      # @rbs seconds: Float
+      #: (IO, Integer, Float) -> String?
       def read_within(io, limit, seconds)
         out = +""
         deadline = @clock.now + seconds
@@ -206,9 +207,10 @@ module Carat
         return if @current == 0
         @tasks[@at].sleep_until(@clock.now + seconds)
         Fiber.yield
+        nil
       end
 
-      # @rbs timeout: Float
+      #: (Float) -> Float
       def tick(timeout)
         @overrun = 0.0
         wake_due
@@ -252,6 +254,7 @@ module Carat
         rescue StandardError, ScriptError, SystemStackError
           @failures += 1
         end
+        nil
       end
 
       # Keeps the result of the task that is running, for the tick to apply.
@@ -315,7 +318,7 @@ module Carat
       # One read of at most READ_CHUNK bytes: the bytes, :wait_readable when
       # none can be read yet, nil at the end of file or when the handle
       # cannot be read.
-      #: (IO) -> untyped
+      #: (IO) -> untyped # bytes, :wait_readable, or nil
       def read_chunk(io)
         begin
           io.read_nonblock(READ_CHUNK, exception: false)

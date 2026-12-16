@@ -14,12 +14,14 @@ module AdaptersLanguageGatewayTest
 
   # An editor over a.rb in /project, a trusted root, with ruby-lsp
   # installed when installed is true.
+  #: (bool) -> Carat::Doubles::EditorHarness
   def self.editor(installed)
     in_dir("/project", "/project", installed)
   end
 
   # An editor over a.rb in a working directory, the user file trusting
   # roots ("" for no trusted_roots line).
+  #: (String, String, bool) -> Carat::Doubles::EditorHarness
   def self.in_dir(cwd, roots, installed)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(cwd.to_s)
@@ -34,6 +36,7 @@ module AdaptersLanguageGatewayTest
 
   # What opening a.rb in a directory starts: the commands spawned and the
   # slot.
+  #: (String, String) -> String
   def self.opened(cwd, roots)
     h = in_dir(cwd, roots, true)
     h.open("a.rb")
@@ -45,6 +48,7 @@ module AdaptersLanguageGatewayTest
   # What opening a.rb in a directory starts under a user file, with
   # ruby-lsp, docker, and podman installed: the commands spawned, each
   # as its words joined, and the slot.
+  #: (String, String) -> String
   def self.served(cwd, user)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(cwd.to_s)
@@ -60,11 +64,13 @@ module AdaptersLanguageGatewayTest
   end
 
   # An editor whose server answered initialize.
+  #: () -> Carat::Doubles::EditorHarness
   def self.ready
     ready_with(INIT)
   end
 
   # An editor whose server answered initialize with the body given.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.ready_with(body)
     h = editor(true)
     h.open("a.rb")
@@ -75,12 +81,14 @@ module AdaptersLanguageGatewayTest
   end
 
   # The initialize answer announcing a textDocumentSync value, as JSON.
+  #: (String) -> String
   def self.init_with(sync)
     "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"textDocumentSync\":#{sync}},\"serverInfo\":{\"name\":\"ruby-lsp\"}}}"
   end
 
   # An editor over a.rb holding the text given, its server ready and
   # announcing the textDocumentSync value given.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.synced(sync, text)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -97,6 +105,7 @@ module AdaptersLanguageGatewayTest
 
   # What a server announcing a sync value is sent when x deletes a
   # character: none, the whole text, or a ranged change.
+  #: (String) -> String
   def self.change_sent(sync)
     h = synced(sync.to_s, "x = 1\n")
     n = h.processes.bodies.length
@@ -108,6 +117,7 @@ module AdaptersLanguageGatewayTest
   end
 
   # The byte offset of a zero-based line and UTF-16 character in a text.
+  #: (String, Integer, Integer) -> Integer
   def self.offset_of(text, line, character)
     i = 0
     row = 0
@@ -126,6 +136,7 @@ module AdaptersLanguageGatewayTest
 
   # A text with one content change applied: a range replaced, or the
   # whole text without one.
+  #: (String, untyped) -> String # a table value is mixed
   def self.applied(text, change)
     replacement = J.field(change, "text").to_s
     return replacement unless J.field(change, "range").is_a?(Hash)
@@ -138,6 +149,7 @@ module AdaptersLanguageGatewayTest
   # separated group of keys is typed and an idle tick passes: whether the
   # opened text with every change applied in order is the buffer's text,
   # the ranged changes of all changes, and the buffer's text.
+  #: (String, String) -> String
   def self.replayed(text, keys)
     h = synced("2", text.to_s)
     keys.to_s.split(",").each do |group|
@@ -166,21 +178,25 @@ module AdaptersLanguageGatewayTest
   end
 
   # The methods sent since a count of bodies.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Array[String]
   def self.sent_since(h, from)
     h.processes.methods_sent.drop(from.to_i)
   end
 
   # The last body sent, parsed.
+  #: (Carat::Doubles::EditorHarness) -> untyped # the rows read are mixed
   def self.last_body(h)
     J.parse(h.processes.bodies.last.to_s)
   end
 
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.label(h)
     h.assembly.status_slots.lsp_label
   end
 
   # What an initialize answer leaves after a typed key and an idle tick:
   # the slot, the methods sent, and the handles stopped.
+  #: (String) -> String
   def self.after_init(body)
     h = editor(true)
     h.open("a.rb")
@@ -195,6 +211,7 @@ module AdaptersLanguageGatewayTest
   # What a server announcing sync kind 1 is sent for a Ruby file opened
   # by the path given, edited, and written, each followed by an idle
   # tick: the methods joined, or "none".
+  #: (String) -> String
   def self.sent_for(path)
     h = ready_with(init_with("1"))
     h.files.put("/elsewhere/c.rb", "y = 2\n")
@@ -215,6 +232,7 @@ module AdaptersLanguageGatewayTest
   # Whether K or gd typed in a file outside the working directory, which
   # the server was never sent, makes the editor send the method given:
   # "sent" or "none".
+  #: (String, String) -> String
   def self.asked_outside(keys, method)
     init = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"hoverProvider\":true,\"definitionProvider\":true},\"serverInfo\":{\"name\":\"ruby-lsp\"}}}"
     h = ready_with(init)
@@ -229,6 +247,7 @@ module AdaptersLanguageGatewayTest
 
   # The URI the server is told of a file opened by the path given, a
   # file of the working directory.
+  #: (String) -> String
   def self.opened_uri(path)
     h = ready_with(init_with("1"))
     h.files.put("d.rb", "z = 3\n")
@@ -240,6 +259,7 @@ module AdaptersLanguageGatewayTest
   # The buffer shown after gd whose server answers with the file URI of
   # /project/b, the escape given, and .rb, the project holding b.rb and a
   # file of the decoded name: where the editor went.
+  #: (String, String) -> String
   def self.definition_target(escape, decoded)
     init = "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"capabilities\":{\"definitionProvider\":true},\"serverInfo\":{\"name\":\"ruby-lsp\"}}}"
     h = ready_with(init)
@@ -256,11 +276,13 @@ module AdaptersLanguageGatewayTest
     h.buffer.path_text
   end
 
+  #: (Carat::Doubles::EditorHarness, String, untyped) -> Carat::Domain::Frame # a table value is mixed
   def self.notify(h, method, params)
     h.messages.body(1, J.generate({ "jsonrpc" => "2.0", "method" => method, "params" => params }))
     h.wait
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_language_gateway")
 

@@ -23,31 +23,31 @@ module Carat
 
       #: (String, Array[String], Integer) -> Array[String]
       def call(root, ignore, limit)
-        real_root = @files.real_path(root)
-        names = @files.list(root)
+        real_root = @files.real_path(root).to_s
+        names = entries(root)
         out = [""]
         out.clear
         walk(root, "", names, ignore, real_root, limit, out)
-        out
       end
 
       private
 
-      # Appends the files of the directory to the caller's out, in place: a
-      # method's appends to an array passed in are kept at the pinned Spinel
-      # (docs/spinel-notes.md, Known miscompilations).
-      #: (String, String, Array[String], Array[String], String, Integer, Array[String]) -> void
+      # Appends the files of the directory to out and returns it, which
+      # the caller assigns (docs/spinel-notes.md, appends to an array
+      # passed in).
+      #: (String, String, Array[String], Array[String], String, Integer, Array[String]) -> Array[String]
       def walk(dir, prefix, names, ignore, real_root, limit, out)
         i = 0
         while i < names.length && out.length < limit
           name = names[i]
           i += 1
-          visit(dir, prefix, name, ignore, real_root, limit, out) unless ignore.include?(name)
+          out = visit(dir, prefix, name, ignore, real_root, limit, out) unless ignore.include?(name)
         end
+        out
       end
 
-      # Appends the entry, or the files below it, to the caller's out.
-      #: (String, String, String, Array[String], String, Integer, Array[String]) -> void
+      # Appends the entry, or the files below it, to out and returns it.
+      #: (String, String, String, Array[String], String, Integer, Array[String]) -> Array[String]
       def visit(dir, prefix, name, ignore, real_root, limit, out)
         path = PluginApi::Paths.join(dir, name)
         relative = prefix.empty? ? name : "#{prefix}/#{name}"
@@ -55,10 +55,19 @@ module Carat
         if info.symlink
           out << relative if info.regular && inside?(path, real_root)
         elsif info.directory
-          walk(path, relative, listing(path), ignore, real_root, limit, out)
+          out = walk(path, relative, listing(path), ignore, real_root, limit, out)
         elsif info.regular
           out << relative
         end
+        out
+      end
+
+      # The directory's names; raises when it cannot be read. The port's
+      # families answer a mix of kinds, so the answer is read through a
+      # method that pins the list.
+      #: (String) -> Array[String]
+      def entries(dir)
+        @files.list(dir)
       end
 
       # What the port says about the path, missing when it cannot stat it.
@@ -72,10 +81,10 @@ module Carat
       end
 
       # The directory's names, none when it cannot be read. The port's answer
-      # is the method's value and the rescue builds the empty list: the
-      # shorter form, since a local assigned the answer inside a begin no
-      # longer widens the method at the pinned Spinel (docs/spinel-notes.md,
-      # Toolchain).
+      # is the method's value and the rescue builds the empty list, with no
+      # local assigned the answer inside a begin: that form widened the
+      # method to untyped and cost the analysis a third re-narrowing round
+      # (docs/spinel-notes.md, Toolchain).
       #: (String) -> Array[String]
       def listing(dir)
         @files.list(dir)

@@ -1,6 +1,7 @@
 require_relative "position"
 require_relative "buffer"
 require_relative "utf8"
+require_relative "motions"
 
 module Carat
   module Domain

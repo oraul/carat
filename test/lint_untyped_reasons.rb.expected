@@ -1,0 +1,20 @@
+ok   a reasoned parameter
+ok   an unreasoned parameter
+ok   an indented unreasoned return
+ok   a reasoned element type
+ok   an unreasoned element type
+ok   a reasoned pin
+ok   an unreasoned pin
+ok   an unreasoned parameter line
+ok   a reasoned attribute
+ok   an unreasoned attribute
+ok   a typed signature needs no reason
+ok   a typed pin needs no reason
+ok   a typed attribute needs no reason
+ok   an empty reason is none
+ok   a reason of blanks is none
+ok   a prose comment naming untyped is no signature
+ok   a code line naming untyped is no signature
+ok   a name that only holds the word is no untyped
+ok   a skip needs no reason
+lint_untyped_reasons: 19 passed, 0 failed

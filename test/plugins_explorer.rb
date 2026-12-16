@@ -1,4 +1,6 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/icons"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/plugins/explorer/tree"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -20,7 +22,7 @@ module PluginsExplorerTest
     end
 
     # Returns a Response with the entry names.
-    # @rbs path: String
+    #: (String) -> Carat::PluginApi::Response
     def list_dir(path)
       names = []
       begin
@@ -46,6 +48,7 @@ module PluginsExplorerTest
   end
 
   # /home/ada/proj with files, directories, hidden and ignored entries.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/home/ada/proj")
@@ -61,10 +64,12 @@ module PluginsExplorerTest
     files
   end
 
+  #: (Carat::Doubles::MemoryFiles) -> Carat::Plugins::Explorer::Tree
   def self.tree_over(files)
     E::Tree.new("/home/ada/proj", false, [".git", "build", "tmp"])
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_explorer")
 

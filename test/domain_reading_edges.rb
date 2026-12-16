@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -19,6 +19,7 @@ module DomainReadingEdgesTest
   # the reading view does. A typed helper: a table value is untyped, and
   # an untyped argument widens the library method it reaches for every
   # test (docs/spinel-notes.md).
+  #: (String, String, Integer) -> Carat::Domain::DocsText
   def self.page(text, set, cols)
     surface = D::DocsSurface.reading(cols.to_i, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -28,6 +29,7 @@ module DomainReadingEdgesTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -41,6 +43,7 @@ module DomainReadingEdgesTest
 
   # The columns of the band whose first row is row 0 of the document, as
   # "first-last", then the column its code starts at.
+  #: (Carat::Domain::DocsText) -> String
   def self.band_cols(doc)
     found = span_names(doc).split(" ").first.to_s
     parts = found.split(":").last.to_s.split("+")
@@ -51,6 +54,7 @@ module DomainReadingEdgesTest
 
   # The band of a code block of one line of count x's in a window cols
   # wide: its columns and where its code starts.
+  #: (Integer, Integer) -> String
   def self.band_of(count, cols)
     band_cols(page("```\n" + "x" * count.to_i + "\n```", "unicode", cols))
   end
@@ -65,6 +69,7 @@ module DomainReadingEdgesTest
   # appear, then how many band rows are not as wide as their band or leave
   # their last 2 cells holding code, then where the config line, the list
   # item's code, and its label start.
+  #: (Integer) -> String
   def self.edge_report(cols)
     doc = page(EDGE, "unicode", cols)
     seen = []
@@ -102,6 +107,7 @@ module DomainReadingEdgesTest
 
   # The widest row of a document, in cells, among the rows that are no
   # figure.
+  #: (Carat::Domain::DocsText) -> Integer
   def self.widest(doc)
     most = 0
     row = 0
@@ -115,6 +121,7 @@ module DomainReadingEdgesTest
 
   # A page of every kind of prose block the reading view draws, each long
   # enough to wrap, and a table that is drawn as records.
+  #: () -> String
   def self.prose
     words = "word " * 40
     long = "w" * 100
@@ -152,6 +159,7 @@ module DomainReadingEdgesTest
     lines.join("\n")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_edges")
 

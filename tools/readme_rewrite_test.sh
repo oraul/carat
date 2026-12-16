@@ -71,32 +71,32 @@ apshot fails instead of being compared against a CRuby |
 | `make spinel-header` | Regenerate the vendored Spinel 
 ; run it when bumping the pin, before `make toolchain` |
 | `make toolchain-clean` | Remove SPINEL_SRC and PREFIX, the Spinel checkout and the installed toolchain (default `tmp/.spinel` and `tmp/.toolchain`), and nothing else of `tmp/`, where the delivery worktrees live |
-| `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere |
+| `make build` | Compile `bin/*.rb` into `build/bin` and print how to run it from anywhere; a build that passed also stamps `build/bin/carat-gen-config` for `make gen-config`, which then finds it up to date (`tools/up_to_date.sh`), and one that fails or warns leaves no such binary and stamp |
 | `make dev-build` | Compile the editor with the develop
-t runs on pull requests, and check its analysis budget |
+t runs on pull requests, and check its analysis budget; it skips the compile
 | `make run FILE=path` | Build and run the editor on a file |
-| `make test` | Build, compile every test into the one test runner, then run each test against its snapshot |
+| `make test` | Build, compile every test into the four shards of the test runner, then run each test against its snapshot |
 | `make test-build`, `make test-run` | The two halves of
-e test step: compile the runner, run the tests from it |
-| `make test-one T=test/NAME.rb` | Compile one test program on its own and run it against its snapshot |
+e test step: compile the four shards of the runner side by side, run the tests from them; each shard skips its compile
+| `make test-one T=test/NAME.rb` | Run one test against its snapshot, from `build/test/run_all` (the runner) when the shard that holds the test is up to date for every file the test loads: `build/test/run_all_K.stamp` holds the key (the shard's program, the Spinel version line, `spin flags`, the pin, and the flags of the compile) and neither the shard's program nor any file of Spinel's load graph of the test, nor any toolchain file `spin flags --deps` names, is newer than the stamp (`tools/up_to_date.sh`), and no shard was stamped after `build/test/run_all` was written, so a `make test-build` that did not finish is never trusted; it says `runs from the runner`, compiles nothing, and a failure names the runner and the output file; otherwise it says `not from the runner` and why (the test is in no shard, the runner is missing, the last test-build did not finish, or a file, a flag, the pin, or Spinel changed) and compiles the test alone, a test the runner does not hold (a runner that exits 2 for its name) never passes from it, and a test in no shard is compiled alone; the compile of the test alone skips itself, and says `up to date, no compile`, when `build/test-one/NAME` is up to date by the same check on its own stamp (`build/test-one/NAME.stamp`), recompiles, naming why, when the test, a file it loads, a flag, the pin, or Spinel changed, or the binary or its stamp is missing, and a compile that fails or warns leaves no binary and no stamp, so a stale one never runs; on every call, on both paths, it compares the output of the test with the snapshot byte for byte, keeps the output in `build/test-one/NAME.out` (never in `build/test/`, whose `times.tsv` is the whole suite's), and keeps Spinel's phase report of a compile in `build/test-one/NAME.timing` |
 | `make lint` | Run the lint test program only |
-| `make types` | Print the signatures Spinel inferred |
+| `make types` | Print the signatures Spinel inferred; it skips the compile, saying `up to date, no compile` on standard error, when `tmp/.types/carat.rbs` is up to date (its `.stamp`, `tools/up_to_date.sh`) and recompiles on a change, and a compile that fails or warns leaves no binary (the output) and no stamp |
 | `make diagnose` | Run `spinel-doctor` on every compile root: `bin/*.rb` and the test runner |
 | `make diagnose-one T=path` | Run `spinel-doctor` on one file |
 | `make bench` | Build and run the key benchmark: time, 
 ytes written, collector share, and allocations per key |
 | `make bench-budget` | Build the benchmark with the dev
-ey of the grep scenario over 150,000 lines; CI runs it |
+ey of the grep scenario over 150,000 lines; CI runs it; it skips the compile
 | `make analysis-budget` | Fail when Spinel's analysis o
 ake test-build` check their own reports on every build |
 | `make profile` | Build the benchmark with `spinel --pr
  and print the top functions with `perf` when it works |
 | `make snapshots` | Rebuild the test runner and rewrite every test's snapshot from it |
-| `make gen-config` | Regenerate the default config mirror and the plugin registry |
-| `make config-current` | Fail when `make gen-config` rewrote the config mirror or the plugin registry |
+| `make gen-config` | Regenerate the default config mirror and the plugin registry; it skips the compile of `carat-gen-config`, and says `up to date, no compile`, when `build/bin/carat-gen-config` is up to date (its `.stamp`, `tools/up_to_date.sh`, which a passing `make build` writes too) and always runs the binary; a compile that fails or warns leaves no binary and no stamp, and a change recompiles |
+| `make config-current` | Fail when `make gen-config` rewrote the config mirror or the plugin registry; with the generator up to date (after a passing `make build`) it compiles nothing |
 | `make docs-lint` | Check the documents agents read: `d
  item of the lane queues tagged with a tier and a size |
-| `make tools-test` | Test the shell tools behind CI and the workflow in temporary repositories |
+| `make tools-test` | Test the shell tools behind CI and the workflow in temporary repositories, whose fixture commits are unsigned (`commit.gpgsign=false` through the environment, so a run does not depend on the signing configuration of whoever starts it); a row, `tools/test_timing.sh counts row`, fails a test whose assertions dropped, or whose snapshot vanished, since the merge base of the branch with origin/main |
 | `make gates` | Check the branch against the rules: the
 very changed tool script, and the attribution settings |
 | `make check` | Run every stage of `CHECK_STAGES` in or
@@ -765,9 +765,9 @@ entry() {
 # The folder sweeps that moved the README's backlog file (sweep six) and
 # docs/conventions.md's (sweep seven) whole into their sprint files, and the
 # last sweep that moved docs/compatibility.md's (sweep eight).
-SWEEP_SIX=docs/sprints/sprint.20261204T221835Z.md
-SWEEP_SEVEN=docs/sprints/sprint.20261204T221836Z.md
-SWEEP_EIGHT=docs/sprints/sprint.20261209T055814Z.md
+SWEEP_SIX=openspec/changes/backlog-sweep-six/plan.md
+SWEEP_SEVEN=openspec/changes/backlog-sweep-seven/plan.md
+SWEEP_EIGHT=openspec/changes/backlog-sweep-eight/plan.md
 
 # has_entry FILE TITLE: the entry is in FILE.
 has_entry() {

@@ -6,6 +6,10 @@ require_relative "manual_clock"
 require_relative "memory_files"
 require_relative "fixed_config"
 require_relative "fixed_completions"
+require_relative "fake_containers"
+require_relative "fake_processes"
+require_relative "manual_async"
+require_relative "memory_queue"
 
 module Carat
   module Doubles
@@ -30,7 +34,7 @@ module Carat
 
       # config is the Domain::Config, which the harness serves
       # through a FixedConfig.
-      #: (files: MemoryFiles, config: Domain::Config, rows: Integer, cols: Integer, plugins: Array[untyped]) -> void
+      #: (files: MemoryFiles, config: Domain::Config, rows: Integer, cols: Integer, plugins: Array[untyped]) -> void # the plugin list is the generated registry's
       def initialize(files:, config:, rows:, cols:, plugins:)
         @files = files
         @clock = ManualClock.new
@@ -52,7 +56,7 @@ module Carat
       end
 
       # A harness over the default configuration with the given plugins.
-      #: (MemoryFiles, Integer, Integer, Array[untyped]) -> EditorHarness
+      #: (MemoryFiles, Integer, Integer, Array[untyped]) -> EditorHarness # the plugin list is the generated registry's
       def self.with_plugins(files, rows, cols, plugins)
         new(files: files, config: FixedConfig.defaults, rows: rows, cols: cols, plugins: plugins)
       end
@@ -190,7 +194,7 @@ module Carat
 
       # Every window of the current tab page in layout order, each as
       # [row, col, text rows, columns, path or "", cursor row, cursor col].
-      #: () -> Array[Array[untyped]]
+      #: () -> Array[Array[untyped]] # a row of cells of several types
       def windows
         layout = @assembly.state.tab.layout
         ids = layout.leaves
@@ -203,17 +207,6 @@ module Carat
           i += 1
         end
         out
-      end
-
-      # The [row, col, text rows, columns] of the window at index of the
-      # current tab page in layout order, as integers a test may slice or
-      # compare: windows holds untyped rows, and a two-argument slice of an
-      # untyped value is dispatched as a class's [] too (docs/spinel-notes.md).
-      #: (Integer) -> Array[Integer]
-      def window_rect(index)
-        layout = @assembly.state.tab.layout
-        w = layout.window_at(layout.leaves[index])
-        [w.row, w.col, w.height, w.width]
       end
 
       # The paths of the listed buffers, "" for an unnamed one.

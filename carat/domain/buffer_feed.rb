@@ -1,4 +1,5 @@
 require_relative "buffer_notice"
+require_relative "tab_list"
 
 module Carat
   module Domain
@@ -21,7 +22,7 @@ module Carat
       UNDOLEVELS = 1000
 
       # @rbs @cause: String
-      # @rbs @notices: Array[untyped]
+      # @rbs @notices: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @tabs: TabList?
       # @rbs @now: Float
       # @rbs @undolevels: Integer

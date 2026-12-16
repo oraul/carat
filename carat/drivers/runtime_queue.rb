@@ -1,4 +1,5 @@
 require_relative "../ports/message_queue_port"
+require_relative "../domain/service_message"
 
 module Carat
   module Drivers
@@ -6,7 +7,7 @@ module Carat
     # service thread and the editor thread both hold. One consumer, the
     # editor thread, so a pop after empty? never waits.
     class RuntimeQueue < Ports::MessageQueuePort
-      # @rbs @queue: untyped
+      # @rbs @queue: untyped # a queue of any message
 
       #: () -> void
       def initialize
@@ -16,13 +17,16 @@ module Carat
       #: (Domain::ServiceMessage) -> void
       def push(message)
         @queue.push(message)
+        nil
       end
 
       # The oldest message, or nil when there is none.
-      # @rbs skip
+      #: () -> Domain::ServiceMessage?
       def pop
         return nil if @queue.empty?
-        @queue.pop
+        message = @queue.pop
+        return message if message.is_a?(Domain::ServiceMessage)
+        nil
       end
     end
   end

@@ -6,6 +6,7 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 module EditorFoldsTest
   # A 12 by 40 editor on text, its one window showing line numbers.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.editor(text, more)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -17,6 +18,7 @@ module EditorFoldsTest
 
   # The text of the window's first count rows past the gutter, trailing
   # blanks dropped.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Array[String]
   def self.shown(h, count)
     window = h.state.window
     gutter = window.gutter_width(h.state.options)
@@ -31,6 +33,7 @@ module EditorFoldsTest
   end
 
   # A 12 by 40 editor on a Ruby file, highlighted by the ruby plugin.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.ruby_editor(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.rb", text)
@@ -40,6 +43,7 @@ module EditorFoldsTest
   end
 
   # Whether a frame row has a cell of a syntax group.
+  #: (Carat::Doubles::EditorHarness, Integer) -> bool
   def self.tokens?(h, row)
     frame = h.frame
     col = 0
@@ -52,12 +56,14 @@ module EditorFoldsTest
 
   # A fold row: head filled with the fold character to the 34 columns
   # the window's text takes past its 6-column gutter.
+  #: (String) -> String
   def self.fold_row(head)
     head + "·" * (34 - head.length)
   end
 
   # Opens a second tab page on a.txt beside a hidden left-slot window
   # holding a fold of rows 0 and 1, and returns the buffer they share.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::Buffer
   def self.slot_window_tab(h)
     h.type(":tabedit a.txt<CR>")
     side = Carat::Domain::Window.new(buffer: h.state.window.buffer)
@@ -68,6 +74,7 @@ module EditorFoldsTest
   end
 
   # The window's folds as [first, last, closed] triples.
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.folds_of(h)
     folds = h.state.window.folds
     list = []
@@ -79,6 +86,7 @@ module EditorFoldsTest
     list
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_folds")
 

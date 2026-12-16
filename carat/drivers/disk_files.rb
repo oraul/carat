@@ -13,16 +13,14 @@ module Carat
       # One byte past the limit is read to tell a file of exactly the
       # limit from a longer one; the bytes are UTF-8, as File.read gives
       # them.
-      # @rbs path: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> String
       def read(path, limit)
         read_open(path, File::RDONLY | File::NONBLOCK, limit)
       end
 
       # Returns the text as read does, opened with NOFOLLOW, so the open
       # itself fails when path is a symbolic link.
-      # @rbs path: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> String
       def read_no_link(path, limit)
         read_open(path, File::RDONLY | File::NONBLOCK | File::NOFOLLOW, limit)
       end
@@ -30,6 +28,7 @@ module Carat
       #: (String, String) -> void
       def write(path, text)
         File.write(path, text)
+        nil
       end
 
       # Creates the empty file with O_CREAT and O_EXCL, which fail on any
@@ -39,6 +38,7 @@ module Carat
       #: (String) -> void
       def create(path)
         File.open(path, File::WRONLY | File::CREAT | File::EXCL | File::NOFOLLOW).close
+        nil
       end
 
       # Creates the file name, or the directory when directory, in dir by
@@ -96,16 +96,17 @@ module Carat
         ensure
           file.close
         end
+        nil
       end
 
       # Returns whether path exists.
-      # @rbs path: String
+      #: (String) -> bool
       def exist?(path)
         File.exist?(path)
       end
 
       # Returns the sorted entry names of a directory.
-      # @rbs dir: String
+      #: (String) -> Array[String]
       def list(dir)
         Dir.children(dir).sort
       end
@@ -113,8 +114,7 @@ module Carat
       # Returns the sorted names of at most limit entries, read one at a
       # time through Dir#read, which stops at the limit, "." and ".."
       # left out.
-      # @rbs dir: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> Array[String]
       def list_first(dir, limit)
         names = []
         handle = Dir.open(dir)
@@ -148,7 +148,7 @@ module Carat
       end
 
       # Returns the path with every link resolved, through File.realpath.
-      # @rbs path: String
+      #: (String) -> String
       def real_path(path)
         File.realpath(path)
       end
@@ -156,17 +156,20 @@ module Carat
       #: (String) -> void
       def mkdir(path)
         Dir.mkdir(path)
+        nil
       end
 
       # Makes the directory with mode 0700.
       #: (String) -> void
       def mkdir_private(path)
         Dir.mkdir(path, 0700)
+        nil
       end
 
       #: (String, String) -> void
       def rename(from, to)
         File.rename(from, to)
+        nil
       end
 
       # A real directory is removed with rmdir, which refuses one with
@@ -179,17 +182,18 @@ module Carat
         else
           File.delete(path)
         end
+        nil
       end
 
       # Returns the working directory.
-      # @rbs skip
+      #: () -> String
       def cwd
         Dir.pwd
       end
 
       # Returns HOME from the environment, "" when it is unset or not an
       # absolute path.
-      # @rbs skip
+      #: () -> String
       def home
         value = ENV["HOME"].to_s
         value.start_with?("/") ? value : ""

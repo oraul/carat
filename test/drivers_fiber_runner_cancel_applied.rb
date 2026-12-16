@@ -21,15 +21,16 @@ module DriversFiberRunnerCancelAppliedTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply"
       @tasks.cancel(@id[0])
+      nil
     end
 
     #: () -> void
@@ -38,6 +39,14 @@ module DriversFiberRunnerCancelAppliedTest
     end
   end
 
+  # The task as the runner takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other tests' subclasses and widens it.
+  #: (Carat::Ports::AsyncPort, Array[Integer], Array[String]) -> Carat::Domain::AsyncTask
+  def self.settling(tasks, id, log)
+    Settling.new(tasks, id, log)
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_cancel_applied")
 
@@ -46,7 +55,7 @@ module DriversFiberRunnerCancelAppliedTest
     log = [""]
     log.clear
     id = [0]
-    id[0] = runner.submit(Settling.new(runner, id, log))
+    id[0] = runner.submit(settling(runner, id, log))
     runner.tick(0.0)
     t.assert_equal([["apply"], 0], [log, runner.running.length], "a cancel while the result is applied abandons nothing")
 

@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/plugins/finder/matcher"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -8,12 +8,14 @@ module PluginsFinderMatcherTest
   M = Carat::Plugins::Finder::Matcher
 
   # The score of a row's query against its path, typed before the call.
+  #: (untyped, untyped) -> Integer # a table value is mixed
   def self.score_of(query, path)
     M.score(query.to_s, path.to_s)
   end
 
   # Whether the first path outranks the second for the query: its key
   # sorts higher, the first path listed second.
+  #: (untyped, untyped, untyped) -> bool # a table value is mixed
   def self.above?(query, first, second)
     a = first.to_s
     b = second.to_s
@@ -21,6 +23,7 @@ module PluginsFinderMatcherTest
     M.key(M.score(q, a), a.bytesize, 1) > M.key(M.score(q, b), b.bytesize, 0)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_finder_matcher")
 

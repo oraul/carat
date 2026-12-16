@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/plugins/explorer/git_state"
+require_relative "../carat/plugins/git/safe_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -13,6 +14,7 @@ require_relative "../carat/testing"
 # tag characters (U+E0000 to U+E007F), besides the ones both already held.
 # Both answer the same for every code point of the table.
 module PluginsGitInvisibleTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_invisible")
 

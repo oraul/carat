@@ -1,3 +1,7 @@
+require_relative "buffer"
+require_relative "layout"
+require_relative "window"
+
 module Carat
   module Domain
     # One slot of a tab page at an edge of its layout: side is :left or
@@ -87,6 +91,7 @@ module Carat
         self.window = target
         self.size = amount
         add_view(title)
+        nil
       end
 
       # Lists a view's title after the others unless it is listed.
@@ -94,10 +99,11 @@ module Carat
       def add_view(title)
         i = 0
         while i < views.length
-          return if views[i] == title
+          return nil if views[i] == title
           i += 1
         end
         views << title
+        nil
       end
 
       # Hides the window, which the layout no longer holds, at its size.

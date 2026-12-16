@@ -17,13 +17,13 @@ module DriversFiberRunnerCancelRaiseTest
       @tasks = tasks
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @tasks.sleep(1.0)
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
 
@@ -33,12 +33,21 @@ module DriversFiberRunnerCancelRaiseTest
     end
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_cancel_raise")
 
     clock = Carat::Doubles::ManualClock.new
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
-    id = runner.submit(Fragile.new(runner))
+    id = runner.submit(as_task(Fragile.new(runner)))
     runner.tick(0.0)
     runner.cancel(id)
     t.assert_equal([1, 0], [runner.failures, runner.running.length], "a raising abandon is counted at the cancel, which still stops the task")

@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -34,6 +35,7 @@ module UseCasesActionsTest
     end
   end
 
+  #: () -> Carat::Domain::EditorState
   def self.state
     Carat::Domain::EditorState.new(message_history: Carat::Domain::MessageHistory.new, tabs: Carat::Domain::TabList.new(window: Carat::Domain::Window.new(buffer: Carat::Domain::Buffer.from_text("", nil))), options: Carat::Domain::Options.new)
   end
@@ -41,6 +43,7 @@ module UseCasesActionsTest
   # The action names a section of docs/actions.md lists, from the first
   # column of each table row and from the backticked names of the Reserved
   # paragraph; the Plugins section is the plugins' own.
+  #: (String) -> Array[String]
   def self.documented(text)
     names = []
     section = ""
@@ -67,10 +70,12 @@ module UseCasesActionsTest
 
   # What drifted: the names the table has and the document lacks, and the
   # names the document has and the table lacks.
+  #: (Array[String], Array[String]) -> Array[untyped] # the rows read are mixed
   def self.drift(table_names, doc_names)
     [table_names.sort - doc_names, doc_names - table_names.sort]
   end
 
+  #: () -> void
   def self.main
     # The input ports of the core: the action table and the ex table with
     # their registration rules, the ex name matcher, the kinds the grammar

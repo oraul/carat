@@ -1,4 +1,8 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fixed_config"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/plugins/finder/plugin"
+require_relative "../carat/plugins/git_signs/plugin"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -16,7 +20,7 @@ module PluginsTasksNamesTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "namer", version: "1.0.0", api_version: "2.18",
@@ -57,6 +61,7 @@ module PluginsTasksNamesTest
       when "plugin.namer.padded" then report(host.submit_task("sleep", ["250"], "  tidy  "))
       when "plugin.namer.pose" then report(host.submit_task("sleep", ["250"], "editor: idle work"))
       end
+      nil
     end
 
     private
@@ -66,6 +71,7 @@ module PluginsTasksNamesTest
       host = @host
       return if host.nil?
       host.message("#{response.ok ? "submitted" : "failed"} #{response.ok ? response.number : response.message}", !response.ok)
+      nil
     end
   end
 
@@ -79,6 +85,7 @@ module PluginsTasksNamesTest
     "#{last.owner}|#{last.task_label}"
   end
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -87,6 +94,7 @@ module PluginsTasksNamesTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks_names")
 

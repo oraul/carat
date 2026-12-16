@@ -23,12 +23,15 @@ module Carat
       attr_reader :registry #: PluginRegistry
       attr_reader :files #: Ports::FilePort
 
+      # @rbs @edits: Array[untyped] # the plugin's edit list of the request being applied, behind a typed reader
+
       #: (state: Domain::EditorState, buffers: Domain::BufferList, registry: PluginRegistry, files: Ports::FilePort) -> void
       def initialize(state:, buffers:, registry:, files:)
         @state = state
         @buffers = buffers
         @registry = registry
         @files = files
+        @edits = []
       end
 
       # A copy of the listed file buffers' paths, in list order.
@@ -76,19 +79,20 @@ module Carat
       # request comes from an action bound to a key). Should applying still
       # raise, the records it made are undone and the request fails. The
     # closed transaction keeps the cursors on the buffer inside its text.
-      #: (String, Integer, Array[untyped]) -> PluginApi::Response
+      #: (String, Integer, Array[untyped]) -> PluginApi::Response # the edit list is the plugin API's
       def edit_buffer(name, id, edits)
         buffer = buffer_for(id)
         return PluginApi::Response.failure("No buffer #{id}") if buffer.nil?
         return PluginApi::Response.failure(buffer.locked) if buffer.locked?
         return PluginApi::Response.failure("edits is not a list") unless edits.is_a?(Array)
+        @edits = edits
         prev_row = 0
         prev_col = 0
         i = 0
         while i < edits.length
           item = edits[i]
           return PluginApi::Response.failure("edit #{i + 1}: not an edit") unless item.is_a?(PluginApi::Edit)
-          edit = edit_item(edits, i)
+          edit = edit_item(i)
           problem = check_edit(buffer, edit, prev_row, prev_col)
           return PluginApi::Response.failure("edit #{i + 1}: #{problem}") unless problem.empty?
           prev_row = edit.to_row
@@ -98,7 +102,7 @@ module Carat
         opened = buffer.begin_transaction(cursor_on(buffer))
         mark = buffer.transaction_mark
         begin
-          apply(buffer, edits)
+          apply(buffer)
         rescue StandardError => error
           buffer.revert_to(mark)
           buffer.commit_transaction(cursor_on(buffer)) if opened
@@ -158,11 +162,11 @@ module Carat
         @buffers.with_id(id)
       end
 
-      #: (Domain::Buffer, Array[untyped]) -> void
-      def apply(buffer, edits)
-        i = edits.length - 1
+      #: (Domain::Buffer) -> void
+      def apply(buffer)
+        i = @edits.length - 1
         while i >= 0
-          edit = edit_item(edits, i)
+          edit = edit_item(i)
           range = Domain::Range.charwise(Domain::Position.new(row: edit.from_row, col: edit.from_col), Domain::Position.new(row: edit.to_row, col: edit.to_col))
           buffer.replace(range, edit.text.dup)
           i -= 1
@@ -177,10 +181,12 @@ module Carat
         Domain::Position.new(row: 0, col: 0)
       end
 
-      # One item of the list, checked to be an Edit by the caller.
-      #: (Array[untyped], Integer) -> PluginApi::Edit
-      def edit_item(edits, i)
-        edits[i]
+      # One item of the request's list, checked to be an Edit by the caller;
+      # it takes only the index, since a method that takes the list widens it
+      # for every caller.
+      #: (Integer) -> PluginApi::Edit
+      def edit_item(i)
+        @edits[i]
       end
 
       # The first rule an edit breaks, or "".

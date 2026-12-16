@@ -1,5 +1,6 @@
 require_relative "../domain/async_task"
 require_relative "../domain/container_listener"
+require_relative "fake_containers"
 
 module Carat
   module Doubles
@@ -22,12 +23,12 @@ module Carat
         @listener = listener
       end
 
-      # @rbs skip
+      #: () -> String
       def run
         ""
       end
 
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @containers.arrive(self)
       end
@@ -36,19 +37,21 @@ module Carat
       #: () -> void
       def answer
         @containers.answer(@verb, @id, @listener)
+        nil
       end
 
       #: () -> void
       def abandon
         @containers.note_cancelled("#{@verb} #{@id}")
+        nil
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "container #{@verb}"
       end

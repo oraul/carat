@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -28,7 +29,7 @@ module PluginsContainerRequestsDisableTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "follower", version: "1.0.0", api_version: "2.25",
@@ -57,6 +58,7 @@ module PluginsContainerRequestsDisableTest
       when "plugin.follower.boom" then raise "boom"
       when "plugin.follower.leave" then host.run_ex("qa")
       end
+      nil
     end
   end
 
@@ -78,6 +80,7 @@ module PluginsContainerRequestsDisableTest
     follower.responses[at].to_s.sub("ok ", "").to_i
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_container_requests_disable")
 

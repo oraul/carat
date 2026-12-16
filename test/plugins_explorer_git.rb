@@ -1,4 +1,11 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/icons"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/plugins/explorer/git_filters"
+require_relative "../carat/plugins/explorer/git_words"
+require_relative "../carat/plugins/explorer/tree"
+require_relative "../carat/plugins/git/argv"
+require_relative "../carat/plugins/git/filter_check"
+require_relative "../carat/plugins/git/status_reader"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -29,7 +36,7 @@ module PluginsExplorerGitTest
     end
 
     # Returns a Response with the entry names.
-    # @rbs path: String
+    #: (String) -> Carat::PluginApi::Response
     def list_dir(path)
       Carat::PluginApi::Response.listing(@files.list(path))
     end
@@ -82,7 +89,7 @@ module PluginsExplorerGitTest
 
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
-  #: (Array[untyped]) -> Array[String]
+  #: (Array[untyped]) -> Array[String] # a table value is mixed
   def self.strings(values)
     out = Array.new(0, "")
     values.each { |v| out << v.to_s }
@@ -106,6 +113,7 @@ module PluginsExplorerGitTest
     tree.lines(host)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_explorer_git")
     state = state_of(CHANGES)

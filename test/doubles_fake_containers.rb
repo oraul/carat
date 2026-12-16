@@ -46,6 +46,7 @@ module DoublesFakeContainersTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("doubles_fake_containers")
 

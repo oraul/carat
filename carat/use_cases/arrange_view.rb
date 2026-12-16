@@ -5,6 +5,8 @@ require_relative "../domain/options"
 require_relative "../domain/border_style"
 require_relative "../domain/line_cache"
 require_relative "../domain/buffer_list"
+require_relative "../domain/float_layer"
+require_relative "../domain/layout"
 
 module Carat
   module UseCases

@@ -19,7 +19,7 @@ module Carat
     # shown relative to it in messages. It still acts by path after the
     # check, so a directory swapped for a link in between is followed:
     # MakePath's create_within closes that for a create, and the gap
-    # left here is recorded in docs/sprints/deferred.md.
+    # left here is recorded in docs/deferred.md.
     class DeletePath
       attr_reader :files #: Ports::FilePort
       attr_reader :buffers #: Domain::BufferList
@@ -36,7 +36,7 @@ module Carat
 
       #: (String, String) -> Outcome
       def call(root, path)
-        here = @files.cwd
+        here = @files.cwd.to_s
         base = PluginApi::Paths.absolute(here, root)
         target = PluginApi::Paths.absolute(here, path)
         return Outcome.failure("Outside the tree root: #{Domain::PathPolicy.shown(here, target)}") unless Domain::PathPolicy.inside?(base, target)

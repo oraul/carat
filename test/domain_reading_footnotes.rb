@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -16,6 +16,7 @@ module DomainReadingFootnotesTest
   # measure is cells, or on a float. A typed helper: a table value is
   # untyped, and an untyped argument widens the library method it reaches
   # for every test (docs/spinel-notes.md).
+  #: (String, String, Integer, bool) -> Carat::Domain::DocsText
   def self.page(text, set, cells, reading)
     surface = reading ? D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells) : D::DocsSurface.float(cells)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -25,6 +26,7 @@ module DomainReadingFootnotesTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -38,11 +40,13 @@ module DomainReadingFootnotesTest
 
   # The rows and spans of a text on the reading page, 40 cells wide,
   # joined with " / ".
+  #: (String, String) -> String
   def self.drawn(text, set)
     doc = page(text, set, 40, true)
     "#{doc.texts.join("|")} / #{span_names(doc)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_footnotes")
     rule = " " * 17 + "──────"

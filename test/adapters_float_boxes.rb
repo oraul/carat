@@ -17,6 +17,7 @@ module AdaptersFloatBoxesTest
 
   # The key a painter builds for one bordered float at rows 3 to 6 and one
   # notification at rows 0 to 2.
+  #: () -> Array[Integer]
   def self.key
     notices = D::Notices.new(message_history: D::MessageHistory.new)
     notices.add("saved", D::MessageHistory::WARNING, 0.0)
@@ -33,6 +34,7 @@ module AdaptersFloatBoxesTest
   end
 
   # Each box of a key as its top, bottom, left, and right, flat.
+  #: (Array[Integer]) -> Array[Integer]
   def self.boxes(key)
     out = []
     n = 0
@@ -48,6 +50,7 @@ module AdaptersFloatBoxesTest
 
   # Whether the key's boxes meet the rows from top to the row before
   # bottom, for each pair given.
+  #: (Array[Integer], Array[Integer]) -> Array[untyped] # the rows read are mixed
   def self.covered(key, pairs)
     out = []
     i = 0
@@ -58,6 +61,7 @@ module AdaptersFloatBoxesTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_float_boxes")
 

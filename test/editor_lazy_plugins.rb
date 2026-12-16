@@ -10,6 +10,7 @@ module EditorLazyPluginsTest
   NAMES = ["explorer", "finder", "ruby", "git_signs"]
 
   # /home/ada/proj with a markdown file, a ruby file, and a lib directory.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -21,6 +22,7 @@ module EditorLazyPluginsTest
 
   # An editor with the registry's plugins over the disk, 120 columns wide
   # so the finder shows its preview, after its first frame on path.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.editor_on(path)
     h = Carat::Doubles::EditorHarness.new(files: disk, config: Carat::Doubles::FixedConfig.with("option.icons ascii\n"), rows: 24, cols: 120, plugins: Carat::Plugins::Registry.all)
     h.open(path)
@@ -28,6 +30,7 @@ module EditorLazyPluginsTest
   end
 
   # Whether each plugin of NAMES is active, in that order.
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.active(h)
     list = [false]
     list.clear
@@ -36,6 +39,7 @@ module EditorLazyPluginsTest
   end
 
   # Whether the frame's first rows have a syntax token in them.
+  #: (Carat::Doubles::EditorHarness, Integer) -> bool
   def self.tokens_on?(h, rows)
     frame = h.frame
     row = 0
@@ -50,6 +54,7 @@ module EditorLazyPluginsTest
     false
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_lazy_plugins")
 

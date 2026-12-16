@@ -71,7 +71,7 @@ module EditorGitViewRootTest
 
   # The commands the key runs, whether the message names the repository
   # root, and what is shown.
-  #: (String, String) -> Array[untyped]
+  #: (String, String) -> Array[untyped] # the rows read are mixed
   def self.run(root, keys)
     h = editor(root)
     h.type(keys)
@@ -79,6 +79,7 @@ module EditorGitViewRootTest
     [h.processes.captured, h.message.include?("repository root"), shown(h)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_view_root")
     nothing = [""]

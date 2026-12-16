@@ -25,6 +25,7 @@ module DriversAnsiTerminalReplyGrowsTest
     read(term)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_ansi_terminal_reply_grows")
 

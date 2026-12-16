@@ -22,6 +22,7 @@ module EditorFinderStepCellsTest
   ROOT = "/p"
   H = Carat::Domain::Highlight
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -33,6 +34,7 @@ module EditorFinderStepCellsTest
 
   # A finder session on a terminal of that many colors, plain (NO_COLOR) or
   # not, with the keys typed.
+  #: (Integer, Integer, Integer, bool, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, colors, plain, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows, cols, [Carat::Plugins::Finder::Plugin.new])
     h.terminal.colors = colors
@@ -45,6 +47,7 @@ module EditorFinderStepCellsTest
   # The list's left and after-last box column and its box's top and
   # after-last row, then, with a preview, the preview's after-last column
   # and its text width, and the list's text width.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.boxes(h)
     layer = h.state.tab.floats
     list = layer.at(0)
@@ -56,6 +59,7 @@ module EditorFinderStepCellsTest
   # The columns of the cells in the SHADOW group of the screen: the first
   # and last row and the first and last column they take, "none" for no
   # cell.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> String
   def self.shaded(h, rows, cols)
     n = 0
     top = rows
@@ -80,6 +84,7 @@ module EditorFinderStepCellsTest
     n == 0 ? "none" : "rows #{top}-#{bottom} cols #{left}-#{right}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_step_cells")
     d = Carat::Domain::ColorDepth
@@ -100,14 +105,14 @@ module EditorFinderStepCellsTest
     h = picker(36, 120, d::COLORS_256, true, "<Space>ffbet")
     t.assert_equal([[1, 119, 2, 33, 36, 75], "none"], [boxes(h), shaded(h, 36, 120)], "Under NO_COLOR the boxes are the same and no cell is in SHADOW")
 
-    # Scenario: The finder takes the step's cells back at 160: columns 10
-    # to 149, rows 2 to 44, the joint on 57, the code 61 to 147 (87 cells).
+    # Scenario: The finder takes the step's cells back at 160: columns 1
+    # to 158, rows 2 to 44, the joint on 40, the code 44 to 156 (113 cells).
     h = picker(48, 160, sixteen, false, "<Space>ffbet")
-    t.assert_equal([10, 150, 2, 45, 44, 89], boxes(h), "At 16 colors the boxes span columns 10 to 149 and rows 2 to 44 at 160 by 48")
+    t.assert_equal([1, 159, 2, 45, 36, 115], boxes(h), "At 16 colors the boxes span columns 1 to 158 and rows 2 to 44 at 160 by 48")
     f = h.state.tab.floats.at(1)
-    t.assert_equal([61, 87, "┬", "┴"], [f.window.col + 2, f.window.width - 2, h.row(2)[57, 1].to_s, h.row(44)[57, 1].to_s], "the joint stays on 57 and the code is 87 cells wide from 61")
+    t.assert_equal([44, 113, "┬", "┴"], [f.window.col + 2, f.window.width - 2, h.row(2)[40, 1].to_s, h.row(44)[40, 1].to_s], "the joint stays on 40 and the code is 113 cells wide from 44")
     h = picker(48, 160, d::TRUECOLOR, true, "<Space>ffbet")
-    t.assert_equal([[10, 150, 2, 45, 44, 89], "none"], [boxes(h), shaded(h, 48, 160)], "Under NO_COLOR at 160 the boxes are the same and no cell is in SHADOW")
+    t.assert_equal([[1, 159, 2, 45, 36, 115], "none"], [boxes(h), shaded(h, 48, 160)], "Under NO_COLOR at 160 the boxes are the same and no cell is in SHADOW")
 
     # Scenario: The list takes them back at 80: with no preview the list
     # spans columns 1 to 78 and rows 2 to 20, its path text 5 to 76.

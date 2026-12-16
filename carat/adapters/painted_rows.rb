@@ -43,11 +43,11 @@ module Carat
       # @rbs @layers: Array[Integer]
       # @rbs @owners: Array[Integer]
       # @rbs @tops: Array[Integer]
-      # @rbs @syntaxes: Array[untyped]
+      # @rbs @syntaxes: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @searches: Array[Integer]
       # @rbs @guides: Array[Integer]
       # @rbs @pairs: Array[Integer]
-      # @rbs @diagnostics: Array[untyped]
+      # @rbs @diagnostics: Array[untyped] # a list of program objects behind a typed reader
 
       #: (rows: Integer, slots: Integer) -> void
       def initialize(rows:, slots:)
@@ -144,6 +144,7 @@ module Carat
         @guides[i] = guide
         @pairs[i] = pair
         @diagnostics[i] = diagnostic
+        nil
       end
 
       # Records which window painted segment i and its first visible row.

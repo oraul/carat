@@ -13,6 +13,7 @@ require_relative "../carat/testing"
 # Scenario: The keys are ready when the palette opens.
 module EditorPaletteKeysOnceTest
   # An editor of the size on a.txt with the keys typed.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -23,6 +24,7 @@ module EditorPaletteKeysOnceTest
   end
 
   # The key of the entry named name, "-" for none.
+  #: (Carat::Doubles::EditorHarness, String) -> String
   def self.key_of(h, name)
     palette = h.assembly.palette
     i = 0
@@ -34,6 +36,7 @@ module EditorPaletteKeysOnceTest
   end
 
   # How many keys still spell the leader in the Vim notation.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.spelled(h)
     count = 0
     h.assembly.palette.keys.each do |key|
@@ -42,6 +45,7 @@ module EditorPaletteKeysOnceTest
     count
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_palette_keys_once")
     sizes = [[24, 80], [36, 120], [48, 160]]

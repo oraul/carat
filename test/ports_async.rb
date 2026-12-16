@@ -16,19 +16,20 @@ module PortsAsyncTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @log << "run #{@name}"
       @name
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply #{result}"
     end
   end
 
   # Whether the block raises NotImplementedError, which is not a StandardError.
+  #: () -> bool
   def self.unimplemented
     begin
       yield
@@ -38,13 +39,22 @@ module PortsAsyncTest
     false
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("ports_async")
 
     # The base port names each method and answers nothing itself.
     port = Carat::Ports::AsyncPort.new
     task = Carat::Domain::AsyncTask.new
-    t.assert_true(unimplemented { port.submit(task) }, "the port's submit is the adapter's")
+    t.assert_true(unimplemented { port.submit(as_task(task)) }, "the port's submit is the adapter's")
     t.assert_true(unimplemented { port.cancel(1) }, "the port's cancel is the adapter's")
     t.assert_true(unimplemented { port.pass }, "the port's pass is the adapter's")
     t.assert_true(unimplemented { port.wait_readable(STDIN) }, "the port's wait_readable is the adapter's")
@@ -60,8 +70,8 @@ module PortsAsyncTest
     # its result then, in submission order.
     log = []
     tasks = Carat::Doubles::ManualAsync.new
-    first = tasks.submit(Named.new("a", log))
-    second = tasks.submit(Named.new("b", log))
+    first = tasks.submit(as_task(Named.new("a", log)))
+    second = tasks.submit(as_task(Named.new("b", log)))
     t.assert_equal([1, 2, 2], [first, second, tasks.pending], "a submit answers a positive id and waits for a tick")
     t.assert_equal([], log, "nothing runs before a tick")
     t.assert_equal(false, tasks.take_applied, "nothing was applied before a tick")
@@ -72,8 +82,8 @@ module PortsAsyncTest
 
     # A cancelled task is never run and delivers nothing.
     log = []
-    kept = tasks.submit(Named.new("kept", log))
-    gone = tasks.submit(Named.new("gone", log))
+    kept = tasks.submit(as_task(Named.new("kept", log)))
+    gone = tasks.submit(as_task(Named.new("gone", log)))
     tasks.cancel(gone)
     tasks.tick(0.0)
     t.assert_equal(["run kept", "apply kept"], log, "a cancelled task is not run and delivers no result")

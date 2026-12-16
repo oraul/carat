@@ -34,7 +34,7 @@ module Carat
       # @rbs @session: LanguageSession
       # @rbs @clock: Ports::ClockPort
       # @rbs @completion: Domain::CompletionRequest
-      # @rbs @items: Array[untyped]
+      # @rbs @items: Array[untyped] # program objects behind a typed reader
 
       #: (session: LanguageSession) -> void
       def initialize(session:)
@@ -61,16 +61,111 @@ module Carat
 
       # Notes the language of a server whose capabilities offer
       # completion, and whether it resolves a candidate's documentation.
-      #: (Domain::LanguageServer, untyped) -> void
+      #: (Domain::LanguageServer, untyped) -> void # a JSON value of a language server's message is mixed
       def offer(server, caps)
         provider = Json.field(caps, "completionProvider")
         @completion.languages << server.language if provider.is_a?(Hash) && !@completion.completes?(server.language)
         @completion.resolvers << server.language if provider.is_a?(Hash) && Json.field(provider, "resolveProvider") == true && !@completion.resolvers.include?(server.language)
+        nil
       end
+
+      private
+
+      # The new text of a text edit whose range (or whose insert range,
+      # under an insert and replace edit) starts at the line and unit
+      # given, nil for any other edit.
+      #: (untyped, Integer, Integer) -> untyped # a JSON value of a language server's message is mixed
+      def edit_text(edit, row, units)
+        return nil unless edit.is_a?(Hash)
+        range = Json.field(edit, "range")
+        range = Json.field(edit, "insert") unless range.is_a?(Hash)
+        return nil unless range.is_a?(Hash)
+        start = Json.field(range, "start")
+        return nil unless start.is_a?(Hash)
+        line = Json.field(start, "line")
+        character = Json.field(start, "character")
+        return nil unless line.is_a?(Integer) && character.is_a?(Integer) && line.to_i == row && character.to_i == units
+        Json.field(edit, "newText")
+      end
+
+      # A completion item as a candidate, nil without a string label. Its
+      # text is its text edit's new text only when the edit's range starts
+      # where the word on row starts, at UTF-16 unit units, else its
+      # insert text, else its label.
+      #: (untyped, Integer, Integer) -> Domain::CompletionItem? # a JSON value of a language server's message is mixed
+      def candidate_of(item, row, units)
+        return nil unless item.is_a?(Hash)
+        label = Json.field(item, "label")
+        return nil unless label.is_a?(String)
+        number = Json.field(item, "kind")
+        kind = number.is_a?(Integer) && number.to_i > 0 && number.to_i < KIND_NAMES.length ? KIND_NAMES[number.to_i].to_s : "text"
+        detail = Json.field(item, "detail")
+        text = edit_text(Json.field(item, "textEdit"), row, units)
+        text = Json.field(item, "insertText") unless text.is_a?(String)
+        Domain::CompletionItem.from_source(label.to_s, kind, detail.is_a?(String) ? detail.to_s : "", text.is_a?(String) ? text.to_s : "")
+      end
+
+      # The documentation of a server's item: a string or a markup
+      # content's value, cut to MarkdownText::RAW_LIMIT bytes; "" for none.
+      #: (untyped) -> String # a JSON value of a language server's message is mixed
+      def document_of(item)
+        return "" unless item.is_a?(Hash)
+        value = Json.field(item, "documentation")
+        value = Json.field(value, "value") if value.is_a?(Hash)
+        return "" unless value.is_a?(String)
+        text = value.to_s
+        Domain::Utf8.cut(text, Domain::MarkdownText::RAW_LIMIT)
+      end
+
+      # Keeps a completion answer for the word it was sent for: at most
+      # CompletionList::LIMIT items with a string label, each cleaned and
+      # bounded, the server's item and its documentation beside each; an
+      # error or another value is an empty answer. The resolve request in
+      # flight is for the answer replaced, so it is cancelled.
+      #: (untyped) -> void # a JSON value of a language server's message is mixed
+      def completed(result)
+        ask = @completion
+        docs = ask.docs
+        cancel_resolve
+        docs.clear
+        @items.clear
+        resolves = @completion.resolvers.include?(ask.language)
+        items = result.is_a?(Hash) ? Json.field(result, "items") : result
+        list = Domain::CompletionList.new
+        if items.is_a?(Array)
+          items.each do |item|
+            break if list.count >= Domain::CompletionList::LIMIT
+            candidate = candidate_of(item, ask.row, ask.units)
+            next if candidate.nil?
+            list.add(candidate)
+            @items << item
+            text = document_of(item)
+            docs.add(text, text.empty? && resolves ? Domain::CompletionDocs::TO_RESOLVE : Domain::CompletionDocs::HELD)
+          end
+        end
+        ask.list = list
+        ask.incomplete = result.is_a?(Hash) && Json.field(result, "isIncomplete") == true
+        ask.answered = ask.sent
+        ask.sent_id = 0
+        ask.arrived = true
+      end
+
+      # Keeps the documentation of a resolve answer for the candidate it was
+      # sent for, marked arrived when there is any; an error or another
+      # value holds none.
+      #: (untyped) -> void # a JSON value of a language server's message is mixed
+      def resolved(result)
+        docs = @completion.docs
+        index = docs.sent_index
+        docs.sent_id = 0
+        docs.resolve_text(index, document_of(result))
+      end
+
+      public
 
       # Reads the answer to the completion request or the resolve request
       # in flight, true when id is either, sent to this server's language.
-      #: (Domain::LanguageServer, untyped, untyped) -> bool
+      #: (Domain::LanguageServer, untyped, untyped) -> bool # a JSON value of a language server's message is mixed
       def settled?(server, id, result)
         return false unless server.language == @completion.language
         if @completion.sent_id != 0 && id == @completion.sent_id
@@ -134,39 +229,6 @@ module Carat
         ask.sent_id = @session.cancel_request(ask.language, ask.sent_id)
       end
 
-      # Keeps a completion answer for the word it was sent for: at most
-      # CompletionList::LIMIT items with a string label, each cleaned and
-      # bounded, the server's item and its documentation beside each; an
-      # error or another value is an empty answer. The resolve request in
-      # flight is for the answer replaced, so it is cancelled.
-      #: (untyped) -> void
-      def completed(result)
-        ask = @completion
-        docs = ask.docs
-        cancel_resolve
-        docs.clear
-        @items.clear
-        resolves = @completion.resolvers.include?(ask.language)
-        items = result.is_a?(Hash) ? Json.field(result, "items") : result
-        list = Domain::CompletionList.new
-        if items.is_a?(Array)
-          items.each do |item|
-            break if list.count >= Domain::CompletionList::LIMIT
-            candidate = candidate_of(item, ask.row, ask.units)
-            next if candidate.nil?
-            list.add(candidate)
-            @items << item
-            text = document_of(item)
-            docs.add(text, text.empty? && resolves ? Domain::CompletionDocs::TO_RESOLVE : Domain::CompletionDocs::HELD)
-          end
-        end
-        ask.list = list
-        ask.incomplete = result.is_a?(Hash) && Json.field(result, "isIncomplete") == true
-        ask.answered = ask.sent
-        ask.sent_id = 0
-        ask.arrived = true
-      end
-
       # Sends the picked candidate's completionItem/resolve once no other was
       # picked for LanguageSession::SETTLE seconds, when its documentation is
       # still to resolve, no resolve is in flight, and the answer's server runs
@@ -206,6 +268,7 @@ module Carat
         cancel_resolve
         @completion.docs.clear
         @items.clear
+        nil
       end
 
       # Cancels the resolve request in flight, whose answer is then dropped.
@@ -213,63 +276,6 @@ module Carat
       def cancel_resolve
         docs = @completion.docs
         docs.sent_id = @session.cancel_request(@completion.language, docs.sent_id)
-      end
-
-      # Keeps the documentation of a resolve answer for the candidate it was
-      # sent for, marked arrived when there is any; an error or another
-      # value holds none.
-      #: (untyped) -> void
-      def resolved(result)
-        docs = @completion.docs
-        index = docs.sent_index
-        docs.sent_id = 0
-        docs.resolve_text(index, document_of(result))
-      end
-
-      # The documentation of a server's item: a string or a markup
-      # content's value, cut to MarkdownText::RAW_LIMIT bytes; "" for none.
-      #: (untyped) -> String
-      def document_of(item)
-        return "" unless item.is_a?(Hash)
-        value = Json.field(item, "documentation")
-        value = Json.field(value, "value") if value.is_a?(Hash)
-        return "" unless value.is_a?(String)
-        text = value.to_s
-        Domain::Utf8.cut(text, Domain::MarkdownText::RAW_LIMIT)
-      end
-
-      # A completion item as a candidate, nil without a string label. Its
-      # text is its text edit's new text only when the edit's range starts
-      # where the word on row starts, at UTF-16 unit units, else its
-      # insert text, else its label.
-      #: (untyped, Integer, Integer) -> Domain::CompletionItem?
-      def candidate_of(item, row, units)
-        return nil unless item.is_a?(Hash)
-        label = Json.field(item, "label")
-        return nil unless label.is_a?(String)
-        number = Json.field(item, "kind")
-        kind = number.is_a?(Integer) && number.to_i > 0 && number.to_i < KIND_NAMES.length ? KIND_NAMES[number.to_i].to_s : "text"
-        detail = Json.field(item, "detail")
-        text = edit_text(Json.field(item, "textEdit"), row, units)
-        text = Json.field(item, "insertText") unless text.is_a?(String)
-        Domain::CompletionItem.from_source(label.to_s, kind, detail.is_a?(String) ? detail.to_s : "", text.is_a?(String) ? text.to_s : "")
-      end
-
-      # The new text of a text edit whose range (or whose insert range,
-      # under an insert and replace edit) starts at the line and unit
-      # given, nil for any other edit.
-      #: (untyped, Integer, Integer) -> untyped
-      def edit_text(edit, row, units)
-        return nil unless edit.is_a?(Hash)
-        range = Json.field(edit, "range")
-        range = Json.field(edit, "insert") unless range.is_a?(Hash)
-        return nil unless range.is_a?(Hash)
-        start = Json.field(range, "start")
-        return nil unless start.is_a?(Hash)
-        line = Json.field(start, "line")
-        character = Json.field(start, "character")
-        return nil unless line.is_a?(Integer) && character.is_a?(Integer) && line.to_i == row && character.to_i == units
-        Json.field(edit, "newText")
       end
     end
   end

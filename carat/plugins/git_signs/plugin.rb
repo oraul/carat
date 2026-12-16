@@ -81,7 +81,7 @@ module Carat
           @asks = []
         end
 
-        # @rbs skip
+        #: () -> Carat::PluginApi::Manifest
         def manifest
           Carat::PluginApi::Manifest.new(name: NAME, version: "0.1.0", api_version: Carat::PluginApi::VERSION, actions: {}, commands: {}, bindings: [], events: ["buffer_open", "buffer_save", "buffer_close", "window_focus", "git_change"], options: [], option_types: {}, filetypes: [])
         end
@@ -430,6 +430,7 @@ module Carat
             @paths[at] = file
             @texts[at] = text
           end
+          nil
         end
 
         # Forgets the buffer's text and clears its signs.
@@ -443,6 +444,7 @@ module Carat
           @texts.delete_at(at)
           host = @host
           host.clear_signs(buffer) unless host.nil?
+          nil
         end
 
         # The first line without its control characters, cut to NAME_LIMIT

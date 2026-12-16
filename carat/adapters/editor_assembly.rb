@@ -197,6 +197,14 @@ require_relative "reading_rebuild"
 require_relative "frame_presenter"
 require_relative "screen_presenter"
 require_relative "wiring_ledger"
+require_relative "../ports/message_queue_port"
+require_relative "completion_client"
+require_relative "definition_client"
+require_relative "hover_client"
+require_relative "json_rpc_language_gateway"
+require_relative "language_session"
+require_relative "signature_client"
+require_relative "symbol_client"
 
 module Carat
   module Adapters
@@ -363,7 +371,7 @@ module Carat
       attr_reader :follow_palette #: UseCases::FollowPalette
       attr_reader :wiring #: WiringLedger
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, plugin_list: Array[untyped]) -> void
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, plugin_list: Array[untyped]) -> void # the plugin list is the generated registry's
       def initialize(terminal:, clock:, files:, config:, processes:, messages:, completions:, tasks:, containers:, plugin_list:)
         @wiring = WiringLedger.new
         @terminal = terminal
@@ -682,10 +690,11 @@ module Carat
         running = @tasks.running
         i = 0
         while i < running.length
-          @tasks.cancel(running[i].id)
+          @tasks.cancel(running[i].id.to_i)
           i += 1
         end
         save_recent_files
+        nil
       end
 
       # Renders the state at the given size and writes it to the terminal:
@@ -745,10 +754,10 @@ module Carat
       # convenience.
       #: () -> void
       def save_recent_files
-        home = @files.home
+        home = @files.home.to_s
         path = Domain::RecentFilesText.location(home)
         text = Domain::RecentFilesText.render(@buffers.recent)
-        return if path.empty? || text.empty?
+        return nil if path.empty? || text.empty?
         temporary = "#{path}.tmp"
         begin
           make_state_directories(home)
@@ -758,6 +767,7 @@ module Carat
         rescue StandardError
           remove_leftover(temporary)
         end
+        nil
       end
 
       # Removes what is at path, a symbolic link included, which stat sees
@@ -768,8 +778,9 @@ module Carat
         begin
           @files.delete(path) if @files.stat(path).exists
         rescue StandardError
-          return
+          return nil
         end
+        nil
       end
 
       # Makes the directories of the state file below home that are not
@@ -785,6 +796,7 @@ module Carat
           @files.mkdir_private(dir) unless @files.exist?(dir)
           i += 1
         end
+        nil
       end
 
       # The action names a binding may use: every name the action table

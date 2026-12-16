@@ -1,3 +1,5 @@
+require_relative "display_width"
+
 module Carat
   module Domain
     # The command palette: its entries, built when it opens, as parallel

@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/display_width"
+require_relative "../carat/domain/icons"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -18,6 +19,7 @@ module DomainIconsNerdKindsTest
     codes.empty? ? 0 : codes[0]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_icons_nerd_kinds")
     own = ["kind_method", "kind_function", "kind_constructor"]

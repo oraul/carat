@@ -138,6 +138,7 @@ module EditorGitSignsTasksTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_signs_tasks")
 

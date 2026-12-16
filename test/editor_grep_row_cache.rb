@@ -22,6 +22,7 @@ module EditorGrepRowCacheTest
 
   # A grep over lib/a.rb, whose line 1 holds "beta one" and line 10 "beta
   # ten", and lib/b.rb, whose one line is long.
+  #: () -> Carat::Plugins::Finder::Grep
   def self.index
     grep = Carat::Plugins::Finder::Grep.new
     grep.add_file("lib/a.rb", ["beta one", "x", "x", "x", "x", "x", "x", "x", "x", "beta ten"])
@@ -30,6 +31,7 @@ module EditorGrepRowCacheTest
   end
 
   # The row of the grep's hits whose text holds the word, -1 for none.
+  #: (Carat::Plugins::Finder::Grep, String) -> Integer
   def self.row_of(grep, word)
     row = 0
     while row < grep.count
@@ -39,6 +41,7 @@ module EditorGrepRowCacheTest
     -1
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_grep_row_cache")
 

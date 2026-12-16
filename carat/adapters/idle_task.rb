@@ -69,15 +69,33 @@ module Carat
         @steps = 0
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "idle work"
       end
+
+      private
+
+      #: (bool) -> void
+      def serve(changed)
+        @served = true if changed
+        nil
+      end
+
+      # Parks between two slices, counted.
+      #: () -> void
+      def rest
+        @steps += 1
+        @tasks.pass
+        nil
+      end
+
+      public
 
       # Runs the slices in order and answers "1" when one changed the state.
       # The services read and send in the first; a completion answer they
@@ -88,9 +106,9 @@ module Carat
       # the plugins that declare no trigger of their own (git_signs), so
       # none of their work, git included, runs before the editor is on
       # screen.
-      # @rbs skip
+      #: () -> String
       def run
-        serve(@services.poll(@state))
+        serve(@services.poll(@state) == true)
         rest
         request = @completion_request
         if request.arrived || request.docs.arrived
@@ -121,39 +139,25 @@ module Carat
 
       # The task ended without a cancel: nothing to take from the result, its
       # changes were made as the slices ran.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @done = true
       end
 
       # Whether a slice changed the state since the last take_served, so the
       # port draws the screen when the task ends.
-      # @rbs skip
+      #: () -> bool
       def redraw?
         @served
       end
 
       # Returns whether a slice changed the state since the last call, and
       # clears it, so the loop draws what the slices changed.
-      # @rbs skip
+      #: () -> bool
       def take_served
         taken = @served
         @served = false
         taken
-      end
-
-      private
-
-      #: (bool) -> void
-      def serve(changed)
-        @served = true if changed
-      end
-
-      # Parks between two slices, counted.
-      #: () -> void
-      def rest
-        @steps += 1
-        @tasks.pass
       end
     end
   end

@@ -1,0 +1,3 @@
+ok   the path column is 11 cells, a longer path ends in its tail after the cut mark, the code is 18
+ok   40 cut rows hold under 18000 bytes
+editor_grep_cut_allocs: 2 passed, 0 failed

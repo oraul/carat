@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -19,6 +19,7 @@ module DomainReadingListsTest
   # as a documentation float reads it. A typed helper: a table value is
   # untyped, and an untyped argument widens the library method it reaches
   # for every test (docs/spinel-notes.md).
+  #: (untyped, String, Integer, bool) -> Carat::Domain::DocsText # a table value is mixed
   def self.page(text, set, width, reading)
     cells = width.to_i
     surface = reading ? D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells) : D::DocsSurface.float(cells)
@@ -29,6 +30,7 @@ module DomainReadingListsTest
 
   # The spans of a document, each as row:start+length name, joined with
   # spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_names(doc)
     quads = doc.spans
     out = []
@@ -42,6 +44,7 @@ module DomainReadingListsTest
 
   # The rows of a text on the reading surface of a window cols wide, as the
   # reading view draws them.
+  #: (String, Integer) -> Carat::Domain::DocsText
   def self.read(text, cols)
     surface = D::DocsSurface.reading(cols, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -50,17 +53,20 @@ module DomainReadingListsTest
   end
 
   # The margin in a window cols wide (80, 120, and 160 columns).
+  #: (Integer) -> Integer
   def self.margin_of(cols)
     return 4 if cols == 80
     cols == 120 ? 24 : 44
   end
 
   # The band's first cell of a top-level block: the margin less 2.
+  #: (Integer) -> Integer
   def self.left_of(cols)
     margin_of(cols) - 2
   end
 
   # The band's last cell: min(W - 3, m + M + 1), M the measure.
+  #: (Integer) -> Integer
   def self.right_of(cols)
     return 77 if cols == 80
     cols == 120 ? 97 : 117
@@ -71,6 +77,7 @@ module DomainReadingListsTest
   # column less the margin), 2 cells of inset, the code, and the label
   # ending at the measure end when there is one, 2 cells of inset after
   # it, else spaces to the band's last cell.
+  #: (Integer, Integer, String, String) -> String
   def self.item_row(cols, shift, code, label)
     right = right_of(cols)
     row = " " * (left_of(cols) + shift) + "  " + code
@@ -79,23 +86,27 @@ module DomainReadingListsTest
   end
 
   # The rows and the spans of a document at 40 cells, joined with " / ".
+  #: (untyped) -> String # a table value is mixed
   def self.drawn(text)
     doc = page(text, "unicode", 40, true)
     "#{doc.texts.join("|")} / #{span_names(doc)}"
   end
 
   # The rows of a document in an icon set at width cells, joined with "|".
+  #: (untyped, String, Integer) -> String # a table value is mixed
   def self.rows(text, set, width)
     page(text, set, width, true).texts.join("|")
   end
 
   # The rows of a documentation float at 40 cells, joined with "|".
+  #: (untyped) -> String # a table value is mixed
   def self.floated(text)
     page(text, "unicode", 40, false).texts.join("|")
   end
 
   # A list of count ordered items, "1. a" to "N. x" with the letters
   # repeated.
+  #: (Integer) -> String
   def self.numbered(count)
     out = []
     i = 1
@@ -106,6 +117,7 @@ module DomainReadingListsTest
     out.join("\n")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_lists")
 

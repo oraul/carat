@@ -14,6 +14,7 @@ module EditorWindowsTest
   # The windows show no winbar, as in Neovim, whose winbar is empty by
   # default, so the rectangles are Neovim's; test/editor_breadcrumbs.rb
   # covers the winbars.
+  #: (Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.editor(rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -26,6 +27,7 @@ module EditorWindowsTest
   end
 
   # A 24 by 80 editor after typing keys.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     h = editor(24, 80)
     h.type(keys)
@@ -34,18 +36,20 @@ module EditorWindowsTest
 
   # The window count, the current window's number, and every window's
   # [row, col, text rows, columns] in layout order.
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.shape(h)
     out = []
-    count = h.windows.length
+    all = h.windows
     i = 0
-    while i < count
-      out << h.window_rect(i)
+    while i < all.length
+      out << all[i][0, 4]
       i += 1
     end
     [h.window_count, h.window_index, out]
   end
 
   # The paths shown by the windows in layout order.
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.paths(h)
     out = []
     all = h.windows
@@ -59,6 +63,7 @@ module EditorWindowsTest
 
   # The same editor with "e.txt" holding text opened in its window, after
   # typing keys.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.session_on(text, keys)
     h = editor(24, 80)
     h.files.put("e.txt", text)
@@ -68,6 +73,7 @@ module EditorWindowsTest
   end
 
   # Each window's cursor [row, col] in layout order.
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.cursors(h)
     out = []
     h.windows.each { |w| out << [Carat::Json.element(w, 5), Carat::Json.element(w, 6)] }
@@ -76,6 +82,7 @@ module EditorWindowsTest
 
   # A 24 by 80 editor after typing keys in which each "|" lets more
   # than timeoutlen pass with no key, as a person pausing would.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.slow_session(keys)
     h = editor(24, 80)
     parts = keys.split("|")
@@ -110,6 +117,7 @@ module EditorWindowsTest
   # An editor on "a.txt" and "b.txt" in rows by cols, with the breadcrumbs
   # mode "always" (a winbar over every window) or "never", after typing
   # keys.
+  #: (Integer, Integer, String, String) -> Carat::Doubles::EditorHarness
   def self.split_editor(rows, cols, crumbs, keys)
     h = editor(rows, cols)
     h.state.options.breadcrumbs = crumbs
@@ -117,10 +125,12 @@ module EditorWindowsTest
     h
   end
 
+  #: (String) -> String
   def self.unsaved(name)
     "E37: No write since last change\nE162: No write since last change for buffer \"#{name}\""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_windows")
 

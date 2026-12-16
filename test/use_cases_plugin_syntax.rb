@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -30,7 +31,7 @@ module UseCasesPluginSyntaxTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: @name, version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: @types)
     end
@@ -70,10 +71,7 @@ module UseCasesPluginSyntaxTest
     end
 
     # Returns the fixed end state.
-    # @rbs filetype: String
-    # @rbs text: String
-    # @rbs state: Integer
-    # @rbs tokens: Array[Integer]
+    #: (String, String, Integer, Array[Integer]) -> Integer
     def tokenize(filetype, text, state, tokens)
       @log << "#{filetype} #{text} #{state}"
       i = 0
@@ -88,7 +86,7 @@ module UseCasesPluginSyntaxTest
   # A plugin that declares a filetype and does not implement tokenize.
   class Lazy < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "lazy", version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["lazy"])
     end
@@ -98,7 +96,7 @@ module UseCasesPluginSyntaxTest
   # over it to the next plugin declaring the syntax.
   class Broken < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "broken", version: "1.0.0", api_version: "2.0", actions: {}, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: ["toy"])
     end
@@ -109,6 +107,7 @@ module UseCasesPluginSyntaxTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugin_syntax")
 
@@ -130,7 +129,7 @@ module UseCasesPluginSyntaxTest
     t.assert_equal(["Comment=true #{H::COMMENT}", "StatusLine=false No highlight group named StatusLine", "Banana=false No highlight group named Banana", "DevIconRb=true #{H::ICON_RUBY}", "CursorLine=false No highlight group named CursorLine", "PmenuSel=true #{H::POPUP_MENU_SELECTED}", "PmenuMatch=true #{H::POPUP_MENU_MATCH}", "PmenuMarkSel=true #{H::POPUP_MENU_MARK_SELECTED}", "PmenuLabelSel=true #{H::POPUP_MENU_LABEL_SELECTED}", "PmenuExtra=true #{H::POPUP_MENU_EXTRA}", "Visual=false No highlight group named Visual", "String=true #{H::STRING}", "Added=true #{H::ADDED}", "Removed=true #{H::REMOVED}", "Folded=true #{H::FOLDED}"], first.log, "syntax_group answers syntax and file-icon groups by name and refuses others; The popup menu groups resolve: PmenuSel, PmenuMatch, and PmenuExtra answer their ids and Visual is refused")
     # Scenario: A PmenuExtra span is drawn dim (PmenuExtra, the fifth float
     # group, from API 2.21).
-    options = A::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 1, width: 8, border: true, title: "", z: 50, enter: false)
+    options = A::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 1, width: 8, border: true, title: "", z: 50, enter: false, wrap: false)
     shown = h.plugins.window_requests.open_float("first", options, ["alpha"]).window
     styled = h.plugins.window_requests.style_float("first", shown, -1, [0, 1, 3, H::POPUP_MENU_EXTRA])
     h.redraw

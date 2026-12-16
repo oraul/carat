@@ -1,4 +1,6 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/plugins/git_signs/plugin"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -20,7 +22,7 @@ module PluginsTasksFullTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "filler", version: "1.0.0", api_version: "2.18",
@@ -48,9 +50,11 @@ module PluginsTasksFullTest
         i += 1
       end
       host.message(last, false)
+      nil
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks_full")
 

@@ -1,4 +1,9 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fake_containers"
+require_relative "../carat/doubles/fake_language_services"
+require_relative "../carat/doubles/fake_processes"
+require_relative "../carat/doubles/manual_async"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -25,8 +30,7 @@ module UseCasesExTest
     end
 
     # Raises for RACED and reads the others.
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       raise ArgumentError, "No such file or directory" if path == RACED
       super(path, limit)
@@ -37,8 +41,13 @@ module UseCasesExTest
   # list and tab list, and the ex use case wired over them with a plugin
   # host with no plugins.
   class World < Struct.new(:state, :buffers, :tabs, :ex, keyword_init: true)
+    # @rbs @state: Carat::Domain::EditorState
+    # @rbs @buffers: Carat::Domain::BufferList
+    # @rbs @tabs: Carat::Domain::TabList
+    # @rbs @ex: Carat::UseCases::ExecuteEx
   end
 
+  #: (untyped, Array[String], String) -> UseCasesExTest::World # a table value is mixed
   def self.world(files, lines, path)
     buffer = D::Buffer.new(lines: lines, path: path, line_ending: "\n")
     tabs = D::TabList.new(window: D::Window.new(buffer: buffer))
@@ -71,6 +80,7 @@ module UseCasesExTest
   # [ok, message, quit, text of a.txt on disk, modified]. The kind is :clean,
   # :modified, :unnamed (modified, no path), or :unwritable (modified, a.txt
   # refuses writes).
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.run_ex(text, kind)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "old\n")
@@ -96,6 +106,7 @@ module UseCasesExTest
   # is given. through is :lines for SubstituteLines called with rows
   # first to last and the count in its arguments, :handler for the ex
   # command with the range text and the argument.
+  #: (untyped, String, String, Integer, Integer, Integer) -> String # a table value is mixed
   def self.counted_substitute(through, range, argument, first, last, count)
     s_w = world(Carat::Doubles::MemoryFiles.new, ["a", "a", "a"], "a.txt")
     s = s_w.state
@@ -114,6 +125,7 @@ module UseCasesExTest
   # 80: rows are [label, command line, [ok, message, windows, tab pages]].
   E36 = "E36: Not enough room"
 
+  #: (untyped) -> Array[untyped] # a table value is mixed
   def self.run_window(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("b.txt", "zz\n")
@@ -128,6 +140,7 @@ module UseCasesExTest
   # the Ex commands table of docs/compatibility.md is registered with that
   # name, and every spelling from its abbreviation to its full name runs it;
   # every registered name is documented.
+  #: (String) -> Array[String]
   def self.documented_ex(text)
     specs = []
     inside = false
@@ -151,6 +164,7 @@ module UseCasesExTest
     specs
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_ex")
 

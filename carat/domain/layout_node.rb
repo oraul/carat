@@ -1,3 +1,5 @@
+require_relative "window"
+
 module Carat
   module Domain
     # One node of a window layout tree: a leaf holding a window, a column

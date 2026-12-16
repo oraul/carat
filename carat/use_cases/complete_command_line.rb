@@ -230,7 +230,7 @@ module Carat
           return "" if home.empty?
           return home + part[1, part.length - 1].to_s
         end
-        joined(@files.cwd, part)
+        joined(@files.cwd.to_s, part)
       end
 
       #: (String, String) -> String

@@ -11,6 +11,7 @@ require_relative "../carat/testing"
 module EditorCmdlineCompleteTest
   D = Carat::Domain
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     config = Carat::Doubles::FixedConfig.with("option.number false\noption.relativenumber false\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -29,6 +30,7 @@ module EditorCmdlineCompleteTest
   # The mode, the bottom row, the cursor column, and the labels of the
   # popup's rows (" " between them, "-" for none) after the keys, as one
   # string, typed because a table value is untyped (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.typed(keys)
     h = editor
     h.type(keys.to_s)
@@ -36,6 +38,7 @@ module EditorCmdlineCompleteTest
   end
 
   # The rows of the popup joined by ",", "-" when none shows.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.popup(h)
     menu = h.assembly.cmdline_menu
     return "-" unless menu.showing?
@@ -50,6 +53,7 @@ module EditorCmdlineCompleteTest
     out.join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_cmdline_complete")
 

@@ -16,6 +16,7 @@ require_relative "syntax_lines"
 require_relative "diagnostic_list"
 require_relative "text_lines"
 require_relative "diagnostic"
+require_relative "keymap"
 
 module Carat
   module Domain
@@ -100,7 +101,7 @@ module Carat
       # @rbs @owner: String
       # @rbs @title: String
       # @rbs @keymap: Keymap?
-      # @rbs @sign_layers: Array[untyped]
+      # @rbs @sign_layers: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @changes: Integer
       # @rbs @id: Integer
       # @rbs @transaction: Transaction?
@@ -118,9 +119,9 @@ module Carat
       # @rbs @styles: SyntaxLines
       # @rbs @readonly: bool
       # @rbs @listed: bool
-      # @rbs @fold_lists: Array[untyped]
-      # @rbs @marked_folds: Array[untyped]
-      # @rbs @marked_fold_copies: Array[untyped]
+      # @rbs @fold_lists: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @marked_folds: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @marked_fold_copies: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @marked_row: Integer
       # @rbs @outline: Array[String]
       # @rbs @levels: Array[Integer]
@@ -192,10 +193,11 @@ module Carat
       def track_folds(folds)
         i = 0
         while i < fold_lists.length
-          return if fold_list_at(i).equal?(folds)
+          return nil if fold_list_at(i).equal?(folds)
           i += 1
         end
         fold_lists.push(folds)
+        nil
       end
 
       # Stops moving folds, as a window with no fold left or showing
@@ -857,6 +859,7 @@ module Carat
         begin_transaction(at)
         open = transaction
         open.history = true unless open.nil?
+        nil
       end
 
       # Undoes the records of a state, last first, through the splice.
@@ -892,7 +895,7 @@ module Carat
       #: (Integer) -> void
       def revert_to(count)
         open = transaction
-        return if open.nil?
+        return nil if open.nil?
         i = open.size - 1
         while i >= count
           change = open.record_at(i)
@@ -906,6 +909,7 @@ module Carat
         end
         open.truncate(count)
         restore_folds
+        nil
       end
 
       private
@@ -1035,6 +1039,7 @@ module Carat
         end
         marked_folds.clear
         marked_fold_copies.clear
+        nil
       end
 
       # The fold list at i of marked_folds, a boxed array as fold_lists.

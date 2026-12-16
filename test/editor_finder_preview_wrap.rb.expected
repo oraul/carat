@@ -1,0 +1,30 @@
+ok   At 120 the preview's rows start on 3, its mark column on 42, its text on 44
+ok   At 120 a short line is whole
+ok   At 120 the first row of the long line fills the room, four spaces and 68 a
+ok   At 120 the next row has the mark and the hang of 4, 32 a on 48 to 79
+ok   At 120 a line breaks after the space inside the last 16 cells
+ok   At 120 the rest of it follows on the next row
+ok   At 120 the next line has no mark
+ok   At 160 the mark column is on 74 and the text on 76
+ok   At 160 the first row holds four spaces and 76 a
+ok   At 160 the next row has the mark and 24 a on 80 to 103
+ok   At 160 no break is in the last 16 cells, so the row ends at the last text cell
+ok   At 160 the 11 y follow on the next row
+ok   At 200 the mark column is on 100 and the text on 102
+ok   At 200 the long line's first row holds four spaces and 90 a
+ok   At 200 the long line has a second row with 10 a on 106 to 115
+ok   At 200 the line of 91 cells stays on one row with no mark
+ok   At 120 a line indented 40 hangs 24, its rest on 68 to 115
+ok   At 120 the hang is blank
+ok   At 160 a line indented 40 hangs 24, 40 b on 100 to 139
+ok   No preview row ends in an ellipsis at 120
+ok   No preview row ends in an ellipsis at 160
+ok   The mark is the faint hooked arrow on the float layer
+ok   Under NO_COLOR the mark is the plain glyph
+ok   Under option.icons ascii the mark is >
+ok   The grep preview keeps its bar on the first row of a wrapped hit, the rest on a row with the mark
+ok   The grep preview starts on line 16 and the hit's second row holds the rest
+ok   The grep preview counts rows: seven wrapped lines before the hit, its first row still the 15th
+ok   A wrapped hit at line 3 starts the window on line 1, its first row the third
+ok   A wrapped hit at line 58 ends the window on line 60 on its last row
+editor_finder_preview_wrap: 29 passed, 0 failed

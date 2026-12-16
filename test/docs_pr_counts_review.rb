@@ -13,6 +13,7 @@ module DocsPrCountsReviewTest
   WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen"]
 
   # The number of lines of a text that hold a mark.
+  #: (String, String) -> Integer
   def self.count_lines(text, mark)
     n = 0
     text.split("\n").each do |line|
@@ -21,6 +22,7 @@ module DocsPrCountsReviewTest
     n
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("docs_pr_counts_review")
     dir = "openspec/changes/archive/2026-12-04-facet-polish"

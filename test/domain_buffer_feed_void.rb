@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/buffer_feed"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # keep the array boxed and refuse its pinned element type
 # (docs/spinel-notes.md).
 module DomainBufferFeedVoidTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_buffer_feed_void")
 

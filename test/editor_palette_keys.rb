@@ -19,7 +19,7 @@ module EditorPaletteKeysTest
   # A plugin whose one action has a description longer than a row.
   class Long < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "long", version: "1.0.0", api_version: Carat::PluginApi::VERSION, actions: { "plugin.long.go" => LONG }, commands: {}, bindings: ["keymap.normal Zx plugin.long.go"], events: [], options: [], option_types: {}, filetypes: [])
     end
@@ -27,6 +27,7 @@ module EditorPaletteKeysTest
 
   # An editor of the size on a.txt with the Long plugin, whose action is
   # bound to Zx, the keys typed.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -38,6 +39,7 @@ module EditorPaletteKeysTest
   end
 
   # The topmost float.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.float(h)
     floats = h.state.tab.floats
     floats.at(floats.count - 1)
@@ -45,6 +47,7 @@ module EditorPaletteKeysTest
 
   # The screen row of the float's list row of the entry named name, -1 for
   # none.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.row_of(h, name)
     f = float(h)
     palette = h.assembly.palette
@@ -59,6 +62,7 @@ module EditorPaletteKeysTest
   end
 
   # The last text column of the float.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.last_col(h)
     f = float(h)
     f.window.col + f.window.width - 1
@@ -66,6 +70,7 @@ module EditorPaletteKeysTest
 
   # The cells of the widest key of the whole result set, the matches and
   # not the shown rows, in carat notation, 12 at most.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.widest(h)
     palette = h.assembly.palette
     best = 0
@@ -82,6 +87,7 @@ module EditorPaletteKeysTest
     best > 12 ? 12 : best
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_palette_keys")
     sizes = [[24, 80], [36, 120], [48, 160]]

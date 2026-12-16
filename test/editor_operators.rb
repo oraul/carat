@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorOperatorsTest
   # An editor over the default options with autoindent on, shiftwidth 2,
   # tabstop 2, and expandtab on, as config/default.caratrc sets them.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -15,6 +16,7 @@ module EditorOperatorsTest
     h
   end
 
+  #: (untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor_with(text, options)
     config = Carat::Doubles::FixedConfig.with(options.to_s)
     files = Carat::Doubles::MemoryFiles.new
@@ -24,6 +26,7 @@ module EditorOperatorsTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_operators")
 

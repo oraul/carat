@@ -1,0 +1,8 @@
+ok   a one-line record is refused, not given the pin of the class after it
+ok   a one-line record alone is refused
+ok   a nested one-line record is refused at its own line
+ok   a one-line Struct record is refused for each of its members
+ok   a one-line record after a pinned record is refused
+ok   a pinned record passes
+ok   an unpinned record is refused, not given the pin of the class after it
+lint_one_line_record: 7 passed, 0 failed

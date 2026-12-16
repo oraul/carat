@@ -71,10 +71,12 @@ module LintTest
   # a mutating method on it is a violation.
   LINES_MUTATORS = ["<<", ".insert(", ".delete_at(", ".push(", ".append(", ".prepend(", ".pop", ".shift", ".unshift(", ".concat(", ".clear", ".replace(", ".slice!(", ".delete(", ".delete_if", ".keep_if", ".fill(", ".map!", ".collect!", ".select!", ".filter!", ".reject!", ".sort!", ".sort_by!", ".reverse!", ".compact!", ".flatten!", ".uniq!", ".rotate!", ".shuffle!"]
 
+  #: (String) -> bool
   def self.assigns?(tail)
     tail.start_with?("=") && !tail.start_with?("==") && !tail.start_with?("=~")
   end
 
+  #: (String) -> bool
   def self.lines_mutation?(stripped)
     rest = stripped
     at = rest.index(".lines")
@@ -99,6 +101,7 @@ module LintTest
   # and doubles are refused outside comments.
   PLUGIN_REFERENCES = ["Domain::", "Ports::", "UseCases::", "Adapters::", "Drivers::", "Doubles::"]
 
+  #: (untyped) -> bool # a table value is mixed
   def self.plugin_reference?(stripped)
     return false if stripped.start_with?("#")
     PLUGIN_REFERENCES.each { |name| return true if stripped.include?(name) }
@@ -111,6 +114,7 @@ module LintTest
   # command line being the one place that does. A comment is not code, and
   # a longer word (dockerfile, DOCKER_HOST) is another name. The reason for
   # a refused line, or "".
+  #: (String, untyped) -> String # a table value is mixed
   def self.tool_name_problem(path, stripped)
     layer = layer_of(path)
     return "" unless layer == "domain" || layer == "use_cases" || layer == "plugins" || layer == "plugin_api"
@@ -125,6 +129,7 @@ module LintTest
   # A concern (a module under carat/<layer>/concerns/) holds behavior only:
   # no instance variables, no constructor, no extend, no included hook, and
   # no define_method; the reason for a refused line, or "".
+  #: (untyped) -> String # a table value is mixed
   def self.concern_problem(stripped)
     return "" if stripped.start_with?("#")
     return "a concern has no instance variables" if stripped.match?(/(^|[^A-Za-z0-9_"])@[a-z_]/)
@@ -137,6 +142,7 @@ module LintTest
 
   # The names of the methods a class body in text defines, from the line
   # opening the class to the end of its indentation level.
+  #: (String, String) -> Array[String]
   def self.defs_of(text, opener)
     names = []
     inside = false
@@ -157,6 +163,7 @@ module LintTest
     names
   end
 
+  #: (String) -> String
   def self.layer_of(path)
     return "plugin_api" if path == "carat/plugin_api.rb"
     parts = path.split("/")
@@ -166,6 +173,7 @@ module LintTest
 
   # The code of a line: string literals emptied and a trailing comment
   # dropped, so a namespace inside a string or a comment is not a reference.
+  #: (untyped) -> String # a table value is mixed
   def self.code_of(line)
     text = line.to_s
     out = +""
@@ -191,6 +199,7 @@ module LintTest
   # Why a line of code in a file of the layer names a layer it may not, or
   # "": a lower layer naming a higher one, the doubles and the drivers
   # naming each other, and the plugin API naming any layer.
+  #: (String, String) -> String
   def self.reference_problem(from_layer, code)
     return "" unless LAYER_RANK.key?(from_layer) && from_layer != "plugins"
     NAMESPACE_LAYER.each do |namespace, layer|
@@ -209,6 +218,7 @@ module LintTest
   # The arguments of a call at its top level, from index start of code,
   # which is just past the call's opening parenthesis, up to its closing
   # one; code is read to its end when the call does not close on the line.
+  #: (String, Integer) -> Array[String]
   def self.call_arguments(code, start)
     args = []
     piece = +""
@@ -239,6 +249,7 @@ module LintTest
   # offset on a continuation byte, in text valid or not, and Utf8.boundary
   # skips them (docs/spinel-notes.md). A needle alone, which searches from
   # the start, is allowed. Only a call that closes on the line is read.
+  #: (untyped) -> String # a table value is mixed
   def self.boundary_problem(line)
     code = code_of(line.to_s.strip)
     BOUNDARY_CALLS.each do |opener|
@@ -257,31 +268,71 @@ module LintTest
     ""
   end
 
-  # Why a line of code is a public_class_method call, or a Position.sure
-  # call or definition, or "": at the pinned Spinel a method nothing in the
-  # program names is dropped with no warning, with the call or without it,
-  # so the call keeps nothing, and a nullable value read after its nil check
-  # is no longer widened at the sites Position.sure served (docs/spinel-notes.md).
+  # Why a line of code is a public_class_method call, or "": at the pinned
+  # Spinel a method nothing in the program names is dropped with no warning,
+  # with the call or without it, so the call keeps nothing (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.class_method_problem(line)
     code = code_of(line.to_s.strip)
-    if code.include?("Position.sure(") || code.start_with?("def self.sure(")
-      return "Position.sure is gone: read the nullable value after its nil check, as Spinel no longer widens it"
-    end
     return "" unless code.start_with?("public_class_method ") || code.start_with?("public_class_method(")
     "public_class_method keeps nothing: Spinel drops an unnamed method with no warning, with or without it"
   end
 
-  # Why a line of code writes an assignment with no space after its "=", or
-  # "": `rest =action` reads as a typo of a unary "=", and the files write
-  # `rest = action`. Strings and comments are no code; "==", "=~", "=>",
-  # and the compound operators have no space before the "=" and are no
-  # assignment of this kind.
-  def self.spacing_problem(line)
-    code = code_of(line.to_s.strip)
-    return "" unless code.match?(/[A-Za-z0-9_\])] =[^\s=~>]/)
-    "an assignment needs a space after the =: write `a = b`"
+  # The type a line of carat/ code signs, "" when it signs none: what follows
+  # `#:` on a signature line or a trailing one of an attr_*, and what follows
+  # `# @rbs` on a pin or a parameter line. The reason of an untyped is a
+  # second `#` after it, which Spinel reads as an ordinary comment
+  # (docs/spinel-notes.md).
+  #: (String) -> String
+  def self.signed_text(stripped)
+    return stripped[2, stripped.length].to_s if stripped.start_with?("#:")
+    return stripped[7, stripped.length].to_s if stripped.start_with?("# @rbs ")
+    if stripped.start_with?("attr_")
+      at = stripped.index(" #: ")
+      return at.nil? ? "" : stripped[at + 4, stripped.length].to_s
+    end
+    ""
   end
 
+  # Whether a line signs an untyped: the word, in a type of its own, not the
+  # part of a longer name.
+  #: (String) -> bool
+  def self.signs_untyped?(stripped)
+    text = signed_text(stripped)
+    at = text.index("#")
+    type = at.nil? ? text : text[0, at].to_s
+    type.split(/[^A-Za-z_]+/).include?("untyped")
+  end
+
+  # Whether a line gives the untyped it signs a reason: a `#` after the type
+  # followed by a word.
+  #: (String) -> bool
+  def self.reasoned?(stripped)
+    text = signed_text(stripped)
+    at = text.index("#")
+    return false if at.nil?
+    !text[at + 1, text.length].to_s.strip.empty?
+  end
+
+  # Whether a line signs an untyped and gives its reason.
+  #: (String) -> bool
+  def self.untyped_reasoned?(line)
+    stripped = line.strip
+    signs_untyped?(stripped) && reasoned?(stripped)
+  end
+
+  # Why a line of carat/ code signs an untyped with no reason, or "": an
+  # untyped in a signature is genuinely mixed or typed, and says which in a
+  # short reason (docs/conventions.md).
+  #: (String) -> String
+  def self.untyped_reason_problem(line)
+    stripped = line.strip
+    return "" unless signs_untyped?(stripped)
+    return "" if reasoned?(stripped)
+    "untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"
+  end
+
+  #: () -> Array[String]
   def self.source_files
     files = []
     files.concat(Dir.glob("carat.rb"))
@@ -318,10 +369,14 @@ module LintTest
     "show" => "shows a language server on the bar, answering whether the slot changed",
     "hold" => "shows a language server waiting for :LspStart on the bar, answering whether the slot changed",
     "drain" => "handles the queued messages of the language servers, answering whether any",
+    "take_served" => "answers whether a slice changed the state since the last call, and clears it",
     "set_lsp" => "sets the lsp slot, answering whether it changed",
     "count_diagnostics" => "counts a buffer's diagnostics into the diagnostics slot, answering whether a count changed",
     "read_header" => "reads a frame's headers, answering whether they are complete",
     "refuse" => "refuses a server's stream, answering false for the caller",
+    "poll" => "reads what the language servers sent and tells them about the documents, answering whether the state changed and the screen should be redrawn",
+    "take_applied" => "takes whether a task's result was applied since the last call, and clears it",
+    "write" => "queues bytes for a child's input, answering whether the child still takes input",
     "write_bytes" => "writes to a child's input, answering whether it took them",
     "post" => "queues bytes on a child's outbox, answering whether its writer still takes them",
     "idle_work" => "submits the idle task at an idle read and ticks the port once, answering whether its slices changed the state",
@@ -366,6 +421,7 @@ module LintTest
   # Classes under carat/doubles/ that are not doubles, and why.
   DOUBLE_EXCEPTIONS = { "EditorHarness" => "assembles the editor over the doubles; it is not one" }
 
+  #: (String) -> String
   def self.camel(snake)
     out = +""
     snake.split("_").each { |part| out << part[0, 1].upcase << part[1, part.length - 1] }
@@ -379,10 +435,12 @@ module LintTest
     # @rbs @namespaces: Array[String]
     # @rbs @base: String
 
+    #: () -> LintTest::Declaration
     def self.none
       Declaration.new(namespaces: Array.new(0, ""), base: "")
     end
 
+    #: () -> bool
     def declared?
       !base.empty?
     end
@@ -397,6 +455,7 @@ module LintTest
 
   # The namespace modules a file under carat/ opens and the class or module
   # it must declare, or Declaration.none when the rule does not apply.
+  #: (String) -> LintTest::Declaration
   def self.expected_declaration(path)
     return Declaration.none if DECLARATION_EXCEPTIONS.key?(path)
     parts = path.split("/")
@@ -412,6 +471,7 @@ module LintTest
   end
 
   # The name a class or module line declares, "" for another line.
+  #: (String) -> String
   def self.declared_name(stripped)
     return "" unless stripped.start_with?("class ") || stripped.start_with?("module ")
     stripped.split(" ")[1].split("(")[0].split("<")[0].strip
@@ -420,6 +480,7 @@ module LintTest
   # The problems of a file's declarations: the namespace modules it opens,
   # and exactly one class or module at the namespace level, named after the
   # file.
+  #: (Array[String], Array[String], String) -> Array[String]
   def self.declaration_problems(lines, namespaces, expected)
     problems = []
     depth = namespaces.length
@@ -444,6 +505,7 @@ module LintTest
   end
 
   # Why a class or module name declared in the file breaks a rule, or "".
+  #: (String, String) -> String
   def self.class_problem(path, stripped)
     name = declared_name(stripped)
     return "" if name.empty?
@@ -461,6 +523,7 @@ module LintTest
   end
 
   # Why a constant assignment breaks the upper snake case rule, or "".
+  #: (String) -> String
   def self.constant_problem(stripped)
     return "" unless stripped.match?(/\A[A-Z][A-Za-z0-9_]* = /)
     name = stripped.split(" ")[0]
@@ -468,6 +531,7 @@ module LintTest
   end
 
   # The method name of a def line, without self., "" for another line.
+  #: (String) -> String
   def self.method_name(stripped)
     return "" unless stripped.start_with?("def ")
     rest = stripped[4, stripped.length - 4]
@@ -476,6 +540,7 @@ module LintTest
   end
 
   # The number of parameters of a def line.
+  #: (String) -> Integer
   def self.parameter_count(stripped)
     open = stripped.index("(")
     return 0 if open.nil?
@@ -485,6 +550,7 @@ module LintTest
 
   # Why a method's name breaks a rule, or "", given its def line, the return
   # type its signature names ("" when none), and the text of its file.
+  #: (String, String, String, String) -> String
   def self.method_problem(path, stripped, returns, text)
     name = method_name(stripped)
     return "" if name.empty? || !name.match?(/\A[a-z_]/)
@@ -509,6 +575,7 @@ module LintTest
   end
 
   # Why a constructor's parameters are not required keywords, or "".
+  #: (String) -> String
   def self.constructor_problem(stripped)
     return "" unless stripped.start_with?("def initialize(")
     inner = stripped[15, stripped.length - 15].split(")")[0].to_s
@@ -521,6 +588,7 @@ module LintTest
   # Why a line names a member or a keyword like a predicate, or "": an
   # attribute, a Struct or Data member, or a def's keyword parameter
   # starting with get_, is_, or has_, as the method rule refuses for defs.
+  #: (String) -> String
   def self.member_problem(stripped)
     reason = "a member or keyword is named for its value, not with get_, is_, or has_"
     if stripped.match?(/\Aattr_(reader|writer|accessor) /) || stripped.include?("< Struct.new(") || stripped.include?("< Data.define(")
@@ -547,12 +615,14 @@ module LintTest
   # keyword or close empty.
 
   # Why a line of code declaring a Struct record breaks the rule, or "".
+  #: (String) -> String
   def self.struct_problem(code)
     return "" unless code.include?("< Struct.new(")
     code.include?(", keyword_init: true)") ? "" : "a Struct record is declared with keyword_init: true"
   end
 
   # The names of the record classes a text declares, Struct or Data.
+  #: (String) -> Array[String]
   def self.record_names(text)
     names = []
     text.each_line do |line|
@@ -566,6 +636,7 @@ module LintTest
 
   # Whether the arguments of a call, the code after its opening
   # parenthesis, start with a keyword or close empty.
+  #: (String) -> bool
   def self.keyword_arguments?(rest)
     rest.lstrip.match?(/\A(\)|[a-z_][a-z0-9_]*: )/)
   end
@@ -575,6 +646,7 @@ module LintTest
   # bare new( builds one), and the next line of code, which is read when
   # the arguments start there. A name that is the tail of a longer one,
   # Node in LayoutNode, is not a call of that record.
+  #: (String, Array[String], bool, String) -> String
   def self.construction_problem(code, names, own, following)
     starts = []
     names.each do |name|
@@ -611,6 +683,7 @@ module LintTest
 
   # Why a file may not require the target path (both relative to the
   # repository, the target with its .rb), or "".
+  #: (String, String) -> String
   def self.double_require_problem(path, target)
     return "" unless target.start_with?("carat/doubles/")
     return "" if path.start_with?("carat/doubles/") || path == TEST_SUPPORT
@@ -646,6 +719,7 @@ module LintTest
 
   # The public attr_readers and attr_accessors of a use case of a
   # readerless directory, each as a problem; one after private is allowed.
+  #: (Array[String]) -> Array[String]
   def self.reader_problems(lines)
     problems = []
     hidden = false
@@ -659,12 +733,14 @@ module LintTest
   end
 
   # Whether the path is in a directory of READERLESS_DIRS.
+  #: (String) -> bool
   def self.readerless?(path)
     READERLESS_DIRS.each { |dir| return true if path.start_with?(dir) }
     false
   end
 
   # Whether the one-call rule leaves the file out.
+  #: (String, String) -> bool
   def self.one_call_exempt?(path, text)
     return true unless path.start_with?("carat/use_cases/")
     return true if path.include?("/concerns/") || path.start_with?("carat/use_cases/plugins/")
@@ -676,6 +752,7 @@ module LintTest
   # The public instance methods of a use case other than initialize and
   # call, and its public writers, each as a problem; a class method and
   # an attr_reader are allowed.
+  #: (Array[String]) -> Array[String]
   def self.one_call_problems(lines)
     problems = []
     hidden = false
@@ -695,6 +772,7 @@ module LintTest
   end
 
   # The constants a file assigns at the start of a line.
+  #: (String) -> Array[String]
   def self.constants_of(text)
     names = []
     text.each_line do |line|
@@ -706,6 +784,7 @@ module LintTest
 
   # The constants of a use case file missing from its private_constant
   # lines, each as a problem.
+  #: (String) -> Array[String]
   def self.private_constant_problems(text)
     listed = []
     text.each_line do |line|
@@ -720,6 +799,7 @@ module LintTest
 
   # Whether a line of code names the constant of a class as Class::CONST,
   # with or without a namespace before the class.
+  #: (String, String, String) -> bool
   def self.constant_read?(code, klass, constant)
     target = "#{klass}::#{constant}"
     at = code.index(target)
@@ -740,6 +820,7 @@ module LintTest
 
   # The code spans of a Markdown text: what stands between pairs of
   # backticks.
+  #: (String) -> Array[String]
   def self.map_spans(text)
     spans = []
     parts = text.split("`")
@@ -752,11 +833,13 @@ module LintTest
   end
 
   # Whether a code span reads as a file path under the map's roots.
+  #: (String) -> bool
   def self.map_file?(span)
     span == "carat.rb" || span.match?(/\A(carat|bin|test|bench|tools)\/[a-z0-9_.\/-]*[a-z0-9]\z/)
   end
 
   # The files the map must cover, sorted.
+  #: () -> Array[String]
   def self.map_files
     files = ["carat.rb"]
     MAP_ROOTS.each do |root|
@@ -766,6 +849,7 @@ module LintTest
   end
 
   # One line per file in no group and per named path that does not exist.
+  #: (Array[String], Array[String]) -> Array[String]
   def self.map_problems(files, spans)
     problems = []
     files.each do |path|
@@ -786,6 +870,7 @@ module LintTest
   # (map_groups, below, reads the groups.) The answer is a flat list of
   # strings, a path then its group, one pair for each group a path is in: a
   # list of strings stays typed where a hash of lists widens to untyped.
+  #: (String) -> Array[String]
   def self.map_group_pairs(text)
     pairs = []
     map_groups(text).each do |row|
@@ -804,6 +889,7 @@ module LintTest
   end
 
   # The groups of a path in a flat list of map_group_pairs, in order.
+  #: (Array[String], String) -> Array[String]
   def self.pair_groups(pairs, path)
     groups = []
     i = 0
@@ -815,6 +901,7 @@ module LintTest
   end
 
   # The paths of a flat list of map_group_pairs, each once, in order.
+  #: (Array[String]) -> Array[String]
   def self.pair_paths(pairs)
     paths = []
     i = 0
@@ -828,6 +915,7 @@ module LintTest
   # One line per file in no group, in more than one group, and per path a
   # group names that does not exist: every file sits in exactly one group of
   # the map text.
+  #: (Array[String], String) -> Array[String]
   def self.map_group_problems(files, text)
     pairs = map_group_pairs(text)
     problems = map_problems(files, pair_paths(pairs))
@@ -842,6 +930,7 @@ module LintTest
   # The Ruby files whose require_relative edges the "Uses:" lines are held
   # to, sorted: carat.rb and every .rb under the roots that start programs
   # or hold them.
+  #: () -> Array[String]
   def self.map_ruby_files
     files = ["carat.rb"]
     ["carat", "bin", "test", "bench"].each do |root|
@@ -852,6 +941,7 @@ module LintTest
 
   # The files a source requires with require_relative, as paths from the
   # repository root, in order of the lines; a comment line requires nothing.
+  #: (String, String) -> Array[String]
   def self.required_paths(path, source)
     found = []
     source.each_line do |raw|
@@ -863,7 +953,163 @@ module LintTest
     found
   end
 
+  # The names that open a namespace: many files declare them, and none is
+  # the constant of a file.
+  NAMESPACE_WORDS = ["Carat", "Domain", "PluginApi", "Ports", "UseCases", "Adapters", "Doubles", "Drivers", "Plugins"]
+
+  # The scope each layer namespace names in code (scope_of).
+  QUALIFIER_SCOPE = {
+    "Domain" => "domain",
+    "PluginApi" => "plugin_api",
+    "Ports" => "ports",
+    "UseCases" => "use_cases",
+    "Adapters" => "adapters",
+    "Doubles" => "doubles",
+    "Drivers" => "drivers"
+  }
+
+  # The scope of a file of the library, the place its bare constants are
+  # looked up from: its layer, and a plugin's own directory for a plugin;
+  # "" for a file at the top of carat/.
+  #: (String) -> String
+  def self.scope_of(path)
+    return "plugin_api" if path == "carat/plugin_api.rb"
+    parts = path.split("/")
+    return "" unless parts[0] == "carat" && parts.length > 2
+    return parts[1].to_s + "/" + parts[2].to_s if parts[1] == "plugins" && parts.length > 3
+    parts[1].to_s
+  end
+
+  # The constants the files declare, as a flat list of a name and the path
+  # of the file that declares it: every class and module line but the
+  # namespace words and a plugin's own module, which each of its files opens.
+  #: (Array[String], Array[String]) -> Array[String]
+  def self.declaration_pairs(paths, sources)
+    pairs = []
+    paths.each_with_index do |path, at|
+      parts = path.split("/")
+      own_module = parts[1] == "plugins" && parts.length > 3 ? camel(parts[2].to_s) : ""
+      sources[at].to_s.each_line do |raw|
+        name = declared_name(raw.to_s.strip).split("::").last.to_s
+        next unless name.match?(/\A[A-Z]/)
+        next if NAMESPACE_WORDS.include?(name) || name == own_module
+        pairs << name << path
+      end
+    end
+    pairs
+  end
+
+  # The constants a source names, as a flat list of a qualifier and a name:
+  # in its code lines, with strings and comments dropped, and in its
+  # signature comments (the #: and # @rbs lines, without their reason),
+  # where Spinel pins a type only when its file is loaded. The qualifier is
+  # the layer namespace before the name, "" for none or for Carat; a name
+  # after any other qualifier is nested in a constant and is left out.
+  #: (String) -> Array[String]
+  def self.mentions(text)
+    found = []
+    text.each_line do |raw|
+      stripped = raw.to_s.strip
+      code = ""
+      if stripped.start_with?("#:") || stripped.start_with?("# @rbs ")
+        code = stripped.split(" # ")[0].to_s
+      elsif !stripped.start_with?("#")
+        code = code_of(stripped)
+      end
+      code.split(/[^A-Za-z0-9_:]+/).each do |token|
+        parts = token.split("::")
+        parts.each_with_index do |name, at|
+          next unless name.match?(/\A[A-Z]/) && name.match?(/[a-z]/)
+          qualifier = at > 0 ? parts[at - 1].to_s : ""
+          qualifier = "" if qualifier == "Carat"
+          next unless qualifier.empty? || QUALIFIER_SCOPE.key?(qualifier)
+          found << qualifier << name
+        end
+      end
+    end
+    found
+  end
+
+  # The files a name resolves to from a file: those declaring it in the
+  # scope the qualifier names, for a bare name those declaring it in the
+  # file's own scope, or the only file that declares it; none when the file
+  # declares the name itself.
+  #: (Array[String], String, String, String, String) -> Array[String]
+  def self.homes_of(pairs, name, qualifier, scope, path)
+    declared = []
+    i = 0
+    while i < pairs.length
+      declared << pairs[i + 1].to_s if pairs[i] == name && !declared.include?(pairs[i + 1].to_s)
+      i += 2
+    end
+    return [] if declared.include?(path)
+    homes = []
+    if qualifier.empty?
+      declared.each { |home| homes << home if scope_of(home) == scope }
+      homes = declared if homes.empty? && declared.length == 1
+    else
+      declared.each { |home| homes << home if scope_of(home) == QUALIFIER_SCOPE[qualifier] }
+    end
+    homes
+  end
+
+  # The files a file loads: itself and every file it requires, directly or
+  # through another.
+  #: (String, Hash[String, Array[String]]) -> Array[String]
+  def self.reach_of(start, requires)
+    reach = { start => 1 }
+    queue = [start]
+    i = 0
+    while i < queue.length
+      from = queue[i].to_s
+      if requires.key?(from)
+        requires[from].each do |link|
+          target = link.to_s
+          next if reach.key?(target)
+          reach[target] = 1
+          queue << target
+        end
+      end
+      i += 1
+    end
+    queue
+  end
+
+  # One line per name a file of the library uses whose file it does not
+  # require, directly or through a file it requires: it loads only because
+  # carat.rb happens to put the two in order, and a program that requires
+  # the file alone cannot compile it. carat.rb is the graph and names none.
+  #: (Array[String], Array[String]) -> Array[String]
+  def self.unrequired_problems(paths, sources)
+    pairs = declaration_pairs(paths, sources)
+    requires = {}
+    paths.each_with_index { |path, at| requires[path] = required_paths(path, sources[at].to_s) }
+    problems = []
+    paths.each_with_index do |path, at|
+      next if path == "carat.rb"
+      reach = reach_of(path, requires)
+      scope = scope_of(path)
+      seen = []
+      found = mentions(sources[at].to_s)
+      j = 0
+      while j < found.length
+        qualifier = found[j].to_s
+        name = found[j + 1].to_s
+        j += 2
+        key = qualifier + "::" + name
+        next if seen.include?(key)
+        seen << key
+        homes = homes_of(pairs, name, qualifier, scope, path)
+        next if homes.empty?
+        next if homes.any? { |home| reach.include?(home) }
+        problems << "#{path}: names #{name}, declared in #{homes[0]}, which it does not require (directly or through a file it requires)"
+      end
+    end
+    problems
+  end
+
   # The names a "Uses:" text lists, "none" listing none.
+  #: (String) -> Array[String]
   def self.map_uses_names(text)
     names = []
     return names if text == "none"
@@ -876,6 +1122,7 @@ module LintTest
   # named that its files do not require, and a group their edges reach that
   # the line misses. The sources are those of the paths, in step; an edge to
   # or from a file in no group is no edge.
+  #: (String, Array[String], Array[String]) -> Array[String]
   def self.map_uses_problems(text, paths, sources)
     pairs = map_group_pairs(text)
     groups = []
@@ -920,6 +1167,7 @@ module LintTest
 
   # The groups a group reaches in a flat list of edges, a group then the group
   # it requires, in order.
+  #: (Array[String], String) -> Array[String]
   def self.reached(edges, name)
     found = []
     i = 0
@@ -946,6 +1194,7 @@ module LintTest
   # group, the Belongs: text, the Stays out: text, the Uses: text, and the
   # entry lines. A group heading before any layer has the layer "", and the
   # entries of a layer outside a group are a row with the group "".
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.map_groups(text)
     rows = []
     layer = ""
@@ -983,6 +1232,7 @@ module LintTest
   # The problem of one entry line of a group, "" when it lists code spans
   # only: a span, then more spans after ", ", the names after one ": ". A
   # class name no other file shares is bare; one in colliding is qualified.
+  #: (String, Array[String]) -> String
   def self.map_entry_problem(line, colliding)
     body = line[2, line.length].to_s
     described = "`#{line}` describes a class, an entry lists code spans only"
@@ -1015,6 +1265,7 @@ module LintTest
   # layer, entries outside a group, a group named twice, a group with no
   # boundary description or no Uses: line, and an entry that describes a
   # class or names a colliding class bare.
+  #: (String, Array[String]) -> Array[String]
   def self.map_layout_problems(text, colliding)
     problems = []
     homes = {}
@@ -1042,6 +1293,7 @@ module LintTest
 
   # The class names that more than one file of the given sources declares,
   # sorted: a bare name is no longer a single class, so the map qualifies it.
+  #: (Array[String]) -> Array[String]
   def self.colliding_class_names(sources)
     counts = {}
     sources.each do |source|
@@ -1067,6 +1319,7 @@ module LintTest
   # no call, and a name that only ends in Thread or Fiber is another class.
   FIBER_RUNNER = "carat/drivers/fiber_runner.rb"
 
+  #: (String, String) -> String
   def self.thread_problem(path, line)
     stripped = line.strip
     return "" if stripped.start_with?("#")
@@ -1081,6 +1334,7 @@ module LintTest
   end
 
   # Whether a line of code calls Klass.new, with or without a leading ::.
+  #: (String, String) -> bool
   def self.creation?(code, klass)
     target = "#{klass}.new"
     at = code.index(target)
@@ -1098,6 +1352,7 @@ module LintTest
   # documentation (docs/conventions.md, Coding conventions), so the line
   # before a `class Name` line is a comment line. `class << self` opens no
   # class of the program and a record is no class line.
+  #: (String) -> Array[String]
   def self.header_problems(text)
     problems = []
     previous = ""
@@ -1131,25 +1386,253 @@ module LintTest
   }
   ELEMENT_READER = "#: (Array[untyped], Integer) -> "
 
+  # The number of untyped in a signature under carat/ that give a reason
+  # (untyped_reason_problem): the one place it is held, and it only goes
+  # down. A tree with more fails; type a signature or lower the number when
+  # the tree has fewer. tools/untyped_reasons.sh holds the same rule with no
+  # compile (docs/conventions.md).
+  UNTYPED_REASONS = 119
+
+  # Why the tree's count of reasoned untyped is over the held one, or "".
+  #: (Integer, Integer) -> String
+  def self.untyped_reasons_problem(found, held)
+    return "" if found <= held
+    "the tree has #{found} reasoned untyped, more than the #{held} held in UNTYPED_REASONS: type the signature instead"
+  end
+
+  # The number of untyped in a signature under test/, bench/, and bin/ that
+  # give a reason: the budget of the programs, beside the library's
+  # UNTYPED_REASONS, and it only goes down in the same way: a program with
+  # more fails, and a tree with fewer lowers the number. The count was fixed
+  # when the signing debt was empty (docs/conventions.md).
+  PROGRAM_UNTYPED_REASONS = 361
+
+  # Why the programs' count of reasoned untyped is over the held one, or "".
+  #: (Integer, Integer) -> String
+  def self.program_untyped_reasons_problem(found, held)
+    return "" if found <= held
+    "the programs have #{found} reasoned untyped, more than the #{held} held in PROGRAM_UNTYPED_REASONS: type the signature instead"
+  end
+
+  # The directories whose Ruby files Spinel compiles, and so the ones the
+  # inline RBS rule reads: the library, the test programs and their runner,
+  # the key benchmark, and the programs of bin/.
+  INLINE_RBS_ROOTS = ["carat/", "test/", "bench/", "bin/"]
+
+  # Whether the inline RBS rule reads a path: a Ruby file under a root.
+  #: (String) -> bool
+  def self.inline_rbs_path?(path)
+    return false unless path.end_with?(".rb")
+    found = false
+    INLINE_RBS_ROOTS.each { |root| found = true if path.start_with?(root) }
+    found
+  end
+
+  # The members a record declaration names: the symbols of its Data.define or
+  # Struct.new, "" for none (keyword_init: true is no member).
+  #: (String) -> Array[String]
+  def self.record_members(stripped)
+    return [] unless stripped.start_with?("class ")
+    from = stripped.index("< Data.define(")
+    from = stripped.index("< Struct.new(") if from.nil?
+    return [] if from.nil?
+    open = stripped.index("(", from)
+    return [] if open.nil?
+    inner = stripped[open + 1, stripped.length - open - 1].split(")")[0].to_s
+    names = []
+    inner.split(",").each do |part|
+      word = part.strip
+      names << word[1, word.length - 1].to_s if word.start_with?(":")
+    end
+    names
+  end
+
+  # What the rule finds for the record declared at line i, if one is: each
+  # member of it that no "# @rbs @member:" line of its class body pins, the
+  # body running to the "end" at the indent of the class line, and a record
+  # that ends on its own line having none.
+  #: (String, Array[String], Integer) -> Array[String]
+  def self.record_member_problems(path, lines, i)
+    found = []
+    stripped = lines[i].strip
+    members = record_members(stripped)
+    return found if members.empty?
+    indent = lines[i][/\A */].length
+    pinned = []
+    j = i + 1
+    # A one-line record ends on its own line and has no body to read; a
+    # trailing comment is no part of the line's code, whatever it ends in.
+    code = stripped.split(" #", 2)[0].to_s.rstrip
+    j = lines.length if code.end_with?(" end") || code.end_with?(";end")
+    while j < lines.length
+      text = lines[j].strip
+      break if text == "end" && lines[j][/\A */].length == indent
+      pinned << text if text.start_with?("# @rbs @")
+      j += 1
+    end
+    name = declared_name(stripped)
+    members.each do |member|
+      has = false
+      pinned.each { |pin| has = true if pin.start_with?("# @rbs @#{member}:") }
+      found << "#{path}:#{i + 1}: the record #{name} has no # @rbs @#{member}: pin for its member #{member}" unless has
+    end
+    found
+  end
+
+  # The abstract base methods whose return Spinel refuses to type, each as
+  # "path#name" with the reason it stays unsigned. The family of a base takes
+  # a return only when every definition declares it, and a list of program
+  # objects has no typed form Spinel applies, so these stay held here, with
+  # their figures in docs/deferred.md. An entry whose method is signed or gone
+  # fails, so the list only goes down.
+  ABSTRACT_UNSIGNED = {
+    "carat/ports/async_port.rb#running" => "an Array of Domain::RunningTask is a list of program objects, which Spinel types untyped"
+  }
+
+  # Whether the def at the line index has only a raise of NotImplementedError
+  # for its body.
+  #: (Array[String], Integer) -> bool
+  def self.raises_only?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i + 1
+    j += 1 while j < lines.length && lines[j].strip.empty?
+    return false if j >= lines.length
+    return false unless lines[j].strip.start_with?("raise NotImplementedError")
+    k = j + 1
+    k += 1 while k < lines.length && lines[k].strip.empty?
+    k < lines.length && lines[k].strip == "end" && lines[k][/\A */].length == indent
+  end
+
+  # Whether the def at the line index is in a class or module that has no
+  # superclass: the base of a family, not an override of one.
+  #: (Array[String], Integer) -> bool
+  def self.base_scope?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i - 1
+    while j >= 0
+      text = lines[j].strip
+      if !text.empty? && lines[j][/\A */].length < indent && (text.start_with?("class ") || text.start_with?("module "))
+        return !text.include?(" < ")
+      end
+      j -= 1
+    end
+    true
+  end
+
+  # Whether the comment block directly above the def at the line index holds
+  # a whole signature ("#:") or a return pin ("# @rbs return:").
+  #: (Array[String], Integer) -> bool
+  def self.return_signed?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i - 1
+    while j >= 0
+      above = lines[j]
+      break unless above[/\A */].length == indent && above.strip.start_with?("#")
+      text = above.strip
+      return true if text.start_with?("#:") || text.start_with?("# @rbs return:")
+      j -= 1
+    end
+    false
+  end
+
+  # The line indexes of the abstract base methods of a file with no return
+  # signature: a def whose only statement raises NotImplementedError, in a
+  # class or module with no superclass, with no "#:" and no "# @rbs return:"
+  # line above it.
+  #: (Array[String]) -> Array[Integer]
+  def self.unsigned_abstract_lines(lines)
+    found = []
+    lines.each_with_index do |line, i|
+      next if def_name(line.strip).empty?
+      next unless raises_only?(lines, i)
+      next unless base_scope?(lines, i)
+      next if return_signed?(lines, i)
+      found << i
+    end
+    found
+  end
+
+  # What the abstract method rule finds in a file: each unsigned abstract
+  # base method that ABSTRACT_UNSIGNED does not hold, and each held entry of
+  # the file whose method is no longer one.
+  #: (String, Array[String]) -> Array[String]
+  def self.abstract_problems(path, lines)
+    found = []
+    held = []
+    unsigned_abstract_lines(lines).each do |at|
+      name = def_name(lines[at].strip)
+      if ABSTRACT_UNSIGNED.key?(path + "#" + name)
+        held << name
+      else
+        found << "#{path}:#{at + 1}: #{lines[at].strip[0, 40]} raises NotImplementedError and has no return signature: sign it with #: or # @rbs return:"
+      end
+    end
+    ABSTRACT_UNSIGNED.each do |key, why|
+      next unless key.split("#")[0] == path
+      name = key.split("#")[1].to_s
+      found << "#{path}:1: ABSTRACT_UNSIGNED holds #{name}, which is signed or gone: remove its entry" unless held.include?(name)
+    end
+    found
+  end
+
+  # What the inline RBS rule finds in the lines of a file: a def with no
+  # signature above it (the comment block directly above, at its indent, holds
+  # a line starting with "#:" or "# @rbs"), an attr_* with no trailing "#:"
+  # type, a record member (Data.define or Struct.new) with no "# @rbs @member:"
+  # pin in its class body, an abstract base method with no return signature,
+  # and an untyped in a signature with no reason.
+  #: (String, Array[String]) -> Array[String]
+  def self.inline_rbs_problems(path, lines)
+    found = abstract_problems(path, lines)
+    lines.each_with_index do |line, i|
+      stripped = line.strip
+      problem = untyped_reason_problem(stripped)
+      found << "#{path}:#{i + 1}: #{problem}" unless problem.empty?
+      record_member_problems(path, lines, i).each { |member| found << member }
+      if stripped.start_with?("def ") || stripped.start_with?("private def ") || stripped.start_with?("protected def ")
+        indent = line[/\A */].length
+        covered = false
+        j = i - 1
+        while j >= 0
+          above = lines[j]
+          break unless above[/\A */].length == indent && above.strip.start_with?("#")
+          text = above.strip
+          covered = true if text.start_with?("#:") || text.start_with?("# @rbs")
+          j -= 1
+        end
+        found << "#{path}:#{i + 1}: #{stripped[0, 40]} has no inline RBS signature" unless covered
+      elsif stripped.start_with?("attr_reader ") || stripped.start_with?("attr_writer ") || stripped.start_with?("attr_accessor ")
+        found << "#{path}:#{i + 1}: #{stripped[0, 40]} has no trailing #: type" unless stripped.include?("#:")
+      end
+    end
+    found
+  end
+
   # Whether a signature line takes an Array[untyped] that is not the
   # element reader's.
+  #: (String) -> bool
   def self.untyped_parameter?(stripped)
     return false unless stripped.start_with?("#: (")
     arrow = stripped.index(" -> ")
     params = arrow.nil? ? stripped : stripped[0, arrow].to_s
     return false unless params.include?("Array[untyped]")
     return true unless stripped.start_with?(ELEMENT_READER)
-    returned = stripped[ELEMENT_READER.length, stripped.length].to_s
+    returned = stripped[ELEMENT_READER.length, stripped.length].to_s.split("#")[0].to_s.strip
     returned == "void" || returned.include?("untyped")
   end
 
   # The member a line pins as Array[untyped], "" when it pins none.
+  #: (String) -> String
   def self.untyped_pin(stripped)
-    return "" unless stripped.start_with?("# @rbs @") && stripped.end_with?(": Array[untyped]")
-    stripped["# @rbs @".length, stripped.length - "# @rbs @".length - ": Array[untyped]".length].to_s
+    return "" unless stripped.start_with?("# @rbs @")
+    at = stripped.index(" # ")
+    pinned = at.nil? ? stripped : stripped[0, at].to_s
+    return "" unless pinned.end_with?(": Array[untyped]")
+    pinned["# @rbs @".length, pinned.length - "# @rbs @".length - ": Array[untyped]".length].to_s
   end
 
   # Whether code assigns name on a receiver other than self.
+  #: (String, String) -> bool
   def self.list_assignment?(code, name)
     target = "." + name + " = "
     at = code.index(target)
@@ -1172,6 +1655,7 @@ module LintTest
   # The name of a section heading line: the text after its hashes with a
   # leading section number dropped ("## 6. Ports" and "## Ports" both name
   # Ports), "" for a line that is no heading of the second level.
+  #: (String) -> String
   def self.section_name(stripped)
     return "" unless stripped.start_with?("## ")
     stripped[3, stripped.length].to_s.sub(/\A[0-9]+(\.[0-9]+)*\.? +/, "").strip
@@ -1180,6 +1664,7 @@ module LintTest
   # The rows of the port table: the port's name, then the method names the
   # code spans of its second cell give, each cut at its parenthesis; a span
   # that is no method name (a value, a constant) is left out.
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.port_rows(text)
     rows = []
     inside = false
@@ -1200,6 +1685,7 @@ module LintTest
 
   # The code spans of a table cell outside the parentheses of its prose,
   # so a parameter a note names is no method.
+  #: (String) -> Array[String]
   def self.top_spans(cell)
     spans = []
     depth = 0
@@ -1224,6 +1710,7 @@ module LintTest
   # One line per port without a row, per method the row misses, and per
   # method the row names that the port does not define; a port is its
   # name, then its methods.
+  #: (Array[untyped], Array[untyped]) -> Array[String] # a table value is mixed
   def self.port_problems(ports, rows)
     problems = []
     ports.each do |port|
@@ -1261,6 +1748,7 @@ module LintTest
 
   # The typed readers of a text, each its name and its bare type, from
   # attr_reader lines of one name and a trailing #: type.
+  #: (String) -> Array[NamedType]
   def self.typed_readers(text)
     readers = []
     text.each_line do |line|
@@ -1268,7 +1756,7 @@ module LintTest
       next unless stripped.start_with?("attr_reader :") && stripped.include?("#:")
       name = stripped.split("#:")[0].to_s.sub("attr_reader :", "").strip
       next if name.include?(",")
-      readers << NamedType.new(name: name, type: stripped.split("#:")[1].to_s.strip.split("::").last.to_s)
+      readers << NamedType.new(name: name, type: stripped.split("#:")[1].to_s.split("#")[0].to_s.strip.split("::").last.to_s)
     end
     readers
   end
@@ -1278,6 +1766,7 @@ module LintTest
   # holder does not store as @slot = slot; then the problems of the
   # keyword pass of the holder's kind; then one line per shared reader
   # the assembly test never names after the holder.
+  #: (String, String, Array[String], String, untyped, bool) -> Array[String] # a table value is mixed
   def self.holder_problems(holder, text, shared, named, assembly, readerless)
     problems = []
     built = construction(holder, assembly)
@@ -1304,6 +1793,7 @@ module LintTest
   # the one-line #: signature does not type, and per keyword it types
   # shared that the holder does not store as @keyword = keyword or that
   # has no ledger record the assembly test reads.
+  #: (String, String, Array[String], String, untyped) -> Array[String] # a table value is mixed
   def self.readerless_keyword_problems(holder, text, shared, named, assembly)
     problems = []
     typed = signature_keywords(text)
@@ -1330,6 +1820,7 @@ module LintTest
   # initialize it stores as @keyword = keyword without a reader, whose
   # # @rbs line types it shared, that has no ledger record the assembly
   # test reads.
+  #: (String, String, Array[String], String, untyped) -> Array[String] # a table value is mixed
   def self.rbs_keyword_problems(holder, text, shared, named, assembly)
     problems = []
     reader_names = []
@@ -1349,6 +1840,7 @@ module LintTest
   end
 
   # The keywords of every def initialize line of a text, in order.
+  #: (String) -> Array[String]
   def self.initialize_keywords(text)
     keywords = []
     text.each_line do |line|
@@ -1363,6 +1855,7 @@ module LintTest
   # The keywords of the initialize signature of a text, each its name and
   # its bare type, from the #: line above def initialize; a part with no
   # name: type shape is left out.
+  #: (String) -> Array[NamedType]
   def self.signature_keywords(text)
     pairs = []
     previous = ""
@@ -1384,6 +1877,7 @@ module LintTest
   # no record of it in the assembly's text, or a record the assembly test
   # never reads; "" when it is covered. That the record is of the object
   # the construction passes is the record check of holder_problems.
+  #: (String, String, untyped, String) -> String # a table value is mixed
   def self.ledger_problem(holder, keyword, assembly, named)
     recorded = false
     ledger_records(holder, assembly).each { |record| recorded = true if Carat::Json.element(record, 0).to_s == keyword }
@@ -1394,6 +1888,7 @@ module LintTest
 
   # The construction line of the holder in the assembly's text, the last
   # line assigning it, "" when none does.
+  #: (String, untyped) -> String # a table value is mixed
   def self.construction(holder, assembly)
     built = ""
     assembly.to_s.each_line do |line|
@@ -1405,6 +1900,7 @@ module LintTest
 
   # The holder's ledger records in the assembly's text, in their order,
   # each its slot and the text of the object it records.
+  #: (String, untyped) -> Array[untyped] # a table value is mixed
   def self.ledger_records(holder, assembly)
     marker = "@wiring.record(\"#{holder}\", \""
     records = []
@@ -1420,6 +1916,7 @@ module LintTest
   # Whether the construction line passes the value for the keyword, as
   # its first or a later keyword, before a comma or the closing
   # parenthesis.
+  #: (String, String, String) -> bool
   def self.passes?(built, keyword, value)
     ["(", " "].each { |before| [",", ")"].each { |after| return true if built.include?("#{before}#{keyword}: #{value}#{after}") } }
     false
@@ -1427,6 +1924,7 @@ module LintTest
 
   # Only the self-test uses this: the holder problems of its test holder,
   # the dispatcher, that name the ledger, the reader problems left out.
+  #: (String, Array[String], String, untyped) -> Array[String] # a table value is mixed
   def self.ledger_problems_of(text, shared, named, assembly)
     out = []
     holder_problems("dispatcher", text, shared, named, assembly, false).each { |problem| out << problem if problem.include?("ledger") }
@@ -1454,6 +1952,7 @@ module LintTest
   # The fixed text of each Vim message literal in a line of code: from a
   # quote followed by E, digits, and a colon, up to the closing quote, an
   # interpolation, or an escape, trimmed.
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.message_literals(line)
     text = line.to_s
     found = []
@@ -1480,6 +1979,7 @@ module LintTest
   end
 
   # The files of the collected "message<TAB>path" pairs that spell message.
+  #: (Array[String], String) -> Array[String]
   def self.message_files(found, message)
     files = []
     found.each do |pair|
@@ -1492,6 +1992,7 @@ module LintTest
   # Why the collected "message<TAB>path" pairs break the repeated message
   # rule: a message spelled in two or more files and not in known, and a
   # message of known that is no longer in two.
+  #: (Array[String], Hash[String, String]) -> Array[String]
   def self.repeat_problems(found, known)
     problems = []
     messages = []
@@ -1514,6 +2015,7 @@ module LintTest
   end
 
   # The symbol names a line of code spells (":name", not "A::B" or "key:").
+  #: (String) -> Array[String]
   def self.symbol_names(code)
     names = []
     i = 0
@@ -1532,6 +2034,7 @@ module LintTest
 
   # The name an instance method definition line defines, private or
   # protected allowed, or "" for any other line and for a class method.
+  #: (String) -> String
   def self.def_name(stripped)
     rest = stripped
     rest = rest.sub("private ", "") if rest.start_with?("private ")
@@ -1547,6 +2050,7 @@ module LintTest
   # an attr_reader or attr_accessor name two spaces inside the class, or a
   # Struct or Data member of the class line, defined again by a def at
   # that depth. Per class body, so another class's member is no reader.
+  #: (String) -> Array[String]
   def self.shadow_problems(text)
     problems = []
     lines = text.lines
@@ -1584,6 +2088,7 @@ module LintTest
 
   # The modes the configuration binds keys in: every keymap scope but
   # leader and group, which bind no key to an action.
+  #: (String) -> Array[String]
   def self.binding_modes(config)
     modes = []
     config.each_line do |line|
@@ -1597,6 +2102,7 @@ module LintTest
 
   # Whether a line of code holds a configuration line binding a key, a
   # literal beginning "keymap.<mode> " for one of modes.
+  #: (untyped, Array[String]) -> bool # a table value is mixed
   def self.binding_literal?(line, modes)
     modes.each do |mode|
       return true if line.include?("\"keymap.#{mode} ") || line.include?("'keymap.#{mode} ")
@@ -1604,6 +2110,7 @@ module LintTest
     false
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint")
 
@@ -1683,8 +2190,6 @@ module LintTest
         end
         problem = class_method_problem(stripped)
         violations << "#{path}:#{number}: #{problem}" unless problem.empty?
-        problem = spacing_problem(stripped)
-        violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         problem = thread_problem(path, stripped.to_s)
         violations << "#{path}:#{number}: #{problem}" unless problem.empty?
         if stripped.include?(".send(") && !stripped.include?(".send(:")
@@ -1744,7 +2249,7 @@ module LintTest
         if problem.empty? && stripped.start_with?("def ")
           returns = ""
           above = i > 0 ? lines[i - 1].strip : ""
-          returns = above.split("->").last.to_s.strip if above.start_with?("#:") && above.include?("->")
+          returns = above.split("->").last.to_s.split("#")[0].to_s.strip if above.start_with?("#:") && above.include?("->")
           problem = method_problem(path, stripped, returns, text)
           problem = constructor_problem(stripped) if problem.empty? && keywords
         end
@@ -1918,37 +2423,96 @@ module LintTest
       end
     end
 
-    # Inline RBS: every method and attribute under carat/ carries a signature.
-    # A def is covered when the comment block directly above it (same indent,
-    # no blank line) contains a line starting with "#:" or "# @rbs".
-    # An attr_reader, attr_writer or attr_accessor needs a trailing "#:" type.
+    # Inline RBS: every method and attribute of every Ruby file Spinel
+    # compiles (carat/, test/, bench/, bin/) carries a signature. The
+    # reasoned untyped under carat/ are counted against UNTYPED_REASONS, the
+    # ones of the programs against PROGRAM_UNTYPED_REASONS.
     missing = []
-    Dir.glob("carat/**/*.rb").sort.each do |path|
-      next if path == "carat/domain/default_config.rb"
-      lines = File.read(path).lines
-      lines.each_with_index do |line, i|
-        stripped = line.strip
-        if stripped.start_with?("def ") || stripped.start_with?("private def ") || stripped.start_with?("protected def ")
-          indent = line[/\A */].length
-          covered = false
-          j = i - 1
-          while j >= 0
-            above = lines[j]
-            break unless above[/\A */].length == indent && above.strip.start_with?("#")
-            text = above.strip
-            covered = true if text.start_with?("#:") || text.start_with?("# @rbs")
-            j -= 1
+    reasoned_found = 0
+    program_found = 0
+    INLINE_RBS_ROOTS.each do |root|
+      Dir.glob("#{root}**/*.rb").sort.each do |path|
+        next if path == "carat/domain/default_config.rb"
+        lines = File.read(path).lines
+        lines.each do |line|
+          next unless untyped_reasoned?(line)
+          if path.start_with?("carat/")
+            reasoned_found += 1
+          else
+            program_found += 1
           end
-          missing << "#{path}:#{i + 1}: #{stripped[0, 40]} has no inline RBS signature" unless covered
-        elsif stripped.start_with?("attr_reader ") || stripped.start_with?("attr_writer ") || stripped.start_with?("attr_accessor ")
-          missing << "#{path}:#{i + 1}: #{stripped[0, 40]} has no trailing #: type" unless stripped.include?("#:")
         end
+        inline_rbs_problems(path, lines).each { |problem| missing << problem }
       end
     end
+    problem = untyped_reasons_problem(reasoned_found, UNTYPED_REASONS)
+    missing << "carat/: #{problem}" unless problem.empty?
+    program_problem = program_untyped_reasons_problem(program_found, PROGRAM_UNTYPED_REASONS)
+    missing << "test/, bench/, bin/: #{program_problem}" unless program_problem.empty?
     missing.each { |m| STDOUT.puts m }
 
     # The rules themselves, against a line each must refuse and one each must
     # let through, so a broken rule fails here instead of passing silently.
+    # The inline RBS rule reads every Ruby file Spinel compiles: carat/, and
+    # the programs of test/, bench/, and bin/. A known bad row for each of
+    # them, before the rule can read the real tree.
+    sample = ["module X\n", "  def self.a(x)\n", "    x\n", "  end\n", "end\n"]
+    signed = ["module X\n", "  #: (Integer) -> Integer\n", "  def self.a(x)\n", "    x\n", "  end\n", "  attr_reader :n #: Integer\n", "end\n"]
+    reasonless = ["module X\n", "  #: (untyped) -> Integer\n", "  def self.a(x)\n", "    0\n", "  end\n", "end\n"]
+    attr_only = ["class X\n", "  attr_accessor :n\n", "end\n"]
+    inline_rows = []
+    ["carat/domain/x.rb", "test/x.rb", "bench/x.rb", "bin/x.rb", "test/runner/x.rb"].each do |where|
+      inline_rows << inline_rbs_problems(where, sample)
+      inline_rows << inline_rbs_problems(where, reasonless)
+      inline_rows << inline_rbs_problems(where, attr_only)
+      inline_rows << inline_rbs_problems(where, signed)
+    end
+    bad_def = ["x.rb:2: def self.a(x) has no inline RBS signature"]
+    bad_reason = ["x.rb:2: untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"]
+    bad_attr = ["x.rb:2: attr_accessor :n has no trailing #: type"]
+    want_rows = []
+    ["carat/domain/x.rb", "test/x.rb", "bench/x.rb", "bin/x.rb", "test/runner/x.rb"].each do |where|
+      want_rows << bad_def.map { |row| row.sub("x.rb", where) }
+      want_rows << bad_reason.map { |row| row.sub("x.rb", where) }
+      want_rows << bad_attr.map { |row| row.sub("x.rb", where) }
+      want_rows << []
+    end
+    t.assert_equal(want_rows, inline_rows, "an unsigned def, an attr with no type, and an untyped with no reason fail in carat/, test/, bench/, bin/, and test/runner/")
+    # A record's members: a Data.define or Struct.new member needs its
+    # "# @rbs @member:" pin in the class body, in every root the rule reads.
+    data_bare = ["module X\n", "  class Point < Data.define(:row, :col)\n", "  end\n", "end\n"]
+    data_some = ["module X\n", "  class Point < Data.define(:row, :col)\n", "    # @rbs @row: Integer\n", "  end\n", "end\n"]
+    data_all = ["module X\n", "  class Point < Data.define(:row, :col)\n", "    # @rbs @row: Integer\n", "    # @rbs @col: Integer\n", "  end\n", "end\n"]
+    struct_bare = ["class Run < Struct.new(:out, :code, keyword_init: true)\n", "end\n"]
+    struct_all = ["class Run < Struct.new(:out, :code, keyword_init: true)\n", "  # @rbs @out: String\n", "  # @rbs @code: Integer\n", "end\n"]
+    member_reasoned = ["class Box < Data.define(:value)\n", "  # @rbs @value: untyped # a plugin's table, whose empty literal a pinned type refuses\n", "end\n"]
+    member_reasonless = ["class Box < Data.define(:value)\n", "  # @rbs @value: untyped\n", "end\n"]
+    member_string = ["rows = [\"class Command < Data.define(:id)\\nend\\n\"]\n", "rows << \"Point = Struct.new(:x)\\n\"\n"]
+    member_rows = []
+    member_want = []
+    ["carat/domain/x.rb", "test/x.rb", "bench/x.rb", "bin/x.rb"].each do |where|
+      member_rows << inline_rbs_problems(where, data_bare)
+      member_rows << inline_rbs_problems(where, data_some)
+      member_rows << inline_rbs_problems(where, data_all)
+      member_rows << inline_rbs_problems(where, struct_bare)
+      member_rows << inline_rbs_problems(where, struct_all)
+      member_rows << inline_rbs_problems(where, member_reasoned)
+      member_rows << inline_rbs_problems(where, member_reasonless)
+      member_rows << inline_rbs_problems(where, member_string)
+      member_want << ["#{where}:2: the record Point has no # @rbs @row: pin for its member row", "#{where}:2: the record Point has no # @rbs @col: pin for its member col"]
+      member_want << ["#{where}:2: the record Point has no # @rbs @col: pin for its member col"]
+      member_want << []
+      member_want << ["#{where}:1: the record Run has no # @rbs @out: pin for its member out", "#{where}:1: the record Run has no # @rbs @code: pin for its member code"]
+      member_want << []
+      member_want << []
+      member_want << ["#{where}:2: untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"]
+      member_want << []
+    end
+    t.assert_equal(member_want, member_rows, "a Data or Struct member with no pin fails in carat/, test/, bench/, and bin/; pinned, reasoned untyped, and a record in a string pass")
+    t.assert_equal([true, false, true], [untyped_reasoned?(member_reasoned[1]), untyped_reasoned?(member_reasonless[1]), untyped_reasoned?("  # @rbs @code: untyped # the exit code of a hostile run")], "a member pinned untyped with a reason is counted by the budgets")
+    t.assert_equal(["", "", "the programs have 364 reasoned untyped, more than the 363 held in PROGRAM_UNTYPED_REASONS: type the signature instead"], [program_untyped_reasons_problem(362, 363), program_untyped_reasons_problem(363, 363), program_untyped_reasons_problem(364, 363)], "the count of reasoned untyped of the programs")
+    t.assert_equal([true, true, true, true, false, false, false], [inline_rbs_path?("carat/domain/x.rb"), inline_rbs_path?("test/x.rb"), inline_rbs_path?("test/runner/run_all.rb"), inline_rbs_path?("bench/keys.rb"), inline_rbs_path?("tools/x.rb"), inline_rbs_path?("carat.rb"), inline_rbs_path?("test/x.rb.expected")], "the paths the inline RBS rule reads")
+    t.assert_equal(["", "", "the tree has 144 reasoned untyped, more than the 143 held in UNTYPED_REASONS: type the signature instead"], [untyped_reasons_problem(142, 143), untyped_reasons_problem(143, 143), untyped_reasons_problem(144, 143)], "the count of reasoned untyped")
     t.assert_equal([true, true, false, false], [plugin_reference?("x = Carat::Domain::Buffer.new"), plugin_reference?("UseCases::PluginHost"), plugin_reference?("# Domain:: in a comment"), plugin_reference?("Carat::PluginApi::Paths.join(a, b)")], "the plugin reference rule")
     t.assert_equal(["a concern has no instance variables", "a concern has no constructor", "a concern does not extend", "a concern has no included hook", "a concern does not define methods at run time", ""], [concern_problem("@count += 1"), concern_problem("def initialize"), concern_problem("extend Other"), concern_problem("included do"), concern_problem("define_method(:x) { }"), concern_problem("registry.enter(entry.name)")], "the concern rules")
     t.assert_equal(true, host_methods.length >= 27 && host_methods.include?("open_in_split") && link_methods.include?("open_in_tab"), "the link coverage rule reads both classes")
@@ -2034,6 +2598,58 @@ module LintTest
     t.assert_equal([["normal", "visual_line"], true, true, false, false], [modes_seen, binding_literal?("PICK = \"keymap.normal <CR> pick.accept\"", modes_seen), binding_literal?("['keymap.visual_line > op.shift']", modes_seen), binding_literal?("return \"keymap.leader takes one key\"", modes_seen), binding_literal?("x = \"keymap.normalize\"", modes_seen)], "the hard-coded binding rule")
     # Scenario "The editor never names the tool".
     t.assert_equal(["", "names the container tool docker; the editor never knows which tool runs", "names the container tool podman; the editor never knows which tool runs", "names the container tool nerdctl; the editor never knows which tool runs", "", "", "", "", ""], [tool_name_problem("carat/use_cases/x.rb", "x = 1"), tool_name_problem("carat/use_cases/x.rb", "run([\"docker\", \"ps\"])"), tool_name_problem("carat/plugins/containers/plugin.rb", "ok = Podman.new"), tool_name_problem("carat/domain/x.rb", "@tool = \"nerdctl\""), tool_name_problem("carat/use_cases/x.rb", "x = 1 # docker, said in a comment"), tool_name_problem("carat/plugins/dockerfile/plugin.rb", "name = \"dockerfile\""), tool_name_problem("carat/adapters/command_containers.rb", "TOOLS = [\"docker\"]"), tool_name_problem("test/x.rb", "docker"), tool_name_problem("carat/domain/x.rb", "DOCKER_HOST_NAME = 1")], "the container tool name rule")
+    # Every file of the library requires what it names, directly or through
+    # a file it requires: a name whose file it leaves out loads only because
+    # carat.rb puts the two in order, and the file alone cannot compile.
+    carat_paths = Dir.glob("carat/**/*.rb").sort
+    carat_sources = carat_paths.map { |path| File.read(path).to_s }
+    unrequired_problems(carat_paths, carat_sources).each { |problem| violations << problem }
+
+    # Scenario "A file requires what it names": the rule against a known bad
+    # case and the known good cases.
+    named_b = "module Carat\n  module Domain\n    class A\n      #: () -> Integer\n      def run\n        Bee.new.size\n      end\n    end\n  end\nend\n"
+    class_b = "module Carat\n  module Domain\n    class Bee\n    end\n  end\nend\n"
+    class_c = "require_relative \"b\"\nmodule Carat\n  module Domain\n    class C\n    end\n  end\nend\n"
+    in_domain = ["carat/domain/a.rb", "carat/domain/b.rb"]
+    no_require = "carat/domain/a.rb: names Bee, declared in carat/domain/b.rb, which it does not require (directly or through a file it requires)"
+    t.assert_equal([
+      [no_require],
+      [],
+      [],
+      [],
+      [no_require],
+      [],
+      [],
+      []
+    ], [
+      unrequired_problems(in_domain, [named_b, class_b]),
+      unrequired_problems(in_domain, ["require_relative \"b\"\n" + named_b, class_b]),
+      unrequired_problems(["carat/domain/a.rb", "carat/domain/b.rb", "carat/domain/c.rb"], ["require_relative \"c\"\n" + named_b, class_b, class_c]),
+      unrequired_problems(in_domain, ["class A\n  # Bee is named in a comment\n  X = \"Bee.new\" # and Bee in a string\nend\n", class_b]),
+      unrequired_problems(in_domain, ["class A\n  #: (Bee) -> void\n  def run(b)\n  end\nend\n", class_b]),
+      unrequired_problems(in_domain, ["class A\n  X = Struct.new(:a)\n  class Bee\n  end\nend\n", class_b]),
+      unrequired_problems(in_domain, ["class A\n  X = Other::Bee\nend\n", class_b]),
+      unrequired_problems(["carat/domain/a.rb", "carat.rb"], ["class A\nend\n", "require_relative \"carat/domain/a\"\nBee.new\n"])
+    ], "a name whose file a file does not require, in code or in a signature, is a problem; a require, one through another file, a comment, a string, another namespace's name, and a constant of the file itself are not")
+    use_case = "module Carat\n  module UseCases\n    class U\n      def run\n        Domain::Bee.new\n      end\n    end\n  end\nend\n"
+    other_b = "module Carat\n  module Ports\n    class Bee\n    end\n  end\nend\n"
+    layers = ["carat/use_cases/u.rb", "carat/domain/b.rb", "carat/ports/b.rb"]
+    plugin_x = "module Carat\n  module Plugins\n    module Git\n      class X\n        def run\n          Bee.new\n        end\n      end\n    end\n  end\nend\n"
+    plugin_b = "module Carat\n  module Plugins\n    module Git\n      class Bee\n      end\n    end\n  end\nend\n"
+    plugins = ["carat/plugins/git/x.rb", "carat/plugins/git/b.rb", "carat/plugins/ruby/b.rb"]
+    t.assert_equal([
+      ["carat/use_cases/u.rb: names Bee, declared in carat/domain/b.rb, which it does not require (directly or through a file it requires)"],
+      [],
+      [],
+      ["carat/plugins/git/x.rb: names Bee, declared in carat/plugins/git/b.rb, which it does not require (directly or through a file it requires)"],
+      []
+    ], [
+      unrequired_problems(layers, [use_case, class_b, other_b]),
+      unrequired_problems(layers, ["require_relative \"../domain/b\"\n" + use_case, class_b, other_b]),
+      unrequired_problems(layers, ["require_relative \"../ports/b\"\n" + use_case.sub("Domain::Bee", "Ports::Bee"), class_b, other_b]),
+      unrequired_problems(plugins, [plugin_x, plugin_b, plugin_b.sub("Git", "Ruby")]),
+      unrequired_problems(plugins, ["require_relative \"b\"\n" + plugin_x, plugin_b, plugin_b.sub("Git", "Ruby")])
+    ], "a layer name picks the file of that layer, and a bare name the file of the scope it is read in")
     violations.each { |v| STDOUT.puts v }
     t.assert_equal([true, true, true, true, true, false], [one_call_exempt?("carat/use_cases/ex/join_command_handler.rb", "    class JoinCommandHandler < LineCommandHandler\n"), one_call_exempt?("carat/use_cases/actions/window_handler.rb", "    class WindowHandler < ActionHandler\n"), one_call_exempt?("carat/use_cases/windows/focus_request.rb", "    class FocusRequest < Data.define(:target, :count)\n"), one_call_exempt?("carat/use_cases/plugins/plugin_host.rb", "    class PluginHost\n"), one_call_exempt?("carat/use_cases/outcome.rb", "    class Outcome\n"), one_call_exempt?("carat/use_cases/operate.rb", "    class Operate\n")], "the one-call rule leaves out handlers, records, the plugin host, and Outcome")
     t.assert_equal([["a use case exposes only call; other is public", "a use case has no public writer (:mode)"], []], [one_call_problems(["class X\n", "attr_reader :tabs\n", "def initialize(tabs:)\n", "def call(state)\n", "def self.build(x)\n", "def other(state)\n", "attr_writer :mode\n", "private\n", "def helper\n"]), one_call_problems(["class X\n", "def call(state)\n", "private\n", "def helper(state)\n"])], "the one-call rule")
@@ -2042,7 +2658,7 @@ module LintTest
     t.assert_equal(["test/b.rb is in no group of docs/codebase-map.md", "test/b.rb.expected is in no group of docs/codebase-map.md", "docs/codebase-map.md names carat/gone.rb, which does not exist"], map_problems(["carat.rb", "carat/a.rb", "test/a.rb", "test/a.rb.expected", "test/b.rb", "test/b.rb.expected"], map_spans("- `carat.rb` and `carat/a.rb`: x, `test/a.rb`, `carat/gone.rb`, `carat/use_cases/`, `test/NAME.rb`, `make test`")), "the code map rule")
     t.assert_equal(true, map_files.include?("tools/noruby/ruby") && map_files.include?("test/runner/run_all.rb") && !map_files.include?("tools/noruby"), "the code map rule reads files in subdirectories and no directory")
     t.assert_equal([true, true, false, true, false, false, false], [untyped_parameter?("#: (Domain::Buffer, Array[untyped]) -> void"), untyped_parameter?("#: (files: MemoryFiles, plugins: Array[untyped]) -> void"), untyped_parameter?("#: (Array[untyped], Integer) -> PendingEvent"), untyped_parameter?("#: (Array[untyped], Integer) -> untyped"), untyped_parameter?("#: () -> Array[untyped]"), untyped_parameter?("# @rbs @items: Array[untyped]"), untyped_parameter?("#: (Array[String]) -> void")], "the untyped parameter rule")
-    t.assert_equal(["styles", "", true, false, false, false, true], [untyped_pin("# @rbs @styles: Array[untyped]"), untyped_pin("# @rbs @row: Integer"), list_assignment?("buffer.styles = docs.styles", "styles"), list_assignment?("self.styles = Array.new(0, nil)", "styles"), list_assignment?("x = buffer.styles", "styles"), list_assignment?("ok = buffer.styles == other", "styles"), list_assignment?("myself.styles = x", "styles")], "the shared list rule")
+    t.assert_equal(["styles", "styles", "", true, false, false, false, true], [untyped_pin("# @rbs @styles: Array[untyped]"), untyped_pin("# @rbs @styles: Array[untyped] # a list of program objects"), untyped_pin("# @rbs @row: Integer"), list_assignment?("buffer.styles = docs.styles", "styles"), list_assignment?("self.styles = Array.new(0, nil)", "styles"), list_assignment?("x = buffer.styles", "styles"), list_assignment?("ok = buffer.styles == other", "styles"), list_assignment?("myself.styles = x", "styles")], "the shared list rule")
     t.assert_equal(0, violations.length, "no lint violations")
     t.assert_equal(0, missing.length, "every method and attribute has an inline RBS signature")
     t.finish

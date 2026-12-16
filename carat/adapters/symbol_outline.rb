@@ -19,27 +19,16 @@ module Carat
       DEPTH_LIMIT = 8
       NAME_LIMIT = 40
 
-      #: (untyped, Domain::SymbolRequest) -> void
-      def self.read(result, symbols)
-        symbols.restart
-        walk(result, symbols, 1) if result.is_a?(Array)
-      end
-
-      #: (untyped, Domain::SymbolRequest, Integer) -> void
-      def self.walk(list, symbols, depth)
-        i = 0
-        while i < list.length && symbols.count < LIMIT
-          item = Json.element(list, i)
-          i += 1
-          next unless item.is_a?(Hash)
-          keep(item, symbols)
-          children = Json.field(item, "children")
-          walk(children, symbols, depth + 1) if children.is_a?(Array) && depth < DEPTH_LIMIT
-        end
+      # The line of a position, -1 when it has none.
+      #: (untyped) -> Integer # a JSON value of a language server's message is mixed
+      def self.line_of(position)
+        return -1 unless position.is_a?(Hash)
+        line = Json.field(position, "line")
+        line.is_a?(Integer) ? line.to_i : -1
       end
 
       # Keeps one item when it has a string name and a valid range.
-      #: (untyped, Domain::SymbolRequest) -> void
+      #: (untyped, Domain::SymbolRequest) -> void # a JSON value of a language server's message is mixed
       def self.keep(item, symbols)
         name = Json.field(item, "name")
         return unless name.is_a?(String)
@@ -52,14 +41,26 @@ module Carat
         return if first < 0 || last < first
         text = Domain::ControlText.strip(name.to_s, NAME_LIMIT)
         symbols.add(text, first, last) unless text.empty?
+        nil
       end
 
-      # The line of a position, -1 when it has none.
-      #: (untyped) -> Integer
-      def self.line_of(position)
-        return -1 unless position.is_a?(Hash)
-        line = Json.field(position, "line")
-        line.is_a?(Integer) ? line.to_i : -1
+      #: (untyped, Domain::SymbolRequest, Integer) -> void # a JSON value of a language server's message is mixed
+      def self.walk(list, symbols, depth)
+        i = 0
+        while i < list.length && symbols.count < LIMIT
+          item = Json.element(list, i)
+          i += 1
+          next unless item.is_a?(Hash)
+          keep(item, symbols)
+          children = Json.field(item, "children")
+          walk(children, symbols, depth + 1) if children.is_a?(Array) && depth < DEPTH_LIMIT
+        end
+      end
+
+      #: (untyped, Domain::SymbolRequest) -> void # a JSON value of a language server's message is mixed
+      def self.read(result, symbols)
+        symbols.restart
+        walk(result, symbols, 1) if result.is_a?(Array)
       end
     end
   end

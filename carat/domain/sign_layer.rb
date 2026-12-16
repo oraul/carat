@@ -1,3 +1,5 @@
+require_relative "highlight"
+
 module Carat
   module Domain
     # The signs one plugin placed in one buffer: the plugin's name, its

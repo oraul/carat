@@ -141,8 +141,8 @@ group_moved() {
     fail=1
   fi
   has_phrases docs/conventions.md testing << 'PHRASES'
-`test/runner/run_all.rb`, the test runner, requires every test
-`make test-one T=test/NAME.rb` compiles one test on its own
+`test/runner/run_all.rb` requires every shard, the whole runner in one program
+`make test-one T=test/NAME.rb` runs one test from the runner when its shard is up to date for every file the test loads
 `spinel -O 0` and, for the runner and a single test, `--incremental`
 `carat/testing.rb` is Carat's assertion harness
 It is about one hundred lines, uses no reflection, and is the only test dependency.
@@ -151,7 +151,7 @@ so a new failure shows up as a diff with the failing table row in it.
 the explorer open, the dot command beside the commands it repeats, a thousand single-line edits, grep over 150,000 lines, and the reading view's row ruler down a generated Markdown file
 The test doubles are not in the production require graph
 `test/adapters_assembly.rb` is the shared-instance guard
-The analysis budget fails when Spinel's analysis of a compile root needs more than 2 re-narrowing rounds
+The analysis budget fails when Spinel's analysis of a compile root needs more than 1 re-narrowing round
 `make diagnose` runs `spinel-doctor`
 Continuous integration is two workflows.
 PHRASES
@@ -310,7 +310,7 @@ kit() {
   rm -rf "$d"
   mkdir -p "$d"
   tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md docs/actions.md docs/compatibility.md \
-    test/runner/run_all.rb test/lint.rb config/plugins.caratrc config/default.caratrc | (cd "$d" && tar -xf -)
+    test/runner test/lint.rb config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt | (cd "$d" && tar -xf -)
   echo "$d"
 }
 

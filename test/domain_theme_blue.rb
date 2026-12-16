@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/options"
 require_relative "../carat/testing"
 require_relative "domain_theme"
 
@@ -18,6 +18,7 @@ module DomainThemeBlueTest
     D::Themes.find("carat-blue", background, reported)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_blue")
 

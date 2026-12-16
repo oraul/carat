@@ -77,13 +77,14 @@ module EditorGitDiffRefusalsTest
 
   # One row run with a key: git's commands, whether the message holds the
   # phrase, and what was shown, as one array.
-  #: (Carat::Doubles::EditorHarness, String, String) -> Array[untyped]
+  #: (Carat::Doubles::EditorHarness, String, String) -> Array[untyped] # the rows read are mixed
   def self.run(h, keys, phrase)
     h.type(keys)
     h.wait
     [h.processes.captured, h.message.include?(phrase), shown(h)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_diff_refusals")
     nothing = [""]

@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorJumpsTest
   # Three files of four lines on disk, and m.txt of ten for the jump
   # motions; the finder and the explorer list them.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/p")
@@ -19,12 +20,14 @@ module EditorJumpsTest
 
   # A 24 by 80 editor over the shipped configuration and the registry's
   # plugins, before any file is opened.
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     config = Carat::Doubles::FixedConfig.with("option.icons ascii\n")
     Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: 80, plugins: Carat::Plugins::Registry.all)
   end
 
   # The editor on a.txt after typing keys.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.fresh(keys)
     h = editor
     h.open("a.txt")
@@ -34,6 +37,7 @@ module EditorJumpsTest
 
   # The editor on a.txt with b.txt and c.txt listed after it (buffers 1
   # to 3, a.txt current), after typing keys.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.listed(keys)
     fresh(":e b.txt<CR>:e c.txt<CR>:b 1<CR>#{keys}")
   end
@@ -41,6 +45,7 @@ module EditorJumpsTest
   # The editor on line 2 of m.txt after typing setup, then keys; answers
   # "added N | back B": the entries keys added to the jump list and
   # whether Ctrl-O then returns to where keys started.
+  #: (String, String) -> String
   def self.jumped(setup, keys)
     h = editor
     h.open("m.txt")
@@ -54,11 +59,13 @@ module EditorJumpsTest
   end
 
   # The path the current window shows and its cursor as "path row:col".
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.where(h)
     path = h.buffer.path
     "#{path.nil? ? "" : path} #{h.cursor[0]}:#{h.cursor[1]}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_jumps")
 

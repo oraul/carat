@@ -13,7 +13,7 @@ module Carat
     module LineDelta
       # The content change that turns sent into lines, whose lines are
       # joined by ending: a hash of a "range" and the "text" replacing it.
-      #: (Array[String], Array[String], String) -> Hash[String, untyped]
+      #: (Array[String], Array[String], String) -> Hash[String, untyped] # a JSON object's values are of several types
       def self.change(sent, lines, ending)
         limit = [sent.length, lines.length].min
         top = 0
@@ -58,7 +58,7 @@ module Carat
       end
 
       # A content change replacing the range between two positions.
-      #: (Integer, Integer, Integer, Integer, String) -> Hash[String, untyped]
+      #: (Integer, Integer, Integer, Integer, String) -> Hash[String, untyped] # a JSON object's values are of several types
       def self.replacing(start_line, start_character, end_line, end_character, text)
         { "range" => { "start" => { "line" => start_line, "character" => start_character }, "end" => { "line" => end_line, "character" => end_character } }, "text" => text }
       end

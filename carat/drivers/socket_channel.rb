@@ -79,13 +79,14 @@ module Carat
       #: () -> void
       def close
         @io.close unless @io.closed?
+        nil
       end
 
       private
 
       # One read: the bytes, :wait_readable when none are there yet, nil at
       # the end of file or when the socket cannot be read.
-      #: () -> untyped
+      #: () -> untyped # bytes, :wait_readable, or nil
       def read_chunk
         begin
           @io.read_nonblock(READ_CHUNK, exception: false)

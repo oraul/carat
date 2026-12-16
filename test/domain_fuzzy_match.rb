@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/completion_list"
+require_relative "../carat/domain/fuzzy_match"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -8,12 +9,14 @@ module DomainFuzzyMatchTest
   D = Carat::Domain
 
   # Whether the pattern matches the word, from table values.
+  #: (untyped, untyped) -> bool # a table value is mixed
   def self.matches(pattern, word)
     D::FuzzyMatch.score(pattern.to_s, word.to_s) >= 0
   end
 
   # The words in the order of their scores for the pattern, best first,
   # equal scores in the given order.
+  #: (untyped, untyped) -> Array[String] # a table value is mixed
   def self.ranked(pattern, words)
     p = pattern.to_s
     names = []
@@ -29,14 +32,17 @@ module DomainFuzzyMatchTest
     names
   end
 
+  #: (untyped, untyped) -> String # a table value is mixed
   def self.plain(text, limit)
     D::ControlText.plain(text.to_s, limit.to_i)
   end
 
+  #: (String, String, String, String) -> Carat::Domain::CompletionItem
   def self.item(label, kind, detail, text)
     D::CompletionItem.from_source(label.to_s, kind.to_s, detail.to_s, text.to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_fuzzy_match")
 

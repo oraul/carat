@@ -13,6 +13,7 @@ module DriversDiskFilesNamesTest
   DIR = "build/test-files/names"
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -21,6 +22,7 @@ module DriversDiskFilesNamesTest
 
   # Calls create_within in the root and answers whether the call raised,
   # was refused, or made the entry.
+  #: (untyped, String, untyped, bool) -> String # a table value is mixed
   def self.attempt(files, root, name, directory)
     begin
       made = files.create_within(root, root, name, directory)
@@ -31,10 +33,12 @@ module DriversDiskFilesNamesTest
   end
 
   # The names a create may not take.
+  #: () -> Array[String]
   def self.names
     ["", ".", "..", "../x", "sub/x"]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_disk_files_names")
     make_dirs("#{DIR}/root/sub")

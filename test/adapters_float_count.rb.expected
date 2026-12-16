@@ -1,0 +1,9 @@
+ok   a float that fits reads as its integer part
+ok   the largest float below the bound reads as it is
+ok   an infinite float reads as 0
+ok   a negative infinite float reads as 0
+ok   a float past the bound reads as 0
+ok   a float at the bound reads as 0
+ok   a float percent reads as its integer part
+ok   a report with no percent gives -1
+adapters_float_count: 8 passed, 0 failed

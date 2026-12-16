@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/keymap"
+require_relative "../carat/domain/default_config"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -7,6 +8,7 @@ require_relative "../carat/testing"
 module DomainKeymapTest
   D = Carat::Domain
 
+  #: (untyped) -> Array[Integer] # a table value is mixed
   def self.codes(text)
     Carat::Domain::KeyNotation.parse(text, " ").codes
   end
@@ -38,6 +40,7 @@ module DomainKeymapTest
     known
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_keymap")
 

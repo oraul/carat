@@ -1,4 +1,5 @@
 require_relative "../ports/process_port"
+require_relative "../domain/json"
 
 module Carat
   module Doubles
@@ -92,6 +93,7 @@ module Carat
         else
           @outputs[at] = output
         end
+        nil
       end
 
       # Makes a capture of the command, its words joined by spaces, run
@@ -112,25 +114,29 @@ module Carat
       # as a child that answered at last; nothing when none waits.
       #: (String, String) -> void
       def release(command, output)
-        at = @waiting.index(command)
-        return if at.nil?
-        writer = @writers[at]
+        found = @waiting.index(command)
+        return if found.nil?
+        at = found.to_i
+        writer = writer_at(at)
         @waiting.delete_at(at)
         @writers.delete_at(at)
         fill(writer, output)
         writer.close
+        nil
       end
 
       # Lets a command start.
       #: (String) -> void
       def install(command)
         @installed << command
+        nil
       end
 
       # Makes a handle's input fail, as a broken pipe.
       #: (Integer) -> void
       def break_input(handle)
         @broken << handle
+        nil
       end
 
       # The handle of the last spawn, the number of spawns so far.
@@ -143,8 +149,7 @@ module Carat
       end
 
       # Records the body of the frame, without its header.
-      # @rbs handle: Integer
-      # @rbs bytes: String
+      #: (Integer, String) -> bool
       def write(handle, bytes)
         return false if @broken.include?(handle) || @stopped.include?(handle)
         at = bytes.byteindex("\r\n\r\n").to_i
@@ -155,13 +160,13 @@ module Carat
       #: (Integer) -> void
       def stop(handle)
         @stopped << handle
+        nil
       end
 
       # Records the command and the variables added to its environment, as
       # NAME=value words in the order given, and answers its scripted
       # output.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> String?
       def capture(argv, environment)
         @timed_out = false
         return nil if argv.empty? || !@installed.include?(argv[0])
@@ -181,37 +186,13 @@ module Carat
       # Records the command as capture does and answers a pipe: with the
       # scripted output and at its end, or, for a command made to time out,
       # open and silent. Nil for a command not installed.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> IO?
       def begin_capture(argv, environment)
-        return nil if argv.empty? || !@installed.include?(argv[0])
-        command = argv.join(" ")
-        @captured << command
-        words = []
-        environment.each { |name, value| words << "#{name}=#{value}" }
-        @environments << words.join(" ")
-        pipe = IO.pipe
-        @held << pipe[1]
-        if @slow.include?(command)
-          @begun << pipe[0]
-          return pipe[0]
-        end
-        if @holding.include?(command)
-          @waiting << command
-          @writers << pipe[1]
-          @begun << pipe[0]
-          return pipe[0]
-        end
-        at = @scripted.index(command)
-        fill(pipe[1], at.nil? ? "" : @outputs[at])
-        pipe[1].close
-        @begun << pipe[0]
-        pipe[0]
+        start_pipe(argv, environment)
       end
 
       # Closes the output and records whether the child was killed.
-      # @rbs output: IO
-      # @rbs kill: bool
+      #: (IO, bool) -> void
       def end_capture(output, kill)
         at = 0
         at += 1 while at < @begun.length && !@begun[at].equal?(output)
@@ -233,15 +214,15 @@ module Carat
         else
           @exit_codes[at] = status
         end
+        nil
       end
 
       # Starts the job as begin_capture starts a capture, with the scripted
       # output on a pipe at its end, or open and silent for a command made
       # to time out.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> IO?
       def begin_job(argv, environment)
-        output = begin_capture(argv, environment)
+        output = start_pipe(argv, environment)
         return nil if output.nil?
         @jobs << output
         @job_commands << argv.join(" ")
@@ -250,7 +231,7 @@ module Carat
 
       # The status given with exit_with, 0 for a command with none; -1 for
       # an output that is not an open job's.
-      # @rbs output: IO
+      #: (IO) -> Integer
       def job_status(output)
         at = job_at(output)
         return -1 if at < 0
@@ -259,8 +240,7 @@ module Carat
       end
 
       # Closes the output and records whether the job was cancelled.
-      # @rbs output: IO
-      # @rbs cancel: bool
+      #: (IO, bool) -> void
       def end_job(output, cancel)
         at = job_at(output)
         return if at < 0
@@ -275,14 +255,14 @@ module Carat
       end
 
       # Whether the command was installed by a test; a bool.
-      # @rbs name: String
+      #: (String) -> bool
       def installed?(name)
         @installed.include?(name)
       end
 
       # Whether the last capture was of a command made to time out; a
       # bool.
-      # @rbs skip
+      #: () -> bool
       def timed_out?
         @timed_out
       end
@@ -299,6 +279,53 @@ module Carat
       end
 
       private
+
+      # The held writer at the index, read through a typed reader of the
+      # pinned list.
+      #: (Integer) -> IO # the element reader of a pinned list
+      def writer_at(i)
+        @writers[i]
+      end
+
+      # Records the command as capture does and answers the read end of its
+      # pipe, typed, so begin_capture and begin_job answer an IO or nil and not
+      # what their family of methods answers. IO.pipe answers two IO objects
+      # as an array Spinel types untyped, so they are taken apart by a
+      # multiple assignment, which types them.
+      #: (Array[String], Hash[String, String]) -> IO?
+      def start_pipe(argv, environment)
+        return nil if argv.empty? || !@installed.include?(argv[0])
+        command = argv.join(" ")
+        @captured << command
+        words = []
+        environment.each { |name, value| words << "#{name}=#{value}" }
+        @environments << words.join(" ")
+        reader, writer = IO.pipe
+        pipe_for(command, reader, writer)
+      end
+
+      # Answers the read end of the pipe of a command: filled and closed, or
+      # open and silent for a command made to time out, or held until
+      # release.
+      #: (String, IO, IO) -> IO
+      def pipe_for(command, reader, writer)
+        @held << writer
+        if @slow.include?(command)
+          @begun << reader
+          return reader
+        end
+        if @holding.include?(command)
+          @waiting << command
+          @writers << writer
+          @begun << reader
+          return reader
+        end
+        at = @scripted.index(command)
+        fill(writer, at.nil? ? "" : @outputs[at])
+        writer.close
+        @begun << reader
+        reader
+      end
 
       # The place of the output among the open jobs, -1 when it is none.
       #: (IO) -> Integer
@@ -320,6 +347,7 @@ module Carat
           break unless count.is_a?(Integer)
           written += count
         end
+        nil
       end
     end
   end

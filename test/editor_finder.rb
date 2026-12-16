@@ -9,6 +9,7 @@ module EditorFinderTest
 
   # /p with three files the finder lists and the ignored .git, build, and
   # tmp directories.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -23,12 +24,14 @@ module EditorFinderTest
 
   # An editor with the finder alone over the files, cols wide, on
   # lib/alpha.rb.
+  #: (Carat::Doubles::MemoryFiles, Integer) -> Carat::Doubles::EditorHarness
   def self.editor_on(files, cols)
     h = Carat::Doubles::EditorHarness.with_plugins(files, 24, cols, [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/alpha.rb")
     h
   end
 
+  #: (untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys, cols)
     h = editor_on(disk, cols.to_i)
     h.type(keys.to_s)
@@ -36,6 +39,7 @@ module EditorFinderTest
   end
 
   # The paths of the listed buffers, comma separated.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.listed(h)
     list = h.assembly.buffers
     out = []
@@ -49,6 +53,7 @@ module EditorFinderTest
 
   # Each float of the current tab page as its title, "|", and its lines;
   # the first float, the list, without its query row.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.floats(h)
     layer = h.state.tab.floats
     out = []
@@ -65,6 +70,7 @@ module EditorFinderTest
 
   # The prompt row: the first float's query row while the prompt is
   # open, the command-line row otherwise, without trailing blanks.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.prompt_row(h)
     layer = h.state.tab.floats
     return h.message_row.rstrip if h.mode != :cmdline || layer.count == 0
@@ -73,6 +79,7 @@ module EditorFinderTest
 
   # An 80-column editor on lib/alpha.rb holding text, over the same
   # files, the keys typed.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.word_session(text, keys)
     files = disk
     files.put("lib/alpha.rb", text.to_s)
@@ -82,22 +89,26 @@ module EditorFinderTest
   end
 
   # The prompt row and the first float's title, as one string.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.prompt_and_title(h)
     "#{prompt_row(h)}|#{first_title(h)}"
   end
 
   # The prompt row and the first word of the first float's title: Files,
   # Grep, Buffers, or Recent.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.prompt_and_kind(h)
     "#{prompt_row(h)}|#{first_title(h).split(" ")[0]}"
   end
 
   # The mode, the command-line row, and the floats.
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.view(h)
     [h.mode, prompt_row(h), floats(h)]
   end
 
   # The column of every window of the current tab page.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.columns(h)
     out = []
     windows = h.windows
@@ -111,6 +122,7 @@ module EditorFinderTest
 
   # A 24 by cols editor with the finder over the files, the configuration
   # lines over the defaults, the keys typed.
+  #: (String, String, Integer) -> Carat::Doubles::EditorHarness
   def self.configured(lines, keys, cols)
     config = Carat::Doubles::FixedConfig.with(lines.to_s)
     h = Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: cols.to_i, plugins: [Carat::Plugins::Finder::Plugin.new])
@@ -120,6 +132,7 @@ module EditorFinderTest
   end
 
   # The first and the after-last column of each float's box.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.boxes(h)
     layer = h.state.tab.floats
     out = []
@@ -133,12 +146,14 @@ module EditorFinderTest
   end
 
   # The first matching row's title for a path list typed into.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.first_title(h)
     shown = floats(h)
     shown.empty? ? "" : shown[0].to_s.split("|")[0].to_s
   end
 
   # The group of each listed column of a screen row, without its layer.
+  #: (Carat::Doubles::EditorHarness, Integer, Array[Integer]) -> Array[Integer]
   def self.row_groups(h, row, cols)
     out = []
     cols.each { |c| out << Carat::Domain::Highlight.base(h.frame.hl_at(row.to_i, c.to_i)) }
@@ -146,12 +161,14 @@ module EditorFinderTest
   end
 
   # A 24-bit color as the r;g;b of an SGR sequence.
+  #: (Integer) -> String
   def self.rgb(color)
     c = color.to_i
     "#{(c >> 16) & 255};#{(c >> 8) & 255};#{c & 255}"
   end
 
   # The window id of each float of the current tab page.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.float_ids(h)
     layer = h.state.tab.floats
     out = []
@@ -163,6 +180,7 @@ module EditorFinderTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder")
 
@@ -402,7 +420,7 @@ module EditorFinderTest
     keys = "⏎ open  ^s split  ^v vsplit  ^t tab"
     h = session("<Space>ff", 120)
     rule = "─"
-    t.assert_equal(["╭ Files 3/3 " + rule * 27 + "┬ docs/guide.md " + rule * 61 + "╮", "╰ " + keys + " " + rule * 1 + "┴" + rule * 76 + "╯"], [h.row(2)[1, 117], h.row(19)[1, 117]], "The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border")
+    t.assert_equal(["╭ Files 3/3 " + rule * 27 + "┬ docs/guide.md " + rule * 61 + "╮", "╰ " + keys + " " + rule * 1 + "┴ ^d ^u page " + rule * 64 + "╯"], [h.row(2)[1, 117], h.row(19)[1, 117]], "The finder is one frame with its keys in the border: the list and the preview joined by ┬ and ┴, titled on the left with the count, the keys in the bottom border")
     sides = []
     r = 3
     while r < 19
@@ -413,17 +431,17 @@ module EditorFinderTest
     t.assert_equal([Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::FLOAT_BORDER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER, Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER], [h.frame.hl_at(2, 40), h.frame.hl_at(19, 40), h.frame.hl_at(19, 3), h.frame.hl_at(19, 34)], "The joint is in FloatBorder and the keys are dim on the float")
     # Scenario: A finder without a preview keeps its keys.
     h = session("<Space>ff", 80)
-    t.assert_equal(["╭ Files 3/3 " + rule * 64 + "╮", "╰ " + keys + " " + rule * 38 + "╯"], [h.row(2)[1, 77], h.row(19)[1, 77]], "The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border")
+    t.assert_equal(["╭ Files 3/3 " + rule * 64 + "╮", "╰ " + keys + "  ^d ^u page " + rule * 26 + "╯"], [h.row(2)[1, 77], h.row(19)[1, 77]], "The finder is one frame with its keys in the border: without a preview the list's frame is its own, the keys in its bottom border")
     h = session("<Space>ffzzz", 120)
-    t.assert_equal(["╭ Files 0/3 " + rule * 27 + "┬" + rule * 76 + "╮", "╰ " + keys + " " + rule * 1 + "┴" + rule * 76 + "╯"], [h.row(2)[1, 117], h.row(19)[1, 117]], "A finder with no match keeps its frame and its keys: the list keeps its width and the join, the preview pane empty")
+    t.assert_equal(["╭ Files 0/3 " + rule * 27 + "┬" + rule * 76 + "╮", "╰ " + keys + " " + rule * 1 + "┴ ^d ^u page " + rule * 64 + "╯"], [h.row(2)[1, 117], h.row(19)[1, 117]], "A finder with no match keeps its frame and its keys: the list keeps its width and the join, the preview pane empty")
     # Scenario: The buffer and grep pickers have the finder's keys.
     h = session("<Space>fb", 80)
-    t.assert_equal("╰ " + keys + " " + rule * 38 + "╯", h.row(19)[1, 77], "The buffer picker has the finder's keys in its bottom border")
+    t.assert_equal("╰ " + keys + "  ^d ^u page " + rule * 26 + "╯", h.row(19)[1, 77], "The buffer picker has the finder's keys in its bottom border")
     h = session("<Space>fg", 80)
-    t.assert_equal("╰ " + keys + " " + rule * 38 + "╯", h.row(19)[1, 77], "The grep picker has the finder's keys in its bottom border")
+    t.assert_equal("╰ " + keys + "  ^d ^u page " + rule * 26 + "╯", h.row(19)[1, 77], "The grep picker has the finder's keys in its bottom border")
     # Scenario: The finder's frame under option.icons ascii.
     h = configured("option.icons ascii\n", "<Space>ff", 120)
-    t.assert_equal(["+ Files 3/3 " + "-" * 27 + "+ docs/guide.md " + "-" * 61 + "+", "+ " + keys + " " + "-" * 1 + "+" + "-" * 76 + "+"], [h.row(2)[1, 117], h.row(19)[1, 117]], "The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border")
+    t.assert_equal(["+ Files 3/3 " + "-" * 27 + "+ docs/guide.md " + "-" * 61 + "+", "+ " + keys + " " + "-" * 1 + "+ ^d ^u page " + "-" * 64 + "+"], [h.row(2)[1, 117], h.row(19)[1, 117]], "The finder's frame under option.icons ascii: the joints are + and the keys stay in the bottom border")
 
     # Scenario: The finder boxes share an edge.
     h = configured("", "<Space>ffbet", 120)
@@ -431,7 +449,7 @@ module EditorFinderTest
     t.assert_equal([[1, 41, 40, 118], "┬"], [boxes(h), top[40, 1].to_s], "The finder boxes share an edge: the list from column 1, the preview from the list's last column, the shared column, to one before the right edge")
     # Scenario: The finder boxes share an edge without a border.
     h = configured("option.winborder none\n", "<Space>ffbet", 120)
-    t.assert_equal([1, 40, 40, 118], boxes(h), "The finder boxes share an edge without a border: the host's frame closes the gap")
+    t.assert_equal([1, 39, 39, 118], boxes(h), "The finder boxes share an edge without a border: the host's frame closes the gap")
     # Scenario: Space f R resumes the grep picker.
     h = session("<Space>fgb<Esc><Space>fR", 80)
     h.wait
@@ -447,11 +465,11 @@ module EditorFinderTest
       shown << "#{top[0, 78]}\n#{h.row(3)[0, 78]}\n#{h.row(4)[0, 78]}\n#{h.row(5)[0, 78]}\n#{h.row(19)[0, 78]}"
       t.assert_equal([theme.fg(Carat::Domain::Highlight::FLOAT_BORDER), theme.fg(Carat::Domain::Highlight::FLOAT_TITLE)], [theme.fg(h.frame.cell(2, 1).hl), theme.fg(h.frame.cell(2, at).hl)], "The buffer picker's rows in both themes: the edge in FloatBorder and the title in FloatTitle under #{name}")
     end
-    rounded = " ╭ Buffers 2/2 #{"─" * 62}╮\n │ > #{" " * 72}│\n │ ▎ lib/alpha.rb#{" " * 60}│\n │   lib/beta.rb#{" " * 61}│\n ╰ #{keys} #{"─" * 38}╯"
+    rounded = " ╭ Buffers 2/2 #{"─" * 62}╮\n │ > #{" " * 72}│\n │ ▎ lib/alpha.rb#{" " * 60}│\n │   lib/beta.rb#{" " * 61}│\n ╰ #{keys}  ^d ^u page #{"─" * 26}╯"
     t.assert_equal([rounded, rounded], shown, "The buffer picker's rows in both themes: the same rows, the title on the top edge")
     # Scenario: The recent files picker's rows in ASCII.
     h = configured("option.icons ascii\n", ":e lib/beta.rb<CR><Space>fr", 80)
-    t.assert_equal(" + Recent 2/2 #{"-" * 63}+\n | > #{" " * 72}|\n | ▎ lib/beta.rb#{" " * 61}|\n |   lib/alpha.rb#{" " * 60}|\n + #{keys} #{"-" * 38}+", "#{h.row(2)[0, 78]}\n#{h.row(3)[0, 78]}\n#{h.row(4)[0, 78]}\n#{h.row(5)[0, 78]}\n#{h.row(19)[0, 78]}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
+    t.assert_equal(" + Recent 2/2 #{"-" * 63}+\n | > #{" " * 72}|\n | ▎ lib/beta.rb#{" " * 61}|\n |   lib/alpha.rb#{" " * 60}|\n + #{keys}  ^d ^u page #{"-" * 26}+", "#{h.row(2)[0, 78]}\n#{h.row(3)[0, 78]}\n#{h.row(4)[0, 78]}\n#{h.row(5)[0, 78]}\n#{h.row(19)[0, 78]}", "The recent files picker's rows in ASCII: + and - on the edges, | at the sides")
 
     # The selected row: the sapphire bar, the selection fill, and a bold
     # label (design section 5). The list float's first row after the query row is screen row 4,

@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/signature_request"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -12,17 +12,20 @@ module DomainSignatureRequestTest
 
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped, untyped) -> Integer # a table value is mixed
   def self.open_paren(line, col)
     D::SignatureRequest.open_paren(line.to_s, col.to_i)
   end
 
   # The label and marked range kept for the three pieces.
+  #: (untyped, untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.kept(prefix, parameter, suffix)
     request = D::SignatureRequest.new
     request.keep(prefix.to_s, parameter.to_s, suffix.to_s)
     [request.label, request.mark_from, request.mark_to, request.arrived]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_signature_request")
 

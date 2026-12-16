@@ -10,6 +10,7 @@ module EditorFinderGrepPreviewTest
 
   # The guide and one file t.txt of total lines, "line K" for each K but
   # the one at, which reads "needle K".
+  #: (Integer, Integer) -> Carat::Doubles::MemoryFiles
   def self.numbered_files(total, at)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -26,6 +27,7 @@ module EditorFinderGrepPreviewTest
 
   # The preview float of numbered_files: lines first to last, the one at
   # marked, under the title t.txt.
+  #: (Integer, Integer, Integer) -> String
   def self.expected_preview(first, last, at)
     out = []
     i = first
@@ -37,6 +39,7 @@ module EditorFinderGrepPreviewTest
   end
 
   # Two files, a.txt and b.txt, each with a needle line between two others.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.two_files
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -48,6 +51,7 @@ module EditorFinderGrepPreviewTest
 
   # A file with empty lines around its hit, one with hostile text, one with
   # a line over the cut, and one whose name holds a control byte.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.hostile_files
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -62,6 +66,7 @@ module EditorFinderGrepPreviewTest
   # 399 files of 1000 lines of x after the guide, so the store cap of
   # 400,000 lines cuts z.txt after its 999th line; z.txt holds 1010 lines
   # of a but line 995, twenty z's.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.capped_files
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -81,6 +86,7 @@ module EditorFinderGrepPreviewTest
     files
   end
 
+  #: (Carat::Doubles::MemoryFiles, Integer) -> Carat::Doubles::EditorHarness
   def self.editor_on(files, cols)
     h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with(""), rows: 25, cols: cols, plugins: [Carat::Plugins::Finder::Plugin.new])
     h.open("docs/guide.md")
@@ -88,6 +94,7 @@ module EditorFinderGrepPreviewTest
   end
 
   # Each float of the current tab page as its title, "|", and its lines.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.floats(h)
     layer = h.state.tab.floats
     out = []
@@ -102,6 +109,7 @@ module EditorFinderGrepPreviewTest
 
   # The groups, without their layer, of count cells of a screen row from
   # column.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> Array[Integer]
   def self.preview_groups(h, row, column, count)
     out = []
     c = column
@@ -113,23 +121,27 @@ module EditorFinderGrepPreviewTest
   end
 
   # A 24-bit color as the r;g;b of an SGR sequence.
+  #: (Integer) -> String
   def self.rgb(color)
     c = color.to_i
     "#{(c >> 16) & 255};#{(c >> 8) & 255};#{c & 255}"
   end
 
   # The second float of the list, or "" when there is not exactly two.
+  #: (Array[String]) -> String
   def self.second_float(all)
     all.length == 2 ? all[1].to_s : ""
   end
 
   # The second float's text after the keys, or "" when there is none.
+  #: (Carat::Doubles::MemoryFiles, untyped, Integer) -> String # a table value is mixed
   def self.preview_text(files, keys, cols)
     h = editor_on(files, cols)
     h.type(keys.to_s)
     second_float(floats(h))
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_grep_preview")
 

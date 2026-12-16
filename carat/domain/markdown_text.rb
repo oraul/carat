@@ -254,6 +254,7 @@ module Carat
           doc.note_fence(0, 0, state.line)
           state.item_column = 0
         end
+        nil
       end
 
       # The number of line feeds in the bytes [from, to) of the body, to
@@ -665,10 +666,11 @@ module Carat
       # mark, counted against row_limit.
       #: (DocsText, Integer, Integer, Integer, DocsText, Integer) -> void
       def self.band_pad(doc, row, width, inset, out, row_limit)
-        return if out.count >= row_limit
+        return nil if out.count >= row_limit
         piece = " " * (inset + width)
         at = out.add_row(piece, doc.syntax(row), doc.block(row))
         out.add_span(at, inset, inset + width, Highlight::MARKUP_RAISE)
+        nil
       end
 
       # The columns a fenced row's code is indented by on the surface: the
@@ -1245,7 +1247,7 @@ module Carat
       # row has no fixed column.
       #: (DocsText, Integer, Integer, DocsSurface) -> Array[Integer]
       def self.fit_widths(cells, cols, rows, surface)
-        fixed = Array.new(cols, false)
+        fixed = Array.new(cols, 0)
         base = Array.new(cols, CELL_MIN)
         c = 0
         while rows > 1 && c < cols
@@ -1261,7 +1263,7 @@ module Carat
           end
           if ok
             word = longest_word(cells.line(c))
-            fixed[c] = true
+            fixed[c] = 1
             base[c] = widest > word ? widest : word
             base[c] = CELL_MIN if base[c] < CELL_MIN
           end
@@ -1277,7 +1279,7 @@ module Carat
       # the fixed columns as they are, the flexible ones sharing the rest
       # (shrink_widths), accepted when each flexible column that wraps keeps
       # WRAP_MIN cells.
-      #: (Array[bool], Array[Integer], Array[Integer], Integer) -> Array[Integer]
+      #: (Array[Integer], Array[Integer], Array[Integer], Integer) -> Array[Integer]
       def self.fit_at(fixed, base, natural, w)
         cols = fixed.length
         room = w - COLUMN_GAP * (cols - 1)
@@ -1285,7 +1287,7 @@ module Carat
         used = 0
         c = 0
         while c < cols
-          if fixed[c]
+          if fixed[c] == 1
             used += base[c]
           else
             flex << natural[c]
@@ -1298,7 +1300,7 @@ module Carat
         k = 0
         c = 0
         while c < cols
-          if fixed[c]
+          if fixed[c] == 1
             out[c] = base[c]
           else
             return Array.new(0, 0) if shrunk[k] < flex[k] && shrunk[k] < WRAP_MIN

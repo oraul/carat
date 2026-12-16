@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/link_target"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -13,6 +13,7 @@ require_relative "../carat/testing"
 module DomainLinkTargetCloseTest
   D = Carat::Domain
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_link_target_close")
 

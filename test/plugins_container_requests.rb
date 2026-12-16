@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -9,7 +10,7 @@ require_relative "../carat/testing"
 # over FakeContainers: a plugin gives a verb and an id and nothing else,
 # the result arrives through on_task, a refusal answers at once and
 # submits nothing, cancel_task ends a request of the plugin's own, and the
-# API's minor version is 2.25.
+# API's minor version is 2.26.
 module PluginsContainerRequestsTest
   ID = "0123456789ab"
   OTHER = "ba9876543210"
@@ -41,7 +42,7 @@ module PluginsContainerRequestsTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       names = ["list", "start", "stop", "restart", "verb", "option", "cancel", "many", "both"]
       keys = ["l", "s", "t", "r", "v", "o", "c", "m", "b"]
@@ -80,6 +81,7 @@ module PluginsContainerRequestsTest
       when "many" then many(host)
       when "both" then both(host)
       end
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void
@@ -132,12 +134,13 @@ module PluginsContainerRequestsTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_container_requests")
 
     # Scenario "The plugin API is 2.25": the version a plugin of an older 2.x
     # still loads under.
-    t.assert_equal("2.25", Carat::PluginApi::VERSION, "the plugin API is 2.25")
+    t.assert_equal("2.26", Carat::PluginApi::VERSION, "the plugin API is 2.26")
 
     # Scenario "A list answers a row a container": the request answers the
     # task's id, the tick answers the list, and the result of that id holds

@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/folds"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -6,6 +6,7 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 module DomainFoldsTest
   # Folds made from [first, last] pairs, each created closed in order.
+  #: (untyped) -> Carat::Domain::Folds # a table value is mixed
   def self.made(pairs)
     folds = Carat::Domain::Folds.new
     i = 0
@@ -18,6 +19,7 @@ module DomainFoldsTest
   end
 
   # The folds as [first, last, closed] triples.
+  #: (Carat::Domain::Folds) -> Array[untyped] # the rows read are mixed
   def self.triples(folds)
     list = []
     i = 0
@@ -28,6 +30,7 @@ module DomainFoldsTest
     list
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_folds")
 

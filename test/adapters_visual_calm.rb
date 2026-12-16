@@ -101,6 +101,7 @@ module AdaptersVisualCalmTest
     n
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_visual_calm")
 

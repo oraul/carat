@@ -23,8 +23,7 @@ module Carat
       # Queues bytes for the child's input and answers whether the child
       # still takes input: false once it was stopped or a write to it
       # failed.
-      # @rbs handle: Integer
-      # @rbs bytes: String
+      #: (Integer, String) -> bool
       def write(handle, bytes)
         raise NotImplementedError, "ProcessPort#write"
       end
@@ -43,8 +42,7 @@ module Carat
       # editor's own, and answers its standard output, at most 64 KiB,
       # or nil when it cannot start or runs past its deadline, when it is
       # stopped.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> String?
       def capture(argv, environment)
         raise NotImplementedError, "ProcessPort#capture"
       end
@@ -53,8 +51,7 @@ module Carat
       # the read end of its standard output, which only end_capture
       # closes, or nil when it cannot start. A task reads it through the
       # async port.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> IO?
       def begin_capture(argv, environment)
         raise NotImplementedError, "ProcessPort#begin_capture"
       end
@@ -62,8 +59,7 @@ module Carat
       # Closes the output begin_capture answered and reaps its child,
       # killing it first when kill is true; an output that is not one of
       # an open begin_capture changes nothing.
-      # @rbs output: IO
-      # @rbs kill: bool
+      #: (IO, bool) -> void
       def end_capture(output, kill)
         raise NotImplementedError, "ProcessPort#end_capture"
       end
@@ -72,8 +68,7 @@ module Carat
       # and answers the read end of its output, standard and error output
       # together, which only end_job closes, or nil when it cannot start.
       # A task reads it through the async port.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> IO?
       def begin_job(argv, environment)
         raise NotImplementedError, "ProcessPort#begin_job"
       end
@@ -81,7 +76,7 @@ module Carat
       # The exit status of the job's child, 128 and the signal's number for
       # one a signal ended, or -1 while it runs or for an output that is not
       # an open job's.
-      # @rbs output: IO
+      #: (IO) -> Integer
       def job_status(output)
         raise NotImplementedError, "ProcessPort#job_status"
       end
@@ -90,8 +85,7 @@ module Carat
       # cancel true the child is also ended: TERM at once, KILL STOP_SECONDS
       # later if it still runs, reaped, never waiting. An output that is not
       # an open job's changes nothing.
-      # @rbs output: IO
-      # @rbs cancel: bool
+      #: (IO, bool) -> void
       def end_job(output, cancel)
         raise NotImplementedError, "ProcessPort#end_job"
       end
@@ -101,7 +95,7 @@ module Carat
       # a directory of the PATH that is itself absolute, so a project's own
       # program in the working directory never counts. The base answers
       # false rather than raising, as timed_out? does. Returns a bool.
-      # @rbs skip
+      #: (String) -> bool
       def installed?(name)
         false
       end
@@ -110,7 +104,7 @@ module Carat
       # deadline and was killed, rather than because it could not start.
       # The base answers false rather than raising, as Host#stat does
       # (spinel-notes, Known miscompilations). Returns a bool.
-      # @rbs skip
+      #: () -> bool
       def timed_out?
         false
       end

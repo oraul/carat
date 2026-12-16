@@ -18,7 +18,7 @@ Stays out: reading a file or a path from disk (a port and an adapter) and any ke
 
 Uses: Frame and display, Grammar and keymap, Plugin records, Syntax and themes, Windows and layout
 
-Rules: `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions.
+Rules: `docs/architecture.md`, Configuration; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/config.rb`: `Config`
 - `carat/domain/default_config.rb`
@@ -38,9 +38,9 @@ Belongs: the editor state the use cases share, the cursor with its positions and
 
 Stays out: any behavior that changes the state (use cases) and any drawing.
 
-Uses: Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
+Uses: Async and JSON, Configuration records, Frame and display, Grammar and keymap, Selections, Windows and layout
 
-Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions.
+Rules: `docs/architecture.md`, Entities; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/cursor.rb`: `Cursor`
 - `carat/domain/editor_state.rb`: `EditorState`
@@ -56,9 +56,9 @@ Belongs: keys and their notation, the keymap with its per-mode lookup, the count
 
 Stays out: the handlers an action runs (use cases) and decoding bytes from the terminal (an adapter).
 
-Uses: Configuration records, Motions and search, Operators and registers
+Uses: Configuration records, Frame and display, Motions and search, Operators and registers
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Configuration.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Configuration; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/command.rb`: `Domain::Command`
 - `carat/domain/command_grammar.rb`: `CommandGrammar`
@@ -80,7 +80,7 @@ Stays out: moving the editor's cursor (use cases) and reading a file.
 
 Uses: Buffer and edits, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Operators and registers, Windows and layout
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/find.rb`: `Find`
 - `carat/domain/history.rb`: `History`
@@ -92,6 +92,7 @@ Rules: `docs/architecture.md`, Entities.
 - `carat/domain/search.rb`: `Search`
 - `carat/domain/search_budget.rb`: `SearchBudget`
 - `carat/domain/search_hit.rb`: `SearchHit`
+- `carat/domain/search_match.rb`: `SearchMatch`
 - `carat/domain/search_pattern.rb`: `SearchPattern`
 - `carat/domain/search_prompt.rb`: `SearchPrompt`
 - `carat/domain/sentence_starts.rb`: `SentenceStarts`
@@ -107,7 +108,7 @@ Stays out: applying an operator to a buffer (use cases).
 
 Uses: Buffer and edits, Editor state and messages, Frame and display, Selections
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/comments.rb`: `Comments`
 - `carat/domain/operator_kind.rb`: `OperatorKind`
@@ -121,9 +122,9 @@ Belongs: the buffer with its five primitives, the line splice and the change rec
 
 Stays out: any input or output and any other writer of a buffer's line array.
 
-Uses: Async and JSON, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Language service records, Plugin contract, Plugin records, Syntax and themes, Undo history, Windows and layout
+Uses: Async and JSON, Configuration records, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Language service records, Plugin contract, Plugin records, Syntax and themes, Undo history, Windows and layout
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/buffer.rb`: `Buffer`
 - `carat/domain/buffer_feed.rb`: `BufferFeed`
@@ -149,7 +150,7 @@ Stays out: applying an undo or a repeat (use cases).
 
 Uses: Buffer and edits, Editor state and messages, Frame and display, Grammar and keymap, Selections
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/last_change.rb`: `LastChange`
 - `carat/domain/undo_tree.rb`: `UndoTree`
@@ -162,7 +163,7 @@ Stays out: the visual-mode commands that extend or act on a selection (use cases
 
 Uses: Buffer and edits, Editor state and messages, Frame and display, Operators and registers
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/block.rb`: `Block`
 - `carat/domain/block_insert.rb`: `BlockInsert`
@@ -176,14 +177,15 @@ Belongs: windows, the split layout with its nodes, tab pages and their list, fol
 
 Stays out: scrolling, focusing, or closing as an action (use cases) and painting a window (adapters).
 
-Uses: Language service records
+Uses: Buffer and edits, Configuration records, Editor state and messages, Frame and display, Language service records, Selections
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/border_style.rb`: `BorderStyle`
 - `carat/domain/float_layer.rb`: `FloatLayer`
 - `carat/domain/float_spec.rb`: `FloatSpec`
 - `carat/domain/float_window.rb`: `FloatWindow`
+- `carat/domain/float_wrap.rb`: `FloatWrap`
 - `carat/domain/folds.rb`: `Folds`
 - `carat/domain/layout.rb`: `Layout`
 - `carat/domain/layout_node.rb`: `LayoutNode`
@@ -200,7 +202,7 @@ Stays out: running an ex command (use cases).
 
 Uses: Buffer and edits, Editor state and messages, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Selections
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/cmdline_menu.rb`: `CmdlineMenu`
 - `carat/domain/command_line_text.rb`: `CommandLineText`
@@ -229,7 +231,7 @@ Stays out: terminal escape output (an adapter and a driver) and any knowledge of
 
 Uses: Async and JSON, Language service records, Syntax and themes
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/cell.rb`: `Cell`
 - `carat/domain/decoded_line.rb`: `DecodedLine`
@@ -251,7 +253,7 @@ Stays out: tokenizing a language (a plugin) and writing colors to the terminal.
 
 Uses: Buffer and edits, Plugin contract
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Syntax path; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/color_depth.rb`: `ColorDepth`
 - `carat/domain/filetype.rb`: `Filetype`
@@ -270,9 +272,9 @@ Belongs: the manifest check, the path information and policy a plugin request pa
 
 Stays out: the plugin host (use cases) and the code of any plugin.
 
-Uses: Configuration records, Grammar and keymap, Plugin contract
+Uses: Configuration records, Grammar and keymap, Plugin contract, Syntax and themes
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Plugins.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Plugins; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/icons.rb`: `Icons`
 - `carat/domain/manifest_check.rb`: `ManifestCheck`
@@ -290,7 +292,7 @@ Stays out: talking to a server (an adapter and a driver).
 
 Uses: Async and JSON, Buffer and edits, Frame and display, Syntax and themes
 
-Rules: `docs/architecture.md`, Entities.
+Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/completion_docs.rb`: `CompletionDocs`
 - `carat/domain/completion_request.rb`: `CompletionRequest`
@@ -320,7 +322,7 @@ Stays out: starting any work (the async port and the drivers).
 
 Uses: Frame and display
 
-Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency.
+Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/async_task.rb`: `AsyncTask`
 - `carat/domain/container.rb`: `Container`
@@ -352,7 +354,7 @@ Belongs: the interfaces the core calls to reach the terminal, files, clock, conf
 
 Stays out: a concrete device and any behavior.
 
-Uses: Async and JSON, Configuration records, Language service records, Plugin records
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Language service records, Plugin records
 
 Rules: `docs/architecture.md`, Ports.
 
@@ -722,7 +724,7 @@ Belongs: the editor assembly that builds every record and collaborator once and 
 
 Stays out: behavior and the construction of a driver, which the entry point does alone.
 
-Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Adapters; docs/conventions.md Coding conventions.
 
@@ -735,7 +737,7 @@ Belongs: decoding terminal bytes into keys, the input controller, and the idle t
 
 Stays out: the keymap and the grammar (entities).
 
-Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces
+Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces, Windows and layout
 
 Rules: `docs/architecture.md`, Adapters.
 
@@ -856,7 +858,7 @@ Belongs: the in-memory, manual, fake, and fixed stand-ins for the ports that tes
 
 Stays out: the production require graph and any driver.
 
-Uses: Async and JSON, Buffer and edits, Configuration records, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Language service records, Plugin contract, Plugin records, Port interfaces, Syntax and themes
 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
@@ -919,6 +921,7 @@ Rules: `docs/architecture.md`, Plugins.
 - `carat/plugins/finder/matcher.rb`: `Matcher`
 - `carat/plugins/finder/plugin.rb`: `Finder::Plugin`
 - `carat/plugins/finder/safe_text.rb`: `SafeText`
+- `carat/plugins/finder/wrap.rb`: `Wrap`
 
 ### Git signs plugin
 
@@ -949,6 +952,7 @@ Rules: `docs/architecture.md`, Plugins.
 - `carat/plugins/explorer/git_state.rb`: `Explorer::GitState`
 - `carat/plugins/explorer/git_words.rb`: `Explorer::GitWords`
 - `carat/plugins/explorer/node.rb`: `Node`
+- `carat/plugins/explorer/node_list.rb`: `NodeList`
 - `carat/plugins/explorer/plugin.rb`: `Explorer::Plugin`
 - `carat/plugins/explorer/tree.rb`: `Tree`
 
@@ -1042,7 +1046,7 @@ Belongs: tests of the configuration records, the gateway, and the assembly.
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Hello plugin
+Uses: Configuration records, Editor harness, Entry points, Grammar and keymap, Hello plugin, Port doubles
 
 Rules: docs/conventions.md Testing.
 
@@ -1070,7 +1074,7 @@ Belongs: tests of keys, the grammar, the keymap, motions, text objects, search, 
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Hello plugin
+Uses: Async and JSON, Configuration records, Editor harness, Entry points, Ex grammar and substitution, Grammar and keymap, Hello plugin, Motions and search, Port doubles
 
 Rules: docs/conventions.md Testing.
 
@@ -1114,7 +1118,7 @@ Belongs: tests of the buffer and its edits, transactions, insert mode, completio
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Editor state and messages, Frame and display, Undo history, Windows and layout
 
 Rules: docs/conventions.md Testing.
 
@@ -1136,6 +1140,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_word_completion.rb`
 - `test/domain_buffer_unsaved.rb`
 - `test/domain_buffer_feed_void.rb`
+- `test/domain_last_change_void.rb`
 
 ### Window tests
 
@@ -1143,11 +1148,12 @@ Belongs: tests of layouts, tabs, buffers, floats, folds, scrolling, and slots.
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Buffer and edits, Editor harness, Grammar and keymap, Motions and search, Plugin records, Port doubles, Windows and layout
 
 Rules: docs/conventions.md Testing.
 
 - `test/domain_float_layer.rb`
+- `test/domain_float_window_pieces.rb`
 - `test/domain_folds.rb`
 - `test/domain_layout.rb`
 - `test/domain_slot.rb`
@@ -1173,7 +1179,7 @@ Belongs: tests of the ex grammar, command-line mode, the ex handlers, substitute
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Editor state and messages, Ex grammar and substitution, Port doubles
 
 Rules: docs/conventions.md Testing.
 
@@ -1205,7 +1211,7 @@ Belongs: tests of the frame, the presenters, the start screen, filetypes, themes
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Configuration records, Dockerfile plugin, Editor harness, Entry points, Frame and display, Language service records, Motions and search, Plugin contract, Plugin records, Port doubles, Presenters, Ruby plugin, Syntax and themes
 
 Rules: docs/conventions.md Testing.
 
@@ -1279,7 +1285,7 @@ Belongs: tests of the plugin host, its tasks and hardening, and the finder, git 
 
 Stays out: production code.
 
-Uses: Editor harness, Entry points, Explorer plugin, Hello plugin
+Uses: Async runtime, Configuration records, Dockerfile plugin, Editor harness, Explorer plugin, Finder plugin, Frame and display, Git plugin, Git signs plugin, Hello plugin, Plugin contract, Plugin host, Plugin records, Port doubles, Ruby plugin
 
 Rules: docs/conventions.md Testing.
 
@@ -1303,10 +1309,12 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_left_cut.rb`
 - `test/editor_finder_left_cut_wide.rb`
 - `test/editor_finder_preview_cut.rb`
+- `test/editor_finder_preview_wrap.rb`
 - `test/editor_finder_rows.rb`
 - `test/editor_finder_step_cells.rb`
 - `test/editor_finder_thirds.rb`
 - `test/editor_grep_cut.rb`
+- `test/editor_grep_cut_allocs.rb`
 - `test/editor_grep_number_code.rb`
 - `test/editor_grep_path_column.rb`
 - `test/editor_grep_row_cache.rb`
@@ -1389,7 +1397,12 @@ Rules: docs/conventions.md Testing.
 - `test/editor_hint_columns.rb`
 - `test/editor_git_panel_notes.rb`
 - `test/plugins_void_answers.rb`
+- `test/plugins_host_read_buffer.rb`
 - `test/plugins_syntax_activate.rb`
+- `test/editor_finder_wide.rb`
+- `test/editor_finder_page.rb`
+- `test/editor_finder_page_keys.rb`
+- `test/editor_float_wrap_menu.rb`
 
 ### Language service tests
 
@@ -1397,7 +1410,7 @@ Belongs: tests of the language gateway, definitions, hover, signatures, the jump
 
 Stays out: production code.
 
-Uses: Async and JSON, Editor harness, Entry points
+Uses: Async and JSON, Buffer and edits, Editor harness, Language service records, Port doubles, Syntax and themes
 
 Rules: docs/conventions.md Testing.
 
@@ -1461,6 +1474,9 @@ Rules: docs/conventions.md Testing.
 - `test/domain_file_uri.rb`
 - `test/domain_line_delta.rb`
 - `test/domain_completion_docs.rb`
+- `test/adapters_message_type.rb`
+- `test/adapters_float_count.rb`
+- `test/adapters_percent_bound.rb`
 
 ### Driver and port tests
 
@@ -1468,7 +1484,7 @@ Belongs: tests of the drivers, the fiber and process runners, the program jobs, 
 
 Stays out: production code.
 
-Uses: Editor harness
+Uses: Async and JSON, Containers plugin, Editor harness, Port doubles
 
 Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 
@@ -1508,6 +1524,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/ports_async_cancel_raise.rb`
 - `test/domain_container.rb`
 - `test/doubles_fake_containers.rb`
+- `test/doubles_memory_files_override.rb`
 - `test/adapters_command_containers.rb`
 - `test/adapters_command_containers_missing.rb`
 - `test/adapters_command_container_actions.rb`
@@ -1526,7 +1543,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 
 ### Lint smoke and runner
 
-Belongs: the lint test and the programs that pin its rules, the smoke test that runs the built binary, and the runner that runs every test in one program.
+Belongs: the lint test and the programs that pin its rules, the smoke test that runs the built binary, and the runner: the shards that each run a quarter of the tests and the program that requires them all.
 
 Stays out: tests of one feature.
 
@@ -1536,7 +1553,6 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 
 - `test/lint.rb`
 - `test/lint_architecture.rb`
-- `test/lint_assignment_spacing.rb`
 - `test/lint_boundary.rb`
 - `test/lint_class_methods.rb`
 - `test/lint_groups.rb`
@@ -1546,9 +1562,18 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint_map_tree.rb`
 - `test/lint_records.rb`
 - `test/lint_threads.rb`
+- `test/lint_untyped_reasons.rb`
 - `test/lint_uses.rb`
 - `test/runner/run_all.rb`
+- `test/runner/shard_1.rb`
+- `test/runner/shard_2.rb`
+- `test/runner/shard_3.rb`
+- `test/runner/shard_4.rb`
 - `test/smoke_editor.rb`
+- `test/testing_nested_table.rb`
+- `test/lint_abstract.rb`
+- `test/lint_one_line_record.rb`
+- `test/lint_record_comment.rb`
 
 ## Tools and build
 
@@ -1566,13 +1591,33 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `Makefile`
 - `spin.toml`
 - `tools/analysis_budget.sh`
+- `tools/cache_prune.sh`
+- `tools/load_budget.sh`
+- `tools/job_pool.sh`
+- `tools/tools_scope.sh`
+- `tools/test_timing.sh`
+- `tools/up_to_date.sh`
+- `tools/tools_ci.sh`
+- `tools/load_budget.txt`
+- `tools/escape_budget.txt`
+- `tools/build_baseline.sh`
+- `tools/demo_copy.sh`
+- `tools/demo_privacy.sh`
 - `tools/metrics.sh`
 - `tools/noruby/ruby`
+- `tools/probes/clean.rb`
+- `tools/probes/contradict.rb`
+- `tools/probes/widen.rb`
+- `tools/rbs_probes.sh`
+- `tools/record_demo.sh`
 - `tools/run_tests.sh`
+- `tools/shards.sh`
 - `tools/spinel/gen_respond_to_tables.rb`
 - `tools/spinel/spinel_rt_responds_generated.h`
 - `tools/spinel_checkout.sh`
 - `tools/spinel_warnings.sh`
+- `tools/untyped_reasons.sh`
+- `tools/widen_origins.sh`
 
 ### Benchmarks
 
@@ -1590,7 +1635,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 
 ### Rule gates
 
-Belongs: the gates and scanners of forbidden text, the documentation lint, the archive preview validation, and the pull request scan.
+Belongs: the gates and scanners of forbidden text (the scanner reads bytes in the C locale, whatever the caller's locale), the documentation lint, the archive preview validation, the pull request scan, and the guard against a returning sprint directory.
 
 Stays out: the workflow steps and the guards.
 
@@ -1603,6 +1648,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/pr_scan.sh`
 - `tools/rules.sh`
 - `tools/scan_text.sh`
+- `tools/sprints_guard.sh`
 - `tools/spec_validate.sh`
 
 ### CI
@@ -1670,10 +1716,15 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/async_port_test.sh`
 - `tools/backlog_sweep_test.sh`
 - `tools/backlog_sweeps_sprint_test.sh`
+- `tools/balloon_fixes_test.sh`
+- `tools/build_baseline_test.sh`
+- `tools/build_repeats_test.sh`
+- `tools/build_wiring_test.sh`
+- `tools/cf_solve_notes_test.sh`
 - `tools/code_band_docs_test.sh`
-- `tools/code_band_plan_test.sh`
 - `tools/commit_subject_guard_test.sh`
-- `tools/git_sprint_test.sh`
+- `tools/compile_review_test.sh`
+- `tools/compile_root_cause_test.sh`
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_docs_test.sh`
 - `tools/glass_warm_floats_test.sh`
@@ -1681,14 +1732,39 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
 - `tools/guard_lows_test.sh`
+- `tools/job_pool_test.sh`
+- `tools/narrow_loads_test.sh`
+- `tools/plugins_out_test.sh`
 - `tools/preview_thirds_review_test.sh`
+- `tools/rbs_adapters_test.sh`
+- `tools/rbs_domain_test.sh`
+- `tools/rbs_escapes_test.sh`
+- `tools/rbs_guard_test.sh`
+- `tools/rbs_helpers_test.sh`
+- `tools/rbs_plugins_test.sh`
+- `tools/rbs_review_test.sh`
+- `tools/rbs_strict_test.sh`
+- `tools/rbs_tests_test.sh`
+- `tools/rbs_use_cases_test.sh`
 - `tools/reading_look_test.sh`
-- `tools/reading_mermaid_sprint_test.sh`
+- `tools/readme_demo_test.sh`
 - `tools/readme_rewrite_test.sh`
+- `tools/runner_shards_test.sh`
+- `tools/scan_locale_test.sh`
+- `tools/seed_reruns_test.sh`
 - `tools/spinel_pin_test.sh`
-- `tools/sprint_refs_test.sh`
+- `tools/suite_faster_test.sh`
+- `tools/test_timing_test.sh`
 - `tools/tools_backlog_test.sh`
+- `tools/tools_speed_test.sh`
 - `tools/tools_test.sh`
+- `tools/toolchain_path_test.sh`
+- `tools/untyped_reasons_test.sh`
+- `tools/up_to_date_test.sh`
+- `tools/upstream_requests_test.sh`
+- `tools/verify_speed_test.sh`
+- `tools/widen_origins_test.sh`
+- `tools/workflow_steps_test.sh`
 - `tools/workflow_test.sh`
 
 ## Documents
@@ -1719,18 +1795,18 @@ Rules: a spec change touches `docs/compatibility.md` and `docs/architecture.md`;
 
 ### Planning records
 
-Belongs: the lane queues, the backlog files, the sprint files, and the OpenSpec specs and changes.
+Belongs: the lane queues, the backlog files, the plans of the changes, the deferred list, and the OpenSpec specs and changes.
 
 Stays out: guides that state a rule.
 
 Uses: none
 
-Rules: OpenSpec specs are the source of truth for behavior; the planner writes every sprint into `docs/sprints/`.
+Rules: OpenSpec specs are the source of truth for behavior; the planner writes every plan into `openspec/changes/NAME/plan.md`.
 
 - `docs/backlog/`
+- `docs/deferred.md`
 - `docs/queue-backlog.md`
 - `docs/queue-feature.md`
-- `docs/sprints/`
 - `openspec/`
 
 ## Delivered changes
@@ -1777,4 +1853,4 @@ In merge order, by pull request number, with the roadmap item of `docs/architect
 
 - `definitions`, item 10, its last part: `gd` and the `<leader>dd` peek through `textDocument/definition`, the pick list, the read-only view of a target outside the project, and the jump list with Ctrl-O and Ctrl-I.
 
-Next: the sprint files the planner writes from `docs/queue-feature.md`, `docs/queue-backlog.md`, and `docs/backlog/`.
+Next: the plans the planner writes from `docs/queue-feature.md`, `docs/queue-backlog.md`, and `docs/backlog/`.

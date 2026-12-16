@@ -1,4 +1,9 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fake_processes"
+require_relative "../carat/doubles/fixed_config"
+require_relative "../carat/doubles/manual_clock"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/drivers/fiber_runner"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -25,7 +30,7 @@ module PluginsProgramTaskTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "runner", version: "1.0.0", api_version: "2.18",
@@ -60,6 +65,7 @@ module PluginsProgramTaskTest
       when "plugin.runner.path" then report(host.submit_task("program", ["./git", "log"], "test task"))
       when "plugin.runner.none" then report(host.submit_task("program", [], "test task"))
       end
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void
@@ -67,6 +73,7 @@ module PluginsProgramTaskTest
       host = @host
       return if host.nil?
       host.message("task #{result.id} #{result.ok ? "ok #{result.text.inspect}" : "failed #{result.message}"}", !result.ok)
+      nil
     end
 
     private
@@ -76,6 +83,7 @@ module PluginsProgramTaskTest
       host = @host
       return if host.nil?
       host.message("#{response.ok ? "submitted" : "failed"} #{response.ok ? response.number : response.message}", !response.ok)
+      nil
     end
   end
 
@@ -105,16 +113,14 @@ module PluginsProgramTaskTest
       @killed = []
     end
 
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_capture(argv, environment)
       path = "#{DIR}/spill.txt"
       File.write(path, @text)
       File.open(path, "r")
     end
 
-    # @rbs output: IO
-    # @rbs kill: bool
+    #: (IO, bool) -> void
     def end_capture(output, kill)
       output.close
       @killed << kill
@@ -126,6 +132,7 @@ module PluginsProgramTaskTest
   class Reading < Carat::Domain::AsyncTask
     # @rbs @read: Carat::UseCases::ProgramRead
     # @rbs @argv: Array[String]
+    # @rbs @environment: Hash[String, String]
     # @rbs @answers: Array[String]
 
     attr_reader :answers #: Array[String]
@@ -134,21 +141,23 @@ module PluginsProgramTaskTest
     def initialize(read, argv)
       @read = read
       @argv = argv
+      @environment = {}
       @answers = []
     end
 
-    # @rbs skip
+    #: () -> String
     def run
-      @read.read(@argv, {})
+      @read.read(@argv, @environment)
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @answers << result
     end
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -163,7 +172,7 @@ module PluginsProgramTaskTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     read = Carat::UseCases::ProgramRead.new(processes: Spill.new(text), tasks: runner)
     job = Reading.new(read, ["git", "log"])
-    runner.submit(job)
+    runner.submit(as_task(job))
     i = 0
     while runner.running.length > 0 && i < 100
       runner.tick(0.0)
@@ -172,6 +181,15 @@ module PluginsProgramTaskTest
     job.answers.empty? ? "none" : job.answers[0]
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_program_task")
     make_dirs(DIR)
@@ -240,7 +258,7 @@ module PluginsProgramTaskTest
     processes.time_out("git fetch")
     read = Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner)
     job = Reading.new(read, ["git", "fetch"])
-    runner.submit(job)
+    runner.submit(as_task(job))
     runner.tick(0.0)
     clock.advance(1.9)
     runner.tick(0.0)

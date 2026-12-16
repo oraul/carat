@@ -22,6 +22,7 @@ module AdaptersInputControllerBackgroundTest
     false
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_input_controller_background")
 

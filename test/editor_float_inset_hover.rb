@@ -64,6 +64,7 @@ module EditorFloatInsetHoverTest
   end
 
   # The last hover request sent.
+  #: (Carat::Doubles::FakeProcesses) -> untyped # the rows read are mixed
   def self.last_hover(processes)
     bodies = processes.bodies
     i = bodies.length - 1
@@ -77,6 +78,7 @@ module EditorFloatInsetHoverTest
 
   # The row of the float's buffer whose text starts with the word, -1
   # when none does.
+  #: (Carat::Domain::FloatWindow, String) -> Integer
   def self.row_of(float, word)
     buffer = float.window.buffer
     n = 0
@@ -88,6 +90,7 @@ module EditorFloatInsetHoverTest
   end
 
   # The first column from col on that holds something but a space.
+  #: (Carat::Domain::Frame, Integer, Integer) -> Integer
   def self.text_col(frame, row, from)
     c = from
     while c < frame.cols
@@ -97,6 +100,7 @@ module EditorFloatInsetHoverTest
     -1
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_float_inset_hover")
 

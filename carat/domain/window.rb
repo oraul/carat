@@ -1,5 +1,10 @@
 require_relative "jump_list"
 require_relative "folds"
+require_relative "buffer"
+require_relative "cursor"
+require_relative "options"
+require_relative "position"
+require_relative "selection"
 
 module Carat
   module Domain
@@ -94,6 +99,7 @@ module Carat
         self.alternate = other.alternate
         folds.copy_from(other.folds)
         buffer.track_folds(folds) unless folds.empty?
+        nil
       end
 
       # Adds a closed fold over rows from to to (zf), which the buffer's
@@ -102,6 +108,7 @@ module Carat
       def add_fold(from, to)
         folds.create(from, to)
         buffer.track_folds(folds)
+        nil
       end
 
       # Deletes the fold at row (zd); false when there is none.

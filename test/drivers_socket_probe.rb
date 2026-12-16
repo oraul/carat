@@ -30,6 +30,7 @@ module DriversSocketProbeTest
   end
 
   # Ticks until no task is left, timing the gap between turns.
+  #: (Carat::Drivers::FiberRunner, Carat::Drivers::MonotonicClock) -> DriversSocketProbeTest::Turns
   def self.turn(runner, clock)
     count = 0
     longest = 0.0
@@ -46,6 +47,7 @@ module DriversSocketProbeTest
 
   # An echo server task: answers each frame it reads with the same body
   # upper-cased, until the client closes its side.
+  #: (Carat::Drivers::FiberRunner, Carat::Drivers::SocketChannel, Array[String]) -> Integer
   def self.serve(runner, channel, log)
     runner.spawn do
       while true
@@ -60,6 +62,7 @@ module DriversSocketProbeTest
 
   # A client task: writes each message, reads its answer before the next,
   # sleeping between them so that the server parks, then closes.
+  #: (Carat::Drivers::FiberRunner, Carat::Drivers::SocketChannel, Array[String]) -> Integer
   def self.client(runner, channel, answers)
     runner.spawn do
       i = 0
@@ -73,6 +76,7 @@ module DriversSocketProbeTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_socket_probe")
     clock = Carat::Drivers::MonotonicClock.new

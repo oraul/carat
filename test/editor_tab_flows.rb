@@ -18,6 +18,7 @@ module EditorTabFlowsTest
   ROOT = "/home/ada/proj"
 
   # /home/ada/proj with alpha.txt, beta.txt, lib/gamma.rb, and notes.md.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -30,12 +31,14 @@ module EditorTabFlowsTest
 
   # A 30 by 110 editor with the registry's plugins, started on no file
   # as `carat .` is, the ascii icons, and the further lines.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.editor(more)
     config = Carat::Doubles::FixedConfig.with("option.icons ascii\n#{more}")
     Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 30, cols: 110, plugins: Carat::Plugins::Registry.all)
   end
 
   # A table value as strings.
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.strings(values)
     out = []
     values.each { |v| out << v.to_s }
@@ -43,6 +46,7 @@ module EditorTabFlowsTest
   end
 
   # The name a buffer shows: the explorer's title, the path, or [No Name].
+  #: (Carat::Domain::Buffer) -> String
   def self.name_of(buffer)
     return buffer.display_name.to_s if buffer.scratch?
     path = buffer.path
@@ -50,6 +54,7 @@ module EditorTabFlowsTest
   end
 
   # The listed file buffers, scratch and unlisted ones left out.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.files(h)
     list = h.assembly.buffers
     out = []
@@ -63,6 +68,7 @@ module EditorTabFlowsTest
   end
 
   # Whether the explorer shows in a window of the tab page.
+  #: (Carat::Domain::TabPage) -> bool
   def self.explorer_in?(page)
     layout = page.layout
     ids = layout.leaves
@@ -77,6 +83,7 @@ module EditorTabFlowsTest
 
   # No [No Name] is listed beside a file, and every tab page has a file
   # window.
+  #: (Carat::Doubles::EditorHarness) -> bool
   def self.clean?(h)
     names = files(h)
     return false if names.include?("[No Name]") && names.length > 1
@@ -91,11 +98,13 @@ module EditorTabFlowsTest
 
   # Row 0 squeezed: the head over a sidebar, the tab names, icons, marks,
   # and counters, with no separator between them.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.top_row(h)
     h.row(0).strip.squeeze(" ")
   end
 
   # What a step checks, as strings.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.observe(h)
     [top_row(h), name_of(h.buffer), files(h).join(","), h.window_count.to_s, h.tab_count.to_s, explorer_in?(h.state.tab).to_s, h.message, h.quit?.to_s]
   end
@@ -103,6 +112,7 @@ module EditorTabFlowsTest
   # Types each step and checks what it leaves, then that the flow ends
   # clean. A step is [keys, row, current, files, windows, tab pages,
   # explorer, message, quit].
+  #: (Carat::Testing, String, String, Array[untyped]) -> void # a table value is mixed
   def self.flow(t, label, more, steps)
     h = editor(more)
     i = 0
@@ -115,6 +125,7 @@ module EditorTabFlowsTest
     t.assert_equal(true, clean?(h), "#{label}: ends with no [No Name] beside a file and no tab page of only the explorer")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_tab_flows")
     tabpages = "option.gt tabpages\n"

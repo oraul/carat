@@ -13,6 +13,7 @@ require_relative "../carat/testing"
 module EditorHintBordersTest
   ROOT = "/p"
 
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -22,6 +23,7 @@ module EditorHintBordersTest
   end
 
   # The finder plugin's editor of the size on lib/alpha.rb, the keys typed.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.picker(rows, cols, keys)
     h = Carat::Doubles::EditorHarness.with_plugins(disk, rows.to_i, cols.to_i, [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/alpha.rb")
@@ -31,6 +33,7 @@ module EditorHintBordersTest
   end
 
   # The row whose text holds the text, -1 when none does.
+  #: (Carat::Doubles::EditorHarness, Integer, String) -> Integer
   def self.row_of(h, rows, text)
     r = 0
     while r < rows
@@ -42,11 +45,13 @@ module EditorHintBordersTest
 
   # The two cells after the text's first match on the row and the groups
   # of both.
+  #: (Carat::Doubles::EditorHarness, Integer, String) -> Array[untyped] # the rows read are mixed
   def self.blanks(h, r, text)
     at = h.row(r).index(text).to_i + text.length
     [h.row(r)[at, 2], h.frame.hl_at(r, at), h.frame.hl_at(r, at + 1)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_hint_borders")
     dim = Carat::Domain::Highlight::MESSAGE_DIM + Carat::Domain::Highlight::FLOAT_LAYER

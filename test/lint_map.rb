@@ -17,6 +17,7 @@ module LintMapTest
   # own [] and to_s, never through Carat::Json.element: that call widened the
   # ex use case's receiver in test/use_cases_ex.rb to poly, and make diagnose
   # failed on 248 unresolved calls (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.groups(text)
     out = []
     LintTest.map_groups(text.to_s).each do |row|
@@ -27,16 +28,19 @@ module LintMapTest
 
   # The problems of a text against the class names declared in several files
   # (Plugin and Command here), joined with a bar.
+  #: (untyped) -> String # a table value is mixed
   def self.problems(text)
     LintTest.map_layout_problems(text.to_s, ["Plugin", "Command"]).join("|")
   end
 
   # The class names that more than one of the made-up files declares, joined
   # with a comma.
+  #: (untyped, untyped, untyped) -> String # a table value is mixed
   def self.colliding(first, second, third)
     LintTest.colliding_class_names([first.to_s, second.to_s, third.to_s]).join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_map")
     group = "### Edits\n\nBelongs: the buffer and its edits.\n\nStays out: drawing.\n\nUses: Positions\n\n"

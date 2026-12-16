@@ -1,0 +1,12 @@
+ok   an integer past 100 reads as 100
+ok   a float past 100 reads as 100
+ok   a float at 100 reads as 100
+ok   a float past the 32-bit bound reads as 100
+ok   an infinite float reads as 100
+ok   a float below 100 reads as its integer part
+ok   a negative integer reads as 0
+ok   a negative float reads as 0
+ok   a negative float past the bound reads as 0
+ok   a negative infinite float reads as 0
+ok   a float below 1 reads as 0
+adapters_percent_bound: 11 passed, 0 failed

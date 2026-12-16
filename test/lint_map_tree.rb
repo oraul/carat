@@ -12,6 +12,7 @@ require_relative "lint"
 # qualified. The test runs from the repository root, as make runs it.
 module LintMapTreeTest
   # The names of the classes that more than one file under carat/ declares.
+  #: () -> Array[String]
   def self.colliding
     texts = []
     Dir.glob("carat/**/*.rb").sort.each { |path| texts << File.read(path).to_s }
@@ -19,6 +20,7 @@ module LintMapTreeTest
   end
 
   # The groups of the real map with no entry, joined with a comma.
+  #: (String) -> String
   def self.empty_groups(text)
     names = []
     LintTest.map_groups(text).each do |row|
@@ -28,10 +30,12 @@ module LintMapTreeTest
   end
 
   # The number of groups of the real map.
+  #: (String) -> Integer
   def self.group_count(text)
     LintTest.map_groups(text).length
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_map_tree")
     text = File.read(LintTest::MAP).to_s

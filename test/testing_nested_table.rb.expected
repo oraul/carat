@@ -1,0 +1,5 @@
+ok   the inner cases row
+ok   a cases run inside a table row keeps the outer row
+ok   the inner table row
+ok   a table run inside a cases row keeps the outer row
+testing_nested_table: 4 passed, 0 failed

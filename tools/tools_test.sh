@@ -9,6 +9,8 @@
 # tools/spec_validate.sh (the archive preview, with a stub openspec),
 # tools/spinel_warnings.sh (the build targets on a stub toolchain), every
 # gate of tools/gates.sh, each passing and refusing, and tools/workflow_test.sh.
+# The cases that run a test script of tools/ alone run side by side, at most
+# TOOLS_TEST_JOBS at once (4), through tools/job_pool.sh, and settle in order.
 # Prints "FAIL NAME" and the output of each failing case, then "P/T passed";
 # with TOOLS_TEST_VERBOSE=1 it also prints "ok   NAME" for each passing case
 # (a green run is otherwise a single line, small enough for the workflow's
@@ -17,10 +19,30 @@
 # Forbidden text (addresses, links, model names) is assembled from pieces
 # here, so this file does not trip the content gate it tests.
 set -u
+# A stub toolchain's slots are no measure of the editor's: its compiles of the
+# real roots are held by no row of tools/escape_budget.txt.
+export ESCAPE_BUDGET=/dev/null
+export CARAT_TOOLS_TEST=1
 
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-test.XXXXXX")
 trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+# The fixture commits of the rows are never signed, whatever the git
+# configuration of the user says: a signer costs about 70 ms a commit, and a
+# tool under test has no use for a signature. Set through the environment, so
+# the tools test scripts a row runs inherit it, after any setting the run
+# started with.
+# The count is spliced into the names below, so only digits are used: any other
+# text is no count and starts from 0, and is never run as a command.
+n=${GIT_CONFIG_COUNT:-0}
+# A number with a leading zero (08 is no number for dash) or of more than 4
+# digits (too long for the arithmetic) is no count either.
+case $n in '' | *[!0-9]* | 0?* | ?????*) n=0 ;; esac
+eval "GIT_CONFIG_KEY_$n=commit.gpgsign GIT_CONFIG_VALUE_$n=false"
+eval "export GIT_CONFIG_KEY_$n GIT_CONFIG_VALUE_$n"
+GIT_CONFIG_COUNT=$((n + 1))
+export GIT_CONFIG_COUNT
 TRAILER='Co-Authored-By: Claude <noreply@anthropic.com>'
 SCHEME="https:"
 LINK="$SCHEME//example"".org/page"
@@ -28,22 +50,148 @@ MAIL="someone""@""example.org"
 TIER="son""net"
 passed=0
 total=0
+. "$here/job_pool.sh"
+pool=$work/pool
+pool_init "$pool" "${TOOLS_TEST_JOBS:-4}"
+# TOOLS_TEST_TIMES=FILE: one line a case, the whole seconds, the group, and the
+# name apart by tabs (pooled cases through pool_times, serial ones here).
+pool_times=${TOOLS_TEST_TIMES:-}
+# the run changes into its scratch directory later, so a relative path is made
+# absolute here, where the run started: one file for the whole run
+case $pool_times in
+  "" | /*) ;;
+  *) pool_times=$PWD/$pool_times ;;
+esac
+if [ -n "$pool_times" ]; then : > "$pool_times"; fi
+pool_home=$(cd "$here/.." && pwd)
+
+# TOOLS_TEST_ONLY: a list of groups (commas or spaces), and the run holds only
+# the rows of those groups; TOOLS_TEST_LIST=1 lists the rows, each with its
+# group, and runs none. A group is the tools test script a row runs
+# (NAME_test of tools/NAME_test.sh) or, for a row that runs none, the section
+# line (section NAME) above it; `workflow_test:G` is group G of
+# tools/workflow_test.sh alone. Unset, every row runs, as before. A scoped run
+# that holds no row (a new tools test script no row runs) fails: no row runs.
+exec 3>&2
+only=$(printf '%s' "${TOOLS_TEST_ONLY:-}" | tr ',' ' ')
+list_mode=${TOOLS_TEST_LIST:-}
+# the cases run with none of the three: a tools_test.sh a case runs (a nested
+# run of a copy of the tree) is whole and keeps its own record
+unset TOOLS_TEST_ONLY TOOLS_TEST_LIST TOOLS_TEST_TIMES
+skipped=0
+ran=""
+section_name=""
+workflow_only=""
+workflow_main="workflow: tools/workflow_test.sh passes every group"
+if [ -n "$only" ]; then
+  known=$(sh "$here/tools_scope.sh" groups) || exit 2
+  for item in $only; do
+    base=${item%%:*}
+    case " $(echo $known) " in
+      *" $base "*) ;;
+      *) echo "unknown group: $base"; exit 2 ;;
+    esac
+    case $item in workflow_test:*) workflow_only="$workflow_only ${item#*:}" ;; esac
+  done
+fi
+
+# section NAME: the rows after this line belong to the group NAME, but those
+# that run a tools test script, which belong to its group. The setup code of a
+# section that is not run says nothing on standard error (the rows it would
+# run have not run), so a scoped run prints its own groups alone.
+section() {
+  section_name=$1
+  if [ -n "$only" ]; then
+    if selected "$1" ""; then exec 2>&3; else exec 2> /dev/null; fi
+  elif [ -n "$list_mode" ]; then
+    exec 2> /dev/null
+  fi
+}
+
+# row_group COMMAND...: the group of a row.
+row_group() {
+  g=$(printf '%s\n' "$*" | grep -o -E '[a-z0-9_]+_test[.]sh' | head -n 1)
+  if [ -n "$g" ]; then
+    printf '%s' "${g%.sh}"
+  else
+    printf '%s' "$section_name"
+  fi
+}
+
+# selected GROUP NAME: whether TOOLS_TEST_ONLY holds the group; of a list that
+# names only groups of tools/workflow_test.sh, the one row that runs them.
+selected() {
+  case " $only " in *" $1 "*) return 0 ;; esac
+  if [ -n "$workflow_only" ] && [ "$1" = workflow_test ] && [ "$2" = "$workflow_main" ]; then return 0; fi
+  return 1
+}
 
 # expect NAME STATUS PATTERN COMMAND...: COMMAND exits with STATUS and its
-# output matches the extended regular expression PATTERN.
+# output matches the extended regular expression PATTERN. A command that
+# tools/job_pool.sh says is self-contained (a test script of tools/ alone or
+# with a group name) starts in the background, up to TOOLS_TEST_JOBS at once
+# (4), and settles in order at the end (settle_pool), so a run takes the time
+# of its serial cases and the longest jobs, not the sum of them all. A probe
+# judged by a measured time (pool_timed) runs alone, after the jobs finish.
 expect() {
   name=$1 want=$2 pattern=$3
   shift 3
+  if [ -n "$only" ] || [ -n "$list_mode" ] || [ -n "$pool_times" ]; then
+    group=$(row_group "$@")
+    if [ -n "$only" ] && ! selected "$group" "$name"; then
+      skipped=$((skipped + 1))
+      return
+    fi
+    case " $ran " in *" $group "*) ;; *) ran="$ran $group" ;; esac
+    if [ -n "$workflow_only" ] && [ "$name" = "$workflow_main" ]; then
+      # a list of groups of tools/workflow_test.sh runs those alone
+      set -- sh "$here/workflow_test.sh" $workflow_only
+    fi
+    if [ -n "$list_mode" ]; then
+      total=$((total + 1))
+      printf '%s\t%s\n' "$group" "$name"
+      return
+    fi
+  fi
   total=$((total + 1))
+  if pool_fits "$@"; then
+    pool_start "$@"
+    printf '%s\n' "$name" > "$pool/$pool_n.name"
+    printf '%s\n' "$want" > "$pool/$pool_n.want"
+    printf '%s\n' "$pattern" > "$pool/$pool_n.pattern"
+    printf '%s\n' "${group:-}" > "$pool/$pool_n.group"
+    return
+  fi
+  pool_quiet "$@"
+  if [ -n "$pool_times" ]; then t0=$(date +%s); fi
   out=$("$@" 2>&1)
   got=$?
-  if [ "$got" = "$want" ] && printf '%s\n' "$out" | grep -q -E -- "$pattern"; then
+  if [ -n "$pool_times" ]; then printf '%s\t%s\t%s\n' $(($(date +%s) - t0)) "$group" "$name" >> "$pool_times"; fi
+  verdict "$name" "$want" "$pattern" "$got" "$out"
+}
+
+# verdict NAME WANT PATTERN GOT OUT: count the case as passed or print it as
+# failed with its output.
+verdict() {
+  if [ "$4" = "$2" ] && printf '%s\n' "$5" | grep -q -E -- "$3"; then
     passed=$((passed + 1))
-    if [ "${TOOLS_TEST_VERBOSE:-}" = 1 ]; then echo "ok   $name"; fi
+    if [ "${TOOLS_TEST_VERBOSE:-}" = 1 ]; then echo "ok   $1"; fi
   else
-    echo "FAIL $name (exit $got, wanted $want and /$pattern/)"
-    printf '%s\n' "$out" | sed 's/^/  | /'
+    echo "FAIL $1 (exit $4, wanted $2 and /$3/)"
+    printf '%s\n' "$5" | sed 's/^/  | /'
   fi
+}
+
+# settle_pool: wait for the cases that run in the background and settle each
+# one in the order it started.
+settle_pool() {
+  pool_wait
+  i=1
+  while [ "$i" -le "$pool_n" ]; do
+    if [ -n "$pool_times" ]; then printf '%s\t%s\t%s\n' "$(pool_secs "$i")" "$(cat "$pool/$i.group")" "$(cat "$pool/$i.name")" >> "$pool_times"; fi
+    verdict "$(cat "$pool/$i.name")" "$(cat "$pool/$i.want")" "$(cat "$pool/$i.pattern")" "$(pool_status "$i")" "$(pool_out "$i")"
+    i=$((i + 1))
+  done
 }
 
 git_q() {
@@ -79,6 +227,72 @@ gates() {
 }
 
 # ------------------------------------------------------------ ci_scope.sh
+section ci_scope
+
+# The slow cases first (tools-test-speed): the timed probes of the pin test
+# (upstream-*), which run alone and wait for every running job, start before
+# any job does, so they stall nothing; the longest self-contained cases come
+# next, so the rest of the run fills the pool beside them instead of ending
+# with them.
+if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+  expect "spinel pin: the upstream-cache probe passes" 0 "^ok   spinel pin: upstream-cache$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-cache' _ "$here/.."
+  expect "spinel pin: the upstream-regression probe passes" 0 "^ok   spinel pin: upstream-regression$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-regression' _ "$here/.."
+  expect "spinel pin: the upstream-sga probe passes" 0 "^ok   spinel pin: upstream-sga$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-sga' _ "$here/.."
+  expect "spinel pin: the upstream-handed probe passes" 0 "^ok   spinel pin: upstream-handed$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-handed' _ "$here/.."
+  expect "spinel pin: the upstream-miscompile probe passes" 0 "^ok   spinel pin: upstream-miscompile$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-miscompile' _ "$here/.."
+  expect "spinel pin: the upstream-seeds probe passes" 0 "^ok   spinel pin: upstream-seeds$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-seeds' _ "$here/.."
+  expect "spinel pin: the upstream-reachable probe passes" 0 "^ok   spinel pin: upstream-reachable$" sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-reachable' _ "$here/.."
+  expect "compile root cause: the load probe passes" 0 "^ok   compile root cause: load$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh load' _ "$here/.."
+  expect "seed reruns: the typed group passes" 0 "^ok   seed reruns: typed$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh typed' _ "$here/.."
+  expect "narrow loads: the library group passes" 0 "^ok   narrow loads: library$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh library' _ "$here/.."
+  expect "runner shards: the typed group passes" 0 "^ok   runner shards: typed$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh typed' _ "$here/.."
+  expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
+fi
+expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[1-9][0-9]* passed$' sh "$here/workflow_test.sh"
+# The groups of the change verify-speed that run by name (the list of
+# tools/workflow_test.sh does not hold them, so none runs twice): the verify
+# order after a failed stage and its docs, and where the proof runs.
+expect "workflow: the verify-first groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-first verify-first-docs
+expect "workflow: the verify-proof-late groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-proof-late verify-proof-late-docs
+expect "workflow: the stages-generators group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators
+expect "workflow: the stages-generators-tools group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-tools
+expect "workflow: the stages-generators-kept group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-kept
+expect "workflow: the stages-generators-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-docs
+expect "workflow: the preflight-scan-refuse group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-refuse
+expect "workflow: the preflight-scan-clean group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-clean
+expect "workflow: the preflight-scan-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-docs
+expect "workflow: the gone-memo-hit group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-hit
+expect "workflow: the gone-memo-key group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-key
+expect "workflow: the gone-memo-refused group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-refused
+expect "workflow: the gone-memo-kinds group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-kinds
+expect "workflow: the gone-memo-dirty group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-dirty
+expect "workflow: the gone-memo-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-docs
+# The change verify-speed (tools/verify_speed_test.sh): the figures of its design, the CI job of
+# the tools tests, the memo of gone verdicts, and the cache prune by hand.
+expect "verify speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/verify_speed_test.sh" nope
+expect "verify speed: the overlap-design group passes" 0 "^ok   verify speed: overlap-design$" sh "$here/verify_speed_test.sh" overlap-design
+expect "verify speed: the overlap-deferred group passes" 0 "^ok   verify speed: overlap-deferred$" sh "$here/verify_speed_test.sh" overlap-deferred
+expect "verify speed: the ci-tools-job group passes" 0 "^ok   verify speed: ci-tools-job$" sh "$here/verify_speed_test.sh" ci-tools-job
+expect "verify speed: the ci-tools-moved group passes" 0 "^ok   verify speed: ci-tools-moved$" sh "$here/verify_speed_test.sh" ci-tools-moved
+expect "verify speed: the ci-tools-spin group passes" 0 "^ok   verify speed: ci-tools-spin$" sh "$here/verify_speed_test.sh" ci-tools-spin
+expect "verify speed: the ci-tools-design group passes" 0 "^ok   verify speed: ci-tools-design$" sh "$here/verify_speed_test.sh" ci-tools-design
+expect "verify speed: the ci-tools-docs group passes" 0 "^ok   verify speed: ci-tools-docs$" sh "$here/verify_speed_test.sh" ci-tools-docs
+expect "verify speed: the generators-design group passes" 0 "^ok   verify speed: generators-design$" sh "$here/verify_speed_test.sh" generators-design
+expect "verify speed: the joint-design group passes" 0 "^ok   verify speed: joint-design$" sh "$here/verify_speed_test.sh" joint-design
+expect "verify speed: the gone-design group passes" 0 "^ok   verify speed: gone-design$" sh "$here/verify_speed_test.sh" gone-design
+expect "verify speed: the joint-target group passes" 0 "^ok   verify speed: joint-target$" sh "$here/verify_speed_test.sh" joint-target
+expect "verify speed: the prune-design group passes" 0 "^ok   verify speed: prune-design$" sh "$here/verify_speed_test.sh" prune-design
+expect "verify speed: the prune-age group passes" 0 "^ok   verify speed: prune-age$" sh "$here/verify_speed_test.sh" prune-age
+expect "verify speed: the prune-running group passes" 0 "^ok   verify speed: prune-running$" sh "$here/verify_speed_test.sh" prune-running
+expect "verify speed: the prune-noatime group passes" 0 "^ok   verify speed: prune-noatime$" sh "$here/verify_speed_test.sh" prune-noatime
+expect "verify speed: the prune-bounds group passes" 0 "^ok   verify speed: prune-bounds$" sh "$here/verify_speed_test.sh" prune-bounds
+expect "verify speed: the prune-warm group passes" 0 "^ok   verify speed: prune-warm$" sh "$here/verify_speed_test.sh" prune-warm
+expect "verify speed: the prune-by-hand group passes" 0 "^ok   verify speed: prune-by-hand$" sh "$here/verify_speed_test.sh" prune-by-hand
+expect "verify speed: the prune-docs group passes" 0 "^ok   verify speed: prune-docs$" sh "$here/verify_speed_test.sh" prune-docs
+expect "verify speed: the prune-failure group passes" 0 "^ok   verify speed: prune-failure$" sh "$here/verify_speed_test.sh" prune-failure
+expect "verify speed: the prune-comment group passes" 0 "^ok   verify speed: prune-comment$" sh "$here/verify_speed_test.sh" prune-comment
+expect "verify speed: the prune-stub-ends group passes" 0 "^ok   verify speed: prune-stub-ends$" sh "$here/verify_speed_test.sh" prune-stub-ends
+expect "verify speed: the pr-text group passes" 0 "^ok   verify speed: pr-text$" sh "$here/verify_speed_test.sh" pr-text
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"
@@ -126,7 +340,7 @@ tools_case true .claude/agents/x.md
 tools_case true .github/workflows/x.yml
 tools_case true Makefile
 tools_case true docs/conventions.md
-tools_case true docs/sprints/deferred.md
+tools_case true docs/deferred.md
 tools_case true docs/codebase-map.md
 tools_case true docs/architecture.md
 tools_case true test/lint.rb
@@ -365,11 +579,12 @@ tools_re=$(. "$here/rules.sh"; printf '%s' "$TOOLS_RE")
 expect "rules: TOOLS_RE matches every repository path tools-test reads" 0 "^checked$" tools_reads "$tools_re"
 
 # ------------------------------------------------------------- metrics.sh
+section metrics
 
 mkdir -p "$work/metrics"
 cd "$work/metrics" || exit 1
-printf 'spinel-timing: phase=analysis ms=1000.0 x=1\nspinel-timing: phase=analysis_renarrow rounds=2\n' > carat.timing
-printf 'spinel-timing: phase=analysis ms=2000.0 x=1\nspinel-timing: phase=analysis_renarrow rounds=3\n' > runner.timing
+printf 'spinel-timing: phase=analysis ms=1000.0 x=1\nspinel-timing: phase=analysis_fixpoint ms=1.0 rounds=4\nspinel-timing: phase=analysis_renarrow rounds=2\nspinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=1 changed=0\nspinel-timing: pass=infer_write_types ms=1.0 calls=14 changed=9\n' > carat.timing
+printf 'spinel-timing: phase=analysis ms=2000.0 x=1\nspinel-timing: phase=analysis_fixpoint ms=1.0 rounds=5\nspinel-timing: phase=analysis_renarrow rounds=3\nspinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=3 changed=1\nspinel-timing: pass=infer_write_types ms=1.0 calls=26 changed=17\n' > runner.timing
 # The fake's allocations per key read BENCH_SMALL.BENCH_LARGE, 27.0 when
 # neither is set, so a case sees the keys a scenario's runs took.
 cat > "$work/bin/fake-bench" <<'EOF'
@@ -410,6 +625,7 @@ expect "metrics: compare passes with a notice when there is no base" 0 "no base 
   sh "$here/metrics.sh" compare missing.tsv base.tsv
 
 # ------------------------------------------------------------ open_pr.sh
+section open_pr
 
 # The pull request opened on the branch push, over a bare origin: the
 # open-pr workflow's read, gate, and open in a depth-1 checkout of main,
@@ -566,6 +782,7 @@ expect "open_pr: rule takes no argument" 2 "open_pr.sh rule" \
 expect "open_pr: rule refuses without GH_REPO" 1 "GH_REPO is not set" \
   env PATH="$work/openpr-bin:$PATH" GH_DIR="$work/openpr-gh" GH_REPO= sh "$here/open_pr.sh" rule
 # --------------------------------------------------------- agent_guard.sh
+section agent_guard
 
 # guard PROFILE COMMAND: the guard's answer to a Bash call of COMMAND,
 # given already escaped for JSON, in the project PROJECT (default /w).
@@ -1037,6 +1254,7 @@ expect "rules: ci_scope.sh reads the records through documentation" 0 "^yes$" \
 cd "$work" || exit 1
 
 # ---------------------------------------------------------- docs_lint.sh
+section docs_lint
 
 # readme_ok: a README.md that passes the docs lint: one mermaid block
 # naming the planner, contributor, reviewer, and merger.
@@ -1220,6 +1438,7 @@ printf '1. `a` (T2, estimated small): one.\n2. `b` (T5, large): two.\n' > docs/q
 expect "docs_lint: refuses a queue item without a size" 1 "FAIL queue: a queue item without .estimated small" doclint
 
 # ----------------------------------------------------------------- new.sh
+section new
 
 # kit NAME: a copy of the files tools/new.sh writes into, from this
 # repository's working tree; changes into it.
@@ -1228,8 +1447,8 @@ kit() {
   rm -rf "$1"
   mkdir -p "$1"
   (cd "$here/.." && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
-    docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
-    config/plugins.caratrc config/default.caratrc) | (cd "$1" && tar -xf -)
+    docs/actions.md docs/compatibility.md test/runner test/lint.rb \
+    config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt) | (cd "$1" && tar -xf -)
   cd "$1" || exit 1
 }
 
@@ -1277,10 +1496,12 @@ expect "new: refuses a documented ex command" 2 "already lists :new" new ex-comm
 kit test
 expect "new: test writes the program and a snapshot of its output" 0 "wrote test/domain_widget.rb and its snapshot" new test domain_widget "Window tests"
 expect "new: test snapshot ends with the summary" 0 "has " has test/domain_widget.rb.expected "domain_widget: 2 passed, 0 failed"
-expect "new: test requires it in sorted order" 0 "domain_undo_tree.*domain_widget.*drivers_main_loop" sh -c "grep '^require_relative' test/runner/run_all.rb | tr '\n' ' '"
-expect "new: test runs it by name" 0 "has " has test/runner/run_all.rb 'when "domain_widget" then DomainWidgetTest.main'
+expect "new: test requires it in sorted order" 0 "^sorted$" sh -c "f=\$(grep -l 'when \"domain_widget\"' test/runner/shard_*.rb); grep -q '^require_relative \"../domain_widget\"\$' \$f && grep '^require_relative' \$f | LC_ALL=C sort -c && echo sorted"
+expect "new: test runs it by name" 0 "1" sh -c "grep -l '    when \"domain_widget\" then DomainWidgetTest.main' test/runner/shard_*.rb | wc -l | tr -d ' '"
 expect "new: test lists it in the group it was given" 0 "^### Window tests$" group_of test/domain_widget.rb
 expect "new: refuses a test that exists" 2 "test/lint.rb exists" new test lint "Lint smoke and runner"
+expect "new: test requires the testing harness and no more of the library" 0 "^1 0$" sh -c "echo \$(grep -c '^require_relative \"../carat/testing\"\$' test/domain_widget.rb) \$(grep -c '^require_relative.*test_support' test/domain_widget.rb)"
+expect "new: test writes its row of the load budget" 0 "has " has tools/load_budget.txt "test/domain_widget.rb 2"
 
 kit plugin
 expect "new: plugin writes the plugin" 0 "wrote carat/plugins/greeter/plugin.rb" new plugin greeter
@@ -1300,6 +1521,7 @@ expect "new: refuses when an anchor line is gone" 2 "has no line containing" new
 expect "new: a refusal writes nothing" 0 "^same$" sh -c "[ ! -e carat/use_cases/count_words.rb ] && [ \"\$(cat carat.rb docs/codebase-map.md | cksum)\" = '$before' ] && echo same"
 
 # ------------------------------------------------------- spec_validate.sh
+section spec_validate
 
 # A stub openspec: archive merges the change's specs into openspec/specs and
 # moves the change under archive; validate fails on a spec holding TOO LONG,
@@ -1366,6 +1588,7 @@ guard_versions() { grep -o '@fission-ai/openspec@[0-9]' "$here/agent_guard.sh" |
 expect "spec_validate: the guard names the pinned version once" 0 "^1$" guard_versions
 
 # ---------------------------------------------------------------- gates.sh
+section gates
 
 fresh trailer
 echo x >> README.md
@@ -1488,6 +1711,7 @@ commit "chore: add a binary file"
 expect "gates: content reads a binary file" 1 "FAIL content: data[.]bin:[0-9]+: url: " gates content
 
 # ------------------------------------------------------------ scan_text.sh
+section scan_text
 # The one scanner: each URL form, an address, a session id, the two
 # exceptions, a split URL, a quoted string, a ++ line, a binary file, a
 # secret masked, and an unquoted secret assignment. Each host is split
@@ -1555,6 +1779,7 @@ expect "scan_text: refuses an unquoted assignment of an eight-character value in
 expect "scan_text: refuses an unknown option" 2 "Usage: sh tools/scan_text.sh" sh "$here/scan_text.sh" --nope
 
 # ------------------------------------------------- make toolchain, pr_scan.sh
+section pr_scan
 # make toolchain installs no commit hooks: the Makefile has no hooks target
 # and sets core.hooksPath nowhere.
 cd "$work" || exit 1
@@ -1875,15 +2100,15 @@ cat > "$tc/bin/spinel" <<EOF
 #!/bin/sh
 out=
 while [ \$# -gt 0 ]; do [ "\$1" = -o ] && out=\$2; shift; done
-[ -n "\$out" ] && : > "\$out"
-[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
+[ -n "\$out" ] && { : > "\$out"; chmod +x "\$out"; }
+[ -n "\${SP_TIMING:-}" ] && printf 'spinel-timing: phase=an_cls_facts ms=1.0\nspinel-timing: phase=analysis ms=1.0\nspinel-timing: phase=analysis_renarrow rounds=0\n' >&2
 [ -n "\${STUB_CLEAN:-}" ] || echo "$WARNING" >&2
 exit \${STUB_STATUS:-0}
 EOF
 cat > "$tc/bin/spin" <<'EOF'
 #!/bin/sh
+[ "$1" = build ] && [ "${2:-}" = carat-gen-config ] && exec spinel bin/carat-gen-config.rb -o "$STUB_OUT/gen-config"
 [ "$1" = build ] && exec spinel bin/carat.rb -o "$STUB_OUT/carat"
-[ "$1" = run ] && exec spinel bin/carat-gen-config.rb -o "$STUB_OUT/gen-config"
 exit 0
 EOF
 cat > "$tc/bin/spinel-doctor" <<'EOF'
@@ -1899,7 +2124,7 @@ stub_make() {
   env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_OUT="$tc/out" "$@" make -s --no-print-directory -C "$here/.." \
     PREFIX="$tc" DEV_BIN="$tc/out/dev" TEST_BIN="$tc/out/run_all" BUILD_LOG="$tc/out/release.log" \
     DIAGNOSE_LOG="$tc/out/warnings.log" GEN_CONFIG_LOG="$tc/out/gen-config.log" ONE_DIR="$tc/out/one" \
-    BUILD_BINS="$tc/out/carat" GEN_CONFIG_BIN="$tc/out/gen-config" \
+    BUILD_BINS="$tc/out/carat" BUILD_STAMP="$tc/out/build.stamp" GEN_CONFIG_BIN="$tc/out/gen-config" \
     BENCH_KEYS="$tc/out/keys" BUDGET_BIN="$tc/out/keys-budget" TYPES_RBS="$tc/out/carat.rbs" "$target"
 }
 expect "spinel warnings: make dev-build passes without a warning" 0 "^spinel bin/carat[.]rb" stub_make dev-build STUB_CLEAN=1
@@ -1908,6 +2133,7 @@ expect "spinel warnings: a warning fails make test-build" 2 "test-build: Spinel 
 expect "spinel warnings: a warning fails make build" 2 "build: Spinel printed 1 warning" stub_make build
 expect "spinel warnings: a failed make build removes the binary, so the next one compiles again" 1 "^$" test -e "$tc/out/carat"
 expect "spinel warnings: a warning fails make diagnose, each line once" 2 "^diagnose: Spinel printed 1 warning" stub_make diagnose
+rm -f "$tc/out/run_all.timing"
 expect "spinel warnings: make diagnose passes without a warning" 0 "^spinel-doctor: clean$" stub_make diagnose STUB_CLEAN=1
 expect "spinel warnings: make build passes without a warning" 0 "^Built " stub_make build STUB_CLEAN=1
 expect "spinel warnings: a warning fails make test-one, before any test runs" 2 "^test-one: Spinel printed 1 warning" stub_make test-one T=test/lint.rb
@@ -1919,7 +2145,7 @@ expect "spinel warnings: a warning fails make types" 2 "^types: Spinel printed 1
 expect "spinel warnings: make types passes without a warning" 0 "^$" stub_make types STUB_CLEAN=1
 expect "spinel warnings: a warning fails make gen-config" 2 "^gen-config: Spinel printed 1 warning" stub_make gen-config
 expect "spinel warnings: a failed make gen-config removes the binary, so the next one compiles again" 1 "^$" test -e "$tc/out/gen-config"
-expect "spinel warnings: make gen-config passes without a warning" 0 "^spin run carat-gen-config$" stub_make gen-config STUB_CLEAN=1
+expect "spinel warnings: make gen-config passes without a warning" 0 "^spin build carat-gen-config, then run it$" stub_make gen-config STUB_CLEAN=1
 printf 'spinel-timing: phase=analysis ms=1.0\nanalysis budget: warning: slow\n' > "$tc/out/clean.log"
 expect "spinel warnings: check passes timing lines and other warnings" 0 "^$" \
   sh "$here/spinel_warnings.sh" check label "$tc/out/clean.log" "$tc/out/missing.log"
@@ -1935,6 +2161,7 @@ expect "spinel warnings: the wrapper keeps spinel's status and logs its warnings
   sh -c 'PATH="$1/bin:$PATH" SPINEL_WARNINGS_LOG="$1/out/wrapped.log" "$2" a.rb -o "$1/out/a" 2> /dev/null && grep -c "warning:" "$1/out/wrapped.log"' _ "$tc" "$here/spinel_warnings.sh"
 
 # ------------------------------------------------------------- bench/run.sh
+section bench_run
 
 # A fake benchmark program: what a run allocates is 1000 objects of setup
 # and the keys it was given times the figure the file FAKE_FIGURES lists for
@@ -1994,25 +2221,15 @@ expect "make bench-budget: a doubled cmdline-tab figure fails" 1 "exceeded: cmdl
 MULT=1
 
 # The workflow (docs/workflow.md): its own tests run as one case here,
-# so make tools-test runs them.
-expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design round3b round5b
+# so make tools-test runs them: the one-time groups by name, which the default
+# run leaves out, and then every group of the default list once (a subset row
+# of groups that list names would run them twice).
+expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design
 expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
-expect "workflow: the groups of the runner's answers, the agent starts, and the ship steps pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-reviewed-head push-gate-fix-loop gates-copy-refresh pr-body-stale
-expect "workflow: the groups of the contributor's tier and its docs pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" contributor-tier contributor-tier-docs
-expect "workflow: the groups of the shared tdd command rule, its docs, and its review fixes pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tdd-shared tdd-docs tdd-header tdd-comment tdd-reviewer
-expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh"
-
-# The Spinel bump sprint's reference test (tools/sprint_refs_test.sh): an unknown
-# group is refused, and a directory without the notes fails the cited lines.
-expect "sprint refs: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/sprint_refs_test.sh" nope
-mkdir -p "$work/sprint_refs"
-expect "sprint refs: a directory without the notes fails the cited lines" 1 "^fail: docs/spinel-notes[.]md:12 does not hold Symbol#to_s$" sh -c 'cd "$1" && sh "$2" notes' _ "$work/sprint_refs" "$here/sprint_refs_test.sh"
-
-# The git sprint's review test (tools/git_sprint_test.sh): an unknown group is
-# refused, and a directory without the sprint fails the cited text.
-expect "git sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/git_sprint_test.sh" nope
-mkdir -p "$work/git_sprint"
-expect "git sprint: a directory without the sprint fails the cited text" 1 "^fail: the sprint does not say: " sh -c 'cd "$1" && sh "$2" diff' _ "$work/git_sprint" "$here/git_sprint_test.sh"
+expect "workflow: the plan-readers-counts group passes with the plugins plan's read counts summed" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" plan_readers_counts
+expect "workflow: the plan-deferred-move pins pass when the planner appended an entry to the deferred list" 0 '^6$' sh -c 'd=$(mktemp -d "$1/deferred.XXXXXX") && mkdir "$d/tools" "$d/docs" && cp "$2/workflow_test.sh" "$d/tools/" && { cat "$2/../docs/deferred.md"; printf "\n## A later entry\n\n- From: a later plan\n"; } > "$d/docs/deferred.md" && sh "$d/tools/workflow_test.sh" plan-deferred-move 2>&1 | grep -c "^ok "' _ "$work" "$here"
+expect "workflow: sprint-check is no longer a command, the usage answers" 2 '^The deterministic steps of the workflow' sh "$here/workflow.sh" sprint-check
+expect "workflow: plan-check refuses a change that has no plan.md" 1 '^refused: no plan.md for change nochange$' sh -c 'cd "$1" && sh "$2" plan-check nochange' _ "$work" "$here/workflow.sh"
 
 # The git-tools docs test (tools/git_tools_docs_test.sh): an unknown group is
 # refused, and a directory without the spec or the plugin API fails the
@@ -2028,24 +2245,23 @@ expect "git tools docs: a directory without the version test fails the labels gr
 # Spinel checkout that is no repository fails the header group.
 expect "spinel pin: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/spinel_pin_test.sh" nope
 mkdir -p "$work/spinel_pin"
-printf 'spinel-rev:\n\t@echo d6d4a5f06dde0e9d452227096c5278f04d82596a\n' > "$work/spinel_pin/Makefile"
-expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints d6d4a5f06dde0e9d452227096c5278f04d82596a, not 5d4a2888" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
-expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not 5d4a2888" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+printf 'spinel-rev:\n\t@echo 13ec4862e649cb93f58a39ba544812982b5f367f\n' > "$work/spinel_pin/Makefile"
+expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints 13ec4862e649cb93f58a39ba544812982b5f367f, not d6d4a5f0" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not d6d4a5f0" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
-expect "spinel pin: a directory without the notes fails the baseline group" 1 '^fail: docs/spinel-notes[.]md holds no baseline table [(]a row starting: [|] pin [|][)]$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a directory without the notes fails the facts group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Symbol#to_s` allocates$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the open-notes group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Open: `line.i, 1.`$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 mkdir -p "$work/spinel_pin/docs"
-printf -- '- Open: rechecked at d6d4a5f0.\n' > "$work/spinel_pin/docs/spinel-notes.md"
-expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites d6d4a5f0 with no 5d4a2888$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+printf -- '- Open: rechecked at 13ec4862.\n' > "$work/spinel_pin/docs/spinel-notes.md"
+expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 13ec4862 with no d6d4a5f0$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the architecture fails the concurrency group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the change's tasks fails the sprint-tags group" 1 '^fail: no tasks[.]md for the change bump-spinel$' sh -c 'cd "$1" && sh "$2" sprint-tags' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
-expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-two$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
@@ -2067,6 +2283,338 @@ expect "architecture map: the queue-groups group passes" 0 "^ok   architecture m
 expect "architecture map: the thread-kinds group passes" 0 "^ok   architecture map: thread-kinds$" sh "$here/architecture_map_test.sh" thread-kinds
 expect "architecture map: the deferred-tests group passes" 0 "^ok   architecture map: deferred-tests$" sh "$here/architecture_map_test.sh" deferred-tests
 expect "architecture map: the guard-group group passes" 0 "^ok   architecture map: guard-group$" sh "$here/architecture_map_test.sh" guard-group
+
+# The build-time baseline (tools/build_baseline.sh and its test,
+# tools/build_baseline_test.sh): an unknown group is refused, and each group
+# runs on a stub toolchain and trees it builds itself.
+expect "build baseline: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_baseline_test.sh" nope
+expect "build baseline: the rows group passes" 0 "^ok   build baseline: rows$" sh "$here/build_baseline_test.sh" rows
+expect "build baseline: the compiles group passes" 0 "^ok   build baseline: compiles$" sh "$here/build_baseline_test.sh" compiles
+expect "build baseline: the target group passes" 0 "^ok   build baseline: target$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh target' _ "$here/.."
+expect "build baseline: the design group passes" 0 "^ok   build baseline: design$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh design' _ "$here/.."
+expect "build baseline: the refusals group passes" 0 "^ok   build baseline: refusals$" sh "$here/build_baseline_test.sh" refusals
+expect "build baseline: the bare-dirs group passes" 0 "^ok   build baseline: bare-dirs$" sh "$here/build_baseline_test.sh" bare-dirs
+expect "build baseline: the outside-dirs group passes" 0 "^ok   build baseline: outside-dirs$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh outside-dirs' _ "$here/.."
+expect "build baseline: the symlink-dirs group passes" 0 "^ok   build baseline: symlink-dirs$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh symlink-dirs' _ "$here/.."
+expect "build baseline: the symlink-edit group passes" 0 "^ok   build baseline: symlink-edit$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh symlink-edit' _ "$here/.."
+expect "build baseline: the edit-left-out group passes" 0 "^ok   build baseline: edit-left-out$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh edit-left-out' _ "$here/.."
+expect "build baseline: the space-tree group passes" 0 "^ok   build baseline: space-tree$" sh -c 'cd "$1" && sh tools/build_baseline_test.sh space-tree' _ "$here/.."
+
+# The build-repeats test (tools/build_repeats_test.sh): an unknown group is
+# refused, and each group runs on a stub toolchain or reads the files it names.
+expect "build repeats: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_repeats_test.sh" nope
+expect "build repeats: the unresolved-dev group passes" 0 "^ok   build repeats: unresolved-dev$" sh "$here/build_repeats_test.sh" unresolved-dev
+expect "build repeats: the unresolved-others group passes" 0 "^ok   build repeats: unresolved-others$" sh "$here/build_repeats_test.sh" unresolved-others
+expect "build repeats: the stages group passes" 0 "^ok   build repeats: stages$" sh "$here/build_repeats_test.sh" stages
+expect "build repeats: the workflow-stages group passes" 0 "^ok   build repeats: workflow-stages$" sh "$here/build_repeats_test.sh" workflow-stages
+expect "build repeats: the diagnose-docs group passes" 0 "^ok   build repeats: diagnose-docs$" sh "$here/build_repeats_test.sh" diagnose-docs
+expect "build repeats: the tests-order group passes" 0 "^ok   build repeats: tests-order$" sh "$here/build_repeats_test.sh" tests-order
+expect "build repeats: the tests-four group passes" 0 "^ok   build repeats: tests-four$" sh "$here/build_repeats_test.sh" tests-four
+expect "build repeats: the tests-docs group passes" 0 "^ok   build repeats: tests-docs$" sh "$here/build_repeats_test.sh" tests-docs
+expect "build repeats: the ci-jobs group passes" 0 "^ok   build repeats: ci-jobs$" sh "$here/build_repeats_test.sh" ci-jobs
+expect "build repeats: the ci-job-setup group passes" 0 "^ok   build repeats: ci-job-setup$" sh "$here/build_repeats_test.sh" ci-job-setup
+expect "build repeats: the ci-docs group passes" 0 "^ok   build repeats: ci-docs$" sh "$here/build_repeats_test.sh" ci-docs
+expect "build repeats: the budget-ratio group passes" 0 "^ok   build repeats: budget-ratio$" sh "$here/build_repeats_test.sh" budget-ratio
+expect "build repeats: the budget-bounds group passes" 0 "^ok   build repeats: budget-bounds$" sh "$here/build_repeats_test.sh" budget-bounds
+expect "build repeats: the metrics-fields group passes" 0 "^ok   build repeats: metrics-fields$" sh "$here/build_repeats_test.sh" metrics-fields
+expect "build repeats: the baseline-analysis group passes" 0 "^ok   build repeats: baseline-analysis$" sh "$here/build_repeats_test.sh" baseline-analysis
+expect "build repeats: the budget-memory group passes" 0 "^ok   build repeats: budget-memory$" sh "$here/build_repeats_test.sh" budget-memory
+expect "build repeats: the budget-figures group passes" 0 "^ok   build repeats: budget-figures$" sh "$here/build_repeats_test.sh" budget-figures
+expect "build repeats: the review-test-files-dir group passes" 0 "^ok   build repeats: review-test-files-dir$" sh "$here/build_repeats_test.sh" review-test-files-dir
+expect "build repeats: the review-ratio-repeat group passes" 0 "^ok   build repeats: review-ratio-repeat$" sh "$here/build_repeats_test.sh" review-ratio-repeat
+expect "build repeats: the review-repeat-strict group passes" 0 "^ok   build repeats: review-repeat-strict$" sh "$here/build_repeats_test.sh" review-repeat-strict
+expect "build repeats: the review-ratio-comment group passes" 0 "^ok   build repeats: review-ratio-comment$" sh "$here/build_repeats_test.sh" review-ratio-comment
+expect "build repeats: the review-generators-ratio group passes" 0 "^ok   build repeats: review-generators-ratio$" sh "$here/build_repeats_test.sh" review-generators-ratio
+expect "build repeats: the review-tools-rows group passes" 0 "^ok   build repeats: review-tools-rows$" sh "$here/build_repeats_test.sh" review-tools-rows
+expect "build repeats: the verify-retired group passes" 0 "^ok   build repeats: verify-retired$" sh "$here/build_repeats_test.sh" verify-retired
+
+# The widening origins (tools/widen_origins.sh and its test,
+# tools/widen_origins_test.sh): an unknown group is refused, and the count
+# group runs on a fixed output and a stub toolchain.
+expect "widen origins: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/widen_origins_test.sh" nope
+expect "widen origins: the count group passes" 0 "^ok   widen origins: count$" sh "$here/widen_origins_test.sh" count
+expect "widen origins: the target group passes" 0 "^ok   widen origins: target$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh target' _ "$here/.."
+expect "widen origins: the design group passes" 0 "^ok   widen origins: design$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh design' _ "$here/.."
+expect "widen origins: the queue group passes" 0 "^ok   widen origins: queue$" sh -c 'cd "$1" && sh tools/widen_origins_test.sh queue' _ "$here/.."
+
+# The strict RBS of every compile (tools/rbs_strict_test.sh): the groups that
+# need no compile of the real toolchain; the ones that do (runner-once,
+# header, probes) are run by name, the probes by make tools-test itself.
+expect "rbs strict: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_strict_test.sh" nope
+expect "rbs strict: the guard group passes" 0 "^ok   rbs strict: guard$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh guard' _ "$here/.."
+expect "rbs strict: the once group passes" 0 "^ok   rbs strict: once$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh once' _ "$here/.."
+expect "rbs strict: the measures group passes" 0 "^ok   rbs strict: measures$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh measures' _ "$here/.."
+expect "rbs strict: the wired group passes" 0 "^ok   rbs strict: wired$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh wired' _ "$here/.."
+expect "rbs strict: the docs-rule group passes" 0 "^ok   rbs strict: docs-rule$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh docs-rule' _ "$here/.."
+expect "rbs strict: the deferred group passes" 0 "^ok   rbs strict: deferred$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh deferred' _ "$here/.."
+expect "rbs strict: the tighten group passes" 0 "^ok   rbs strict: tighten$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh tighten' _ "$here/.."
+expect "rbs strict: the figures group passes" 0 "^ok   rbs strict: figures$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh figures' _ "$here/.."
+expect "rbs strict: the anchor group passes" 0 "^ok   rbs strict: anchor$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh anchor' _ "$here/.."
+expect "rbs strict: the ignore group passes" 0 "^ok   rbs strict: ignore$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh ignore' _ "$here/.."
+expect "rbs strict: the strict-var group passes" 0 "^ok   rbs strict: strict-var$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh strict-var' _ "$here/.."
+expect "rbs strict: the profile group passes" 0 "^ok   rbs strict: profile$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh profile' _ "$here/.."
+expect "rbs strict: the no-spinel group passes" 0 "^ok   rbs strict: no-spinel$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh no-spinel' _ "$here/.."
+expect "rbs strict: the once-report group passes" 0 "^ok   rbs strict: once-report$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh once-report' _ "$here/.."
+expect "rbs strict: the deferred-where group passes" 0 "^ok   rbs strict: deferred-where$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh deferred-where' _ "$here/.."
+expect "rbs strict: the design-groups group passes" 0 "^ok   rbs strict: design-groups$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh design-groups' _ "$here/.."
+expect "rbs strict: the classify-note group passes" 0 "^ok   rbs strict: classify-note$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh classify-note' _ "$here/.."
+expect "rbs strict: the notes-scope group passes" 0 "^ok   rbs strict: notes-scope$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh notes-scope' _ "$here/.."
+expect "rbs strict: the notes-wherever group passes" 0 "^ok   rbs strict: notes-wherever$" sh -c 'cd "$1" && sh tools/rbs_strict_test.sh notes-wherever' _ "$here/.."
+
+# What the review of compile-root-cause found (tools/compile_review_test.sh):
+# an unknown group is refused, and each group passes.
+expect "compile review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/compile_review_test.sh" nope
+expect "compile review: the header group passes" 0 "^ok   compile review: header$" sh -c 'cd "$1" && sh tools/compile_review_test.sh header' _ "$here/.."
+expect "compile review: the stubs group passes" 0 "^ok   compile review: stubs$" sh -c 'cd "$1" && sh tools/compile_review_test.sh stubs' _ "$here/.."
+expect "compile review: the conventions group passes" 0 "^ok   compile review: conventions$" sh -c 'cd "$1" && sh tools/compile_review_test.sh conventions' _ "$here/.."
+expect "compile review: the run-tests group passes" 0 "^ok   compile review: run-tests$" sh -c 'cd "$1" && sh tools/compile_review_test.sh run-tests' _ "$here/.."
+expect "compile review: the tools-re group passes" 0 "^ok   compile review: tools-re$" sh -c 'cd "$1" && sh tools/compile_review_test.sh tools-re' _ "$here/.."
+expect "compile review: the backlog group passes" 0 "^ok   compile review: backlog$" sh -c 'cd "$1" && sh tools/compile_review_test.sh backlog' _ "$here/.."
+expect "compile review: the pr-title group passes" 0 "^ok   compile review: pr-title$" sh -c 'cd "$1" && sh tools/compile_review_test.sh pr-title' _ "$here/.."
+expect "compile review: the ci-spinel-source group passes" 0 "^ok   compile review: ci-spinel-source$" sh -c 'cd "$1" && sh tools/compile_review_test.sh ci-spinel-source' _ "$here/.."
+expect "compile review: the pr-title-third group passes" 0 "^ok   compile review: pr-title-third$" sh -c 'cd "$1" && sh tools/compile_review_test.sh pr-title-third' _ "$here/.."
+expect "compile review: the pr-body group passes" 0 "^ok   compile review: pr-body$" sh -c 'cd "$1" && sh tools/compile_review_test.sh pr-body' _ "$here/.."
+
+# The probes of the compile root cause (tools/compile_root_cause_test.sh): the
+# groups that read the design and the notes run everywhere; the ones that
+# compile a probe run when the toolchain is installed, as the rbs probes of
+# make tools-test do, since a documentation-only change leaves it out.
+expect "compile root cause: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/compile_root_cause_test.sh" nope
+expect "compile root cause: the figures group passes" 0 "^ok   compile root cause: figures$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh figures' _ "$here/.."
+expect "compile root cause: the bisect group passes" 0 "^ok   compile root cause: bisect$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh bisect' _ "$here/.."
+expect "compile root cause: the wired group passes" 0 "^ok   compile root cause: wired$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh wired' _ "$here/.."
+expect "compile root cause: the note group passes" 0 "^ok   compile root cause: note$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh note' _ "$here/.."
+if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+  expect "compile root cause: the required probe passes" 0 "^ok   compile root cause: required$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh required' _ "$here/.."
+  expect "compile root cause: the rerun probe passes" 0 "^ok   compile root cause: rerun$" sh -c 'cd "$1" && sh tools/compile_root_cause_test.sh rerun' _ "$here/.."
+fi
+
+# The note on Spinel's class-flow solve (tools/cf_solve_notes_test.sh): it
+# reads documents only, so every group runs everywhere.
+expect "cf solve notes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/cf_solve_notes_test.sh" nope
+expect "cf solve notes: the note group passes" 0 "^ok   cf solve notes: note$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh note' _ "$here/.."
+expect "cf solve notes: the ideas group passes" 0 "^ok   cf solve notes: ideas$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh ideas' _ "$here/.."
+expect "cf solve notes: the links group passes" 0 "^ok   cf solve notes: links$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh links' _ "$here/.."
+expect "cf solve notes: the wired group passes" 0 "^ok   cf solve notes: wired$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh wired' _ "$here/.."
+expect "cf solve notes: the pointer group passes" 0 "^ok   cf solve notes: pointer$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh pointer' _ "$here/.."
+expect "cf solve notes: the prtext group passes" 0 "^ok   cf solve notes: prtext$" sh -c 'cd "$1" && sh tools/cf_solve_notes_test.sh prtext' _ "$here/.."
+
+# The dropped seeds of the fixpoint (tools/seed_reruns_test.sh): the groups
+# that read the check, the design, and the sources run everywhere; the ones
+# that compile a program run when the toolchain is installed.
+expect "seed reruns: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/seed_reruns_test.sh" nope
+expect "seed reruns: the guard group passes" 0 "^ok   seed reruns: guard$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh guard' _ "$here/.."
+expect "seed reruns: the figures group passes" 0 "^ok   seed reruns: figures$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh figures' _ "$here/.."
+expect "seed reruns: the library group passes" 0 "^ok   seed reruns: library$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh library' _ "$here/.."
+printf 'spinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=7 changed=3\n' > "$work/settled.timing"
+printf 'spinel-timing: pass=an_settle_seed_boxes ms=1.0 calls=1 changed=0\n' > "$work/untouched.timing"
+expect "seed reruns: the search names a root whose report settled a slot" 0 "settled.timing: an_settle_seed_boxes changed 3 slot" sh "$here/seed_reruns_test.sh" named "$work/untouched.timing" "$work/settled.timing"
+expect "seed reruns: the search finds none in a report that settled nothing" 1 "^$" sh "$here/seed_reruns_test.sh" named "$work/untouched.timing"
+if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
+  expect "seed reruns: the host group passes" 0 "^ok   seed reruns: host$" sh -c 'cd "$1" && sh tools/seed_reruns_test.sh host' _ "$here/.."
+fi
+
+# The narrower loads (tools/narrow_loads_test.sh): an unknown group is refused,
+# and the groups that compile a program run when the toolchain is installed.
+expect "narrow loads: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/narrow_loads_test.sh" nope
+expect "narrow loads: the budget group passes" 0 "^ok   narrow loads: budget$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh budget' _ "$here/.."
+expect "narrow loads: the domain group passes" 0 "^ok   narrow loads: domain$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh domain' _ "$here/.."
+expect "narrow loads: the rest group passes" 0 "^ok   narrow loads: rest$" sh -c 'cd "$1" && sh tools/narrow_loads_test.sh rest' _ "$here/.."
+expect "load budget: every sampled program loads the files of its budget" 0 "^$" sh "$here/load_budget.sh" check
+expect "load budget: an unknown command is refused" 2 "^usage: sh tools/load_budget.sh" sh "$here/load_budget.sh" nope
+
+# The shards of the test runner (tools/runner_shards_test.sh): an unknown group
+# is refused, and each group passes.
+expect "runner shards: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/runner_shards_test.sh" nope
+expect "runner shards: the decision group passes" 0 "^ok   runner shards: decision$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh decision' _ "$here/.."
+expect "runner shards: the coverage group passes" 0 "^ok   runner shards: coverage$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh coverage' _ "$here/.."
+expect "runner shards: the build group passes" 0 "^ok   runner shards: build$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh build' _ "$here/.."
+expect "runner shards: the generator group passes" 0 "^ok   runner shards: generator$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh generator' _ "$here/.."
+expect "runner shards: the docs group passes" 0 "^ok   runner shards: docs$" sh -c 'cd "$1" && sh tools/runner_shards_test.sh docs' _ "$here/.."
+expect "runner shards: every test of the repository is in one shard" 0 "^shards: [0-9]+ tests in 4 shards, each in one$" sh "$here/shards.sh" check
+expect "runner shards: an unknown command is refused" 2 "^usage: sh tools/shards.sh " sh "$here/shards.sh" nope
+
+# The placement of the plugins (tools/plugins_out_test.sh): an unknown group is
+# refused, and the decision group passes.
+expect "plugins out: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/plugins_out_test.sh" nope
+expect "plugins out: the decision group passes" 0 "^ok   plugins out: decision$" sh -c 'cd "$1" && sh tools/plugins_out_test.sh decision' _ "$here/.."
+
+# The upstream probes of the pin test (tools/spinel_pin_test.sh, upstream-*):
+# each runs the reduced probe of an entry of the deferred list when the
+# toolchain is installed.
+
+# The upstream requests (tools/upstream_requests_test.sh): an unknown group is
+# refused, and the groups read the deferred list.
+expect "upstream requests: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/upstream_requests_test.sh" nope
+expect "upstream requests: the entries group passes" 0 "^ok   upstream requests: entries$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh entries' _ "$here/.."
+expect "upstream requests: the probes group passes" 0 "^ok   upstream requests: probes$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh probes' _ "$here/.."
+expect "upstream requests: the patches group passes" 0 "^ok   upstream requests: patches$" sh -c 'cd "$1" && sh tools/upstream_requests_test.sh patches' _ "$here/.."
+
+# The constructs that balloon the analysis (tools/balloon_fixes_test.sh): an
+# unknown group is refused, and the groups that compile a program run when
+# the toolchain is installed.
+expect "balloon fixes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/balloon_fixes_test.sh" nope
+expect "balloon fixes: the tighten group passes" 0 "^ok   balloon fixes: tighten$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh tighten' _ "$here/.."
+expect "balloon fixes: the figures group passes" 0 "^ok   balloon fixes: figures$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh figures' _ "$here/.."
+
+# The build parts left (tools/build_wiring_test.sh): an unknown group is
+# refused, and each group passes; the groups run on a stub toolchain or read
+# the files they name.
+expect "build wiring: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/build_wiring_test.sh" nope
+expect "build wiring: the measured group passes" 0 "^ok   build wiring: measured$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh measured' _ "$here/.."
+expect "build wiring: the fresh group passes" 0 "^ok   build wiring: fresh$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh fresh' _ "$here/.."
+expect "build wiring: the inputs group passes" 0 "^ok   build wiring: inputs$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh inputs' _ "$here/.."
+expect "build wiring: the subsets group passes" 0 "^ok   build wiring: subsets$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh subsets' _ "$here/.."
+expect "build wiring: the diagnose group passes" 0 "^ok   build wiring: diagnose$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh diagnose' _ "$here/.."
+expect "build wiring: the tdd group passes" 0 "^ok   build wiring: tdd$" sh -c 'cd "$1" && sh tools/build_wiring_test.sh tdd' _ "$here/.."
+
+# The scoped guard of Spinel's checks (tools/rbs_guard_test.sh): an unknown
+# group is refused, and each group passes.
+expect "rbs guard: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_guard_test.sh" nope
+expect "rbs guard: the widen group passes" 0 "^ok   rbs guard: widen$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh widen' _ "$here/.."
+expect "rbs guard: the strict group passes" 0 "^ok   rbs guard: strict$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh strict' _ "$here/.."
+expect "rbs guard: the targets group passes" 0 "^ok   rbs guard: targets$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh targets' _ "$here/.."
+expect "rbs guard: the design group passes" 0 "^ok   rbs guard: design$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh design' _ "$here/.."
+expect "rbs guard: the origin group passes" 0 "^ok   rbs guard: origin$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh origin' _ "$here/.."
+expect "rbs guard: the unplaced group passes" 0 "^ok   rbs guard: unplaced$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh unplaced' _ "$here/.."
+expect "rbs guard: the reasoned group passes" 0 "^ok   rbs guard: reasoned$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned' _ "$here/.."
+expect "rbs guard: the reasoned-defaults group passes" 0 "^ok   rbs guard: reasoned-defaults$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned-defaults' _ "$here/.."
+expect "rbs guard: the exported group passes" 0 "^ok   rbs guard: exported$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh exported' _ "$here/.."
+
+# The escapes of the RBS (tools/rbs_escapes_test.sh): an unknown group is
+# refused, and each group passes.
+expect "rbs escapes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_escapes_test.sh" nope
+expect "rbs escapes: the classes group passes" 0 "^ok   rbs escapes: classes$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh classes' _ "$here/.."
+expect "rbs escapes: the table group passes" 0 "^ok   rbs escapes: table$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh table' _ "$here/.."
+expect "rbs escapes: the closed group passes" 0 "^ok   rbs escapes: closed$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh closed' _ "$here/.."
+expect "rbs escapes: the ratchet group passes" 0 "^ok   rbs escapes: ratchet$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh ratchet' _ "$here/.."
+expect "rbs escapes: the budget_env group passes" 0 "^ok   rbs escapes: budget_env$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh budget_env' _ "$here/.."
+expect "rbs escapes: the deferred group passes" 0 "^ok   rbs escapes: deferred$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh deferred' _ "$here/.."
+expect "rbs escapes: the generators group passes" 0 "^ok   rbs escapes: generators$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh generators' _ "$here/.."
+expect "rbs escapes: the wired group passes" 0 "^ok   rbs escapes: wired$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh wired' _ "$here/.."
+expect "rbs escapes: the archived group passes" 0 "^ok   rbs escapes: archived$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh archived' _ "$here/.."
+expect "rbs escapes: the marker_words group passes" 0 "^ok   rbs escapes: marker_words$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh marker_words' _ "$here/.."
+expect "rbs escapes: the docs group passes" 0 "^ok   rbs escapes: docs$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh docs' _ "$here/.."
+expect "rbs escapes: the bench_compile group passes" 0 "^ok   rbs escapes: bench_compile$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh bench_compile' _ "$here/.."
+expect "rbs escapes: the pr_text group passes" 0 "^ok   rbs escapes: pr_text$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh pr_text' _ "$here/.."
+expect "rbs escapes: the pr_review_count group passes" 0 "^ok   rbs escapes: pr_review_count$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh pr_review_count' _ "$here/.."
+
+# The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
+# compile. The groups testing and doubles compile with the real toolchain,
+# which this test does not have, and no stage runs them; the guard of every
+# compile holds the same rule, since both scopes name the helpers, and the
+# two groups are run by hand.
+expect "rbs helpers: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_helpers_test.sh" nope
+expect "rbs helpers: the scopes group passes" 0 "^ok   rbs helpers: scopes$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh scopes' _ "$here/.."
+expect "rbs helpers: the deferred group passes" 0 "^ok   rbs helpers: deferred$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh deferred' _ "$here/.."
+expect "rbs helpers: the figures group passes" 0 "^ok   rbs helpers: figures$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh figures' _ "$here/.."
+expect "rbs helpers: the shallow group passes" 0 "^ok   rbs helpers: shallow$" sh -c 'cd "$1" && sh tools/rbs_helpers_test.sh shallow' _ "$here/.."
+
+# The typed plugin layer (tools/rbs_plugins_test.sh): the groups that need no
+# compile. The groups that compile (git, explorer, containers, finder, tokens,
+# layer) use the real toolchain, which this test does not have; the guard of
+# every compile holds the same rule, since the widening scope names the layer,
+# and they are run by hand.
+expect "rbs plugins: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_plugins_test.sh" nope
+expect "rbs plugins: the widen-scope group passes" 0 "^ok   rbs plugins: widen-scope$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh widen-scope' _ "$here/.."
+expect "rbs plugins: the strict-scope group passes" 0 "^ok   rbs plugins: strict-scope$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh strict-scope' _ "$here/.."
+expect "rbs plugins: the pitfall-cause group passes" 0 "^ok   rbs plugins: pitfall-cause$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pitfall-cause' _ "$here/.."
+expect "rbs plugins: the pitfall-builtin group passes" 0 "^ok   rbs plugins: pitfall-builtin$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pitfall-builtin' _ "$here/.."
+expect "rbs plugins: the untyped group passes" 0 "^ok   rbs plugins: untyped$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh untyped' _ "$here/.."
+expect "rbs plugins: the docs group passes" 0 "^ok   rbs plugins: docs$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh docs' _ "$here/.."
+expect "rbs plugins: the deferred group passes" 0 "^ok   rbs plugins: deferred$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred' _ "$here/.."
+expect "rbs plugins: the figures group passes" 0 "^ok   rbs plugins: figures$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh figures' _ "$here/.."
+expect "rbs plugins: the wired group passes" 0 "^ok   rbs plugins: wired$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh wired' _ "$here/.."
+expect "rbs plugins: the shallow group passes" 0 "^ok   rbs plugins: shallow$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh shallow' _ "$here/.."
+expect "rbs plugins: the pr-text group passes" 0 "^ok   rbs plugins: pr-text$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-text' _ "$here/.."
+expect "rbs plugins: the pr-findings group passes" 0 "^ok   rbs plugins: pr-findings$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-findings' _ "$here/.."
+expect "rbs plugins: the notes-strict group passes" 0 "^ok   rbs plugins: notes-strict$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh notes-strict' _ "$here/.."
+expect "rbs plugins: the deferred-comma group passes" 0 "^ok   rbs plugins: deferred-comma$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred-comma' _ "$here/.."
+expect "rbs plugins: the pr-groups group passes" 0 "^ok   rbs plugins: pr-groups$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-groups' _ "$here/.."
+expect "rbs plugins: the archived group passes" 0 "^ok   rbs plugins: archived$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh archived' _ "$here/.."
+
+# The typed adapters and drivers (tools/rbs_adapters_test.sh): the groups that
+# need no compile. The groups scopes, strict, and use-cases-strict compile
+# with the real toolchain, which this test does not have, and no stage runs
+# them; the guard of every compile holds the same rules, since the widening
+# scope and the strict scope name the two directories, and the groups are run
+# by hand.
+expect "rbs adapters: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_adapters_test.sh" nope
+expect "rbs adapters: the deferred group passes" 0 "^ok   rbs adapters: deferred$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh deferred' _ "$here/.."
+expect "rbs adapters: the figures group passes" 0 "^ok   rbs adapters: figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh figures' _ "$here/.."
+expect "rbs adapters: the strict-figures group passes" 0 "^ok   rbs adapters: strict-figures$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh strict-figures' _ "$here/.."
+expect "rbs adapters: the blank-ends group passes" 0 "^ok   rbs adapters: blank-ends$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh blank-ends' _ "$here/.."
+expect "rbs adapters: the wired-blank-ends group passes" 0 "^ok   rbs adapters: wired-blank-ends$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-blank-ends' _ "$here/.."
+expect "rbs adapters: the wired-recorded group passes" 0 "^ok   rbs adapters: wired-recorded$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-recorded' _ "$here/.."
+expect "rbs adapters: the blank-ends-comment group passes" 0 "^ok   rbs adapters: blank-ends-comment$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh blank-ends-comment' _ "$here/.."
+expect "rbs adapters: the map-order group passes" 0 "^ok   rbs adapters: map-order$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh map-order' _ "$here/.."
+expect "rbs adapters: the comment-block group passes" 0 "^ok   rbs adapters: comment-block$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh comment-block' _ "$here/.."
+expect "rbs adapters: the drain-queue group passes" 0 "^ok   rbs adapters: drain-queue$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh drain-queue' _ "$here/.."
+expect "rbs adapters: the publish-open group passes" 0 "^ok   rbs adapters: publish-open$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh publish-open' _ "$here/.."
+expect "rbs adapters: the wired-publish-open group passes" 0 "^ok   rbs adapters: wired-publish-open$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-publish-open' _ "$here/.."
+expect "rbs adapters: the shallow-ancestry group passes" 0 "^ok   rbs adapters: shallow-ancestry$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh shallow-ancestry' _ "$here/.."
+expect "rbs adapters: the wired-shallow-ancestry group passes" 0 "^ok   rbs adapters: wired-shallow-ancestry$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-shallow-ancestry' _ "$here/.."
+expect "rbs adapters: the pr-text group passes" 0 "^ok   rbs adapters: pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-text' _ "$here/.."
+expect "rbs adapters: the wired-pr-text group passes" 0 "^ok   rbs adapters: wired-pr-text$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh wired-pr-text' _ "$here/.."
+expect "rbs adapters: the pr-rounds group passes" 0 "^ok   rbs adapters: pr-rounds$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh pr-rounds' _ "$here/.."
+expect "rbs adapters: the cases-comment group passes" 0 "^ok   rbs adapters: cases-comment$" sh -c 'cd "$1" && sh tools/rbs_adapters_test.sh cases-comment' _ "$here/.."
+
+# What the review of rbs-foundations found (tools/rbs_review_test.sh).
+expect "rbs review: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_review_test.sh" nope
+expect "rbs review: the wired group passes" 0 "^ok   rbs review: wired$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired' _ "$here/.."
+expect "rbs review: the release group passes" 0 "^ok   rbs review: release$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh release' _ "$here/.."
+expect "rbs review: the copy-comment group passes" 0 "^ok   rbs review: copy-comment$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh copy-comment' _ "$here/.."
+expect "rbs review: the cat-comment group passes" 0 "^ok   rbs review: cat-comment$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh cat-comment' _ "$here/.."
+expect "rbs review: the baseline group passes" 0 "^ok   rbs review: baseline$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh baseline' _ "$here/.."
+expect "rbs review: the gateway-pins group passes" 0 "^ok   rbs review: gateway-pins$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh gateway-pins' _ "$here/.."
+expect "rbs review: the guard-wrap group passes" 0 "^ok   rbs review: guard-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh guard-wrap' _ "$here/.."
+expect "rbs review: the notes-row group passes" 0 "^ok   rbs review: notes-row$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh notes-row' _ "$here/.."
+expect "rbs review: the wired-more group passes" 0 "^ok   rbs review: wired-more$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh wired-more' _ "$here/.."
+expect "rbs review: the baseline-wrap group passes" 0 "^ok   rbs review: baseline-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh baseline-wrap' _ "$here/.."
+expect "rbs review: the helpers-comment group passes" 0 "^ok   rbs review: helpers-comment$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh helpers-comment' _ "$here/.."
+expect "rbs review: the testing-wrap group passes" 0 "^ok   rbs review: testing-wrap$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh testing-wrap' _ "$here/.."
+expect "rbs review: the round-heads group passes" 0 "^ok   rbs review: round-heads$" sh -c 'cd "$1" && sh tools/rbs_review_test.sh round-heads' _ "$here/.."
+
+# The RBS typing of the domain layer (tools/rbs_domain_test.sh): the groups
+# that need no compile; the file groups are proved by make test-one.
+expect "rbs domain: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_domain_test.sh" nope
+expect "rbs domain: the before group passes" 0 "^ok   rbs domain: before$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh before' _ "$here/.."
+expect "rbs domain: the guard-rule group passes" 0 "^ok   rbs domain: guard-rule$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh guard-rule' _ "$here/.."
+expect "rbs domain: the after group passes" 0 "^ok   rbs domain: after$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh after' _ "$here/.."
+expect "rbs domain: the deferred group passes" 0 "^ok   rbs domain: deferred$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh deferred' _ "$here/.."
+expect "rbs domain: the docs group passes" 0 "^ok   rbs domain: docs$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh docs' _ "$here/.."
+expect "rbs domain: the strict-design group passes" 0 "^ok   rbs domain: strict-design$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh strict-design' _ "$here/.."
+expect "rbs domain: the queue-budget group passes" 0 "^ok   rbs domain: queue-budget$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh queue-budget' _ "$here/.."
+expect "rbs domain: the sweep-slots group passes" 0 "^ok   rbs domain: sweep-slots$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh sweep-slots' _ "$here/.."
+expect "rbs domain: the use-cases-figures group passes" 0 "^ok   rbs domain: use-cases-figures$" sh -c 'cd "$1" && sh tools/rbs_domain_test.sh use-cases-figures' _ "$here/.."
+
+# The typed use cases and ports (tools/rbs_use_cases_test.sh): the groups that
+# need no compile. The groups that compile (events, jobs, handlers, edits,
+# files, strict) use the real toolchain, which this test does not have; the
+# guard of every compile holds the same rule, since both scopes name the
+# layer, and `sh tools/rbs_use_cases_test.sh wired` fails when a group that
+# needs no compile has no case here.
+expect "rbs use cases: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_use_cases_test.sh" nope
+expect "rbs use cases: the scope-widen group passes" 0 "^ok   rbs use cases: scope-widen$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh scope-widen' _ "$here/.."
+expect "rbs use cases: the scope-strict group passes" 0 "^ok   rbs use cases: scope-strict$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh scope-strict' _ "$here/.."
+expect "rbs use cases: the reasons group passes" 0 "^ok   rbs use cases: reasons$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh reasons' _ "$here/.."
+expect "rbs use cases: the wired group passes" 0 "^ok   rbs use cases: wired$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh wired' _ "$here/.."
+expect "rbs use cases: the deferred group passes" 0 "^ok   rbs use cases: deferred$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh deferred' _ "$here/.."
+expect "rbs use cases: the figures group passes" 0 "^ok   rbs use cases: figures$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh figures' _ "$here/.."
+expect "rbs use cases: the shallow group passes" 0 "^ok   rbs use cases: shallow$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh shallow' _ "$here/.."
+expect "rbs use cases: the pr-text group passes" 0 "^ok   rbs use cases: pr-text$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh pr-text' _ "$here/.."
+expect "rbs use cases: the docs group passes" 0 "^ok   rbs use cases: docs$" sh -c 'cd "$1" && sh tools/rbs_use_cases_test.sh docs' _ "$here/.."
+
+# The reasons on untyped (tools/untyped_reasons.sh and its test,
+# tools/untyped_reasons_test.sh): an unknown group is refused, and each group
+# passes.
+expect "untyped reasons: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/untyped_reasons_test.sh" nope
+expect "untyped reasons: the count group passes" 0 "^ok   untyped reasons: count$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh count' _ "$here/.."
+expect "untyped reasons: the sweep group passes" 0 "^ok   untyped reasons: sweep$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh sweep' _ "$here/.."
+expect "untyped reasons: the docs group passes" 0 "^ok   untyped reasons: docs$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh docs' _ "$here/.."
+expect "untyped reasons: the recorded group passes" 0 "^ok   untyped reasons: recorded$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh recorded' _ "$here/.."
+expect "untyped reasons: the figure group passes" 0 "^ok   untyped reasons: figure$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh figure' _ "$here/.."
+expect "untyped reasons: the wired group passes" 0 "^ok   untyped reasons: wired$" sh -c 'cd "$1" && sh tools/untyped_reasons_test.sh wired' _ "$here/.."
 
 # The async port sprint's document test (tools/async_port_test.sh): an unknown
 # group is refused, and a directory without the architecture fails its group.
@@ -2309,11 +2857,9 @@ expect "backlog sweep: the editor-state-comment group passes" 0 '^ok   backlog s
 expect "backlog sweep: the bin-requires group passes" 0 '^ok   backlog sweep: bin-requires$' sh "$here/backlog_sweep_test.sh" bin-requires
 expect "backlog sweep: the buffer-blanks group passes" 0 '^ok   backlog sweep: buffer-blanks$' sh "$here/backlog_sweep_test.sh" buffer-blanks
 expect "backlog sweep: the readme-node group passes" 0 '^ok   backlog sweep: readme-node$' sh "$here/backlog_sweep_test.sh" readme-node
-expect "backlog sweep: the accounted-2 group passes" 0 '^ok   backlog sweep: accounted-2$' sh "$here/backlog_sweep_test.sh" accounted-2
 expect "backlog sweep: the gateway-comments group passes" 0 '^ok   backlog sweep: gateway-comments$' sh "$here/backlog_sweep_test.sh" gateway-comments
 expect "backlog sweep: the gateway-tidy group passes" 0 '^ok   backlog sweep: gateway-tidy$' sh "$here/backlog_sweep_test.sh" gateway-tidy
 expect "backlog sweep: the gateway-split group passes" 0 '^ok   backlog sweep: gateway-split$' sh "$here/backlog_sweep_test.sh" gateway-split
-expect "backlog sweep: the accounted-3 group passes" 0 '^ok   backlog sweep: accounted-3$' sh "$here/backlog_sweep_test.sh" accounted-3
 expect "backlog sweep: the slab-moved group passes" 0 '^ok   backlog sweep: slab-moved$' sh "$here/backlog_sweep_test.sh" slab-moved
 expect "backlog sweep: the diagnostics-moved group passes" 0 '^ok   backlog sweep: diagnostics-moved$' sh "$here/backlog_sweep_test.sh" diagnostics-moved
 expect "backlog sweep: the state-file-moved group passes" 0 '^ok   backlog sweep: state-file-moved$' sh "$here/backlog_sweep_test.sh" state-file-moved
@@ -2322,7 +2868,6 @@ expect "backlog sweep: the copies-tab-width group passes" 0 '^ok   backlog sweep
 expect "backlog sweep: the copies-clamp group passes" 0 '^ok   backlog sweep: copies-clamp$' sh "$here/backlog_sweep_test.sh" copies-clamp
 expect "backlog sweep: the copies-digits group passes" 0 '^ok   backlog sweep: copies-digits$' sh "$here/backlog_sweep_test.sh" copies-digits
 expect "backlog sweep: the undo-redo-seq group passes" 0 '^ok   backlog sweep: undo-redo-seq$' sh "$here/backlog_sweep_test.sh" undo-redo-seq
-expect "backlog sweep: the accounted-4 group passes" 0 '^ok   backlog sweep: accounted-4$' sh "$here/backlog_sweep_test.sh" accounted-4
 expect "backlog sweep: the types-rbs group passes" 0 '^ok   backlog sweep: types-rbs$' sh "$here/backlog_sweep_test.sh" types-rbs
 expect "backlog sweep: the spinel-moved group passes" 0 '^ok   backlog sweep: spinel-moved$' sh "$here/backlog_sweep_test.sh" spinel-moved
 expect "backlog sweep: the toolchain-clean group passes" 0 '^ok   backlog sweep: toolchain-clean$' sh "$here/backlog_sweep_test.sh" toolchain-clean
@@ -2342,31 +2887,26 @@ expect "backlog sweep: the bench-grep-once group passes" 0 '^ok   backlog sweep:
 expect "backlog sweep: the cmdline-budget group passes" 0 '^ok   backlog sweep: cmdline-budget$' sh "$here/backlog_sweep_test.sh" cmdline-budget
 expect "backlog sweep: the openspec-deferred group passes" 0 '^ok   backlog sweep: openspec-deferred$' sh "$here/backlog_sweep_test.sh" openspec-deferred
 expect "backlog sweep: the makefile-backlog group passes" 0 '^ok   backlog sweep: makefile-backlog$' sh "$here/backlog_sweep_test.sh" makefile-backlog
-expect "backlog sweep: the accounted-5 group passes" 0 '^ok   backlog sweep: accounted-5$' sh "$here/backlog_sweep_test.sh" accounted-5
 expect "backlog sweep: the architecture-floats group passes" 0 '^ok   backlog sweep: architecture-floats$' sh "$here/backlog_sweep_test.sh" architecture-floats
 expect "backlog sweep: the one-shot-capture group passes" 0 '^ok   backlog sweep: one-shot-capture$' sh "$here/backlog_sweep_test.sh" one-shot-capture
 expect "backlog sweep: the terminal-row group passes" 0 '^ok   backlog sweep: terminal-row$' sh "$here/backlog_sweep_test.sh" terminal-row
 expect "backlog sweep: the messages-moved group passes" 0 '^ok   backlog sweep: messages-moved$' sh "$here/backlog_sweep_test.sh" messages-moved
-expect "backlog sweep: the accounted-6 group passes" 0 '^ok   backlog sweep: accounted-6$' sh "$here/backlog_sweep_test.sh" accounted-6
 expect "backlog sweep: the completion-lookup-once group passes" 0 '^ok   backlog sweep: completion-lookup-once$' sh "$here/backlog_sweep_test.sh" completion-lookup-once
 expect "backlog sweep: the hints-guard group passes" 0 '^ok   backlog sweep: hints-guard$' sh "$here/backlog_sweep_test.sh" hints-guard
 expect "backlog sweep: the named-bytes group passes" 0 '^ok   backlog sweep: named-bytes$' sh "$here/backlog_sweep_test.sh" named-bytes
 expect "backlog sweep: the step-clear-once group passes" 0 '^ok   backlog sweep: step-clear-once$' sh "$here/backlog_sweep_test.sh" step-clear-once
 expect "backlog sweep: the paste-replace-gap group passes" 0 '^ok   backlog sweep: paste-replace-gap$' sh "$here/backlog_sweep_test.sh" paste-replace-gap
-expect "backlog sweep: the accounted-7 group passes" 0 '^ok   backlog sweep: accounted-7$' sh "$here/backlog_sweep_test.sh" accounted-7
 expect "backlog sweep: the gates-header group passes" 0 '^ok   backlog sweep: gates-header$' sh "$here/backlog_sweep_test.sh" gates-header
 expect "backlog sweep: the readerless-doc group passes" 0 '^ok   backlog sweep: readerless-doc$' sh "$here/backlog_sweep_test.sh" readerless-doc
 expect "backlog sweep: the constructor-exemption group passes" 0 '^ok   backlog sweep: constructor-exemption$' sh "$here/backlog_sweep_test.sh" constructor-exemption
 expect "backlog sweep: the stack-node group passes" 0 '^ok   backlog sweep: stack-node$' sh "$here/backlog_sweep_test.sh" stack-node
 expect "backlog sweep: the doctor-spinel-doctor group passes" 0 '^ok   backlog sweep: doctor-spinel-doctor$' sh "$here/backlog_sweep_test.sh" doctor-spinel-doctor
-expect "backlog sweep: the accounted-8 group passes" 0 '^ok   backlog sweep: accounted-8$' sh "$here/backlog_sweep_test.sh" accounted-8
 expect "backlog sweep: the keymap-bind group passes" 0 '^ok   backlog sweep: keymap-bind$' sh "$here/backlog_sweep_test.sh" keymap-bind
 expect "backlog sweep: the keymap-private group passes" 0 '^ok   backlog sweep: keymap-private$' sh "$here/backlog_sweep_test.sh" keymap-private
 expect "backlog sweep: the keymap-one-parse group passes" 0 '^ok   backlog sweep: keymap-one-parse$' sh "$here/backlog_sweep_test.sh" keymap-one-parse
 expect "backlog sweep: the keymap-unbind-once group passes" 0 '^ok   backlog sweep: keymap-unbind-once$' sh "$here/backlog_sweep_test.sh" keymap-unbind-once
 expect "backlog sweep: the keymap-requires group passes" 0 '^ok   backlog sweep: keymap-requires$' sh "$here/backlog_sweep_test.sh" keymap-requires
 expect "backlog sweep: the tidy-moved group passes" 0 '^ok   backlog sweep: tidy-moved$' sh "$here/backlog_sweep_test.sh" tidy-moved
-expect "backlog sweep: the accounted-9 group passes" 0 '^ok   backlog sweep: accounted-9$' sh "$here/backlog_sweep_test.sh" accounted-9
 expect "backlog sweep: the buffer-list-dead group passes" 0 '^ok   backlog sweep: buffer-list-dead$' sh "$here/backlog_sweep_test.sh" buffer-list-dead
 expect "backlog sweep: the buffer-list-flag group passes" 0 '^ok   backlog sweep: buffer-list-flag$' sh "$here/backlog_sweep_test.sh" buffer-list-flag
 expect "backlog sweep: the buffer-list-step group passes" 0 '^ok   backlog sweep: buffer-list-step$' sh "$here/backlog_sweep_test.sh" buffer-list-step
@@ -2377,7 +2917,6 @@ expect "backlog sweep: the buffer-list-jump group passes" 0 '^ok   backlog sweep
 expect "backlog sweep: the buffer-list-withdraw group passes" 0 '^ok   backlog sweep: buffer-list-withdraw$' sh "$here/backlog_sweep_test.sh" buffer-list-withdraw
 expect "backlog sweep: the buffer-list-slots group passes" 0 '^ok   backlog sweep: buffer-list-slots$' sh "$here/backlog_sweep_test.sh" buffer-list-slots
 expect "backlog sweep: the buffer-list-private group passes" 0 '^ok   backlog sweep: buffer-list-private$' sh "$here/backlog_sweep_test.sh" buffer-list-private
-expect "backlog sweep: the accounted-10 group passes" 0 '^ok   backlog sweep: accounted-10$' sh "$here/backlog_sweep_test.sh" accounted-10
 expect "backlog sweep: the bench-report group passes" 0 '^ok   backlog sweep: bench-report$' sh "$here/backlog_sweep_test.sh" bench-report
 expect "backlog sweep: the bench-scenarios group passes" 0 '^ok   backlog sweep: bench-scenarios$' sh "$here/backlog_sweep_test.sh" bench-scenarios
 expect "backlog sweep: the bench-budgets-empty group passes" 0 '^ok   backlog sweep: bench-budgets-empty$' sh "$here/backlog_sweep_test.sh" bench-budgets-empty
@@ -2400,11 +2939,11 @@ expect "backlog sweep: the clean-refuse-scratch group passes" 0 '^ok   backlog s
 expect "backlog sweep: the usage-groups group passes" 0 '^ok   backlog sweep: usage-groups$' sh "$here/backlog_sweep_test.sh" usage-groups
 expect "backlog sweep: the archived-decoy group passes" 0 '^ok   backlog sweep: archived-decoy$' sh "$here/backlog_sweep_test.sh" archived-decoy
 
-# The reading view sprint's wording test (tools/reading_mermaid_sprint_test.sh): an
-# unknown group is refused, and a directory without the sprint fails each group's cited text.
-expect "reading mermaid sprint: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/reading_mermaid_sprint_test.sh" nope
-mkdir -p "$work/reading_mermaid"
-expect "reading mermaid sprint: a directory without the sprint fails the rows group" 1 "^fail: task 6 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" rows' _ "$work/reading_mermaid" "$here/reading_mermaid_sprint_test.sh"
+# The guard against a returning sprint directory (tools/sprints_guard.sh): the repository
+# passes, and a directory holding the old sprint directory fails.
+expect "sprints guard: the repository passes" 0 '^ok   sprints guard' sh "$here/sprints_guard.sh" "$here/.."
+mkdir -p "$work/sprints_guard/docs/sp""rints"
+expect "sprints guard: a directory holding the old sprint directory fails" 1 '^sprints guard: the directory exists$' sh "$here/sprints_guard.sh" "$work/sprints_guard"
 
 # The reading-look change's document test (tools/reading_look_test.sh): an
 # unknown group is refused, and a directory without the design or the
@@ -2422,19 +2961,10 @@ expect "backlog sweeps sprint: a directory without the sprint fails the path gro
 expect "backlog sweeps sprint: a directory without the sprint fails the capture group" 1 "^fail: task 9 of the sprint does not say: " sh -c 'cd "$1" && sh "$2" capture' _ "$work/backlog_sweeps" "$here/backlog_sweeps_sprint_test.sh"
 
 # The Glass warm plan's wording test (tools/glass_warm_plan_test.sh): an
-# unknown group is refused, and a directory without the sprints fails each group's cited text.
+# unknown group is refused, and a directory without the deferred list fails the title group's cited text.
 expect "glass warm plan: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/glass_warm_plan_test.sh" nope
 mkdir -p "$work/glass_warm_plan"
-expect "glass warm plan: a directory without the sprint fails the planned group" 1 "^fail: reading-nav's Decisions does not say: " sh -c 'cd "$1" && sh "$2" planned' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
-expect "glass warm plan: a directory without the sprint fails the lines group" 1 "^fail: the palette sprint's task 1 Where does not say: " sh -c 'cd "$1" && sh "$2" lines' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
 expect "glass warm plan: a directory without the deferred list fails the title group" 1 "^fail: N8's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" title' _ "$work/glass_warm_plan" "$here/glass_warm_plan_test.sh"
-
-# The code band plan's wording test (tools/code_band_plan_test.sh): an
-# unknown group is refused, and a directory without the sprint fails each group's cited text.
-expect "code band plan: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/code_band_plan_test.sh" nope
-mkdir -p "$work/code_band_plan"
-expect "code band plan: a directory without the sprint fails the where group" 1 "^fail: task 3's Where does not say: " sh -c 'cd "$1" && sh "$2" where' _ "$work/code_band_plan" "$here/code_band_plan_test.sh"
-expect "code band plan: a directory without the sprint fails the step group" 1 "^fail: task 4's Accepted when does not say: " sh -c 'cd "$1" && sh "$2" step' _ "$work/code_band_plan" "$here/code_band_plan_test.sh"
 
 # The code band docs test (tools/code_band_docs_test.sh): an
 # unknown group is refused, and a directory without design.md fails the design group, without the sources the comments and layout groups, without the map the map group, without the test the rowcomment group.
@@ -2495,5 +3025,205 @@ expect "preview thirds review: a directory without the delta spec fails the spec
 # Every group the Glass warm docs test lists has its refusal row above.
 expect "glass warm docs: every group of the test has a refusal row here" 0 "^none missing$" sh -c 'out=; for g in $(sed -n "s/^# Usage: .*groups: //p" "$1/glass_warm_docs_test.sh"); do grep -q "fails the $g group" "$1/tools_test.sh" || out="$out $g"; done; echo "${out:-none missing}"' _ "$here"
 
+# The typed test programs (tools/rbs_tests_test.sh): the groups that need no
+# compile. The groups that compile (unwidened-*, strict) use the real toolchain,
+# which this test does not have, and are run by hand; the group wired of the
+# test checks that every other group has its case here.
+expect "rbs tests: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_tests_test.sh" nope
+expect "rbs tests: the bench group passes" 0 "^ok   rbs tests: bench$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh bench' _ "$here/.."
+expect "rbs tests: the sign-domain group passes" 0 "^ok   rbs tests: sign-domain$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-domain' _ "$here/.."
+expect "rbs tests: the sign-adapters group passes" 0 "^ok   rbs tests: sign-adapters$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-adapters' _ "$here/.."
+expect "rbs tests: the sign-use group passes" 0 "^ok   rbs tests: sign-use$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-use' _ "$here/.."
+expect "rbs tests: the sign-editor-ae group passes" 0 "^ok   rbs tests: sign-editor-ae$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-editor-ae' _ "$here/.."
+expect "rbs tests: the sign-editor-f group passes" 0 "^ok   rbs tests: sign-editor-f$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-editor-f' _ "$here/.."
+expect "rbs tests: the sign-editor-gz group passes" 0 "^ok   rbs tests: sign-editor-gz$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-editor-gz' _ "$here/.."
+expect "rbs tests: the sign-lint group passes" 0 "^ok   rbs tests: sign-lint$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh sign-lint' _ "$here/.."
+expect "rbs tests: the untyped group passes" 0 "^ok   rbs tests: untyped$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh untyped' _ "$here/.."
+expect "rbs tests: the docs-rule group passes" 0 "^ok   rbs tests: docs-rule$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh docs-rule' _ "$here/.."
+expect "rbs tests: the widen-scope group passes" 0 "^ok   rbs tests: widen-scope$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh widen-scope' _ "$here/.."
+expect "rbs tests: the strict-scope group passes" 0 "^ok   rbs tests: strict-scope$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh strict-scope' _ "$here/.."
+expect "rbs tests: the deferred group passes" 0 "^ok   rbs tests: deferred$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh deferred' _ "$here/.."
+expect "rbs tests: the figures group passes" 0 "^ok   rbs tests: figures$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh figures' _ "$here/.."
+expect "rbs tests: the generated group passes" 0 "^ok   rbs tests: generated$" sh -c 'cd "$1" && sh tools/rbs_tests_test.sh generated' _ "$here/.."
+
+# The job pool (tools/job_pool.sh) the self-contained cases run through, so
+# make tools-test finishes within the ten minutes a verify may take: an unknown
+# group is refused, and each group passes.
+expect "job pool: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/job_pool_test.sh" nope
+expect "job pool: the fits group passes" 0 "^ok   job pool: fits$" sh "$here/job_pool_test.sh" fits
+expect "job pool: the order group passes" 0 "^ok   job pool: order$" sh "$here/job_pool_test.sh" order
+expect "job pool: the bounded group passes" 0 "^ok   job pool: bounded$" sh "$here/job_pool_test.sh" bounded
+expect "job pool: the status group passes" 0 "^ok   job pool: status$" sh "$here/job_pool_test.sh" status
+expect "job pool: the timed group passes" 0 "^ok   job pool: timed$" sh "$here/job_pool_test.sh" timed
+
+# The toolchain on the PATH of the test scripts of the change
+# compile-root-cause (tools/toolchain_path_test.sh): each runs alone, as the
+# proof of tdd runs it, and its archived task commands say so. An unknown
+# group is refused, and each group passes.
+expect "toolchain path: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/toolchain_path_test.sh" nope
+expect "toolchain path: the compile-root-cause group passes" 0 "^ok   toolchain path: compile-root-cause$" sh "$here/toolchain_path_test.sh" compile-root-cause
+expect "toolchain path: the narrow-loads group passes" 0 "^ok   toolchain path: narrow-loads$" sh "$here/toolchain_path_test.sh" narrow-loads
+expect "toolchain path: the balloon-fixes group passes" 0 "^ok   toolchain path: balloon-fixes$" sh "$here/toolchain_path_test.sh" balloon-fixes
+expect "toolchain path: the runner-shards group passes" 0 "^ok   toolchain path: runner-shards$" sh "$here/toolchain_path_test.sh" runner-shards
+expect "toolchain path: the seed-reruns group passes" 0 "^ok   toolchain path: seed-reruns$" sh "$here/toolchain_path_test.sh" seed-reruns
+expect "toolchain path: the commands group passes" 0 "^ok   toolchain path: commands$" sh "$here/toolchain_path_test.sh" commands
+
+# The readme-demo test (tools/readme_demo_test.sh): an unknown group is
+# refused, and the recording script refuses to record, running no ruby-lsp,
+# without ruby-lsp, the renderer, or a built carat.
+expect "readme demo: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/readme_demo_test.sh" nope
+expect "readme demo: the refusals group passes" 0 '^ok   readme demo: refusals$' sh "$here/readme_demo_test.sh" refusals
+expect "readme demo: the readme group passes" 0 '^ok   readme demo: readme$' sh "$here/readme_demo_test.sh" readme
+expect "readme demo: the docs group passes" 0 '^ok   readme demo: docs$' sh "$here/readme_demo_test.sh" docs
+expect "readme demo: the copy group passes" 0 '^ok   readme demo: copy$' sh "$here/readme_demo_test.sh" copy
+expect "readme demo: the gif group passes" 0 '^ok   readme demo: gif$' sh "$here/readme_demo_test.sh" gif
+expect "readme demo: the gif-clean group passes" 0 '^ok   readme demo: gif-clean$' sh "$here/readme_demo_test.sh" gif-clean
+expect "readme demo: the copy-nested group passes" 0 '^ok   readme demo: copy-nested$' sh "$here/readme_demo_test.sh" copy-nested
+expect "readme demo: the docs-branch group passes" 0 '^ok   readme demo: docs-branch$' sh "$here/readme_demo_test.sh" docs-branch
+expect "readme demo: the gif-clean-own group passes" 0 '^ok   readme demo: gif-clean-own$' sh "$here/readme_demo_test.sh" gif-clean-own
+expect "readme demo: the privacy group passes" 0 '^ok   readme demo: privacy$' sh "$here/readme_demo_test.sh" privacy
+expect "readme demo: the gif-clean-utf8 group passes" 0 '^ok   readme demo: gif-clean-utf8$' sh "$here/readme_demo_test.sh" gif-clean-utf8
+expect "readme demo: the pr-groups group passes" 0 '^ok   readme demo: pr-groups$' sh "$here/readme_demo_test.sh" pr-groups
+expect "readme demo: the pr-claims group passes" 0 '^ok   readme demo: pr-claims$' sh "$here/readme_demo_test.sh" pr-claims
+expect "readme demo: the design-gif group passes" 0 '^ok   readme demo: design-gif$' sh "$here/readme_demo_test.sh" design-gif
+expect "readme demo: the pr-tdd group passes" 0 '^ok   readme demo: pr-tdd$' sh "$here/readme_demo_test.sh" pr-tdd
+
+# The scanner reads bytes in the C locale (tools/scan_locale_test.sh): a
+# range of invalid UTF-8 bytes, a failing step, and the pull request scan.
+expect "scan locale: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/scan_locale_test.sh" nope
+expect "scan locale: the bytes group passes" 0 "^ok   scan locale: bytes$" sh "$here/scan_locale_test.sh" bytes
+expect "scan locale: the steps group passes" 0 "^ok   scan locale: steps$" sh "$here/scan_locale_test.sh" steps
+expect "scan locale: the pr-failure group passes" 0 "^ok   scan locale: pr-failure$" sh "$here/scan_locale_test.sh" pr-failure
+expect "scan locale: the pr-locale group passes" 0 "^ok   scan locale: pr-locale$" sh "$here/scan_locale_test.sh" pr-locale
+expect "scan locale: the docs group passes" 0 "^ok   scan locale: docs$" sh "$here/scan_locale_test.sh" docs
+expect "scan locale: the backlog group passes" 0 "^ok   scan locale: backlog$" sh "$here/scan_locale_test.sh" backlog
+
+# The change tools-test-speed (tools/tools_speed_test.sh): the tools tests keep off
+# the real build stamp, TOOLS_TEST_ONLY scopes a run, and an unknown group is refused.
+expect "tools speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/tools_speed_test.sh" nope
+expect "tools speed: the stamp group passes" 0 "^ok   tools speed: stamp$" sh "$here/tools_speed_test.sh" stamp
+expect "tools speed: the filter group passes" 0 "^ok   tools speed: filter$" sh "$here/tools_speed_test.sh" filter
+expect "tools speed: the scope-map group passes" 0 "^ok   tools speed: scope-map$" sh "$here/tools_speed_test.sh" scope-map
+expect "tools speed: the scope-all group passes" 0 "^ok   tools speed: scope-all$" sh "$here/tools_speed_test.sh" scope-all
+expect "tools speed: the changed group passes" 0 "^ok   tools speed: changed$" sh "$here/tools_speed_test.sh" changed
+expect "tools speed: the full group passes" 0 "^ok   tools speed: full$" sh "$here/tools_speed_test.sh" full
+expect "tools speed: the contributor group passes" 0 "^ok   tools speed: contributor$" sh "$here/tools_speed_test.sh" contributor
+expect "tools speed: the scoped-docs group passes" 0 "^ok   tools speed: scoped-docs$" sh "$here/tools_speed_test.sh" scoped-docs
+expect "tools speed: the times group passes" 0 "^ok   tools speed: times$" sh "$here/tools_speed_test.sh" times
+expect "tools speed: the workflow-shards group passes" 0 "^ok   tools speed: workflow-shards$" sh "$here/tools_speed_test.sh" workflow-shards
+expect "tools speed: the design group passes" 0 "^ok   tools speed: design$" sh "$here/tools_speed_test.sh" design
+expect "tools speed: the order group passes" 0 "^ok   tools speed: order$" sh "$here/tools_speed_test.sh" order
+expect "tools speed: the order-slices group passes" 0 "^ok   tools speed: order-slices$" sh "$here/tools_speed_test.sh" order-slices
+expect "tools speed: the wired group passes" 0 "^ok   tools speed: wired$" sh "$here/tools_speed_test.sh" wired
+expect "tools speed: the workflow-empty group passes" 0 "^ok   tools speed: workflow-empty$" sh "$here/tools_speed_test.sh" workflow-empty
+
+# What a case sees of the scoping: none of it (tools/tools_speed_test.sh env).
+section env_check
+expect "tools-test: a case sees no TOOLS_TEST_ONLY, TOOLS_TEST_LIST, or TOOLS_TEST_TIMES" 0 '^none none none$' sh -c 'echo "${TOOLS_TEST_ONLY:-none} ${TOOLS_TEST_LIST:-none} ${TOOLS_TEST_TIMES:-none}"'
+expect "tools speed: the env group passes" 0 "^ok   tools speed: env$" sh "$here/tools_speed_test.sh" env
+expect "tools speed: the rows group passes" 0 "^ok   tools speed: rows$" sh "$here/tools_speed_test.sh" rows
+
+# The tools tests the way CI runs them (tools/tools_ci.sh, make tools-test-ci).
+expect "tools speed: the ci-source group passes" 0 "^ok   tools speed: ci-source$" sh "$here/tools_speed_test.sh" ci-source
+expect "tools speed: the ci-real-spinel group passes" 0 "^ok   tools speed: ci-real-spinel$" sh "$here/tools_speed_test.sh" ci-real-spinel
+expect "tools speed: the ci-fixture group passes" 0 "^ok   tools speed: ci-fixture$" sh "$here/tools_speed_test.sh" ci-fixture
+expect "tools speed: the ci-shallow group passes" 0 "^ok   tools speed: ci-shallow$" sh "$here/tools_speed_test.sh" ci-shallow
+expect "tools speed: the ci-docs group passes" 0 "^ok   tools speed: ci-docs$" sh "$here/tools_speed_test.sh" ci-docs
+expect "tools speed: the ci-make-env group passes" 0 "^ok   tools speed: ci-make-env$" sh "$here/tools_speed_test.sh" ci-make-env
+expect "tools speed: the ci-env group passes" 0 "^ok   tools speed: ci-env$" sh "$here/tools_speed_test.sh" ci-env
+expect "tools speed: the ci-trap group passes" 0 "^ok   tools speed: ci-trap$" sh "$here/tools_speed_test.sh" ci-trap
+expect "tools speed: the scope-deleted group passes" 0 "^ok   tools speed: scope-deleted$" sh "$here/tools_speed_test.sh" scope-deleted
+expect "tools speed: the times-relative group passes" 0 "^ok   tools speed: times-relative$" sh "$here/tools_speed_test.sh" times-relative
+expect "tools speed: the stamp-trap group passes" 0 "^ok   tools speed: stamp-trap$" sh "$here/tools_speed_test.sh" stamp-trap
+expect "tools speed: the scope-empty group passes" 0 "^ok   tools speed: scope-empty$" sh "$here/tools_speed_test.sh" scope-empty
+expect "tools speed: the ci-trap-fg group passes" 0 "^ok   tools speed: ci-trap-fg$" sh "$here/tools_speed_test.sh" ci-trap-fg
+expect "tools speed: the stamp-lock group passes" 0 "^ok   tools speed: stamp-lock$" sh "$here/tools_speed_test.sh" stamp-lock
+expect "tools speed: the stamp-steal group passes" 0 "^ok   tools speed: stamp-steal$" sh "$here/tools_speed_test.sh" stamp-steal
+expect "tools speed: the workflow-shards-bad group passes" 0 "^ok   tools speed: workflow-shards-bad$" sh "$here/tools_speed_test.sh" workflow-shards-bad
+expect "tools speed: the design-found group passes" 0 "^ok   tools speed: design-found$" sh "$here/tools_speed_test.sh" design-found
+expect "tools speed: the stamp-serial group passes" 0 "^ok   tools speed: stamp-serial$" sh "$here/tools_speed_test.sh" stamp-serial
+expect "tools speed: the deferred-served group passes" 0 "^ok   tools speed: deferred-served$" sh "$here/tools_speed_test.sh" deferred-served
+
+# The measurement of the change make-test-workflow (tools/test_timing_test.sh):
+# the seconds of each test, make test-one's report, the report and the ranking
+# of tools/test_timing.sh, make test-timing, the counts of assertions.
+section test_timing
+expect "test timing: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/test_timing_test.sh" nope
+expect "test timing: the run-times group passes" 0 "^ok   test timing: run-times$" sh "$here/test_timing_test.sh" run-times
+expect "test timing: the one-report group passes" 0 "^ok   test timing: one-report$" sh "$here/test_timing_test.sh" one-report
+expect "test timing: the report group passes" 0 "^ok   test timing: report$" sh "$here/test_timing_test.sh" report
+expect "test timing: the slowest group passes" 0 "^ok   test timing: slowest$" sh "$here/test_timing_test.sh" slowest
+expect "test timing: the target group passes" 0 "^ok   test timing: target$" sh "$here/test_timing_test.sh" target
+expect "test timing: the counts group passes" 0 "^ok   test timing: counts$" sh "$here/test_timing_test.sh" counts
+expect "test timing: the design group passes" 0 "^ok   test timing: design$" sh "$here/test_timing_test.sh" design
+# the record of the assertions: no test of the tree has fewer than at the base of the branch
+expect "test timing: no test lost an assertion against the base" 0 "^counts: " sh -c 'cd "$1" && sh tools/test_timing.sh counts row' _ "$here/.."
+
+# The up-to-date check of the change make-test-workflow (tools/up_to_date.sh):
+# when a compiled binary is current for everything its program loads, and the
+# compiles of the Makefile that skip one nothing changed.
+section up_to_date
+expect "up to date: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/up_to_date_test.sh" nope
+expect "up to date: the check group passes" 0 "^ok   up to date: check$" sh "$here/up_to_date_test.sh" check
+expect "up to date: the stamp group passes" 0 "^ok   up to date: stamp$" sh "$here/up_to_date_test.sh" stamp
+expect "up to date: the test-one group passes" 0 "^ok   up to date: test-one$" sh "$here/up_to_date_test.sh" test-one
+expect "up to date: the docs-one group passes" 0 "^ok   up to date: docs-one$" sh "$here/up_to_date_test.sh" docs-one
+expect "up to date: the figures-one group passes" 0 "^ok   up to date: figures-one$" sh "$here/up_to_date_test.sh" figures-one
+expect "up to date: the dev-compile group passes" 0 "^ok   up to date: dev-compile$" sh "$here/up_to_date_test.sh" dev-compile
+expect "up to date: the types-gen-config group passes" 0 "^ok   up to date: types-gen-config$" sh "$here/up_to_date_test.sh" types-gen-config
+expect "up to date: the steps group passes" 0 "^ok   up to date: steps$" sh "$here/up_to_date_test.sh" steps
+expect "up to date: the docs-makefile group passes" 0 "^ok   up to date: docs-makefile$" sh "$here/up_to_date_test.sh" docs-makefile
+expect "up to date: the figures-makefile group passes" 0 "^ok   up to date: figures-makefile$" sh "$here/up_to_date_test.sh" figures-makefile
+expect "up to date: the runner-path group passes" 0 "^ok   up to date: runner-path$" sh "$here/up_to_date_test.sh" runner-path
+expect "up to date: the single-path group passes" 0 "^ok   up to date: single-path$" sh "$here/up_to_date_test.sh" single-path
+expect "up to date: the both-paths group passes" 0 "^ok   up to date: both-paths$" sh "$here/up_to_date_test.sh" both-paths
+expect "up to date: the docs-runner group passes" 0 "^ok   up to date: docs-runner$" sh "$here/up_to_date_test.sh" docs-runner
+expect "up to date: the figures-runner group passes" 0 "^ok   up to date: figures-runner$" sh "$here/up_to_date_test.sh" figures-runner
+expect "up to date: the guard-key group passes" 0 "^ok   up to date: guard-key$" sh "$here/up_to_date_test.sh" guard-key
+
+# The faster suite of the change make-test-workflow (tools/suite_faster_test.sh):
+# the row that fails when the assertions of a test dropped against the record,
+# and each gain the design names for the tools tests, the generators check,
+# and the test run.
+section suite_faster
+expect "suite faster: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/suite_faster_test.sh" nope
+expect "suite faster: the counts-row group passes" 0 "^ok   suite faster: counts-row$" sh "$here/suite_faster_test.sh" counts-row
+expect "suite faster: the tools-gain group passes" 0 "^ok   suite faster: tools-gain$" sh "$here/suite_faster_test.sh" tools-gain
+expect "suite faster: the generators-gain group passes" 0 "^ok   suite faster: generators-gain$" sh "$here/suite_faster_test.sh" generators-gain
+expect "suite faster: the harness-gain group passes" 0 "^ok   suite faster: harness-gain$" sh "$here/suite_faster_test.sh" harness-gain
+expect "suite faster: the deferred-frame group passes" 0 "^ok   suite faster: deferred-frame$" sh "$here/suite_faster_test.sh" deferred-frame
+expect "suite faster: the generators-owner group passes" 0 "^ok   suite faster: generators-owner$" sh "$here/suite_faster_test.sh" generators-owner
+expect "suite faster: the generators-takeover group passes" 0 "^ok   suite faster: generators-takeover$" sh "$here/suite_faster_test.sh" generators-takeover
+expect "suite faster: the deferred-stamps group passes" 0 "^ok   suite faster: deferred-stamps$" sh "$here/suite_faster_test.sh" deferred-stamps
+expect "suite faster: the gitconfig-count group passes" 0 "^ok   suite faster: gitconfig-count$" sh "$here/suite_faster_test.sh" gitconfig-count
+expect "suite faster: the generators-nopid group passes" 0 "^ok   suite faster: generators-nopid$" sh "$here/suite_faster_test.sh" generators-nopid
+expect "suite faster: the gitconfig-zeros group passes" 0 "^ok   suite faster: gitconfig-zeros$" sh "$here/suite_faster_test.sh" gitconfig-zeros
+expect "suite faster: the generators-staleclaim group passes" 0 "^ok   suite faster: generators-staleclaim$" sh "$here/suite_faster_test.sh" generators-staleclaim
+expect "suite faster: the generators-reapclaim group passes" 0 "^ok   suite faster: generators-reapclaim$" sh "$here/suite_faster_test.sh" generators-reapclaim
+expect "suite faster: the generators-pidreuse group passes" 0 "^ok   suite faster: generators-pidreuse$" sh "$here/suite_faster_test.sh" generators-pidreuse
+
+# The workflow's own steps of the change make-test-workflow
+# (tools/workflow_steps_test.sh): the proposals with their seconds per
+# delivery, the documented commands, and the approval each change to
+# deliver.js or tools/workflow.sh waits for.
+section workflow_steps
+expect "workflow steps: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/workflow_steps_test.sh" nope
+expect "workflow steps: the proposals group passes" 0 "^ok   workflow steps: proposals$" sh "$here/workflow_steps_test.sh" proposals
+expect "workflow steps: the docs-commands group passes" 0 "^ok   workflow steps: docs-commands$" sh "$here/workflow_steps_test.sh" docs-commands
+expect "workflow steps: the approved-or-deferred group passes" 0 "^ok   workflow steps: approved-or-deferred$" sh "$here/workflow_steps_test.sh" approved-or-deferred
+
+settle_pool
+if [ -n "$only" ]; then
+  echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
+fi
+if [ -n "$only" ] && [ "$total" -eq 0 ]; then
+  # a group the map knows (a new tools test script) that no row runs
+  echo "no row runs group: $only"
+  exit 1
+fi
+if [ -n "$list_mode" ]; then
+  echo "$total rows listed"
+  exit 0
+fi
 echo "$passed/$total passed"
 test "$passed" -eq "$total"

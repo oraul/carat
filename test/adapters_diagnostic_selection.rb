@@ -23,6 +23,7 @@ module AdaptersDiagnosticSelectionTest
   # A state over three lines, the second holding an error from its column 3,
   # the cursor on the first, the mode and the selection's head as given: a
   # frame of it drawn at 6 rows by 30 columns.
+  #: (Symbol, Integer, Integer) -> Carat::Domain::Frame
   def self.frame_of(mode, head_row, head_col)
     buffer = D::Buffer.new(lines: ["ab cd ef", "gh ij kl", "mn op"], path: "a.rb", line_ending: "\n")
     options = D::Options.new
@@ -47,16 +48,19 @@ module AdaptersDiagnosticSelectionTest
 
   # The group of the cell at a text column of a frame row, the text
   # starting where the first row's first character is.
+  #: (Carat::Domain::Frame, Integer, Integer) -> Integer
   def self.group_at(frame, row, col)
     start = frame.row_text(0).index("ab") || 0
     frame.cell(row, start + col).hl
   end
 
   # The groups of the cells at columns 2, 3, and 7 of row 1, joined.
+  #: (Carat::Domain::Frame) -> String
   def self.row_one(frame)
     "#{group_at(frame, 1, 2)}/#{group_at(frame, 1, 3)}/#{group_at(frame, 1, 7)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_diagnostic_selection")
 

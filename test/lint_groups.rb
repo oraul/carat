@@ -15,21 +15,25 @@ module LintGroupsTest
   # comma-joined list, in a map text, joined with a bar. A typed helper: a
   # table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (untyped, untyped) -> String # a table value is mixed
   def self.problems(files, text)
     LintTest.map_group_problems(files.to_s.split(","), text.to_s).join("|")
   end
 
   # The map text of the rows: a layer with an Edits group and a Drawing group
   # holding the given entry lines.
+  #: (String, String) -> String
   def self.map(edits, drawing)
     "# Map\n\n## Domain\n\n### Edits\n\nBelongs: edits.\n\nStays out: drawing.\n\nUses: none\n\n#{edits}\n## Adapters\n\n### Drawing\n\nBelongs: frames.\n\nStays out: edits.\n\nUses: Edits\n\n#{drawing}"
   end
 
   # The problems of the real map against every file of the five roots.
+  #: () -> Array[String]
   def self.real
     LintTest.map_group_problems(LintTest.map_files, File.read(LintTest::MAP).to_s)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_groups")
     one = map("- `carat/a.rb`: `A`\n- `carat/b.rb`\n", "- `carat/c.rb`\n")

@@ -12,6 +12,7 @@ module EditorRecentFilesTest
   STATE = "/home/user/.local/state/carat/recent_files"
 
   # /p with the files of an earlier session and /q, another project.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/p")
@@ -23,6 +24,7 @@ module EditorRecentFilesTest
   end
 
   # An editor with the finder over the files, started on path.
+  #: (Carat::Doubles::MemoryFiles, String) -> Carat::Doubles::EditorHarness
   def self.start(files, path)
     h = Carat::Doubles::EditorHarness.with_plugins(files, 24, 80, [Carat::Plugins::Finder::Plugin.new])
     h.open(path.to_s)
@@ -30,6 +32,7 @@ module EditorRecentFilesTest
   end
 
   # The first float as its title, "|", and its rows without the query.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.picker(h)
     layer = h.state.tab.floats
     return "none" if layer.count == 0
@@ -39,12 +42,14 @@ module EditorRecentFilesTest
   end
 
   # The recent files picker's float after Space f r.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.recent(h)
     h.type("<Space>fr")
     picker(h)
   end
 
   # A session over the files that ends after opening each path in turn.
+  #: (Carat::Doubles::MemoryFiles, String, Array[String]) -> Carat::Doubles::EditorHarness
   def self.session(files, first, others)
     h = start(files, first)
     i = 0
@@ -56,6 +61,7 @@ module EditorRecentFilesTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_recent_files")
 

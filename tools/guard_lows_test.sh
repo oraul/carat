@@ -236,13 +236,13 @@ group_paste_reads() {
 }
 
 # The two comments name the deferred entry for the swap between check and
-# act, and the entry is in docs/sprints/deferred.md.
+# act, and the entry is in docs/deferred.md.
 group_deferred_links() {
   check "deferred-links: deferred.md holds the entry" 0 '^yes$' \
-    sh -c 'grep -q -x -F -e "## Rename and delete still follow a directory swapped for a link" "$1" && echo yes' _ "$root/docs/sprints/deferred.md"
+    sh -c 'grep -q -x -F -e "## Rename and delete still follow a directory swapped for a link" "$1" && echo yes' _ "$root/docs/deferred.md"
   for f in delete_path rename_path; do
     check "deferred-links: $f names the entry, not a later change" 0 '^yes$' \
-      sh -c 'c=$(tr "\n#" "  " < "$1" | tr -s " "); case $c in *"in a later change"*) exit 1 ;; *"is recorded in docs/sprints/deferred.md"*) echo yes ;; esac' _ "$root/carat/use_cases/files/$f.rb"
+      sh -c 'c=$(tr "\n#" "  " < "$1" | tr -s " "); case $c in *"in a later change"*) exit 1 ;; *"is recorded in docs/deferred.md"*) echo yes ;; esac' _ "$root/carat/use_cases/files/$f.rb"
   done
 }
 

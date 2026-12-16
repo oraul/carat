@@ -25,8 +25,7 @@ module EditorFinderGrepCancelTest
       @reads = 0
     end
 
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       @reads += 1
       super(path, limit)
@@ -198,6 +197,7 @@ module EditorFinderGrepCancelTest
     [before, r.files.reads]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_grep_cancel")
 

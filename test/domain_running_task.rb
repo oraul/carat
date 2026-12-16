@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/running_task"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -8,6 +8,7 @@ module DomainRunningTaskTest
   # A running task's readers carry names no other class of the program
   # shares, so a call through a list of tasks resolves (a shared name
   # leaves it unresolved, and a build fails on it: docs/spinel-notes.md).
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_running_task")
 

@@ -11,7 +11,7 @@ module Carat
     # Each named command is registered with a short description, which
     # the command palette shows beside it, as an action is.
     class ExTable
-      # @rbs @handlers: Array[untyped]
+      # @rbs @handlers: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @index: Hash[String, Integer]
       # @rbs @names: Array[String]
       # @rbs @full_names: Array[String]
