@@ -842,8 +842,9 @@ names_group() {
 }
 
 # group_pr_text: the change's pr.md says "of the N tasks" with N the number of
-# tasks its tasks.md holds, and names every group of this script's header, so
-# the pull request text does not lag the tasks and groups added after it.
+# tasks its tasks.md holds, and names every group that script had when the
+# change was archived (a fixed list: the header of this script has grown with
+# later changes, and an archived pr.md is not edited).
 group_pr_text() {
   dir=$(ls -d openspec/changes/spinel-bump-two openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two 2> /dev/null | head -1)
   if [ -z "$dir" ] || [ ! -f "$dir/pr.md" ] || [ ! -f "$dir/tasks.md" ]; then
@@ -856,7 +857,7 @@ group_pr_text() {
     echo "fail: $dir/pr.md does not say every one of the $count tasks"
     fail=1
   fi
-  listed=$(grep -E '^# groups: ' "$0" | sed 's/^# groups: //')
+  listed="pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash"
   for g in $listed; do
     if ! names_group "$(grep -E '^- Run the groups ' "$dir/pr.md")" "$g"; then
       echo "fail: $dir/pr.md names no group $g of this script"
