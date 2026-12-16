@@ -7,7 +7,7 @@
 
 ## 2. The tdd proof overlapping the compile stages, measured
 
-- [ ] 2.1 design.md records at the pin the seconds of a verify pass, the analysis ratios, and the ratios of the seven upstream probes with and without the proof overlapping the compile stages, three runs each with the load [sprint 1] (test: sh tools/verify_speed_test.sh overlap-design)
+- [x] 2.1 design.md records at the pin the seconds of a verify pass, the analysis ratios, and the ratios of the seven upstream probes with and without the proof overlapping the compile stages, three runs each with the load [sprint 1] (test: sh tools/verify_speed_test.sh overlap-design)
 - [ ] 2.2 The tdd proof starts when verify starts and is waited on after the compile stages and before tools-test, or after the last stage when the list has no tools-test, its labels kept [sprint 1] (test: sh tools/workflow_test.sh verify-overlap)
 - [ ] 2.3 A refusal, a run that ended without its run-exit line, or a moved head still fails the pass, and a stage that fails while the proof runs ends the pass at once [sprint 1] (test: sh tools/workflow_test.sh verify-overlap-fail)
 - [ ] 2.4 A change whose tasks name a timed upstream-* probe in a test command runs the proof alone, after the last stage, as today [sprint 1] (test: sh tools/workflow_test.sh verify-overlap-probe)
