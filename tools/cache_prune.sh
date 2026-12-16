@@ -4,6 +4,10 @@
 #   removes the objects of the cache DIR (SPINEL_CACHE_DIR) whose access time
 #   is older than DAYS days, a whole number from 1, and says the size, the
 #   number of objects, and the free space before and after.
+#   It removes nothing, and says why, while a compile uses the cache: a spin,
+#   a spinel, or a C compiler process whose cache is DIR (SPINEL_CACHE_DIR,
+#   else XDG_CACHE_HOME/spinel, else HOME/.cache/spinel, as Spinel reads them),
+#   or one whose environment cannot be read, which may be.
 # Exit: 0 pruned, 1 refused (nothing removed), 2 a bad argument.
 set -u
 
@@ -17,6 +21,56 @@ case $days in
 esac
 [ -n "$dir" ] || { echo "usage: sh tools/cache_prune.sh DIR DAYS" >&2; exit 2; }
 
+phys=$(cd "$dir" 2> /dev/null && pwd -P) || phys=$dir
+
+# resolve CWD PATH: PATH as a physical directory, from CWD when it is relative,
+# or as written when it is none.
+resolve() {
+  case $2 in
+    /*) r=$(cd "$2" 2> /dev/null && pwd -P) ;;
+    *) r=$(cd "$1" 2> /dev/null && cd "$2" 2> /dev/null && pwd -P) ;;
+  esac
+  printf '%s' "${r:-$2}"
+}
+
+# using_cache: prints "NAME, pid N" of the first compile process that uses the
+# cache and returns 0, or returns 1 when none does.
+using_cache() {
+  for p in /proc/[0-9]*; do
+    read -r comm < "$p/comm" 2> /dev/null || continue
+    case $comm in
+      spin | spinel | spinel-* | cc | c99 | gcc | gcc-* | clang | clang-* | cc1 | cc1plus | tcc | collect2 | ld | as | *-gcc | *-gcc-*) ;;
+      *) continue ;;
+    esac
+    pid=${p#/proc/}
+    if ! env_text=$(tr '\0' '\n' < "$p/environ" 2> /dev/null); then
+      [ -d "$p" ] || continue
+      printf '%s, pid %s' "$comm" "$pid"
+      return 0
+    fi
+    pick() { printf '%s\n' "$env_text" | sed -n "s/^$1=//p" | head -n 1; }
+    eff=$(pick SPINEL_CACHE_DIR)
+    if [ -z "$eff" ]; then
+      xdg=$(pick XDG_CACHE_HOME)
+      home=$(pick HOME)
+      if [ -n "$xdg" ]; then eff=$xdg/spinel; elif [ -n "$home" ]; then eff=$home/.cache/spinel; else continue; fi
+    fi
+    if [ "$(resolve "$(readlink "$p/cwd" 2> /dev/null || echo /)" "$eff")" = "$phys" ]; then
+      printf '%s, pid %s' "$comm" "$pid"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# refuse_running: refuses, removing nothing, while a compile uses the cache.
+refuse_running() {
+  if who=$(using_cache); then
+    echo "cache-prune: refused: a compile is running that uses the cache ($who), nothing was removed" >&2
+    exit 1
+  fi
+}
+
 # record WHAT: the size (KiB), the objects, and the free space (KiB) of the cache.
 record() {
   kib=$(du -sk "$dir" | awk '{ print $1 }')
@@ -26,7 +80,15 @@ record() {
 }
 
 minutes=$((days * 1440))
+refuse_running
 record before
-removed=$(find "$dir" -type f -name '*.o' -amin "+$minutes" -print -exec rm -f -- {} + | wc -l | tr -d ' ')
+list=$(mktemp "${TMPDIR:-/tmp}/carat-cache-prune.XXXXXX")
+trap 'rm -f "$list"' EXIT
+trap 'exit 1' HUP INT TERM
+find "$dir" -type f -name '*.o' -amin "+$minutes" -print0 > "$list"
+removed=$(tr -cd '\0' < "$list" | wc -c | tr -d ' ')
+# a compile may have started while the list was made
+refuse_running
+[ "$removed" -eq 0 ] || xargs -0 rm -f -- < "$list"
 echo "cache-prune: removed $removed objects not read in $days days"
 record after
