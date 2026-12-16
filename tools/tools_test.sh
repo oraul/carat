@@ -2422,6 +2422,35 @@ printf -- '| d6d4a5f0 | before | one test | cold | 41 |\n- The figures at d6d4a5
 expect "spinel pin: a table row of figures at the old pin passes the pin-cites group" 0 '^ok   spinel pin: pin-cites$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_row" "$here/spinel_pin_test.sh"
 expect "spinel pin: a line of text citing the old pin beside a table row fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:2 cites d6d4a5f0 with no 22c7b3d3$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_text" "$here/spinel_pin_test.sh"
 
+# The concurrency group: the architecture names the pin in each section, and
+# the design records the source of Spinel each fact was confirmed against.
+mkdir -p "$work/spinel_conc_ok/docs" "$work/spinel_conc_nosec/docs" "$work/spinel_conc_nosource/docs"
+for kind in ok nosec nosource; do
+  mkdir -p "$work/spinel_conc_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '## Principles\n\nRactor has no runtime at 22c7b3d3, threads and queues carry the servers.\n\n'
+    printf '## Spinel rules\n\n- lint-checked: no Ractor, no runtime at 22c7b3d3.\n- review: threads, checked at 22c7b3d3, no global lock, M:N, work stealing, preemption.\n\n'
+    printf '## Concurrency\n\nM:N at 22c7b3d3, true parallelism, sleep and blocking IO park, Fiber.scheduler, Ractor has no runtime.\n\n'
+    printf '## Decisions\n\nAt 22c7b3d3 Ractor has no runtime, Fiber.scheduler is always nil, M:N.\n'
+  } > "$work/spinel_conc_$kind/docs/architecture.md"
+done
+{
+  printf '# Design\n\n## The concurrency facts at the pin\n\n- Pinned: %s\n' "$cc_pin"
+  for label in ractor fiber-scheduler threads scheduler-aware-io; do
+    printf -- '- %s: read in docs/limitations.md of the checkout.\n' "$label"
+  done
+} > "$work/spinel_conc_ok/openspec/changes/spinel-bump-three/design.md"
+printf '# Design\n\n## Other\n' > "$work/spinel_conc_nosec/openspec/changes/spinel-bump-three/design.md"
+{
+  printf '# Design\n\n## The concurrency facts at the pin\n\n- Pinned: %s\n' "$cc_pin"
+  for label in ractor fiber-scheduler threads scheduler-aware-io; do
+    printf -- '- %s: believed.\n' "$label"
+  done
+} > "$work/spinel_conc_nosource/openspec/changes/spinel-bump-three/design.md"
+expect "spinel pin: an architecture at the pin and a design naming each source pass the concurrency group" 0 '^ok   spinel pin: concurrency$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_conc_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section of the concurrency facts fails the concurrency group" 1 '^fail: .* holds no section ## The concurrency facts at the pin$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_conc_nosec" "$here/spinel_pin_test.sh"
+expect "spinel pin: a concurrency fact with no source fails the concurrency group" 1 "^fail: the line '- ractor: ...' names no source of Spinel it was confirmed against\$" sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_conc_nosource" "$here/spinel_pin_test.sh"
+
 # The poly-slice group: the design records, under ## The two-argument slices at
 # the pin, that no receiver is left to type at the pin, or each one typed.
 expect "spinel pin: a directory without the change's design fails the poly-slice group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
