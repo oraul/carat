@@ -28,15 +28,16 @@ FILE       ?= README.md
 # (no Transaction for a motion, no copy of the bytes of a read), so the
 # budget is 24.
 ALLOC_BUDGET ?= 24
-# The most objects one key of the float, finder, palette, grep, reading, and
-# command-line popup scenarios may allocate, as name:maximum pairs: each is
-# about 1.6 times its figure at the commit that set it (21.0, 383.0, 287.5,
-# grep 684.0, reading 21.8, cmdline-tab 79.5), so a doubled figure fails;
-# the finder's is one above its figure, since the rows it styles must not
-# cost more than main's, and the grep's one above its 527.5, since grep-speed
-# (the search keeps what a backspace takes back) lowered it from 1100, and the
-# grep-paste's one above its 320.5, the one search and prompt update a paste of
-# a string into the grep picker costs (it was 2097.5 with one per character).
+# The most objects one key of the float, finder, palette, grep, grep-paste,
+# reading, and command-line popup scenarios may allocate, as name:maximum
+# pairs: the float's, the palette's, the reading's, and the command line's are
+# about 1.6 times their figures at the commit that set them (21.0, 287.5,
+# 21.8, 79.5), so a doubled figure fails; the finder's is one above its figure
+# of 383.0, since the rows it styles must not cost more than main's, the
+# grep's one above its 527.5, since grep-speed (the search keeps what a
+# backspace takes back) lowered it from 1100, and the grep-paste's one above
+# its 320.5, the one search and prompt update a paste of a string into the
+# grep picker costs (it was 2097.5 with one per character).
 SCENARIO_BUDGETS ?= lh-float:34 finder:384 palette:450 grep:528 reading:35 cmdline-tab:128 grep-paste:321
 # The test runner: every test program under test/ in four Spinel programs,
 # the shards test/runner/shard_K.rb, compiled side by side by make test-build
