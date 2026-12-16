@@ -2315,6 +2315,30 @@ expect "spinel pin: a design pinning a commit in full passes the newest group" 0
 expect "spinel pin: a design pinning the commit of the earlier run fails the newest group" 1 '^fail: the design pins 5d4a28885c4a22bf633db91e758fa282afafa9c6, the commit of an earlier run or the old pin, not the newest$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_newest_old" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design naming the commit short fails the newest group" 1 "^fail: ## The pin has no line '- Pinned: COMMIT' with the commit in full$" sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_newest_short" "$here/spinel_pin_test.sh"
 
+# The alias-cc group: the design records, under ## The cc failures at the pin,
+# the two failures of the C compiler the pin brings, with the lines that fail.
+expect "spinel pin: a directory without the change's design fails the alias-cc group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## The cc failures at the pin fails the alias-cc group" 1 '^fail: .* holds no section ## The cc failures at the pin$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_cc_ok" "$work/spinel_cc_bare"
+cc_pin=22c7b3d31bb98d5a77fa637f91d336e591135688
+for kind in ok bare; do
+  mkdir -p "$work/spinel_cc_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '# Design\n\n## The cc failures at the pin\n\nAt %s:\n\n' "$cc_pin"
+    if [ "$kind" = ok ]; then
+      printf -- '- Walker: sp_Walker_initialize_entry assigns an sp_oint to an sp_int member, walker.rb:24\n'
+      printf -- '- MessageHistory: sp_MessageHistory_initialize_entry1 assigns an sp_int to an sp_StrArray member, -Werror=int-conversion, message_history.rb:19\n'
+    else
+      printf -- '- Walker: sp_Walker_initialize_entry, walker.rb:24\n'
+    fi
+  } > "$work/spinel_cc_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+sed -i "s/$cc_pin/0123456789abcdef0123456789abcdef01234567/" "$work/spinel_cc_bare/openspec/changes/spinel-bump-three/design.md"
+printf 'spinel-rev:\n\t@echo %s\n' "$cc_pin" > "$work/spinel_cc_ok/Makefile"
+expect "spinel pin: a design recording both cc failures passes the alias-cc group" 0 '^ok   spinel pin: alias-cc$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design without the MessageHistory line fails the alias-cc group" 1 "^fail: ## The cc failures at the pin has no line '- MessageHistory: ...' naming sp_MessageHistory_initialize_entry1$" sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design that does not name the pin fails the alias-cc group" 1 '^fail: ## The cc failures at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
+
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
 expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope

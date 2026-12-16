@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -210,6 +210,46 @@ group_newest() {
     echo "fail: the Spinel checkout $src holds no commit $commit"
     fail=1
   fi
+}
+
+# group_alias_cc: the design records, under "## The cc failures at the pin", the
+# failures of the C compiler at the pin that this change fixes in carat's code:
+# a line "- Walker: ..." naming sp_Walker_initialize_entry, the sp_oint it
+# assigns to an sp_int member, and walker.rb:24; a line "- MessageHistory: ..."
+# naming sp_MessageHistory_initialize_entry1, the sp_int it assigns to an
+# sp_StrArray, -Werror=int-conversion, and message_history.rb:19; and the pin in
+# full, which is the commit the failures were seen at.
+group_alias_cc() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The cc failures at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The cc failures at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The cc failures at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  line=$(printf '%s\n' "$sec" | grep -E '^- Walker: ' | head -1)
+  for word in sp_Walker_initialize_entry sp_oint sp_int walker.rb:24; do
+    case $line in
+      *"$word"*) ;;
+      *) echo "fail: ## The cc failures at the pin has no line '- Walker: ...' naming $word"; fail=1 ;;
+    esac
+  done
+  line=$(printf '%s\n' "$sec" | grep -E '^- MessageHistory: ' | head -1)
+  for word in sp_MessageHistory_initialize_entry1 sp_StrArray sp_int -Werror=int-conversion message_history.rb:19; do
+    case $line in
+      *"$word"*) ;;
+      *) echo "fail: ## The cc failures at the pin has no line '- MessageHistory: ...' naming $word"; fail=1 ;;
+    esac
+  done
 }
 
 # group_rounds: Spinel's analysis of the test runner needs no more than the
@@ -829,7 +869,7 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header generator gate newest rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -840,6 +880,7 @@ for g in $groups; do
     generator) group_generator ;;
     gate) group_gate ;;
     newest) group_newest ;;
+    alias-cc) group_alias_cc ;;
     rounds) group_rounds ;;
     timing) group_timing ;;
     facts) group_facts ;;
