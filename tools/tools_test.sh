@@ -284,6 +284,7 @@ expect "verify speed: the joint-target group passes" 0 "^ok   verify speed: join
 expect "verify speed: the prune-design group passes" 0 "^ok   verify speed: prune-design$" sh "$here/verify_speed_test.sh" prune-design
 expect "verify speed: the prune-age group passes" 0 "^ok   verify speed: prune-age$" sh "$here/verify_speed_test.sh" prune-age
 expect "verify speed: the prune-running group passes" 0 "^ok   verify speed: prune-running$" sh "$here/verify_speed_test.sh" prune-running
+expect "verify speed: the prune-noatime group passes" 0 "^ok   verify speed: prune-noatime$" sh "$here/verify_speed_test.sh" prune-noatime
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"

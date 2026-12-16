@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running
+#         prune-design prune-age prune-running prune-noatime
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -875,7 +875,64 @@ group_prune_running() {
   same "a compile that has ended does not stop the prune" 0 "$st"
   same "the prune after the compile ended removed the old object" "" "$(prune_left other)"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running}
+
+# group_prune_noatime: the prune refuses, removing nothing and saying so, on a
+# mount with noatime, whose access times say nothing, or when it cannot read the
+# mount options, takes the options of the longest mount point that holds the
+# cache (a mount point that only starts like its path does not count), and reads
+# relatime as day-grained: an object counts as not read in N days only past N
+# and one more day, since the kernel moves an access time forward at most once
+# a day.
+group_prune_noatime() {
+  prune_mounts
+  here_phys=$(cd "$work" && pwd -P)
+  prune_stub at
+  prune_obj at ab/old.o 40
+  prune_run noatime "$work/at/cache" 7
+  same "a mount with noatime refuses the prune" 1 "$st"
+  matches "the refusal says noatime" '^cache-prune: refused: the cache is on a mount with noatime, whose access times say nothing, nothing was removed$' "$out"
+  same "a prune refused for noatime removed nothing" "./ab/old.o " "$(prune_left at)"
+  same "a prune refused for noatime printed no removal" 0 "$(printf '%s\n' "$out" | grep -c '^cache-prune: removed')"
+  prune_run missing "$work/at/cache" 7
+  same "mount options that cannot be read refuse the prune" 1 "$st"
+  matches "the refusal says the options cannot be read" '^cache-prune: refused: the mount options of the cache cannot be read, nothing was removed$' "$out"
+  printf '36 1 8:1 / /elsewhere rw,relatime shared:1 - ext4 /dev/sda1 rw\n' > "$work/mounts/none"
+  prune_run none "$work/at/cache" 7
+  same "a table with no mount that holds the cache refuses the prune" 1 "$st"
+  same "the refusals for options left the object" "./ab/old.o " "$(prune_left at)"
+  # the longest mount point that holds the cache decides
+  printf '36 1 8:1 / / rw,noatime - ext4 /dev/sda1 rw\n40 36 8:2 / %s rw,relatime - ext4 /dev/sdb1 rw\n' "$here_phys" > "$work/mounts/inner"
+  prune_run inner "$work/at/cache" 7
+  same "a relatime mount inside a noatime one decides" 0 "$st"
+  printf '36 1 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n40 36 8:2 / %s rw,noatime - ext4 /dev/sdb1 rw\n' "$here_phys" > "$work/mounts/innernoatime"
+  prune_stub at
+  prune_obj at ab/old.o 40
+  prune_run innernoatime "$work/at/cache" 7
+  same "a noatime mount inside a relatime one decides" 1 "$st"
+  printf '36 1 8:1 / / rw,relatime - ext4 /dev/sda1 rw\n40 36 8:2 / %sx rw,noatime - ext4 /dev/sdb1 rw\n' "$here_phys" > "$work/mounts/prefix"
+  prune_run prefix "$work/at/cache" 7
+  same "a mount point that only starts like the path of the cache does not hold it" 0 "$st"
+  # relatime is day-grained
+  prune_stub rel
+  prune_obj rel ab/a2.o 2
+  prune_obj rel ab/a75.o 7
+  prune_obj rel cd/a85.o 8
+  prune_obj rel cd/a10.o 10
+  touch -a -d "@$(( $(date +%s) - 7 * 86400 - 43200 ))" "$work/rel/cache/objects/ab/a75.o"
+  touch -a -d "@$(( $(date +%s) - 8 * 86400 - 43200 ))" "$work/rel/cache/objects/cd/a85.o"
+  prune_run relatime "$work/rel/cache" 7
+  same "a relatime mount passes" 0 "$st"
+  matches "it says the access times are day-grained and the cutoff" '^cache-prune: mounted relatime: access times are day-grained, so the cutoff is 8 days$' "$out"
+  same "relatime keeps the objects read 2 and 7.5 days ago and removes those read 8.5 and 10 days ago" "./ab/a2.o ./ab/a75.o " "$(prune_left rel)"
+  matches "it says what it removed" '^cache-prune: removed 2 objects not read in 7 days$' "$out"
+  prune_stub rel
+  prune_obj rel ab/a75.o 7
+  touch -a -d "@$(( $(date +%s) - 7 * 86400 - 43200 ))" "$work/rel/cache/objects/ab/a75.o"
+  prune_run strict "$work/rel/cache" 7
+  same "the same object read 7.5 days ago goes without relatime" "" "$(prune_left rel)"
+  same "a mount with no atime option prints no day-grain line" 0 "$(printf '%s\n' "$out" | grep -c 'day-grained')"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -892,6 +949,7 @@ for g in $groups; do
     prune-design) group_prune_design ;;
     prune-age) group_prune_age ;;
     prune-running) group_prune_running ;;
+    prune-noatime) group_prune_noatime ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
