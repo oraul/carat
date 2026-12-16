@@ -11,7 +11,9 @@ require_relative "../carat/testing"
 # those queries takes its matches back and checks no line again. Over a
 # corpus within the line budget, every line of which a search checks, what is
 # shown, the rows in their order and the counts, is what a search from
-# nothing shows, for typing, for backspace, and for a query typed again.
+# nothing shows, for typing, for backspace, and for a query typed again. Past
+# the line budget a narrowing went on past the first lines a search from
+# nothing checks, and a backspace takes back only the matches of those.
 module EditorGrepMemoTest
   # Six files of lines for the queries below, each line within the budget.
   #: (Carat::Plugins::Finder::Grep) -> void
@@ -22,6 +24,34 @@ module EditorGrepMemoTest
     grep.add_file("m.rb", ["alpha beta gamma", "alphabetical", "ALPHA", "an alpine glacier"])
     grep.add_file("lib/deep/four.rb", ["internationalization alpha", "alp", "beta"])
     grep.add_file("five.txt", ["a plain line", "alpha. beta, gamma; delta", "alphabet alpha"])
+  end
+
+  # Forty files of 1500 lines, 60,000 in all, past the line budget, the lines
+  # alternating ab and ax, and a last file holding one line abc.
+  #: (Carat::Plugins::Finder::Grep) -> void
+  def self.fill_far(grep)
+    lines = []
+    n = 0
+    while n < 1500
+      lines << (n % 2 == 0 ? "ab" : "ax")
+      n += 1
+    end
+    f = 0
+    while f < 40
+      grep.add_file("f#{f}.txt", lines)
+      f += 1
+    end
+    grep.add_file("z.txt", ["abc"])
+  end
+
+  # What a grep over the far files that never searched anything else shows
+  # for the query.
+  #: (String) -> Array[String]
+  def self.fresh_far(query)
+    grep = Carat::Plugins::Finder::Grep.new
+    fill_far(grep)
+    grep.search(query)
+    shown(grep)
   end
 
   # The counts and every row of the grep as shown.
@@ -157,6 +187,24 @@ module EditorGrepMemoTest
         t.assert_equal(before, grep.checks, "backspace #{taken} of the latest is within the kept states and checks no line")
       end
     end
+
+    # Past the line budget a search that narrowed went on past its first
+    # lines; a backspace takes back the matches of the first 30,000, the
+    # rows and counts of a search from nothing, and checks no line.
+    grep = Carat::Plugins::Finder::Grep.new
+    fill_far(grep)
+    grep.search("a")
+    grep.search("ab")
+    t.assert_equal("22500+/60001", grep.counts, "typing b after a continues the scan past the first 30,000 lines")
+    grep.search("abc")
+    t.assert_equal("1/60001", grep.counts, "typing c scans on to the last line")
+    before = grep.checks
+    grep.search("ab")
+    t.assert_equal(fresh_far("ab"), shown(grep), "a backspace past the line budget shows the rows and counts of a search from nothing")
+    t.assert_equal("15000+/60001", grep.counts, "the matches of the first 30,000 lines, the counts marked")
+    t.assert_equal(before, grep.checks, "and checks no line")
+    grep.search("a")
+    t.assert_equal(fresh_far("a"), shown(grep), "the next backspace shows the rows and counts of a search from nothing")
 
     t.finish
   end

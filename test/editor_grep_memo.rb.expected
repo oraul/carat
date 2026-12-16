@@ -52,4 +52,10 @@ ok   backspace 8 of the latest is within the kept states and checks no line
 ok   a backspace to int shows the rows of a search from nothing
 ok   a backspace to in shows the rows of a search from nothing
 ok   a backspace to i shows the rows of a search from nothing
-editor_grep_memo: 54 passed, 0 failed
+ok   typing b after a continues the scan past the first 30,000 lines
+ok   typing c scans on to the last line
+ok   a backspace past the line budget shows the rows and counts of a search from nothing
+ok   the matches of the first 30,000 lines, the counts marked
+ok   and checks no line
+ok   the next backspace shows the rows and counts of a search from nothing
+editor_grep_memo: 60 passed, 0 failed
