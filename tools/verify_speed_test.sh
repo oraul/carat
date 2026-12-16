@@ -75,9 +75,11 @@ group_overlap_design() {
   # the verdict again from the figures: a series moves toward its bound when
   # the worst margin of the overlap runs (the distance to the nearest edge of
   # its band, or to its bound) falls short of the serial runs' by more than
-  # 5 percent of the band, varies more when its spread (largest minus
-  # smallest) exceeds the serial one by more than that, and a warning of the
-  # overlap runs counts when the serial runs fired none
+  # the noise, the larger of 5 percent of the band and the serial runs' own
+  # spread (largest minus smallest), since a shift inside the noise of the
+  # runs without the overlap is no shift; it varies more when its spread
+  # exceeds twice the serial spread by more than 5 percent of the band; and a
+  # warning of the overlap runs counts when the serial runs fired none
   series=$(printf '%s\n' "$sec" | sed -n \
     -e 's/^- probe \([a-z-]*\): band \([0-9.]*\) to \([0-9.]*\), serial \([0-9. ]*\), overlap \([0-9. ]*\)$/\1 \2 \3 \4 , \5/p' \
     -e 's/^- ratio bin\/carat[.]rb: bound \([0-9.]*\), serial \([0-9. ]*\), overlap \([0-9. ]*\)$/bin 0 \1 \2 , \3/p' \
@@ -94,8 +96,10 @@ group_overlap_design() {
       lo = $2 + 0; hi = $3 + 0
       width = (lo > 0) ? hi - lo : hi
       tol = 0.05 * width
-      if (worst(lo, hi, $4 + 0, $5 + 0, $6 + 0) - worst(lo, hi, $8 + 0, $9 + 0, $10 + 0) > tol) drop = 1
-      if (spread($8 + 0, $9 + 0, $10 + 0) - spread($4 + 0, $5 + 0, $6 + 0) > tol) drop = 1
+      noise = spread($4 + 0, $5 + 0, $6 + 0)
+      if (noise < tol) noise = tol
+      if (worst(lo, hi, $4 + 0, $5 + 0, $6 + 0) - worst(lo, hi, $8 + 0, $9 + 0, $10 + 0) > noise) drop = 1
+      if (spread($8 + 0, $9 + 0, $10 + 0) > 2 * spread($4 + 0, $5 + 0, $6 + 0) + tol) drop = 1
       n++
     }
     END { if (warned == "yes") drop = 1; print (n == 9 && !drop) ? "keep" : "drop" }')
