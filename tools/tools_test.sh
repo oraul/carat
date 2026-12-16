@@ -2645,6 +2645,9 @@ expect "spinel pin: figures tests that name the recorded pin pass the recorded-p
 expect "spinel pin: a figures test that reads the Makefile's pin fails the recorded-pins group" 1 '^fail: tools/rbs_adapters_test[.]sh reads the pin of the figures it checks from the Makefile: a bump moves it, and the figures the design records stay at d6d4a5f0$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_rec_reads" "$here/spinel_pin_test.sh"
 expect "spinel pin: a figures test that names no pin fails the recorded-pins group" 1 '^fail: tools/rbs_use_cases_test[.]sh does not name the pin d6d4a5f0 of the figures it checks$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_rec_bare" "$here/spinel_pin_test.sh"
 expect "spinel pin: a missing figures test fails the recorded-pins group" 1 '^fail: tools/rbs_helpers_test[.]sh does not exist$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+# The live-pin group: the figures tests read the Makefile's pin in the row that says so.
+expect "spinel pin: the figures tests measure the pin of the Makefile in their pin row" 0 '^ok   spinel pin: live-pin$' sh -c 'cd "$1" && sh tools/spinel_pin_test.sh live-pin' _ "$here/.."
+expect "spinel pin: a missing figures test fails the live-pin group" 1 '^fail: tools/rbs_adapters_test[.]sh does not exist$' sh -c 'cd "$1" && sh "$2" live-pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.

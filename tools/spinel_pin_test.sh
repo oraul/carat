@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -645,6 +645,35 @@ group_recorded_pins() {
   done
 }
 
+# group_live_pin: the row "the Makefile names a pin" of the figures tests of the
+# typing changes (tools/rbs_*_test.sh) measures the pin the Makefile holds, not the
+# constant of the pin their figures were taken at: in a tree whose Makefile names
+# no pin, each of those groups fails the row, as rbs_helpers_test.sh's does.
+group_live_pin() {
+  sb=$upwork/live_pin
+  rm -rf "$sb"
+  mkdir -p "$sb"
+  for e in *; do
+    if [ "$e" != Makefile ]; then ln -s "$PWD/$e" "$sb/$e"; fi
+  done
+  printf 'all:\n' > "$sb/Makefile"
+  for pair in adapters:figures domain:after helpers:figures plugins:figures strict:deferred strict:figures tests:deferred tests:figures use_cases:figures; do
+    name=${pair%%:*}
+    group=${pair#*:}
+    f=tools/rbs_${name}_test.sh
+    if [ ! -f "$f" ]; then
+      echo "fail: $f does not exist"
+      fail=1
+      continue
+    fi
+    out=$(cd "$sb" && sh "$f" "$group" 2>&1)
+    if ! printf '%s\n' "$out" | grep -q -x -F 'fail: the Makefile names a pin'; then
+      echo "fail: the row 'the Makefile names a pin' of group $group of $f does not read the Makefile: with no pin in it the row still passes"
+      fail=1
+    fi
+  done
+}
+
 # group_sprint_tags: the change's tasks.md tags each task of section N with
 # "[sprint N]", the number of the sprint task it serves, so the outcome step
 # reports every sprint task done.
@@ -1246,7 +1275,7 @@ group_upstream_pin() {
   done
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -1268,6 +1297,7 @@ for g in $groups; do
     baseline) group_baseline ;;
     escape-rows) group_escape_rows ;;
     recorded-pins) group_recorded_pins ;;
+    live-pin) group_live_pin ;;
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
     support-probes) group_support_probes ;;
