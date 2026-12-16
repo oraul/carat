@@ -2339,6 +2339,28 @@ expect "spinel pin: a design recording both cc failures passes the alias-cc grou
 expect "spinel pin: a design without the MessageHistory line fails the alias-cc group" 1 "^fail: ## The cc failures at the pin has no line '- MessageHistory: ...' naming sp_MessageHistory_initialize_entry1$" sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design that does not name the pin fails the alias-cc group" 1 '^fail: ## The cc failures at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
 
+# The poly-slice group: the design records, under ## The two-argument slices at
+# the pin, that no receiver is left to type at the pin, or each one typed.
+expect "spinel pin: a directory without the change's design fails the poly-slice group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## The two-argument slices at the pin fails the poly-slice group" 1 '^fail: .* holds no section ## The two-argument slices at the pin$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_slice_ok" "$work/spinel_slice_nopin" "$work/spinel_slice_novote"
+for kind in ok nopin novote; do
+  mkdir -p "$work/spinel_slice_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '# Design\n\n## The two-argument slices at the pin\n\n'
+    if [ "$kind" = nopin ]; then
+      printf -- '- At 0123456789abcdef0123456789abcdef01234567 the shards compile.\n- Verdict: none is left\n'
+    elif [ "$kind" = novote ]; then
+      printf -- '- At %s the shards compile.\n' "$cc_pin"
+    else
+      printf -- '- At %s the shards compile.\n- Verdict: none is left, the alias was the only way in\n' "$cc_pin"
+    fi
+  } > "$work/spinel_slice_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+expect "spinel pin: a design saying none is left passes the poly-slice group" 0 '^ok   spinel pin: poly-slice$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design that does not name the pin fails the poly-slice group" 1 '^fail: ## The two-argument slices at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_nopin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no verdict and no typed receiver fails the poly-slice group" 1 "^fail: ## The two-argument slices at the pin has no line '- Verdict: none is left' or '- Typed: FILE:LINE ...'$" sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_novote" "$here/spinel_pin_test.sh"
+
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
 expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope
