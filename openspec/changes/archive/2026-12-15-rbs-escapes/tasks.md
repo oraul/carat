@@ -57,7 +57,7 @@
 
 ## 13. Review round 3.2 (sprint task 13)
 
-- [ ] 13.1 Pull request Testing line still counts four review rounds and eight findings (finding: Pull request Testing line still counts four review rounds and eight findings) [review] (test: sh tools/rbs_escapes_test.sh pr_review_count)
+- [x] 13.1 Pull request Testing line still counts four review rounds and eight findings (finding: Pull request Testing line still counts four review rounds and eight findings) [review] (test: sh tools/rbs_escapes_test.sh pr_review_count)
 
 ## Decided by the user
 

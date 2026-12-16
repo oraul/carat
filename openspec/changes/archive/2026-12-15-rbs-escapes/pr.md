@@ -25,7 +25,7 @@ Checks what escaped from adding RBS: lint now fails a record member with no pin 
 
 - Run the tdd check of the workflow on every task pair of tasks 1.1 to 13.1, each red commit fails and each fix passes, run-exit 0.
 - Run make lint, all pass.
-- Run make tools-test-changed, 1409 of 1409 pass.
+- Run make tools-test-changed, 1410 of 1410 pass.
 - Run the code review of the worktree diff, whose findings are closed by the 12 review tasks marked [review] in tasks.md, each with its own test, and the last round left no open finding.
 - Run the security review of the worktree diff, which left no open finding on the last round.
 
