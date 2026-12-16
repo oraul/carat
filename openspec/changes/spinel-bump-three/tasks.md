@@ -10,7 +10,7 @@ SPINEL_REF stays at d6d4a5f0 until 7.1 holds; 7.1 is measured in a scratch tree 
 - [x] 7.2 Confirm at delivery the newest commit of Spinel's default branch with the remote listing and record it in full in this design, never 5d4a2888 [sprint 1] (test: sh tools/spinel_pin_test.sh newest)
 - [x] 7.3 Pin SPINEL_REF at the newest commit of Spinel's default branch that 7.2 records, only after 7.1 holds, and move the pin test and its tools_test rows to the new and old pins [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
 - [x] 7.4 Confirm at the new pin that Spinel's header generator is unchanged, so make spinel-header leaves the vendored header as it is, and say so in the comment of the ported generator; a changed generator is ported in this change [sprint 1] (test: sh tools/spinel_pin_test.sh header)
-- [ ] 7.5 Type the name lists of the ported header generator so that it compiles with --strict-rbs at the new pin, which refuses its empty array literals as Array[untyped], and regenerates the vendored header with no diff [sprint 1] (test: sh tools/spinel_pin_test.sh generator)
+- [x] 7.5 Type the name lists of the ported header generator so that it compiles with --strict-rbs at the new pin, which refuses its empty array literals as Array[untyped], and regenerates the vendored header with no diff [sprint 1] (test: sh tools/spinel_pin_test.sh generator)
 
 ## 8. The miscompiles the new pin brings
 

@@ -399,12 +399,10 @@ module GenRespondToTables
   # names left out, each once.
   #: (Array[Row], Array[String]) -> Array[String]
   def self.family_names(rows, families)
-    names = []
-    rows.each do |row|
-      served = families.any? { |family| KINDS.fetch(family).include?(row.kind) }
-      names << row.name if served && !internal?(row.name)
+    served = rows.select do |row|
+      families.any? { |family| KINDS.fetch(family).include?(row.kind) } && !internal?(row.name)
     end
-    names.uniq
+    served.map { |row| row.name }.uniq
   end
 
   # builtin_row_gen.rb's INTERNAL_NAME, /\A__(?!.*__\z)/: a leading
