@@ -558,7 +558,6 @@ preflight() {
       scan_status=$?
       [ "$scan_status" -eq 0 ] || refuse "the pull request scan found text CLAUDE.md forbids, or did not run (status $scan_status), so the push would fail the job scan:
 $scan_out"
-      printf '%s\n' "$scan_out"
       ;;
   esac
   echo "preflight $step: ok"
