@@ -249,6 +249,10 @@ if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
 fi
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[1-9][0-9]* passed$' sh "$here/workflow_test.sh"
+# The groups of the change verify-speed that run by name (the list of
+# tools/workflow_test.sh does not hold them, so none runs twice): the verify
+# order after a failed stage and its docs.
+expect "workflow: the verify-first groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-first verify-first-docs
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"
