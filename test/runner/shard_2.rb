@@ -97,6 +97,7 @@ require_relative "../editor_syntax"
 require_relative "../editor_transactions"
 require_relative "../editor_word_completion"
 require_relative "../lint_abstract"
+require_relative "../lint_class_methods_calls"
 require_relative "../lint_groups"
 require_relative "../lint_map_tree"
 require_relative "../lint_uses"
@@ -209,6 +210,7 @@ module RunnerShard2
     when "editor_transactions" then EditorTransactionsTest.main
     when "editor_word_completion" then EditorWordCompletionTest.main
     when "lint_abstract" then LintAbstractTest.main
+    when "lint_class_methods_calls" then LintClassMethodsCallsTest.main
     when "lint_groups" then LintGroupsTest.main
     when "lint_map_tree" then LintMapTreeTest.main
     when "lint_uses" then LintUsesTest.main
