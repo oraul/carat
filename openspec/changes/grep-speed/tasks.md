@@ -1,0 +1,17 @@
+# Tasks
+
+## 1. The memo of the grep search
+
+- [ ] 1.1 design.md records at 22c7b3d3 where a key of the grep scenario goes (typing apart from backspaces, the scan, rank, rows, and render) and its milliseconds and allocations per key before [sprint 1] (test: sh tools/grep_speed_test.sh grep-before)
+- [ ] 1.2 A backspace to a query a narrowing left takes its results back and checks no line, and typing, backspace, and a search from nothing show the same rows in the same order [sprint 1] (test: make test-one T=test/editor_grep_memo.rb)
+- [ ] 1.3 A file added or a new listing drops the kept results, so a backspace never serves the rows of a file set that changed [sprint 1] (test: make test-one T=test/editor_grep_memo_files.rb)
+- [ ] 1.4 design.md records the milliseconds and allocations per key of the grep scenario after, and grep's budget in SCENARIO_BUDGETS is lowered to the measured figure [sprint 1] (test: sh tools/grep_speed_test.sh grep-after)
+
+## 2. A paste into the command line is one search and one prompt update
+
+- [ ] 2.1 A bracketed paste of N characters into the command line runs one search and one prompt update and ends with the text, cursor, highlight, and results typing the same characters gives [sprint 2] (test: make test-one T=test/editor_paste_cmdline.rb)
+
+## 3. The paste scenario of the benchmark
+
+- [ ] 3.1 bench/keys.rb has a scenario that pastes a string into the grep picker as one bracketed chunk [sprint 2] (test: sh tools/grep_speed_test.sh paste-scenario)
+- [ ] 3.2 design.md records the milliseconds and allocations per key of the paste scenario after, and SCENARIO_BUDGETS holds its allocation budget one above the measured figure [sprint 2] (test: sh tools/grep_speed_test.sh paste-after)

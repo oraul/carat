@@ -1,0 +1,87 @@
+# Design
+
+## Context
+
+- main is at 2dbe9675 (the gated Spinel bump, #427) and Spinel is pinned at 22c7b3d3, the toolchain of the worktree. The plan's figures were measured at d6d4a5f0 and its Where lines cite main at 2d472b65; every Where line is read again below and every before figure is measured again at 22c7b3d3, on this machine (four cores), each figure naming its pin.
+- The plan is `openspec/changes/grep-speed/plan.md`, two tasks in the user's order ("And the plan grep after the bump", 2026-12-14): the grep picker per key (plan task 1, `[sprint 1]`), then the paste into the command line (plan task 2, `[sprint 2]`). Both are speed changes: no editor behavior changes, the rows, their order, the text, the cursor, and the highlights stay what they are, so the change holds no delta spec (`skip_specs: true`).
+- The tasks run in three themes by the code they touch, one contributor start a theme, each test first: the memo of the grep search (tasks 1.1 to 1.4), the paste of the command line (task 2.1), the bench scenario of the paste (tasks 3.x). The figures of the design are checked by the groups of one new script, `tools/grep_speed_test.sh`, run as rows of `tools/tools_test.sh`, as `tools/verify_speed_test.sh` was for its change; the carat code is checked by `make test-one` rows.
+
+## The user's decisions for this change
+
+- The order: the plan after the bump, which merged (#427, main 2dbe9675, SPINEL_REF 22c7b3d3).
+- No budget, ratio, cap, or guard is raised: SCENARIO_BUDGETS, ALLOC_BUDGET, ANALYSIS_*, the escape ratchet, and the 600 s guard stay as they are; a budget is only lowered to a measured figure. No test is skipped, disabled, or loosened, and no assertion is lost. Code this change adds or edits is typed for `--strict-rbs` and keeps the escape ratchet (`tools/escape_budget.txt`): it adds no `untyped`.
+- A test that runs spinel or spin puts the toolchain on its own PATH (`PATH="${PREFIX:-$root/tmp/.toolchain}/bin:$PATH"`). Nothing is written to the main checkout's `tmp/.toolchain`, `tmp/.spinel`, `tmp/.spinel-newest`, or `tmp/.toolchain-newest`; the worktree's `tmp/.toolchain` and `tmp/.spinel` are links to the main checkout's, read only. Scratch files live outside the worktree; work set aside never uses a bare `git stash`. The default awk is mawk (gawk is at /usr/bin/gawk and the awk alternative is never switched), so a script that needs an awk feature mawk lacks does not use it.
+- Nothing is sent to Spinel or its maintainers: no issue, pull request, comment, patch, or report.
+
+## Where the plan's lines are at main 2dbe9675
+
+Read again at 2dbe9675; the lines that moved since 2d472b65 are marked.
+
+- carat/plugins/finder/grep.rb: LINE_BUDGET :39, search :181, narrows? :740, rank :767 (all as the plan has them), split_terms :698, line_score :716, measure :681, row_text :251, build_row :288.
+- bench/keys.rb: the grep scenario :161, GREP_FILES :165, GREP_LINES :166, encode :250, press :262 (as the plan has them).
+- Makefile: SCENARIO_BUDGETS :37 (as the plan), bench-budget :606 (the plan says :460), profile :620 (the plan says :474), metrics :612.
+- tools/metrics.sh: DEFAULT_SCENARIOS :45, grep among them.
+- carat/use_cases/handle_key.rb: end_paste :193, paste :212, the command-line branch :225 (the plan says :224), follow :241.
+- carat/use_cases/edit_command_line.rb: call :22, the PreviewSearch call :32. carat/use_cases/plugins/plugin_host.rb: follow_prompt :243. carat/adapters/input_controller.rb: PASTE_END after a read's keys :275. carat/adapters/key_decoder.rb: encode wraps one pasted code :71, the paste decode :199 to :224. carat/adapters/screen_presenter.rb: ENTER :40. carat/domain/key.rb: PASTE_END :57, PASTED :62.
+- The tests the new ones sit beside: test/editor_grep_cut_allocs.rb, test/editor_grep_row_cache.rb, test/editor_finder_grep.rb (grep), test/editor_cmdline_edit.rb, test/editor_insert.rb (the paste rows are there, not in test/editor_normal.rb, which holds the one about waiting keys), and test/use_cases_plugin_files.rb (the live prompt that counts each change of its text).
+
+## What the code does (read at main)
+
+- Grep#search splits the query into terms, and when every old term lies inside a new one (narrows?) it checks the kept matches again and continues the scan where the last search stopped, with the budget the kept matches leave; any other query, a backspace included, scans from the first stored line, up to LINE_BUDGET (30,000) lines. So every key checks about 30,000 lines (typing: the kept matches plus new lines; widening: 30,000 from the start), and the work of the key before is dropped, since `@found` is replaced by a new array on every search and nothing reads the old one again.
+- A query that widens is always one the picker searched a key before when the user typed it by a backspace: the terms the old search narrowed from. That is the memo: the state a narrowing replaces (its terms, its matches, how far it scanned) kept, a small stack of them, and a backspace to the terms of one of them takes its state back and drops the ones above it.
+- Typing a character into the command line while a paste is read: HandleKey#paste calls EditCommandLine for each pasted character and then follow, so PreviewSearch (the `/` and `?` prompt) or PluginHost#follow_prompt (a plugin's live prompt, the finder's pickers) runs once per character; in normal and visual mode the characters are gathered in `@pasted` and put once at PASTE_END (`end_paste`). The decoder drops the keys of a read that follow a paste's end mark (the `@dropping` flag), so nothing typed can come between the gathered text and PASTE_END.
+
+## Figures before (22c7b3d3)
+
+Measured at the pin of the worktree's toolchain, on this machine, the benchmark pinned to one core (`taskset`), the grep scenario of bench/keys.rb: 150 files of 1,000 generated Ruby lines and a.rb of 1,000, 151,000 stored lines, the keys `count` then five `<BS>`, 100 keys. The plan's own figures at d6d4a5f0 (about 18 ms and 528.5 allocations per key) were measured on another machine; the allocations are comparable (527.5 here), the milliseconds are not, so every figure of this change is compared with the ones measured here.
+
+The grep scenario, three runs of `make bench`'s binary (`bench/run.sh grep`):
+
+- Milliseconds per key (handling plus render): 3.67, 3.49, 3.46.
+- Allocations per key: 527.5, 527.5, 527.5, and 29,334 bytes per key.
+
+Where a key goes, from a program of the scratch directory that times each key of the same scenario (the keys of the scenario in a copy of bench/keys.rb printing the milliseconds of every key, three runs of 100 keys):
+
+- The 50 typed keys (`c`, `o`, `u`, `n`, `t`): 3.2 ms handling and 0.47 ms render, about 3.7 ms a key.
+- The 40 backspaces that search (to `coun`, `cou`, `co`, `c`): 3.2 ms handling and 0.48 ms render, about 3.7 ms a key: a backspace costs what a typed key does, since both check about 30,000 lines.
+- The 10 backspaces to the empty query: 0.02 ms handling and 0.37 ms render.
+- Allocations: the 5 typed keys of a cycle allocate 572 each and the 5 backspaces 483 each (counted with `SPINEL_ALLOC_REPORT` over 5, 10, and 15 keys), 527.5 on average. The search allocates few objects, the rows, the styles, and the floats of the render allocate most of them, so a change that saves scanning saves milliseconds and next to no allocations.
+- Within a key, from a program of the scratch directory that builds a Grep over the same 151,000 lines and times each part of the search (Grep#search, Grep#rank sent apart, and 50 calls of row_text): the scan 2.3 to 3.5 ms (the whole of the search but 0.02 to 0.06 ms), the rank 0.02 to 0.06 ms, the rows of a screen 0.002 to 1.4 ms (a row is built once for its columns, and kept, so only the rows a key shows for the first time cost), and the render of the frame 0.35 to 0.5 ms. The scan is about 85 percent of a key, the rest of the handling 0.3 ms.
+
+What this says: half of the keys of the scenario are backspaces, each rescanning 30,000 lines for results the key before computed; a memo of the last results turns those 40 scans into a restore and a rank, about 3.3 ms off 3.7 ms of each, while the 50 typed keys keep their scan (the line budget and its results are the search's own, and stay as they are).
+
+## Theme 1: the memo of the grep search
+
+Grep keeps, besides the state of the last search (`@terms`, `@found`, `@scanned`), the states a narrowing replaced, up to PAST = 8 of them, in three arrays of its own (the terms, the matches, and the scanned count of each); the old `@found` array is never changed after a search replaces it (the search and rank only read it), so the memo holds the array itself and copies nothing.
+
+- A search whose terms narrow the last search's, and are not the last search's terms, first keeps the last state, dropping the oldest when PAST are kept.
+- A search whose terms are the terms of a kept state (a backspace to a query searched a key before) takes that state back, drops it and every state above it, checks no line, and ranks.
+- Any other search, one that neither narrows nor repeats a kept query, drops every kept state: a widening to a query the stack does not hold scans from the start as it does today.
+- A file added (`add_file`) or a new listing (`start`) drops every kept state, so a backspace never serves rows of the files as they were: the picker builds a new Grep when it opens, and while the files stream in, grow searches again under the typed text.
+- For a corpus within LINE_BUDGET (every line checked) a restored state is exactly what a search from nothing finds, results and order. Over LINE_BUDGET a restored state holds what the typed key showed, which scanned past the lines a search from nothing checks (typing has always done so: a narrowing continues the scan), so a backspace shows at least the lines a search from nothing shows, in the same rank order, and the counts' `+` marks what is left unchecked as before.
+- Grep#checks counts the lines a search checked (the kept matches checked again and the lines scanned), so a test can say that a backspace checked none. It adds no `untyped`, and the memo touches no other method's signature.
+
+The tests (theme 1): a Grep over a small corpus (every line within LINE_BUDGET) typed `a`, `al`, `alp`, `alph`, `alpha`, then backspaced to `a`: at each key its rows equal the rows of a new Grep searched for that query alone, and each backspace checks no line; two terms, a query that changes (not narrowing), a query typed again after a backspace, and more keys than PAST are in it; a file added after the typing, a new listing, and a changed file give the rows of a search from nothing and check lines again.
+
+## Theme 2: the paste of the command line
+
+In the command line mode HandleKey gathers the pasted characters of a read, as normal mode does, and at PASTE_END gives EditCommandLine the whole text once and follows once, so a paste of N characters runs one PreviewSearch or one follow_prompt. A character that cannot be inserted (a pasted newline or tab, which stay dropped so a paste never runs a command, and a character the key code does not print) is left out of the gathered text as today. EditCommandLine already takes a string and puts it at the cursor, so a paste in the middle of the line goes where typing the same characters would put it. Keys sent with no paste marks are decoded as typed keys and keep today's path. The text gathered at a PASTE_END is put before anything else and is empty at the next one.
+
+The tests (theme 2): a bracketed paste of 5 characters into the `/` prompt runs PreviewSearch once (counted by a reader of the use case) and ends with the command-line text, cursor, and search highlight typing the same characters gives; into a live prompt it delivers one change (a test plugin counts on_prompt_change) and the finder's grep picker ends with the floats typing gives; a paste in the middle of the line puts the text at the cursor; a pasted newline and tab are dropped; typing searches after every key; keys with no marks keep today's behavior.
+
+## Theme 3: the bench scenario of the paste
+
+bench/keys.rb gets a scenario, `grep-paste`, over the same grep files: one bracketed paste of `Report1234` (10 characters, one line of every file holds it) into the grep picker, then `<C-w>` to clear the prompt (the finder binds `<C-u>` to page up, so it cannot clear it), 100 keys, 50 pastes. The scenario's keys name the paste as `paste:TEXT` before the notation of the keys that follow, and `encode` writes it as one bracketed chunk: the keys of the table are encoded one by one, each pasted code in a bracket of its own, so a paste of several characters needs a chunk of its own. Its allocation budget is added to SCENARIO_BUDGETS after the fix, set one above the measured figure (the check fails at the number), the figures recorded here before and after. The time of the scenario has no budget (machines differ); `make metrics` is not changed.
+
+### Figures before of the paste (22c7b3d3)
+
+Measured with a scratch copy of bench/keys.rb holding the scenario (the tree unchanged, none of the fix), the benchmark pinned to one core, three runs of 100 keys:
+
+- Milliseconds per key (handling plus render, a paste and a `<C-w>` alternating): 15.0, 15.1, 15.5; a paste key takes about 29 ms (ten searches of about 2.9 ms each, one per pasted character, each followed by a refresh of the floats) and a `<C-w>` key 0.3 ms.
+- Allocations per key: 2,139.0 at 20 and 120 keys (the budget's sizes) and at 200 and 1,200 keys, and 130 to 160 MB allocated over the 1,200 keys.
+
+## Risks
+
+- A memo of results that outlives a change of the file set serves stale rows: add_file and start drop it, and a test fails if either does not.
+- A gathered paste text that is never put (a read that ends without PASTE_END) would lose characters: the input controller sends PASTE_END after every read's keys, and a test types the paste in two reads.
+- The grep scenario's allocation budget is lowered only to what the scenario measures after the change (527.5 and below), never raised; every other scenario's budget is held.
