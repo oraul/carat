@@ -431,11 +431,16 @@ group_open_notes() {
 # group_pin_cites: no note cites the old pin alone, as the pin: a line of
 # docs/spinel-notes.md, of its backlog entries, or of docs/architecture.md,
 # that names it names the new pin too, as a note does that compares the two.
+# A row of a table of figures whose first cell is the old pin is the figure
+# measured at that pin (the rows of the typing baseline, which the figures
+# tests of the typing changes compare with their designs, row for row), not a
+# claim that it is the pin, so it stands as it is.
 group_pin_cites() {
   for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md docs/architecture.md; do
     grep -n -F "$OLD_SHORT" "$file" 2> /dev/null | while IFS= read -r hit; do
       case $hit in
         *"$NEW_SHORT"*) ;;
+        *:"| $OLD_SHORT | "*) ;;
         *) echo "fail: $file:${hit%%:*} cites $OLD_SHORT with no $NEW_SHORT"; echo x >> "$cites_marker" ;;
       esac
     done
