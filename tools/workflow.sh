@@ -72,7 +72,14 @@
 #       fetched), and prints "preflight STEP: ok": every step needs a
 #       clean worktree and the history back to BASE; contributor also the
 #       change's plan.md, which passes plan-check; push also a branch named
-#       type/kebab-case that is not main
+#       type/kebab-case that is not main; push also runs the pull request scan
+#       (tools/pr_scan.sh, the script of the job scan) on
+#       the title and body of the change's pr.md (the one the branch adds
+#       under openspec/changes/archive) and on
+#       the commits from BASE to HEAD and their added lines; it
+#       refuses with the scanner's hit lines and prints the scan's ok line
+#       when it passes; the text goes to the scanner through the
+#       environment and is never run
 #   sh tools/workflow.sh stages   prints the check steps the diff from BASE
 #       needs, in order: when it touches carat code (carat/, bin/, test/,
 #       bench/, config/, carat.rb, the Makefile, tools/spinel/,
