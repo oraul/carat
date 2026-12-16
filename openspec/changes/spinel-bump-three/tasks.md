@@ -28,7 +28,7 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 - [x] 9.4 Make a compile of one editor test refuse nothing at the new pin: the call of the private submit_job (PluginTasks, GitRequests) hands AsyncPort#submit one subclass of its signed base, which the new Spinel takes for the slot's type and --strict-rbs refuses as a dropped pin in test/editor_key_hints.rb and test/editor_motions.rb [sprint 1] (test: make test-one T=test/editor_key_hints.rb)
 - [x] 9.5 Keep the pinned Array[ContainerListener] of FakeContainers unboxed in a compile of test/domain_reading_diagram.rb, whose warning the new Spinel prints [sprint 1] (test: make test-one T=test/domain_reading_diagram.rb)
 - [x] 9.6 Lower the rows of tools/escape_budget.txt to the figures at the new pin, which widens far fewer slots (116 slots in the compile of bin/carat.rb against 1090 at d6d4a5f0), so the ratchet holds at what the new pin measures [sprint 1] (test: sh tools/spinel_pin_test.sh escape-rows)
-- [ ] 9.7 Keep the figures tests of the typing changes (tools/rbs_*_test.sh) at the pin their designs recorded, d6d4a5f0, instead of the Makefile's pin that the bump moves, so the figures an archived change measured stay checked as they are [sprint 1] (test: sh tools/spinel_pin_test.sh recorded-pins)
+- [x] 9.7 Keep the figures tests of the typing changes (tools/rbs_*_test.sh) at the pin their designs recorded, d6d4a5f0, instead of the Makefile's pin that the bump moves, so the figures an archived change measured stay checked as they are [sprint 1] (test: sh tools/spinel_pin_test.sh recorded-pins)
 
 ## 10. The notes and the concurrency facts
 
