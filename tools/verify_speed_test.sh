@@ -6,7 +6,7 @@
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
-#         ci-tools-design
+#         ci-tools-design ci-tools-docs
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -325,7 +325,25 @@ group_ci_tools_design() {
   same "the design says where the seconds after are read" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- after: .*pull request')"
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design}
+# group_ci_tools_docs: docs/conventions.md says what CI runs on a pull
+# request: three jobs, checks, generators, and tools, side by side, and the
+# required job spin, which joins them and fails unless all three succeeded,
+# and says no more that two jobs, or both of two, are what spin joins.
+group_ci_tools_docs() {
+  line=$(grep -F -e 'Continuous integration is' "$root/docs/conventions.md")
+  same "conventions.md has one paragraph on continuous integration" 1 "$(printf '%s\n' "$line" | grep -c .)"
+  has() { printf '%s\n' "$line" | grep -c -F -e "$1"; }
+  same "it says three jobs" 1 "$([ "$(has 'three jobs')" -ge 1 ] && echo 1 || echo 0)"
+  same "it names the job tools" 1 "$([ "$(has '`tools`')" -ge 1 ] && echo 1 || echo 0)"
+  same "it names the jobs checks and generators" 1 "$([ "$(has '`checks`')" -ge 1 ] && [ "$(has '`generators`')" -ge 1 ] && echo 1 || echo 0)"
+  same "it says spin fails unless all three succeeded" 1 "$([ "$(has 'unless all three succeeded')" -ge 1 ] && echo 1 || echo 0)"
+  same "it says the job tools runs make tools-test" 1 "$([ "$(has 'runs `make tools-test`')" -ge 1 ] && echo 1 || echo 0)"
+  same "it no longer says the jobs are two" 0 "$(has 'jobs `checks` and `generators`')"
+  same "it no longer says spin fails unless both succeeded" 0 "$(has 'unless both succeeded')"
+  same "it no longer says spin runs after both" 0 "$(has 'after both')"
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -334,6 +352,7 @@ for g in $groups; do
     ci-tools-moved) group_ci_tools_moved ;;
     ci-tools-spin) group_ci_tools_spin ;;
     ci-tools-design) group_ci_tools_design ;;
+    ci-tools-docs) group_ci_tools_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

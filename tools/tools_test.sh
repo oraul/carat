@@ -263,6 +263,7 @@ expect "verify speed: the ci-tools-job group passes" 0 "^ok   verify speed: ci-t
 expect "verify speed: the ci-tools-moved group passes" 0 "^ok   verify speed: ci-tools-moved$" sh "$here/verify_speed_test.sh" ci-tools-moved
 expect "verify speed: the ci-tools-spin group passes" 0 "^ok   verify speed: ci-tools-spin$" sh "$here/verify_speed_test.sh" ci-tools-spin
 expect "verify speed: the ci-tools-design group passes" 0 "^ok   verify speed: ci-tools-design$" sh "$here/verify_speed_test.sh" ci-tools-design
+expect "verify speed: the ci-tools-docs group passes" 0 "^ok   verify speed: ci-tools-docs$" sh "$here/verify_speed_test.sh" ci-tools-docs
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"
