@@ -6,7 +6,7 @@
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
-#         ci-tools-design ci-tools-docs generators-design joint-design
+#         ci-tools-design ci-tools-docs generators-design joint-design joint-target
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -441,7 +441,207 @@ group_joint_design() {
   same "the verdict is the one the rule gives from the figures" "$want" "$got"
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design}
+# joint_stub: a stub toolchain under $work/jt/bin, which the Makefile's PATH
+# puts first (PREFIX), with its outputs under $work/jt/out. The stub spinel
+# logs each compile of a root in order.log ("start NAME" when it begins and
+# "end NAME" when it ends, "repeat NAME" for the compile the ratio check makes
+# again), sleeps the seconds of the file sleep, refuses a root that has a file
+# fail-NAME (status 1, no output), prints a Spinel warning for a root that has
+# warn-NAME, and otherwise writes its -o file (a fake benchmark for the root
+# keys, which allocates 10 objects a key) and, with SP_TIMING set, a phase
+# report of the analysis milliseconds of the file analysis-NAME (1.0), the
+# an_cls_facts milliseconds of facts-NAME (1.0), and the re-narrowing rounds
+# of rounds-NAME (0).
+joint_stub() {
+  jt="$work/jt"
+  rm -rf "$jt"
+  mkdir -p "$jt/bin" "$jt/out"
+  cat > "$jt/bin/fake-keys" <<'FAKE'
+#!/bin/sh
+if [ "${1:-}" = "--list" ]; then
+  printf 'lh\n'
+  exit 0
+fi
+if [ -n "${SPINEL_ALLOC_REPORT:-}" ]; then
+  awk -v k="${2:-0}" 'BEGIN { printf "alloc;Object %d\n", 1000 + k * 10 }' > "$SPINEL_ALLOC_REPORT"
+fi
+echo "$1 lines=1 keys=1 total=   1.0us"
+FAKE
+  cat > "$jt/bin/spinel" <<'STUB'
+#!/bin/sh
+case " $* " in *" --version "* | *" --dump-load-graph "*) exit 0 ;; esac
+out=
+root=
+prev=
+for a in "$@"; do
+  [ "$prev" = -o ] && out=$a
+  case $a in *.rb) [ -n "$root" ] || root=$a ;; esac
+  prev=$a
+done
+name=$(basename "$root" .rb)
+kind=start
+case " $* " in *" -c "*) kind=repeat ;; esac
+echo "$kind $name" >> "$STUB_OUT/order.log"
+[ -f "$STUB_OUT/sleep" ] && sleep "$(cat "$STUB_OUT/sleep")"
+if [ -f "$STUB_OUT/fail-$name" ]; then
+  echo "spinel: $root: refused" >&2
+  echo "end $name" >> "$STUB_OUT/order.log"
+  exit 1
+fi
+if [ -n "$out" ]; then
+  case $out in
+    *.c) : > "$out" ;;
+    *)
+      if [ "$name" = keys ]; then cp "$(dirname "$0")/fake-keys" "$out"; else : > "$out"; fi
+      chmod +x "$out"
+      ;;
+  esac
+fi
+if [ -n "${SP_TIMING:-}" ]; then
+  a=$(cat "$STUB_OUT/analysis-$name" 2> /dev/null || echo 1.0)
+  f=$(cat "$STUB_OUT/facts-$name" 2> /dev/null || echo 1.0)
+  r=$(cat "$STUB_OUT/rounds-$name" 2> /dev/null || echo 0)
+  printf 'spinel-timing: phase=an_cls_facts ms=%s\nspinel-timing: phase=analysis ms=%s\nspinel-timing: phase=analysis_renarrow rounds=%s\n' "$f" "$a" "$r" >&2
+fi
+[ -f "$STUB_OUT/warn-$name" ] && echo "spinel: $root:1:1: warning: a stub warning" >&2
+echo "end $name" >> "$STUB_OUT/order.log"
+exit 0
+STUB
+  printf '#!/bin/sh\nexit 0\n' > "$jt/bin/spin"
+  chmod +x "$jt/bin/spinel" "$jt/bin/spin" "$jt/bin/fake-keys"
+}
+
+# joint_reset: no output of a previous case is left, and none of its files.
+joint_reset() {
+  rm -rf "$jt/out"
+  mkdir -p "$jt/out"
+}
+
+# joint_make TARGET [VAR=VALUE...]: the repository's make TARGET on the stubs;
+# its output, standard output and error together, is in $out, its status in $st.
+joint_make() {
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL STUB_OUT="$jt/out" make -s --no-print-directory -C "$root" \
+    PREFIX="$jt" DEV_BIN="$jt/out/dev" BUDGET_BIN="$jt/out/keys-budget" "$@" 2>&1)
+  st=$?
+}
+
+# group_joint_target: make dev-bench compiles bin/carat.rb and bench/keys.rb
+# side by side and checks what make dev-build and make bench-budget check, so
+# a failure or a warning of either fails it and leaves no binary of that
+# compile, dev-build's analysis budget and ratio check still run, and the
+# ANALYSIS_MS warning of a compile measured beside another says so; the stage
+# lists, CI's steps, and the other targets keep dev-build and bench-budget; the
+# docs say it, and docs/deferred.md holds the naming of it in the stage lists.
+group_joint_target() {
+  joint_stub
+  joint_reset
+  echo 1 > "$jt/out/sleep"
+  joint_make dev-bench
+  same "make dev-bench passes on a clean toolchain" 0 "$st"
+  same "it compiles bin/carat.rb once" 1 "$(grep -c -x 'start carat' "$jt/out/order.log")"
+  same "it compiles bench/keys.rb once" 1 "$(grep -c -x 'start keys' "$jt/out/order.log")"
+  same "the two compiles run side by side, both started before either ended" "start start" "$(sed -n 1,2p "$jt/out/order.log" | awk '{ printf "%s%s", (NR > 1 ? " " : ""), $1 }')"
+  same "it leaves the editor" yes "$([ -x "$jt/out/dev" ] && echo yes || echo no)"
+  same "it leaves the benchmark" yes "$([ -x "$jt/out/keys-budget" ] && echo yes || echo no)"
+  matches "dev-build's analysis budget runs" '^analysis budget: bin/carat[.]rb: analysis 1[.]0 ms, fixpoint \? rounds, re-narrowing 0 rounds' "$out"
+  matches "dev-build's check of the rounds passes" '^analysis budget: bin/carat[.]rb within 1 re-narrowing rounds$' "$out"
+  matches "bench-budget's allocation budget runs" '^allocation budget: lh allocates 10[.]0 objects' "$out"
+  # a compile that is refused, or prints a warning, fails the target and
+  # leaves no binary and no stamp of its own, whichever of the two it is
+  for pair in "carat dev" "keys keys-budget"; do
+    name=${pair% *}
+    bin=${pair#* }
+    joint_reset
+    : > "$jt/out/fail-$name"
+    joint_make dev-bench
+    same "a refused compile of $name fails the target" 1 "$([ "$st" -ne 0 ] && echo 1 || echo 0)"
+    same "a refused compile of $name leaves no binary and no stamp" "" "$(ls "$jt/out" | grep -E "^$bin(\\.stamp)?\$")"
+    joint_reset
+    : > "$jt/out/warn-$name"
+    joint_make dev-bench
+    same "a warning of the compile of $name fails the target" 1 "$([ "$st" -ne 0 ] && echo 1 || echo 0)"
+    matches "a warning of the compile of $name is counted" 'Spinel printed 1 warning' "$out"
+    same "a warning of the compile of $name leaves no binary and no stamp" "" "$(ls "$jt/out" | grep -E "^$bin(\\.stamp)?\$")"
+  done
+  # dev-build's analysis budget and ratio check still run in the target
+  joint_reset
+  echo 5.0 > "$jt/out/analysis-carat"
+  joint_make dev-bench
+  same "a ratio of bin/carat.rb over its bound of 4.4 fails the target" 1 "$([ "$st" -ne 0 ] && echo 1 || echo 0)"
+  matches "it says the ratio is over the bound" 'bin/carat[.]rb has an analysis to an_cls_facts ratio 5[.]00, more than 4[.]4' "$out"
+  same "the ratio is checked again once, as dev-build does" 1 "$(grep -c -x 'repeat carat' "$jt/out/order.log")"
+  joint_reset
+  echo 4.0 > "$jt/out/analysis-carat"
+  joint_make dev-bench
+  same "a ratio of bin/carat.rb under its bound passes" 0 "$st"
+  joint_reset
+  echo 2 > "$jt/out/rounds-carat"
+  joint_make dev-bench
+  same "a second re-narrowing round of bin/carat.rb fails the target" 1 "$([ "$st" -ne 0 ] && echo 1 || echo 0)"
+  matches "it says the rounds are over the budget" 'bin/carat[.]rb needs 2 re-narrowing rounds, more than 1' "$out"
+  # the ANALYSIS_MS warning of a compile measured beside another says so, and
+  # the one of make dev-build alone, which CI runs, says nothing of the kind
+  joint_reset
+  echo 31000.0 > "$jt/out/analysis-carat"
+  echo 10333.0 > "$jt/out/facts-carat"
+  joint_make dev-bench
+  same "a slow analysis only warns in the target" 0 "$st"
+  matches "the warning names the compile it was measured beside" 'warning: bin/carat[.]rb took 31000[.]0 ms of analysis, more than 30000 .*measured beside the compile of bench/keys[.]rb' "$out"
+  joint_reset
+  echo 31000.0 > "$jt/out/analysis-carat"
+  echo 10333.0 > "$jt/out/facts-carat"
+  joint_make dev-build
+  same "a slow analysis only warns in make dev-build" 0 "$st"
+  matches "make dev-build alone warns of the milliseconds" 'warning: bin/carat[.]rb took 31000[.]0 ms of analysis, more than 30000' "$out"
+  same "make dev-build alone names no other compile" 0 "$(printf '%s\n' "$out" | grep -c 'measured beside')"
+  # the script itself: ANALYSIS_BESIDE names the root compiled beside the checked one
+  printf 'spinel-timing: phase=analysis ms=31000.0\nspinel-timing: phase=analysis_renarrow rounds=0\nspinel-timing: phase=an_cls_facts ms=10333.0\n' > "$work/beside.timing"
+  got=$(ANALYSIS_BESIDE=bench/keys.rb sh "$root/tools/analysis_budget.sh" --check 1 30000 bin/carat.rb "$work/beside.timing" 2>&1)
+  matches "ANALYSIS_BESIDE is named in the warning" 'more than 30000 .*measured beside the compile of bench/keys[.]rb' "$got"
+  got=$(ANALYSIS_BESIDE= sh "$root/tools/analysis_budget.sh" --check 1 30000 bin/carat.rb "$work/beside.timing" 2>&1)
+  same "an empty ANALYSIS_BESIDE names nothing" 0 "$(printf '%s\n' "$got" | grep -c 'measured beside')"
+  got=$(sh "$root/tools/analysis_budget.sh" --check 1 30000 bin/carat.rb "$work/beside.timing" 2>&1)
+  same "no ANALYSIS_BESIDE names nothing" 0 "$(printf '%s\n' "$got" | grep -c 'measured beside')"
+  # every stage list keeps every check: dev-bench is no stage, the lists and
+  # the steps of CI name dev-build and bench-budget as they did
+  for list in CHECK_STAGES FAST_STAGES; do
+    words=" $(sed -n "s/^$list := //p" "$root/Makefile") "
+    for w in dev-build bench-budget; do
+      case $words in *" $w "*) have=yes ;; *) have=no ;; esac
+      same "$list holds $w" yes "$have"
+    done
+    case $words in *" dev-bench "*) have=yes ;; *) have=no ;; esac
+    same "$list names no stage dev-bench" no "$have"
+  done
+  same "the code list of tools/workflow.sh holds dev-build and bench-budget" 1 "$(grep -c -F -e 'echo "build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates"' "$root/tools/workflow.sh")"
+  ci="$root/.github/workflows/ci.yml"
+  same "the job checks runs make dev-build" 1 "$(job_lines "$ci" checks | grep -c -x -F -e '        run: make dev-build')"
+  same "the job checks runs make bench-budget" 1 "$(job_lines "$ci" checks | grep -c -x -F -e '        run: make bench-budget')"
+  # the docs and the help say it
+  same "make help lists dev-bench" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory -C "$root" help 2> /dev/null | grep -c -E '^  dev-bench[[:space:]]')"
+  same "dev-bench is phony" 1 "$(grep -c -E '^[.]PHONY: .* dev-bench ' "$root/Makefile")"
+  comment=$(sed -n '/^# The canonical stage list/,/^CHECK_STAGES :=/p' "$root/Makefile")
+  same "the comment of the stage lists says dev-bench" 1 "$([ "$(printf '%s\n' "$comment" | grep -c -F -e 'dev-bench')" -ge 1 ] && echo 1 || echo 0)"
+  row=$(grep -F -e '| `make dev-bench` |' "$root/docs/conventions.md")
+  same "docs/conventions.md has a row for make dev-bench" 1 "$(printf '%s\n' "$row" | grep -c .)"
+  for want in 'dev-build' 'bench-budget' 'side by side' 'measured beside' 'no stage'; do
+    same "the row says $want" 1 "$([ "$(printf '%s\n' "$row" | grep -c -F -e "$want")" -ge 1 ] && echo 1 || echo 0)"
+  done
+  # the naming of it in the stage lists, set aside
+  df="$root/docs/deferred.md"
+  title='Name the joint compile target in the stage lists (verify-speed)'
+  entry=$(awk -v h="## $title" '$0 == h { on = 1; next } /^## / { on = 0 } on' "$df")
+  same "docs/deferred.md holds the entry" 1 "$(grep -c -x -F -e "## $title" "$df")"
+  for field in From Source Heading Where 'Accepted when' Entry; do
+    same "the entry has one $field line" 1 "$(printf '%s\n' "$entry" | grep -c -E "^- $field: .")"
+  done
+  same "the entry's heading line is its title" 1 "$(printf '%s\n' "$entry" | grep -c -x -F -e "- Heading: $title")"
+  for fig in d6d4a5f0 '34 s' dev-bench CHECK_STAGES 'Joint figures'; do
+    same "the entry names $fig" yes "$(printf '%s\n' "$entry" | grep -q -F -e "$fig" && echo yes || echo no)"
+  done
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -453,6 +653,7 @@ for g in $groups; do
     ci-tools-docs) group_ci_tools_docs ;;
     generators-design) group_generators_design ;;
     joint-design) group_joint_design ;;
+    joint-target) group_joint_target ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
