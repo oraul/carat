@@ -63,7 +63,35 @@ A make target (named cache-prune) that removes the objects of SPINEL_CACHE_DIR w
 
 ## Overlap figures
 
-(recorded by task 2.1)
+Recorded by task 2.1, measured on 2026-12-16 on this machine (four cores, 15 GB), at Spinel d6d4a5f0 and main de2e10e7, in a copy of the worktree outside it, with a compile cache of its own, warm.
+
+- pin: Spinel d6d4a5f0, four cores, 15 GB, the toolchain of the worktree
+- layouts: serial is the pass of today (the stages of a code change in the order of the list, build, docs-lint, dev-build, test-build, test-run, bench-budget, metrics, then the proof alone); overlap starts the proof with the first stage and waits on it after metrics, before tools-test; a run of each layout builds from an empty build directory, the compile cache warm from one unrecorded run first (it took 381 s of stages and 115 s of proof, cold), and the runs alternate serial, overlap, serial, overlap, serial, overlap
+- method: the proof is the workflow's alone and is never started from here (the guard refuses it), so its load is two loops of make test-one, each in a clone of its own, four tests a loop (adapters_hover, adapters_key_decoder, domain_buffer, adapters_key_decoder, the compile of one test alone, 5 to 35 s each), as the proof runs two at once: 93 to 106 s alone, the council's 2.1 min a pass; the seconds are those up to the start of tools-test plus the proof, tools-test and gates standing after the wait in both layouts, so they are the same and are not measured; in a run the stages are the make check-stage steps; the load is the one-minute load average read before the run, which holds the tail of the run before it; the seven probes run alone one after another where tools-test starts them, in both layouts, and the ratios are the ones the pin test judges, read as it computes them
+- rule: written before the overlapped runs were read; the overlap is kept when, for each of the nine series (the seven probes and the two analysis ratios), the worst margin of its three runs (the distance to the nearest edge of its band, or to its bound) falls short of the serial runs' by no more than the noise (the larger of 5 percent of the band and the spread of the three serial runs), its spread is no more than twice the serial spread plus 5 percent of the band, and no warning fires in the overlap runs that the serial runs do not fire; otherwise the delivery keeps the reorder only, leaves the proof where it runs today, and records the figures
+- proof: in the serial runs the seconds of the proof alone, in the overlap runs the seconds the pass waited on it after metrics
+- run serial 1: load 1.79, stages 325 s, proof 93 s, pass 418 s, warnings fired
+- run serial 2: load 1.09, stages 327 s, proof 100 s, pass 428 s, warnings fired
+- run serial 3: load 1.08, stages 334 s, proof 106 s, pass 440 s, warnings fired
+- run overlap 1: load 1.55, stages 378 s, proof 0 s, pass 378 s, warnings fired
+- run overlap 2: load 1.33, stages 343 s, proof 0 s, pass 343 s, warnings fired
+- run overlap 3: load 1.95, stages 334 s, proof 0 s, pass 334 s, warnings fired
+- ratio bin/carat.rb: bound 4.4, serial 3.38 3.71 4.20, overlap 3.83 3.81 3.67
+- ratio runner: bound 6.2, serial 4.25 4.57 4.69, overlap 4.96 4.61 4.80
+- probe upstream-cache: band 0.5 to 2.0, serial 0.81 1.13 0.95, overlap 1.11 1.03 1.00
+- probe upstream-regression: band 0.5 to 2.0, serial 1.18 0.96 0.87, overlap 1.03 1.14 0.99
+- probe upstream-sga: band 0.7 to 2.0, serial 1.55 1.55 1.46, overlap 1.56 1.72 1.78
+- probe upstream-handed: band 0.8 to 2.2, serial 1.24 1.34 1.26, overlap 1.21 1.29 1.11
+- probe upstream-miscompile: band 1 to 1, serial 1 1 1, overlap 1 1 1
+- probe upstream-seeds: band 2.0 to 2.7, serial 2.33 2.33 2.33, overlap 2.33 2.33 2.33
+- probe upstream-reachable: band 2.5 to 6.0, serial 4.19 3.43 3.89, overlap 4.69 3.76 4.61
+- seconds: a serial pass up to tools-test took 418, 428, and 440 s (429 s on average, 330 s of stages and 100 s of proof), an overlapped one 378, 343, and 334 s (352 s on average), 77 s less, the proof finished before the stages did in all three; the cost sits in the stages, which took 378, 343, and 334 s against 325, 327, and 334 s, build 94 to 104 s against 72 to 77 s, test-build up to 72 s against 56 to 63 s
+- analysis: bin/carat.rb analysed in 27.1, 26.9, and 27.6 s serial and 32.5, 27.4, and 24.1 s overlapped; the four shards of the runner in 42 to 46 s serial and 54 to 62 s overlapped (the shards compile side by side, so they alone run at the load of four compiles: both layouts exceed the ANALYSIS_MS line of 30000 ms on the runner's shards, a warning, never a failure)
+- warnings: the ANALYSIS_MS warning fired on the four shards in every run of both layouts and, in the first overlapped run, on bin/carat.rb as well (32.5 s); metrics' time warning fired in none; no budget failed and no ratio went over its bound in any run
+- reading: the overlap saves 77 s a pass when the proof is 100 s and costs the compile stages 10 to 30 s each; by the rule two series moved toward their bounds beyond the noise of the serial runs, upstream-sga (1.72 and 1.78 against 1.46 to 1.55, toward its bound of 2.0, a worst margin of 0.22 against 0.45) and upstream-handed (1.11 and 1.21 against 1.24 to 1.34, toward its edge of 0.8, a margin of 0.31 against 0.44), although the probes run alone, after the wait, in both layouts; the other seven series stayed within their noise (the runner's ratio 4.96 against 4.69 at most, margins 1.24 against 1.51); the probes are timed, upstream-reachable has failed once under load, and a ratio near its bound is a failing pull request, so 77 s a pass does not buy that risk, and three runs cannot tell a cause from a drift of the machine, so the figures are kept to be measured again
+- verdict: drop
+
+The verdict is drop: the delivery keeps the reorder of theme 1, leaves the proof after the last stage, where it runs today, and keeps the check stages' timings as they were. Overlapping the proof with the compile stages awaits rank 6, scoping the timed upstream-* probes by path (itself awaiting the user), after which the measurement is made again with this protocol; docs/workflow.md says the proof runs after the last stage.
 
 ## Figures of the later themes
 
