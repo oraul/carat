@@ -62,7 +62,7 @@
 
 ## 9. Review findings
 
-- [ ] 9.1 The prune ignores a failed find or rm and still reports removed N and exits 0 (finding: The prune ignores a failed find or rm and still reports removed N and exits 0) [review] (test: sh tools/verify_speed_test.sh prune-failure)
+- [x] 9.1 The prune ignores a failed find or rm and still reports removed N and exits 0 (finding: The prune ignores a failed find or rm and still reports removed N and exits 0) [review] (test: sh tools/verify_speed_test.sh prune-failure)
 
 ## Decided by the user
 
