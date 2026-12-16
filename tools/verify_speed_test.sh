@@ -5,7 +5,7 @@
 # rows of the workflow itself (deliver.js, tools/workflow.sh) are groups of
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: overlap-design overlap-deferred
+# groups: overlap-design overlap-deferred ci-tools-job
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -33,6 +33,27 @@ matches() {
     printf 'got:\n%s\n' "$3"
     fail=1
   fi
+}
+
+# job_lines FILE JOB: the lines of the job JOB of a workflow, from its
+# "  JOB:" line to the next job.
+job_lines() {
+  awk -v h="  $2:" '$0 == h { on = 1; print; next } /^  [a-z][-a-z]*:$/ { on = 0 } /^[a-z]/ { on = 0 } on' "$1"
+}
+
+# step_text FILE JOB NAME: the lines of the step NAME of the job JOB, its
+# comments left out, up to the step's last line.
+step_text() {
+  job_lines "$1" "$2" | awk -v h="      - name: $3" '
+    $0 == h { on = 1 }
+    on && /^      - name:/ && $0 != h { on = 0 }
+    on && /^$/ { on = 0 }
+    on && !/^ *#/'
+}
+
+# step_names FILE JOB: the names of the steps of the job JOB, in order.
+step_names() {
+  job_lines "$1" "$2" | sed -n 's/^      - name: //p'
 }
 
 # design_file: the design.md of the change verify-speed, open or archived.
@@ -126,11 +147,50 @@ group_overlap_deferred() {
   done
 }
 
-groups=${*:-overlap-design overlap-deferred}
+# group_ci_tools_job: ci.yml holds a job tools that runs make tools-test with
+# the setup of the job checks it needs, step for step: the checkout, the
+# base's scope decision, the Spinel commit, the toolchain from the cache and
+# its cold build without Ruby, and the source of Spinel at the pin, each under
+# the if: it has in checks, and the step Tools under the one it always had
+# (the scope's tools output alone).
+group_ci_tools_job() {
+  ci="$root/.github/workflows/ci.yml"
+  same "ci.yml holds one job tools" 1 "$(grep -c -x -F -e '  tools:' "$ci")"
+  tools=$(job_lines "$ci" tools)
+  same "the job tools sets the optimization level" 1 "$(printf '%s\n' "$tools" | grep -c -x -F -e '      TEST_OPT: "0"')"
+  same "the job tools runs on the runner of the others" 1 "$(printf '%s\n' "$tools" | grep -c -x -F -e '    runs-on: ubuntu-latest')"
+  want='Check out carat
+Scope
+Resolve the Spinel commit
+Restore the toolchain from cache
+Build and install the toolchain without Ruby
+Fetch the Spinel source at the pin
+Tools'
+  same "the job tools has these steps, in this order, and no other" "$want" "$(step_names "$ci" tools)"
+  for name in 'Check out carat' 'Scope' 'Resolve the Spinel commit' 'Restore the toolchain from cache' \
+    'Build and install the toolchain without Ruby' 'Fetch the Spinel source at the pin'; do
+    a=$(step_text "$ci" checks "$name")
+    b=$(step_text "$ci" tools "$name")
+    if [ -z "$b" ]; then echo "fail: the job tools has no step $name"; fail=1; continue; fi
+    same "the step $name is the one of checks" "$a" "$b"
+  done
+  gate="steps.scope.outputs.run == 'true'"
+  same "Resolve the Spinel commit runs when the scope says so" 1 "$(step_text "$ci" tools 'Resolve the Spinel commit' | grep -c -x -F -e "        if: $gate")"
+  same "the toolchain restore runs when the scope says so" 1 "$(step_text "$ci" tools 'Restore the toolchain from cache' | grep -c -x -F -e "        if: $gate")"
+  same "the cold build runs on a miss when the scope says so" 1 "$(step_text "$ci" tools 'Build and install the toolchain without Ruby' | grep -c -x -F -e "        if: $gate && steps.toolchain-cache.outputs.cache-hit != 'true'")"
+  same "the source of Spinel is fetched when the scope says the tools tests run" 1 "$(step_text "$ci" tools 'Fetch the Spinel source at the pin' | grep -c -x -F -e "        if: $gate && steps.scope.outputs.tools == 'true'")"
+  same "the Tools step runs when the scope says the tools tests run" 1 "$(step_text "$ci" tools Tools | grep -c -x -F -e "        if: steps.scope.outputs.tools == 'true'")"
+  same "the Tools step runs make tools-test" 1 "$(step_text "$ci" tools Tools | grep -c -x -F -e '        run: make tools-test')"
+  same "the job tools runs make tools-test once, and nothing else of make" 1 "$(printf '%s\n' "$tools" | grep -c -E '^        run: make ')"
+  same "the job tools runs the base's scope script, as checks does" 1 "$(step_text "$ci" tools Scope | grep -c -F -e 'base-tools/ci_scope.sh')"
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
     overlap-deferred) group_overlap_deferred ;;
+    ci-tools-job) group_ci_tools_job ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
