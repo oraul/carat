@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -480,6 +480,41 @@ group_baseline() {
   done
 }
 
+# group_escape_rows: the design records, under "## The escape rows at the pin",
+# the count of each class the ratchet counts per root at the pin (the full
+# commit, named in the section), as lines "- ROOT CLASS COUNT", and the rows of
+# tools/escape_budget.txt equal them: the ratchet holds what the pin measures,
+# only lowered from the rows of the old pin.
+group_escape_rows() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The escape rows at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The escape rows at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The escape rows at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  budget=tools/escape_budget.txt
+  missing=$(grep -v '^#' "$budget" 2> /dev/null | while read -r root class count; do
+    [ -n "$root" ] || continue
+    if ! printf '%s\n' "$sec" | grep -q -x -- "- $root $class $count"; then
+      echo "fail: $budget holds '$root $class $count', which ## The escape rows at the pin does not record"
+    fi
+  done)
+  if [ -n "$missing" ]; then
+    printf '%s\n' "$missing"
+    fail=1
+  fi
+}
+
 # group_sprint_tags: the change's tasks.md tags each task of section N with
 # "[sprint N]", the number of the sprint task it serves, so the outcome step
 # reports every sprint task done.
@@ -941,7 +976,7 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -961,6 +996,7 @@ for g in $groups; do
     concurrency) group_concurrency ;;
     poly-slice) group_poly_slice ;;
     baseline) group_baseline ;;
+    escape-rows) group_escape_rows ;;
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
     bench-signatures) group_bench_signatures ;;
