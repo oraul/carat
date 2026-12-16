@@ -3048,6 +3048,25 @@ expect "guard lows: a branch whose own change holds its task numbers passes comm
 expect "guard lows: a branch whose own change lacks a task number fails commit-scopes" 1 '^  \|  t3-9$' scopes_case scopes-lack own 3-9
 expect "guard lows: a branch that adds no change fails commit-scopes" 1 '^  \| .*t3-2$' scopes_case scopes-none none 3-2
 
+# A task line that records a scope of an earlier run, as a duplicate of a task
+# or a search that finds nothing, is a task of the change like any other.
+scopes_record_case() {
+  fresh "$1"
+  cp "$here/guard_lows_test.sh" tools/guard_lows_test.sh
+  commit "chore: add the guard lows test"
+  mkdir -p openspec/changes/own-change
+  {
+    printf '%s\n' "- [x] 3.2 Pin the thing [sprint 3] (dup-of: 7.3)"
+    printf '%s\n' "- [x] 3.3 Fix the line [review] [sprint 3] (gone: test -e missing.rb)"
+  } > openspec/changes/own-change/tasks.md
+  echo x > file.txt
+  commit "fix(t3-2): do the thing"
+  echo y > file.txt
+  commit "fix(t3-3): do the other thing"
+  BASE=main sh tools/guard_lows_test.sh commit-scopes
+}
+expect "guard lows: a branch whose change records its scopes as a dup-of and a gone passes commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_record_case scopes-record
+
 # The commit subject guard's test (tools/commit_subject_guard_test.sh): an
 # unknown group is refused, and each group passes. A group added to that
 # test gets its case here in the same commit (review-tools-case checks it).
