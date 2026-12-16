@@ -263,6 +263,7 @@ expect "workflow: the preflight-scan-clean group passes" 0 '^[0-9]+/[0-9]+ passe
 expect "workflow: the preflight-scan-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-docs
 expect "workflow: the gone-memo-hit group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-hit
 expect "workflow: the gone-memo-key group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-key
+expect "workflow: the gone-memo-refused group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-refused
 # The change verify-speed (tools/verify_speed_test.sh): the figures of its design, the CI job of
 # the tools tests, the memo of gone verdicts, and the cache prune by hand.
 expect "verify speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/verify_speed_test.sh" nope

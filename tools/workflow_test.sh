@@ -4873,6 +4873,21 @@ gone_key() {
 group_gone_memo_key() {
   expect "gone-memo-key: a new commit, another command, another compiler, and another pin run the search again, the same ones and a spacing read the memo" 0 '^runs: 1 1 1 2 3 4 4 5 6 6$' gone_key "$work/gone-key"
 }
+# A refused verdict is never stored: a search that still finds the code (exit
+# 0) and one that did not run cleanly (exit 2) run again at the second tdd,
+# are refused again, and leave the memo empty.
+gone_refused() {
+  d=$1
+  gone_repo "$d" "$d.count" "- [x] 1.1 found (gone: sh search.sh 0)" "- [x] 1.2 unclean (gone: sh search.sh 2)"
+  gone_tdd "$d" > "$d.out1" 2>&1
+  r1=$(memo_runs "$d.count")
+  gone_tdd "$d" > "$d.out2" 2>&1
+  printf 'runs1=%s runs2=%s files=%s %s\n' "$r1" "$(memo_runs "$d.count")" "$(gone_files "$d")" "$(tr '\n' ' ' < "$d.out2")"
+}
+
+group_gone_memo_refused() {
+  expect "gone-memo-refused: a search that finds the code and one that did not run cleanly run again, are refused again, and are never stored" 0 '^runs1=2 runs2=4 files=0 refused 1\.1: its search still finds the code refused 1\.2: its search did not run cleanly [(]exit 2[)] $' gone_refused "$work/gone-refused"
+}
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
