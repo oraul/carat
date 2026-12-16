@@ -98,14 +98,32 @@ The tests (theme 2): a bracketed paste of 5 characters into the `/` prompt runs 
 
 ## Theme 3: the bench scenario of the paste
 
-bench/keys.rb gets a scenario, `grep-paste`, over the same grep files: one bracketed paste of `Report1234` (10 characters, one line of every file holds it) into the grep picker, then `<C-w>` to clear the prompt (the finder binds `<C-u>` to page up, so it cannot clear it), 100 keys, 50 pastes. The scenario's keys name the paste as `paste:TEXT` before the notation of the keys that follow, and `encode` writes it as one bracketed chunk: the keys of the table are encoded one by one, each pasted code in a bracket of its own, so a paste of several characters needs a chunk of its own. Its allocation budget is added to SCENARIO_BUDGETS after the fix, set one above the measured figure (the check fails at the number), the figures recorded here before and after. The time of the scenario has no budget (machines differ); `make metrics` is not changed.
+bench/keys.rb gets a scenario, `grep-paste`, over the same grep files: one bracketed paste of `Report12` (8 characters; the line `module Report12` of every file holds it, so the picker finds rows and builds its floats, which a string no line holds would not) into the grep picker, then `<C-w>` to clear the prompt (the finder binds `<C-u>` to page up, so it cannot clear it), 100 keys, 50 pastes. The first text tried, `Report1234`, is in no generated line, so it timed a search that finds nothing; it was replaced before any figure below was taken. The scenario's keys name the paste as `paste:TEXT` before the notation of the keys that follow, and `encode` writes it as one bracketed chunk: the keys of the table are encoded one by one, each pasted code in a bracket of its own, so a paste of several characters needs a chunk of its own. Its allocation budget is added to SCENARIO_BUDGETS after the fix, set one above the measured figure (the check fails at the number), the figures recorded here before and after. The time of the scenario has no budget (machines differ); `make metrics` is not changed.
 
-### Figures before of the paste (22c7b3d3)
+## Paste figures before
 
-Measured with a scratch copy of bench/keys.rb holding the scenario (the tree unchanged, none of the fix), the benchmark pinned to one core, three runs of 100 keys:
+Measured at the pin of the worktree's toolchain, on this machine, the benchmark pinned to one core (`taskset`), the grep-paste scenario of bench/keys.rb (the grep picker over 150 files of 1,000 generated Ruby lines, a paste of `Report12` and a `<C-w>`, 100 keys, 50 pastes), on a copy of the tree before the paste fix (commit ae35e366, with the grep memo and the scenario of task 3.1), three runs of 100 keys:
 
-- Milliseconds per key (handling plus render, a paste and a `<C-w>` alternating): 15.0, 15.1, 15.5; a paste key takes about 29 ms (ten searches of about 2.9 ms each, one per pasted character, each followed by a refresh of the floats) and a `<C-w>` key 0.3 ms.
-- Allocations per key: 2,139.0 at 20 and 120 keys (the budget's sizes) and at 200 and 1,200 keys, and 130 to 160 MB allocated over the 1,200 keys.
+- pin: Spinel 22c7b3d3, four cores, 15 GB
+- ms per key: 15.70 15.81 15.83
+- allocations per key: 2097.5
+
+What this says: a paste key takes about 31 ms (eight searches of the picker, one per pasted character, each followed by the update of its floats) and a `<C-w>` key about 0.4 ms; 114,197 bytes per key.
+
+## Paste figures after
+
+Measured the same way on the tree with the paste fix (task 2.1) and the scenario, at the same pin on the same machine:
+
+- pin: Spinel 22c7b3d3, four cores, 15 GB
+- ms per key: 1.66 1.62 1.62
+- allocations per key: 320.5
+- budget: grep-paste 321 in SCENARIO_BUDGETS
+
+What this says:
+
+- A key of the scenario takes 1.6 ms against 15.8 ms (about 9.7 times as fast), and allocates 320.5 objects against 2097.5 (17,823 bytes against 114,197): a paste of eight characters runs one search and one update of the picker where it ran eight.
+- The same figure, to the object, at 20 and 120 keys (the sizes of make bench-budget) as at 200 and 1,200. The budget is one above it, as the grep's and the finder's are, and no other scenario's budget changes.
+- Not changed: the search of one paste still checks up to the line budget (about 30,000 lines, a few milliseconds), the cost of one key of the grep scenario.
 
 ## Risks
 
