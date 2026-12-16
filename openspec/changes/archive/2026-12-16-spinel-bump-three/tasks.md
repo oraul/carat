@@ -73,7 +73,7 @@ The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's h
 - [x] 5.2 Missing space after = in rest =action.start_with?, code gone from main's ManifestCheck [sprint 1] (gone: grep -rn "rest =action" carat)
 - [x] 5.3 The lint test of assignment spacing, a file main's tree does not hold [sprint 1] (gone: grep -rn "lint_assignment_spacing" test tools docs Makefile)
 - [x] 5.4 Task 3.3 leaves no row that fails if ListTree goes back to returning arrays, the rows of 11.3 reach the walk and the visit [sprint 3] (dup-of: 11.3)
-- [x] 5.5 Proposal says deferred.md stays as it is, a line this proposal does not hold [sprint 4] (gone: grep -n "stays as it is" openspec/changes/spinel-bump-three/proposal.md)
+- [x] 5.5 Proposal says deferred.md stays as it is, a line this proposal does not hold [sprint 4] (gone: cat openspec/changes/spinel-bump-three/proposal.md openspec/changes/archive/*-spinel-bump-three/proposal.md 2>/dev/null | grep -n "stays as it is")
 
 ## 14. Review round 1
 
@@ -95,3 +95,4 @@ The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's h
 
 - [x] 17.1 Make the plans-into-deferred group follow the plan of spinel-bump-three to its archive path: the entry cites exactly one of the open and the dated archive path, and that file exists (test: sh tools/workflow_test.sh plans-into-deferred)
 - [x] 17.2 Count only the exact probe rows in the group order check of tools_speed_test.sh, so the rows of the upstream-pin group are no timed probe, with a stub toolchain on its PATH (test: sh tools/tools_speed_test.sh order)
+- [x] 17.3 Search the open and the archive path of the proposal in the gone search of 5.5, so it exits 1 before and after the archive [sprint 4] (dup-of: 5.5)
