@@ -369,19 +369,20 @@ jobs:
         if: steps.scope.outputs.tools == 'true'
         run: make tools-test
 
-  # The check branch protection requires: it runs after checks and
-  # generators whatever they say (a job whose needs failed would be skipped,
-  # and a skipped required check passes), and fails unless both succeeded,
-  # so a failing generators job fails the pull request.
+  # The check branch protection requires: it runs after checks, generators,
+  # and tools whatever they say (a job whose needs failed would be skipped,
+  # and a skipped required check passes), and fails unless all three
+  # succeeded, so a failing generators or tools job fails the pull request.
   spin:
     runs-on: ubuntu-latest
-    needs: [checks, generators]
+    needs: [checks, generators, tools]
     if: always()
     steps:
-      - name: Both jobs succeeded
+      - name: All three jobs succeeded
         env:
           CHECKS: ${{ needs.checks.result }}
           GENERATORS: ${{ needs.generators.result }}
+          TOOLS: ${{ needs.tools.result }}
         run: |
-          echo "checks: $CHECKS, generators: $GENERATORS"
-          [ "$CHECKS" = success ] && [ "$GENERATORS" = success ]
+          echo "checks: $CHECKS, generators: $GENERATORS, tools: $TOOLS"
+          [ "$CHECKS" = success ] && [ "$GENERATORS" = success ] && [ "$TOOLS" = success ]
