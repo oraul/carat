@@ -4916,6 +4916,38 @@ gone_kinds() {
 group_gone_memo_kinds() {
   expect "gone-memo-kinds: a gone verdict and a test verdict of the same commit and command stay beside each other, neither read for the other" 0 '^runs: 1 3 3 3$' gone_kinds "$work/gone-kinds"
 }
+# A worktree with uncommitted changes, where the search reads more than the
+# commit, neither reads the memo nor writes it: a changed file (two runs, no
+# verdict), a clean tree (a run, a verdict), a changed file again and a file
+# git does not know (a run each, though the memo holds the verdict), and the
+# clean tree again (the memo read). The runs and the verdicts are counted after each.
+gone_dirty() {
+  d=$1
+  gone_repo "$d" "$d.count" "- [x] 1.1 gone (gone: sh search.sh)"
+  seq=""
+  echo edited >> "$d/README"
+  for step in 1 2; do
+    gone_tdd "$d" > /dev/null 2>&1
+    seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  done
+  (cd "$d" && git_q checkout -q README)
+  gone_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  echo edited >> "$d/README"
+  gone_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  (cd "$d" && git_q checkout -q README) && echo stray > "$d/stray.txt"
+  gone_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  rm -f "$d/stray.txt"
+  gone_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  echo "runs/verdicts:$seq"
+}
+
+group_gone_memo_dirty() {
+  expect "gone-memo-dirty: a worktree with uncommitted changes neither reads nor writes the memo of gone verdicts" 0 '^runs/verdicts: 1/0 2/0 3/1 4/1 5/1 5/1$' gone_dirty "$work/gone-dirty"
+}
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
