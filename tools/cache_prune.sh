@@ -3,7 +3,12 @@
 # Usage: sh tools/cache_prune.sh DIR DAYS
 #   removes the objects of the cache DIR (SPINEL_CACHE_DIR) whose access time
 #   is older than DAYS days, a whole number from 1, and says the size, the
-#   number of objects, and the free space before and after.
+#   number of objects, and the free space before and after. An object is a
+#   regular file objects/XX/NAME.o of the cache, as Spinel lays them out: the
+#   cache directory, its objects directory and their subdirectories stay, and
+#   so does anything else (a file beside objects or deeper, a link, whatever
+#   a link leads to). DIR may be a link to the cache; it must have an objects
+#   directory that is no link, and it is never the root of the machine.
 #   It removes nothing, and says why, while a compile uses the cache: a spin,
 #   a spinel, or a C compiler process whose cache is DIR (SPINEL_CACHE_DIR,
 #   else XDG_CACHE_HOME/spinel, else HOME/.cache/spinel, as Spinel reads them),
@@ -27,7 +32,22 @@ case $days in
 esac
 [ -n "$dir" ] || { echo "usage: sh tools/cache_prune.sh DIR DAYS" >&2; exit 2; }
 
-phys=$(cd "$dir" 2> /dev/null && pwd -P) || phys=$dir
+refuse() {
+  echo "cache-prune: refused: $1, nothing was removed" >&2
+  exit 1
+}
+
+[ -d "$dir" ] || refuse "$dir is no directory"
+phys=$(cd "$dir" && pwd -P)
+[ "$phys" != / ] || refuse "/ is the root of the machine"
+[ ! -L "$phys/objects" ] || refuse "$dir has an objects directory that is a link"
+[ -d "$phys/objects" ] || refuse "$dir is no Spinel cache, it has no objects directory"
+
+# objects TEST...: the objects of the cache, with the find tests given, NUL
+# ended: regular files named *.o two levels under objects, never a link.
+objects() {
+  find "$phys/objects" -mindepth 2 -maxdepth 2 -type f -name '*.o' "$@"
+}
 
 # resolve CWD PATH: PATH as a physical directory, from CWD when it is relative,
 # or as written when it is none.
@@ -104,9 +124,9 @@ refuse_running() {
 
 # record WHAT: the size (KiB), the objects, and the free space (KiB) of the cache.
 record() {
-  kib=$(du -sk "$dir" | awk '{ print $1 }')
-  count=$(find "$dir" -type f -name '*.o' | wc -l | tr -d ' ')
-  free=$(df -Pk "$dir" | awk 'NR == 2 { print $4 }')
+  kib=$(du -sk "$phys" | awk '{ print $1 }')
+  count=$(objects -print | wc -l | tr -d ' ')
+  free=$(df -Pk "$phys" | awk 'NR == 2 { print $4 }')
   echo "cache-prune: $1: $kib KiB in $count objects, $free KiB free"
 }
 
@@ -118,7 +138,7 @@ record before
 list=$(mktemp "${TMPDIR:-/tmp}/carat-cache-prune.XXXXXX")
 trap 'rm -f "$list"' EXIT
 trap 'exit 1' HUP INT TERM
-find "$dir" -type f -name '*.o' -amin "+$minutes" -print0 > "$list"
+objects -amin "+$minutes" -print0 > "$list"
 removed=$(tr -cd '\0' < "$list" | wc -c | tr -d ' ')
 # a compile may have started while the list was made
 refuse_running
