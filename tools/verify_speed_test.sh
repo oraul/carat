@@ -6,7 +6,7 @@
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
-#         ci-tools-design ci-tools-docs generators-design
+#         ci-tools-design ci-tools-docs generators-design joint-design
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -372,7 +372,76 @@ group_generators_design() {
   same "the design says the seconds it adds, the least and the most of the runs" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- adds: $least to $most s a pass where it runs")"
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design}
+# group_joint_design: the design records, at the pin, three runs each of
+# dev-build and bench-budget one after the other and of the joint target (one
+# make -j of both), with the load, the seconds, the analysis milliseconds of
+# both roots, the ratio of bin/carat.rb against its bound of 4.4, and the
+# ANALYSIS_MS warning, and its verdict is the one its own rule gives from
+# those figures: the joint target is applied only when the ratio did not move
+# toward its bound beyond the noise of the serial runs, neither the
+# ANALYSIS_MS warning nor metrics' time warning (more than TIME_TOLERANCE
+# percent over the serial median) fired in a joint run when it fired in no
+# serial run, and the joint pass is shorter than the serial one by 10 s or
+# more on average.
+group_joint_design() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  sec=$(section "$d" "Joint figures")
+  lines() { printf '%s\n' "$sec" | grep -c -E "$1"; }
+  same "the figures name the pin and the machine" 1 "$(lines '^- pin: Spinel d6d4a5f0, four cores, [0-9]+ GB')"
+  same "the figures state the rule of the verdict" 1 "$(lines '^- rule: ')"
+  for n in 1 2 3; do
+    same "run serial $n holds its load, seconds, analysis, ratio, and warnings" 1 "$(lines "^- run serial $n: load [0-9]+[.][0-9]+, dev-build [0-9]+ s, bench-budget [0-9]+ s, pass [0-9]+ s, analysis [0-9]+ ms, bench analysis [0-9]+ ms, ratio [0-9]+[.][0-9]+, warnings (none|fired)\$")"
+    same "run joint $n holds its load, seconds, analysis, ratio, and warnings" 1 "$(lines "^- run joint $n: load [0-9]+[.][0-9]+, pass [0-9]+ s, analysis [0-9]+ ms, bench analysis [0-9]+ ms, ratio [0-9]+[.][0-9]+, warnings (none|fired)\$")"
+  done
+  same "the ratio of bin/carat.rb has its bound of 4.4 and three ratios of each layout" 1 "$(lines '^- ratio bin/carat[.]rb: bound 4[.]4, serial [0-9.]+ [0-9.]+ [0-9.]+, joint [0-9.]+ [0-9.]+ [0-9.]+$')"
+  same "the figures give one verdict, apply or defer" 1 "$(lines '^- verdict: (apply|defer)$')"
+  # the figures again, one line a run: layout, number, pass, analysis, ratio,
+  # warnings, and for a serial run the seconds of its two stages
+  printf '%s\n' "$sec" | sed -n \
+    -e 's/^- run \(serial\|joint\) \([123]\): load [0-9.]*, \(dev-build \([0-9]*\) s, bench-budget \([0-9]*\) s, \)\{0,1\}pass \([0-9]*\) s, analysis \([0-9]*\) ms, bench analysis [0-9]* ms, ratio \([0-9.]*\), warnings \(.*\)$/\1 \2 \6 \7 \8 \9 \4 \5/p' > "$work/joint"
+  same "the six runs are read" 6 "$(grep -c . "$work/joint")"
+  # the pass of a serial run is its two stages, to the second a rounding makes
+  awk '$1 == "serial" { d = $7 + $8 - $3; if (d < -1 || d > 1) print "fail: run serial " $2 ": pass " $3 " is not dev-build plus bench-budget" }' "$work/joint" > "$work/jointsum"
+  same "a serial pass is the sum of its two stages" "" "$(cat "$work/jointsum")"
+  # the warning of a run is what its analysis says: fired when over 30000 ms
+  awk '{ w = ($4 > 30000) ? "fired" : "none"; if ($6 != w) print "fail: run " $1 " " $2 ": warnings " $6 ", analysis " $4 " ms" }' "$work/joint" > "$work/jointwarn"
+  same "the warning of a run is the one its analysis ms gives" "" "$(cat "$work/jointwarn")"
+  # the ratio line says the ratios of the run lines
+  sr=$(awk '$1 == "serial" { printf "%s%s", (n++ ? " " : ""), $5 }' "$work/joint")
+  jr=$(awk '$1 == "joint" { printf "%s%s", (n++ ? " " : ""), $5 }' "$work/joint")
+  same "the ratio line holds the ratios of the six runs" 1 "$(lines "^- ratio bin/carat[.]rb: bound 4[.]4, serial $sr, joint $jr\$")"
+  want=$(awk '
+    function max3(a, b, c,   m) { m = a; if (b > m) m = b; if (c > m) m = c; return m }
+    function min3(a, b, c,   m) { m = a; if (b < m) m = b; if (c < m) m = c; return m }
+    $1 == "serial" { sr[$2] = $5 + 0; sa[$2] = $4 + 0; sp[$2] = $3 + 0 }
+    $1 == "joint" { jr[$2] = $5 + 0; ja[$2] = $4 + 0; jp[$2] = $3 + 0 }
+    END {
+      # the ratio moves toward its bound when the worst margin of the joint
+      # runs (the bound less the largest ratio) falls short of the serial
+      # runs by more than the noise: the larger of 5 percent of the bound
+      # and the spread of the serial ratios
+      noise = max3(sr[1], sr[2], sr[3]) - min3(sr[1], sr[2], sr[3])
+      if (noise < 0.05 * 4.4) noise = 0.05 * 4.4
+      if (max3(jr[1], jr[2], jr[3]) - max3(sr[1], sr[2], sr[3]) > noise) drop = 1
+      # the ANALYSIS_MS warning, in a joint run and in no serial run
+      swarn = 0; jwarn = 0
+      for (i = 1; i <= 3; i++) { if (sa[i] > 30000) swarn = 1; if (ja[i] > 30000) jwarn = 1 }
+      if (jwarn && !swarn) drop = 1
+      # metrics time warning: over 20 percent above the serial median
+      med = sa[1] + sa[2] + sa[3] - max3(sa[1], sa[2], sa[3]) - min3(sa[1], sa[2], sa[3])
+      smet = 0; jmet = 0
+      for (i = 1; i <= 3; i++) { if ((sa[i] - med) * 100 > 20 * med) smet = 1; if ((ja[i] - med) * 100 > 20 * med) jmet = 1 }
+      if (jmet && !smet) drop = 1
+      # the gain: 10 s a pass on average
+      if ((sp[1] + sp[2] + sp[3] - jp[1] - jp[2] - jp[3]) < 30) drop = 1
+      print drop ? "defer" : "apply"
+    }' "$work/joint")
+  got=$(printf '%s\n' "$sec" | sed -n -e 's/^- verdict: \(apply\)$/\1/p' -e 's/^- verdict: \(defer\)$/\1/p')
+  same "the verdict is the one the rule gives from the figures" "$want" "$got"
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -383,6 +452,7 @@ for g in $groups; do
     ci-tools-design) group_ci_tools_design ;;
     ci-tools-docs) group_ci_tools_docs ;;
     generators-design) group_generators_design ;;
+    joint-design) group_joint_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
