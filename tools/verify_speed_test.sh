@@ -5,7 +5,7 @@
 # rows of the workflow itself (deliver.js, tools/workflow.sh) are groups of
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved
+# groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -233,13 +233,52 @@ make toolchain'
   same "make tools-test is run by one job" 1 "$(grep -c -x -F -e '        run: make tools-test' "$ci")"
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved}
+# group_ci_tools_spin: spin, the one check branch protection requires, needs
+# checks, generators, and tools, runs whatever they say (a job whose needs
+# failed would be skipped, and a skipped required check passes), and fails
+# unless all three succeeded: its script is run here with every result of
+# each job, and no other job is named spin.
+group_ci_tools_spin() {
+  ci="$root/.github/workflows/ci.yml"
+  same "ci.yml holds one job spin" 1 "$(grep -c -x -F -e '  spin:' "$ci")"
+  spin=$(job_lines "$ci" spin)
+  same "spin needs checks, generators, and tools" 1 "$(printf '%s\n' "$spin" | grep -c -x -F -e '    needs: [checks, generators, tools]')"
+  same "spin runs whatever they say" 1 "$(printf '%s\n' "$spin" | grep -c -x -F -e '    if: always()')"
+  same "spin reads the result of checks" 1 "$(printf '%s\n' "$spin" | grep -c -F -e '${{ needs.checks.result }}')"
+  same "spin reads the result of generators" 1 "$(printf '%s\n' "$spin" | grep -c -F -e '${{ needs.generators.result }}')"
+  same "spin reads the result of tools" 1 "$(printf '%s\n' "$spin" | grep -c -F -e '${{ needs.tools.result }}')"
+  same "spin checks out and compiles nothing" 0 "$(printf '%s\n' "$spin" | grep -c -E 'actions/checkout|run: make')"
+  name=$(step_names "$ci" spin | head -n 1)
+  script=$(printf '%s\n' "$spin" | awk -v h="      - name: $name" '
+    $0 == h { on = 1; next }
+    on && /^        run: [|]$/ { block = 1; next }
+    on && block && /^          / { sub(/^          /, ""); print; next }
+    on && block { exit }')
+  if [ -z "$script" ]; then echo "fail: spin has a script to run"; fail=1; return; fi
+  for c in success failure; do
+    for g in success failure; do
+      for t in success failure skipped cancelled; do
+        want=1
+        if [ "$c" = success ] && [ "$g" = success ] && [ "$t" = success ]; then want=0; fi
+        env CHECKS=$c GENERATORS=$g TOOLS=$t sh -e -c "$script" > /dev/null 2>&1
+        same "spin with checks $c, generators $g, tools $t exits $want" "$want" "$([ $? -eq 0 ] && echo 0 || echo 1)"
+      done
+    done
+  done
+  for t in skipped cancelled; do
+    env CHECKS=success GENERATORS=success TOOLS=$t sh -e -c "$script" > /dev/null 2>&1
+    same "spin with tools $t fails" 1 "$([ $? -eq 0 ] && echo 0 || echo 1)"
+  done
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
     overlap-deferred) group_overlap_deferred ;;
     ci-tools-job) group_ci_tools_job ;;
     ci-tools-moved) group_ci_tools_moved ;;
+    ci-tools-spin) group_ci_tools_spin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
