@@ -4774,6 +4774,15 @@ group_preflight_scan_clean() {
   expect "preflight-scan-clean: a branch with no pr.md still scans its commits and passes when they are clean" 0 '^ok   scan: ' pscan_push "$work/pscan6"
 }
 
+group_preflight_scan_docs() {
+  expect "preflight-scan-docs: the usage text says push runs the pull request scan" 0 '^ok$' has "$wsh" 'push also runs the pull request scan'
+  expect "preflight-scan-docs: the usage text says it reads the title and body of the change's pr.md" 0 '^ok$' has "$wsh" "the title and body of the change's pr.md"
+  expect "preflight-scan-docs: the usage text says it reads the commits from BASE to HEAD" 0 '^ok$' has "$wsh" 'the commits from BASE to HEAD'
+  expect "preflight-scan-docs: the usage text says it refuses with the scanner's hit lines" 0 '^ok$' has "$wsh" "refuses with the scanner's hit lines"
+  expect "preflight-scan-docs: workflow.md step 5 says preflight push runs the pull request scan" 0 '^ok$' has "$root/docs/workflow.md" '`sh tools/workflow.sh preflight push` checks the branch and runs the pull request scan'
+  expect "preflight-scan-docs: workflow.md says the text is never run" 0 '^ok$' has "$root/docs/workflow.md" 'the text goes to the scanner through the environment and is never run'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
