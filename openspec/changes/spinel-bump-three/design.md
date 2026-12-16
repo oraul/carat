@@ -222,6 +222,22 @@ Each workaround the notes of `docs/spinel-notes.md` name, judged at 22c7b3d31bb9
 
 Candidates left: none other than those above.
 
+## Support probes at the pin
+
+Each support the request names, confirmed at 22c7b3d31bb98d5a77fa637f91d336e591135688 (the pin) by a reduced probe compiled with `spinel --warn-widen --strict-rbs PROBE.rb -o PROBE` from the toolchain of this worktree, from a scratch directory outside the worktree, then run; `spinel-doctor` on each probe reports `clean` and each compile prints no warning. Every support is confirmed, so none is missing or wrong, and task 12.2 judges where each makes carat's code simpler.
+
+- `Array#|`: confirmed. The probe `[1, 2, 3] | [3, 4]` and `union` printed `[1, 2, 3, 4]`, and over strings `["x", "y"] | ["y", "z"]` printed `["x", "y", "z"]`.
+- `Array#&`: confirmed. The probe `[1, 2, 3] & [3, 4]` and `intersection` printed `[3]`, `intersect?` printed `true`, and over strings printed `["y"]`.
+- `Array#-`: confirmed. The probe `[1, 2, 3] - [3, 4]` and `difference` printed `[1, 2]`, and over strings printed `["x"]`.
+- `Array#join`: confirmed. The probe printed `a,b,a` for `["a", "b", "a"].join(",")`, `xy` for `join` with no separator, and `1-2-3` for an array of integers.
+- `Array#flatten!`: confirmed. The probe on `[[1, [2]], [3]]` printed `[1, 2, 3]`.
+- `Array#compact`: confirmed. The probe on `[1, nil, 2, nil]` printed `[1, 2]`.
+- `Array#transpose`: confirmed. The probe printed `[[1, 3], [2, 4]]` for integers and `[["a", "c"], ["b", "d"]]` for strings.
+- `String#gsub with a hash`: confirmed. The probe `"a<b>&".gsub(/[<>&]/, "<" => "&lt;", ">" => "&gt;", "&" => "&amp;")` printed `a&lt;b&gt;&amp;`, and a string pattern with a hash printed `a+b`.
+- `Kernel#sprintf`: confirmed. The probe printed `0A` for `%02X` of 10, `%FF` for `%%%02X` of 255, and `3:x` for `format("%d:%s", 3, "x")`.
+- `Integer.sqrt`: confirmed. The probe printed `4` for 17 and `1000` for 1000000.
+- `const_defined?`: confirmed. The probe, a module `Reader` that asks `self.class.const_defined?(:MAX)` and reads `const_get(:MAX)` for a class including a module `Limits` and for one that does not, printed `7`, `0`, `true`, `false`.
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
