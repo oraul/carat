@@ -5,7 +5,7 @@
 # rows of the workflow itself (deliver.js, tools/workflow.sh) are groups of
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: overlap-design overlap-deferred ci-tools-job
+# groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -186,12 +186,60 @@ Tools'
   same "the job tools reads the base's scope script, as checks does" 1 "$(step_text "$ci" tools Scope | grep -c -F -e 'git show HEAD^1:tools/ci_scope.sh')"
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job}
+# group_ci_tools_moved: the job checks keeps every step it had but Tools, in
+# its order and with its commands, so nothing is checked less: the steps are
+# those of the list below, which is checks' own before the job tools took the
+# Tools step.
+group_ci_tools_moved() {
+  ci="$root/.github/workflows/ci.yml"
+  want='Check out carat
+Scope
+Resolve the Spinel commit
+Restore the toolchain from cache
+Build and install the toolchain without Ruby
+Restore the compile cache
+Doctor
+No CRuby
+Docs lint
+Fetch the Spinel source at the pin
+Build the editor for the smoke test
+Generated config is current
+Compile the tests
+Test
+Allocation budget
+Measure
+Restore the measurement of main
+Compare with main'
+  same "the job checks has every step it had but Tools, in order" "$want" "$(step_names "$ci" checks)"
+  checks=$(job_lines "$ci" checks)
+  same "the job checks runs no make tools-test" 0 "$(printf '%s\n' "$checks" | grep -c -F -e 'make tools-test')"
+  wantrun='make dev-build
+make config-current
+make test-build
+make test-run CARAT_BIN=build/dev/carat
+make bench-budget
+make metrics
+make metrics-compare BASE_METRICS=build/metrics/main/current.tsv
+make docs-lint
+make doctor
+make no-cruby
+make spinel-source
+make toolchain'
+  got=$(printf '%s\n' "$checks" | sed -n 's/^        run: \(make .*\)$/\1/p' | sort)
+  same "the job checks runs the same make targets as before, less tools-test" "$(printf '%s\n' "$wantrun" | sort)" "$got"
+  same "the job checks still sets the optimization level" 1 "$(printf '%s\n' "$checks" | grep -c -x -F -e '      TEST_OPT: "0"')"
+  same "the job generators is still there" 1 "$(grep -c -x -F -e '  generators:' "$ci")"
+  same "the job spin is still there" 1 "$(grep -c -x -F -e '  spin:' "$ci")"
+  same "make tools-test is run by one job" 1 "$(grep -c -x -F -e '        run: make tools-test' "$ci")"
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
     overlap-deferred) group_overlap_deferred ;;
     ci-tools-job) group_ci_tools_job ;;
+    ci-tools-moved) group_ci_tools_moved ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
