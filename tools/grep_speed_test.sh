@@ -4,7 +4,7 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before grep-after paste-scenario
+# groups: grep-before grep-after paste-scenario paste-after paste-scenario paste-after
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -101,12 +101,37 @@ group_paste_scenario() {
   same "encode closes the bracket of a paste once" 1 "$(printf '%s\n' "$enc" | grep -c -F '\e[201~')"
 }
 
-groups=${*:-grep-before grep-after paste-scenario}
+# group_paste_after: the design names the milliseconds and allocations per
+# key of the grep-paste scenario before and after the paste fix, the
+# allocations and the milliseconds fewer after, and SCENARIO_BUDGETS holds
+# its allocation budget at the first whole number above the figure after.
+group_paste_after() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  for name in "Paste figures before" "Paste figures after"; do
+    sec=$(section "$d" "$name")
+    same "the design has the section $name" yes "$([ -n "$sec" ] && echo yes || echo no)"
+    same "$name: the figures name the pin" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- pin: Spinel 22c7b3d3, four cores, [0-9]+ GB$')"
+    same "$name: milliseconds per key, three runs" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- ms per key: [0-9]+[.][0-9]+ [0-9]+[.][0-9]+ [0-9]+[.][0-9]+$')"
+    same "$name: allocations per key" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- allocations per key: [0-9]+[.][0-9]+$')"
+  done
+  before=$(section "$d" "Paste figures before")
+  after=$(section "$d" "Paste figures after")
+  fig_before=$(first_number "$before" "allocations per key")
+  fig_after=$(first_number "$after" "allocations per key")
+  same "the allocations per key of the paste scenario are no more than before" yes "$(awk -v a="$fig_after" -v b="$fig_before" 'BEGIN { print (a != "" && b != "" && a + 0 <= b + 0) ? "yes" : "no" }')"
+  same "the milliseconds per key of the paste scenario are fewer than before" yes "$(awk -v a="$(mean_ms "$after")" -v b="$(mean_ms "$before")" 'BEGIN { print (a != "" && b != "" && a + 0 < b + 0) ? "yes" : "no" }')"
+  budget=$(sed -n 's/^SCENARIO_BUDGETS ?= //p' "$root/Makefile" | tr ' ' '\n' | sed -n 's/^grep-paste:\([0-9][0-9]*\)$/\1/p')
+  same "the budget of grep-paste in SCENARIO_BUDGETS is the first whole number above the measured figure" yes "$(awk -v n="$budget" -v f="$fig_after" 'BEGIN { print (n != "" && f != "" && n + 0 > f + 0 && n + 0 - f <= 1) ? "yes" : "no" }')"
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
     grep-after) group_grep_after ;;
     paste-scenario) group_paste_scenario ;;
+    paste-after) group_paste_after ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

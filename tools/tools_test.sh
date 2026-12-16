@@ -3622,6 +3622,7 @@ expect "grep speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$
 expect "grep speed: the grep-before group passes" 0 "^ok   grep speed: grep-before$" sh "$here/grep_speed_test.sh" grep-before
 expect "grep speed: the grep-after group passes" 0 "^ok   grep speed: grep-after$" sh "$here/grep_speed_test.sh" grep-after
 expect "grep speed: the paste-scenario group passes" 0 "^ok   grep speed: paste-scenario$" sh "$here/grep_speed_test.sh" paste-scenario
+expect "grep speed: the paste-after group passes" 0 "^ok   grep speed: paste-after$" sh "$here/grep_speed_test.sh" paste-after
 
 settle_pool
 if [ -n "$only" ]; then
