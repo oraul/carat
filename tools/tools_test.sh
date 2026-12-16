@@ -2339,6 +2339,44 @@ expect "spinel pin: a design recording both cc failures passes the alias-cc grou
 expect "spinel pin: a design without the MessageHistory line fails the alias-cc group" 1 "^fail: ## The cc failures at the pin has no line '- MessageHistory: ...' naming sp_MessageHistory_initialize_entry1$" sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design that does not name the pin fails the alias-cc group" 1 '^fail: ## The cc failures at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
 
+
+# The facts group: the notes say each dated fact was rechecked at the new pin
+# with a probe, the FIFO note holds what changed, and the design records what
+# each probe printed.
+mkdir -p "$work/spinel_facts_ok/docs" "$work/spinel_facts_stale/docs" "$work/spinel_facts_nodesign/docs"
+for kind in ok stale nodesign; do
+  mkdir -p "$work/spinel_facts_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf -- '- `open3` compiles, its bundled `tmpdir` package warns. Rechecked at 22c7b3d3: a probe printed the warning.\n'
+    printf -- '- `Symbol#to_s` allocates. Rechecked at 22c7b3d3: a probe printed false.\n'
+    printf -- '- `String#inspect` and `#dump` escape. Rechecked at 22c7b3d3: a probe printed the escape.\n'
+    printf -- '- A `Process.wait` of a child inside a `Fiber` answers. Rechecked at 22c7b3d3: a probe printed 3.\n'
+    printf -- '- `private_constant` compiled and is enforced. Rechecked at 22c7b3d3: a probe raised NameError.\n'
+    if [ "$kind" = stale ]; then
+      printf -- '- `File.file?` answers true for a FIFO. A File.open of a FIFO waits whatever `O_NONBLOCK` asked. A `File::Stat` holds its path, not the answer. Rechecked at 22c7b3d3: a probe printed it.\n'
+    else
+      printf -- '- `File.file?` answers true for a FIFO. A File.open with `O_NONBLOCK` answers at once; File#stat is the fstat of the descriptor. Rechecked at 22c7b3d3: a probe printed it.\n'
+    fi
+    printf -- '- Only UTF-8 and binary encodings exist. capitalize raises. Rechecked at 22c7b3d3: a probe raised.\n'
+    printf -- '- Sockets compile and run nonblocking at the pin. Rechecked at 22c7b3d3: the probe passes.\n'
+    printf -- '- Threads run in parallel with no global lock. Rechecked at 22c7b3d3: a probe of Ractor.new raised NameError.\n'
+    printf -- '- Spinel drops a method whose name nothing in the program holds. Rechecked at 22c7b3d3: a probe printed no warning.\n'
+  } > "$work/spinel_facts_$kind/docs/spinel-notes.md"
+done
+for kind in ok stale; do
+  {
+    printf '# Design\n\n## The dated facts at the pin\n\n- Pinned: %s\n' "$cc_pin"
+    for label in open3 Symbol#to_s String#inspect Process.wait private_constant 'File.file?' encodings sockets threads dropped-methods; do
+      printf -- '- %s: a probe printed its answer.\n' "$label"
+    done
+  } > "$work/spinel_facts_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+printf '# Design\n\n## Other\n' > "$work/spinel_facts_nodesign/openspec/changes/spinel-bump-three/design.md"
+cp "$work/spinel_facts_ok/docs/spinel-notes.md" "$work/spinel_facts_nodesign/docs/spinel-notes.md"
+expect "spinel pin: notes rechecked at the pin and a design with each probe pass the facts group" 0 '^ok   spinel pin: facts$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a FIFO note that still says File.open waits whatever O_NONBLOCK asked fails the facts group" 1 '^fail: the FIFO note still says File.open of a FIFO waits whatever O_NONBLOCK asked$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_stale" "$here/spinel_pin_test.sh"
+expect "spinel pin: a FIFO note that still says a File::Stat holds its path fails the facts group" 1 '^fail: the FIFO note still says a File::Stat holds its path, not the answer$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_stale" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section of the dated facts fails the facts group" 1 '^fail: .* holds no section ## The dated facts at the pin$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_nodesign" "$here/spinel_pin_test.sh"
 # The poly-slice group: the design records, under ## The two-argument slices at
 # the pin, that no receiver is left to type at the pin, or each one typed.
 expect "spinel pin: a directory without the change's design fails the poly-slice group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
