@@ -18,7 +18,7 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 
 - [x] 8.1 Record in this design the cc failures at the new pin: make test-build fails in the C compiler on sp_Walker_initialize_entry (an sp_oint assigned to an sp_int member) and on sp_MessageHistory_initialize_entry1 (the generated C assigning sp_int to sp_StrArray*, -Werror=int-conversion, seen at 3f2edb3f), with the failing lines; or, if the pin no longer miscompiles them, say so and name the pin [sprint 5] (test: sh tools/spinel_pin_test.sh alias-cc)
 - [x] 8.3 Break the require cycle of Walker and Motions by requiring Motions after the class Walker, so that Spinel makes no versioned initializer entry for Walker, whose Struct version-0 initializer fails the C compile of the editor and of every shard at the new pin [sprint 1] (test: make dev-build)
-- [ ] 8.2 Drop the alias H = D::MessageHistory at test/domain_messages.rb:9 and write D::MessageHistory, its assertions and snapshot unchanged, red as the cc failure of 8.1 in the shard compile that holds the test (a single compile of the test does not miscompile it at the new pin: the design says so), or by a red commit that keeps every row passing when the pin does not miscompile it [sprint 5] (test: make test-build-shard-1)
+- [x] 8.2 Drop the alias H = D::MessageHistory at test/domain_messages.rb:9 and write D::MessageHistory, its assertions and snapshot unchanged, red as the cc failure of 8.1 in the shard compile that holds the test (a single compile of the test does not miscompile it at the new pin: the design says so), or by a red commit that keeps every row passing when the pin does not miscompile it [sprint 5] (test: make test-build-shard-1)
 
 ## 9. What else the pin breaks and its figures
 
