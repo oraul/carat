@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -404,6 +404,35 @@ group_concurrency() {
   fi
   if grep -q 'never mentions' docs/architecture.md 2> /dev/null; then
     echo "fail: docs/architecture.md still says Spinel never mentions Ractor"
+    fail=1
+  fi
+}
+
+# group_poly_slice: the design records, under "## The two-argument slices at the
+# pin", what the compile of the runner at the pin (the full commit, named in the
+# section) still fails on in the slices of an untyped receiver: a line
+# "- Verdict: none is left" when the shard compiles hold none once the alias of
+# the message history is gone, or a line "- Typed: FILE:LINE ..." for each
+# receiver this change typed.
+group_poly_slice() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The two-argument slices at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The two-argument slices at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The two-argument slices at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -E '^- (Verdict: none is left|Typed: [a-z_/]+[.]rb:[0-9]+)'; then
+    echo "fail: ## The two-argument slices at the pin has no line '- Verdict: none is left' or '- Typed: FILE:LINE ...'"
     fail=1
   fi
 }
@@ -869,7 +898,7 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -887,6 +916,7 @@ for g in $groups; do
     open-notes) group_open_notes ;;
     pin-cites) group_pin_cites ;;
     concurrency) group_concurrency ;;
+    poly-slice) group_poly_slice ;;
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
     bench-signatures) group_bench_signatures ;;
