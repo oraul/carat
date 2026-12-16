@@ -493,6 +493,31 @@ group_concurrency() {
     echo "fail: docs/architecture.md still says Spinel never mentions Ractor"
     fail=1
   fi
+  # The design records the source each fact was confirmed against at the pin.
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The concurrency facts at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The concurrency facts at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The concurrency facts at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for label in ractor fiber-scheduler threads scheduler-aware-io; do
+    row=$(printf '%s\n' "$sec" | grep -F -- "- $label: " | head -1)
+    case $row in
+      "") echo "fail: ## The concurrency facts at the pin has no line '- $label: ...'"; fail=1 ;;
+      *docs/limitations.md*|*docs/thread.md*|*src/builtin_names.c*) ;;
+      *) echo "fail: the line '- $label: ...' names no source of Spinel it was confirmed against"; fail=1 ;;
+    esac
+  done
 }
 
 # group_poly_slice: the design records, under "## The two-argument slices at the
