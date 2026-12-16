@@ -558,12 +558,26 @@ case "$cmd" in
   stages)
     paths=$(git diff --name-only "${BASE:-origin/main}...HEAD") || refuse "no diff from ${BASE:-origin/main}"
     . "$here/rules.sh"
-    if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map|architecture)\.md)$'; then
-      echo "build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates"
-    elif printf '%s\n' "$paths" | grep -q -E "$TOOLS_RE|^\\.claude/"; then
-      echo "docs-lint gates tools-test"
+    # The list the diff needs, without generators-check.
+    stage_list() {
+      if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map|architecture)\.md)$'; then
+        echo "build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates"
+      elif printf '%s\n' "$paths" | grep -q -E "$TOOLS_RE|^\\.claude/"; then
+        echo "docs-lint gates tools-test"
+      else
+        echo "docs-lint gates"
+      fi
+    }
+    # generators-check, which CI runs in the job generators and the local
+    # lists did not, joins when the diff touches what the generators or
+    # their check read: the generators and their check, the header
+    # generator, the page of the golden examples, and the lint rule the
+    # copy of the generators runs. It follows test-run, or docs-lint when
+    # the list has none, and is never added otherwise.
+    if printf '%s\n' "$paths" | grep -q -E '^(tools/(new|generators_check)\.sh|tools/spinel/gen_respond_to_tables\.rb|docs/examples\.md|test/lint\.rb)$'; then
+      stage_list | awk '{ out = ""; for (i = 1; i <= NF; i++) { out = out (i > 1 ? " " : "") $i; if ($i == "test-run" || ($i == "docs-lint" && $0 !~ /test-run/)) out = out " generators-check" } print out }'
     else
-      echo "docs-lint gates"
+      stage_list
     fi
     ;;
   wait)
