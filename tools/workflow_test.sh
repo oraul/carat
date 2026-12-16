@@ -4729,6 +4729,40 @@ group_stages_generators_kept() {
   expect "stages-generators-kept: it appears once in a list when two paths ask for it" 0 '^1$' stm_count tools/new.sh tools/generators_check.sh test/lint.rb
 }
 
+# The change verify-speed, theme 5 (the groups preflight-scan-refuse,
+# preflight-scan-clean, and preflight-scan-docs, run by name from rows of
+# tools/tools_test.sh): preflight push runs the pull request scan CI runs
+# after the push (tools/pr_scan.sh, the copy beside workflow.sh, which the
+# workflow takes from main) on the title and body of the change's pr.md and
+# on the commits from BASE to HEAD and their added lines, so a text CLAUDE.md
+# forbids is caught before the push and not in the job scan.
+# pscan_repo DIR TITLE BODY: a repository on the branch chore/scan-work, with
+# the archived change c whose pr.md holds TITLE, a blank line, and BODY.
+pscan_repo() {
+  rm -rf "$1" && mkdir -p "$1" && (cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base && git_q checkout -q -b chore/scan-work)
+  mkdir -p "$1/openspec/changes/archive/2026-12-16-c"
+  printf '%s\n\n%s\n' "$2" "$3" > "$1/openspec/changes/archive/2026-12-16-c/pr.md"
+  (cd "$1" && commit_all "chore: add the pull request text")
+}
+pscan_push() { (cd "$1" && BASE=base sh "$wsh" preflight push); }
+# pscan_oks DIR: how many ok lines of the step the push preflight printed.
+pscan_oks() { pscan_push "$1" 2>&1 | grep -c '^preflight push: ok$'; true; }
+
+group_preflight_scan_refuse() {
+  pscan_repo "$work/pscan1" "feat: a change" "A line with owner@""host.test in it."
+  expect "preflight-scan-refuse: a body holding an email address refuses the push, the hit line shown" 1 'body:1: email: owner@''host.test' pscan_push "$work/pscan1"
+  expect "preflight-scan-refuse: the refusal names the scan" 1 '^refused: .*scan' pscan_push "$work/pscan1"
+  pscan_repo "$work/pscan2" "feat: see www"".host.test" "A clean line."
+  expect "preflight-scan-refuse: a title holding a link refuses it, the hit line shown" 1 'title:1: url: www''.host.test' pscan_push "$work/pscan2"
+  pscan_repo "$work/pscan3" "feat: a change" "A clean line."
+  (cd "$work/pscan3" && echo "write to owner@""host.test" > notes.txt && commit_all "chore: add notes")
+  expect "preflight-scan-refuse: a line added by a commit refuses it, the hit line shown" 1 'notes.txt:1: email: owner@''host.test' pscan_push "$work/pscan3"
+  pscan_repo "$work/pscan4" "feat: a change" "A clean line."
+  (cd "$work/pscan4" && echo clean > notes.txt && commit_all "chore: write to owner@""host.test")
+  expect "preflight-scan-refuse: a commit message holding an email address refuses it, the hit line shown" 1 'commit [0-9a-f]+:1: email: owner@''host.test' pscan_push "$work/pscan4"
+  expect "preflight-scan-refuse: a refused push never prints the ok line of the step" 0 '^0$' pscan_oks "$work/pscan4"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
