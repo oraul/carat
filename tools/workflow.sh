@@ -87,7 +87,12 @@
 #       compatibility.md, codebase-map.md, architecture.md) "build" then every fast stage,
 #       tools-test included; otherwise only
 #       docs-lint and gates, with tools-test when a path the tools tests
-#       read changed (TOOLS_RE of tools/rules.sh, or .claude/). "build" is
+#       read changed (TOOLS_RE of tools/rules.sh, or .claude/). It also
+#       adds generators-check when the diff touches the generators or their
+#       check:
+#       tools/new.sh, tools/generators_check.sh, tools/spinel/gen_respond_to_tables.rb, docs/examples.md, or test/lint.rb,
+#       after test-run, or after docs-lint when the list has no test-run,
+#       and under no other path. "build" is
 #       make build; each other is make check-stage
 #   sh tools/workflow.sh wait SECONDS   sleeps 1 to 540 seconds in the
 #       foreground, the merger's bounded wait for CI
