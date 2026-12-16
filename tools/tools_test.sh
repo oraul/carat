@@ -281,6 +281,7 @@ expect "verify speed: the generators-design group passes" 0 "^ok   verify speed:
 expect "verify speed: the joint-design group passes" 0 "^ok   verify speed: joint-design$" sh "$here/verify_speed_test.sh" joint-design
 expect "verify speed: the gone-design group passes" 0 "^ok   verify speed: gone-design$" sh "$here/verify_speed_test.sh" gone-design
 expect "verify speed: the joint-target group passes" 0 "^ok   verify speed: joint-target$" sh "$here/verify_speed_test.sh" joint-target
+expect "verify speed: the prune-design group passes" 0 "^ok   verify speed: prune-design$" sh "$here/verify_speed_test.sh" prune-design
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"

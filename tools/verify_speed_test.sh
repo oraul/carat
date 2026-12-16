@@ -7,6 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
+#         prune-design
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -666,7 +667,38 @@ group_gone_design() {
   same "after: the first proof at a head pays the search, every later one the mean memo read" 1 "$(lines "^- after: the first proof at a head pays $sm s, every later proof at the same head $mm ms\$")"
   same "the figures give one reading" 1 "$(lines '^- reading: ')"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design}
+
+# group_prune_design: the design records the cache the prune is chosen for,
+# at the pin: its size, its objects, the free space and the mount, how long
+# ago the objects were last read, how long ago the units that a warm
+# dev-build and test-build hit were last read, and the N those figures give
+# by the rule the design states: the larger of 7 days and twice the oldest
+# hit age in whole days, under the 14 days of Spinel's own prune.
+group_prune_design() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  sec=$(section "$d" "Cache figures")
+  lines() { printf '%s\n' "$sec" | grep -c -E "$1"; }
+  same "the figures name the pin and the machine" 1 "$(lines '^- pin: Spinel d6d4a5f0, four cores, [0-9]+ GB$')"
+  same "the figures hold the size, the objects, the free space, and the mount" 1 "$(lines '^- cache: [0-9]+ KiB [(]du -sk[)] in [0-9]+ objects, free [0-9]+ KiB [(]df -Pk[)], mounted (relatime|strictatime)$')"
+  same "the figures hold the ages of the objects" 1 "$(lines '^- ages: older than 1 h [0-9]+, 6 h [0-9]+, 12 h [0-9]+, 18 h [0-9]+, 24 h [0-9]+, 48 h [0-9]+$')"
+  objects=$(printf '%s\n' "$sec" | sed -n 's/^- cache: .* in \([0-9]*\) objects, .*$/\1/p')
+  printf '%s\n' "$sec" | sed -n 's/^- ages: older than 1 h \([0-9]*\), 6 h \([0-9]*\), 12 h \([0-9]*\), 18 h \([0-9]*\), 24 h \([0-9]*\), 48 h \([0-9]*\)$/\1 \2 \3 \4 \5 \6/p' > "$work/ages"
+  same "the ages are read" 1 "$(grep -c . "$work/ages")"
+  ok=$(awk -v o="${objects:-0}" '{ v = (NF == 6 && $1 <= o) ? 1 : 0; for (i = 2; i <= NF; i++) if ($i > $(i - 1)) v = 0; print v }' "$work/ages")
+  same "no age bucket holds more objects than a younger one or than the cache" 1 "${ok:-0}"
+  same "dev-build's hits are recorded" 1 "$(lines '^- hits: dev-build [0-9]+ of [0-9]+ units, the oldest last read [0-9]+ s before$')"
+  same "test-build's hits are recorded" 1 "$(lines '^- hits: test-build [0-9]+ of [0-9]+ units, the oldest last read [0-9]+ s before$')"
+  oldest=$(printf '%s\n' "$sec" | sed -n 's/^- hits: [a-z-]* [0-9]* of [0-9]* units, the oldest last read \([0-9]*\) s before$/\1/p' | sort -n | tail -1)
+  days=$(awk -v s="${oldest:-0}" 'BEGIN { d = int(s / 86400); if (d * 86400 < s) d++; print d }')
+  same "the oldest hit is the larger of the two, in seconds and whole days" 1 "$(lines "^- oldest hit: ${oldest:-x} s, $days days?\$")"
+  want=$(awk -v d="$days" 'BEGIN { n = 2 * d; if (n < 7) n = 7; print n }')
+  same "the rule is stated" 1 "$(lines '^- rule: N is the larger of 7 and twice the oldest hit age in whole days, and under 14$')"
+  same "N is the one the rule gives" 1 "$(lines "^- N: $want\$")"
+  same "N is under the 14 days of Spinel's own prune" 1 "$([ "$want" -lt 14 ] && echo 1 || echo 0)"
+  same "the figures give one reading" 1 "$(lines '^- reading: ')"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -680,6 +712,7 @@ for g in $groups; do
     joint-design) group_joint_design ;;
     joint-target) group_joint_target ;;
     gone-design) group_gone_design ;;
+    prune-design) group_prune_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
