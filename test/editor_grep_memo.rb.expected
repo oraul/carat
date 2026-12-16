@@ -1,0 +1,55 @@
+ok   typing a shows the rows of a search from nothing
+ok   typing al shows the rows of a search from nothing
+ok   typing alp shows the rows of a search from nothing
+ok   typing alph shows the rows of a search from nothing
+ok   typing alpha shows the rows of a search from nothing
+ok   a backspace to alph shows the rows of a search from nothing
+ok   a backspace to alph checks no line again
+ok   a backspace to alp shows the rows of a search from nothing
+ok   a backspace to alp checks no line again
+ok   a backspace to al shows the rows of a search from nothing
+ok   a backspace to al checks no line again
+ok   a backspace to a shows the rows of a search from nothing
+ok   a backspace to a checks no line again
+ok   a backspace to the empty query lists nothing
+ok   typing a again shows the rows of a search from nothing
+ok   typing al again shows the rows of a search from nothing
+ok   typing alp again shows the rows of a search from nothing
+ok   typing alph again shows the rows of a search from nothing
+ok   typing alpha again shows the rows of a search from nothing
+ok   one term shows the rows of a search from nothing
+ok   a second term, started, shows the rows of a search from nothing
+ok   a second term, typed on, shows the rows of a search from nothing
+ok   a backspace to the started second term shows the rows of a search from nothing
+ok   a backspace to the started second term checks no line again
+ok   a backspace to the first term shows the rows of a search from nothing
+ok   a backspace to the first term checks no line again
+ok   an unrelated query shows the rows of a search from nothing
+ok   a query that widens past the unrelated one shows the rows of a search from nothing
+ok   that query checks lines, since the kept states went with the unrelated query
+ok   a query kept before the unrelated one is searched again
+ok   and checks lines, never a state of before the unrelated query
+ok   a backspace to al shows the rows of a search from nothing
+ok   typing x after the backspace shows the rows of a search from nothing
+ok   typing a character after a backspace checks lines
+ok   a backspace after that shows the rows of a search from nothing
+ok   a backspace to internation shows the rows of a search from nothing
+ok   backspace 1 of the latest is within the kept states and checks no line
+ok   a backspace to internatio shows the rows of a search from nothing
+ok   backspace 2 of the latest is within the kept states and checks no line
+ok   a backspace to internati shows the rows of a search from nothing
+ok   backspace 3 of the latest is within the kept states and checks no line
+ok   a backspace to internat shows the rows of a search from nothing
+ok   backspace 4 of the latest is within the kept states and checks no line
+ok   a backspace to interna shows the rows of a search from nothing
+ok   backspace 5 of the latest is within the kept states and checks no line
+ok   a backspace to intern shows the rows of a search from nothing
+ok   backspace 6 of the latest is within the kept states and checks no line
+ok   a backspace to inter shows the rows of a search from nothing
+ok   backspace 7 of the latest is within the kept states and checks no line
+ok   a backspace to inte shows the rows of a search from nothing
+ok   backspace 8 of the latest is within the kept states and checks no line
+ok   a backspace to int shows the rows of a search from nothing
+ok   a backspace to in shows the rows of a search from nothing
+ok   a backspace to i shows the rows of a search from nothing
+editor_grep_memo: 54 passed, 0 failed
