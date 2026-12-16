@@ -525,8 +525,9 @@ group_deferred() {
   done
   same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c -x -F '| pin | root | slots born in a bundled file | files |')"
   # the pin the figures of the design were measured at: a bump moves the Makefile's pin, not them
+  live=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
   pin=d6d4a5f0
-  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  same "the Makefile names a pin" 8 "$(printf '%s' "$live" | wc -c | tr -d ' ')"
   num='[0-9][0-9]*'
   file='[a-z_/]*[.]rb'
   for root in $STRICT_ROOTS; do
@@ -632,8 +633,9 @@ group_figures() {
   sec=$(section "$design" "Figures before and after the typing")
   same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## Figures before and after the typing')"
   # the pin the figures of the design were measured at: a bump moves the Makefile's pin, not them
+  live=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
   pin=d6d4a5f0
-  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  same "the Makefile names a pin" 8 "$(printf '%s' "$live" | wc -c | tr -d ' ')"
   has "the design names the pin" "$pin" "$sec"
   has "the design says the bump is held" '5d4a2888' "$sec"
   sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)

@@ -386,8 +386,9 @@ group_deferred() {
   done
   same "it holds the table's head" 1 "$(printf '%s\n' "$body" | grep -c -x -F '| pin | root | made by Spinel (splat, other) | declared untyped | started by a caller elsewhere |')"
   # the pin the figures of the design were measured at: a bump moves the Makefile's pin, not them
+  live=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
   pin=d6d4a5f0
-  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  same "the Makefile names a pin" 8 "$(printf '%s' "$live" | wc -c | tr -d ' ')"
   num='[0-9][0-9]*'
   for root in $DEFER_ROOTS; do
     same "the row of $root at $pin" 1 "$(printf '%s\n' "$body" | grep -c -E -e "^\| $pin \| $root \| $num \($num, $num\) \| $num \| $num \|\$")"
@@ -452,8 +453,9 @@ group_figures() {
   sec=$(section "$design" "Figures before and after the typing")
   same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## Figures before and after the typing')"
   # the pin the figures of the design were measured at: a bump moves the Makefile's pin, not them
+  live=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
   pin=d6d4a5f0
-  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  same "the Makefile names a pin" 8 "$(printf '%s' "$live" | wc -c | tr -d ' ')"
   same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
   sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
   same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
