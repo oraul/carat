@@ -4686,6 +4686,17 @@ group_stages_generators() {
   expect "stages-generators: carat code and docs/examples.md run it" 0 "$code" stm carat/x.rb docs/examples.md
 }
 
+# The lists of a diff with no carat code: the tools list (a tools path) and
+# the docs list (docs/examples.md alone) take generators-check too, after
+# docs-lint, before gates and tools-test.
+group_stages_generators_tools() {
+  tools='^docs-lint generators-check gates tools-test$'
+  expect "stages-generators-tools: tools/new.sh alone adds it to the tools list" 0 "$tools" stm tools/new.sh
+  expect "stages-generators-tools: tools/generators_check.sh alone adds it to the tools list" 0 "$tools" stm tools/generators_check.sh
+  expect "stages-generators-tools: tools/new.sh with another tools path adds it too" 0 "$tools" stm tools/new.sh tools/x.sh
+  expect "stages-generators-tools: docs/examples.md alone adds it to the docs list" 0 '^docs-lint generators-check gates$' stm docs/examples.md
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
