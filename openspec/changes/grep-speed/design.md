@@ -31,24 +31,28 @@ Read again at 2dbe9675; the lines that moved since 2d472b65 are marked.
 - A query that widens is always one the picker searched a key before when the user typed it by a backspace: the terms the old search narrowed from. That is the memo: the state a narrowing replaces (its terms, its matches, how far it scanned) kept, a small stack of them, and a backspace to the terms of one of them takes its state back and drops the ones above it.
 - Typing a character into the command line while a paste is read: HandleKey#paste calls EditCommandLine for each pasted character and then follow, so PreviewSearch (the `/` and `?` prompt) or PluginHost#follow_prompt (a plugin's live prompt, the finder's pickers) runs once per character; in normal and visual mode the characters are gathered in `@pasted` and put once at PASTE_END (`end_paste`). The decoder drops the keys of a read that follow a paste's end mark (the `@dropping` flag), so nothing typed can come between the gathered text and PASTE_END.
 
-## Figures before (22c7b3d3)
+## Grep figures before
 
 Measured at the pin of the worktree's toolchain, on this machine, the benchmark pinned to one core (`taskset`), the grep scenario of bench/keys.rb: 150 files of 1,000 generated Ruby lines and a.rb of 1,000, 151,000 stored lines, the keys `count` then five `<BS>`, 100 keys. The plan's own figures at d6d4a5f0 (about 18 ms and 528.5 allocations per key) were measured on another machine; the allocations are comparable (527.5 here), the milliseconds are not, so every figure of this change is compared with the ones measured here.
 
-The grep scenario, three runs of `make bench`'s binary (`bench/run.sh grep`):
+- pin: Spinel 22c7b3d3, four cores, 15 GB
+- ms per key: 3.67 3.49 3.46
+- allocations per key: 527.5
+- typed keys: handle 3.24 ms, render 0.47 ms, allocations 572
+- backspaces that search: handle 3.25 ms, render 0.48 ms, allocations 483
+- backspace to empty: handle 0.02 ms, render 0.37 ms
+- scan: 2.3 to 3.5 ms
+- rank: 0.02 to 0.06 ms
+- rows: 0.00 to 1.40 ms
+- render: 0.35 to 0.50 ms
 
-- Milliseconds per key (handling plus render): 3.67, 3.49, 3.46.
-- Allocations per key: 527.5, 527.5, 527.5, and 29,334 bytes per key.
+How the figures were taken:
 
-Where a key goes, from a program of the scratch directory that times each key of the same scenario (the keys of the scenario in a copy of bench/keys.rb printing the milliseconds of every key, three runs of 100 keys):
+- ms per key and allocations per key: three runs of `bench/run.sh grep` over the binary `make bench` builds (handling plus render, 29,334 bytes per key).
+- The typed keys (`c`, `o`, `u`, `n`, `t`), the backspaces that search (to `coun`, `cou`, `co`, `c`), and the backspaces to the empty query: a copy of bench/keys.rb in the scratch directory printing the milliseconds of every key, three runs of 100 keys. A backspace costs what a typed key does, since both check about 30,000 lines. The allocations of a typed key and of a backspace are the means of the five of each in a cycle, counted with `SPINEL_ALLOC_REPORT` over 5, 10, and 15 keys (572 and 483, 527.5 on average): the search allocates few objects, and the rows, styles, and floats of the render allocate most of them, so a change that saves scanning saves milliseconds and next to no allocations.
+- The parts of a key: a program of the scratch directory that builds a Grep over the same 151,000 lines and times Grep#search (the scan is the whole of it but the rank), Grep#rank sent apart, and 50 calls of row_text, over three rounds of the keys of the scenario; the render is the frame's. The scan is about 85 percent of a key. A row is built once for its columns and kept, so only the rows a key shows for the first time cost.
 
-- The 50 typed keys (`c`, `o`, `u`, `n`, `t`): 3.2 ms handling and 0.47 ms render, about 3.7 ms a key.
-- The 40 backspaces that search (to `coun`, `cou`, `co`, `c`): 3.2 ms handling and 0.48 ms render, about 3.7 ms a key: a backspace costs what a typed key does, since both check about 30,000 lines.
-- The 10 backspaces to the empty query: 0.02 ms handling and 0.37 ms render.
-- Allocations: the 5 typed keys of a cycle allocate 572 each and the 5 backspaces 483 each (counted with `SPINEL_ALLOC_REPORT` over 5, 10, and 15 keys), 527.5 on average. The search allocates few objects, the rows, the styles, and the floats of the render allocate most of them, so a change that saves scanning saves milliseconds and next to no allocations.
-- Within a key, from a program of the scratch directory that builds a Grep over the same 151,000 lines and times each part of the search (Grep#search, Grep#rank sent apart, and 50 calls of row_text): the scan 2.3 to 3.5 ms (the whole of the search but 0.02 to 0.06 ms), the rank 0.02 to 0.06 ms, the rows of a screen 0.002 to 1.4 ms (a row is built once for its columns, and kept, so only the rows a key shows for the first time cost), and the render of the frame 0.35 to 0.5 ms. The scan is about 85 percent of a key, the rest of the handling 0.3 ms.
-
-What this says: half of the keys of the scenario are backspaces, each rescanning 30,000 lines for results the key before computed; a memo of the last results turns those 40 scans into a restore and a rank, about 3.3 ms off 3.7 ms of each, while the 50 typed keys keep their scan (the line budget and its results are the search's own, and stay as they are).
+What this says: half of the keys of the scenario are backspaces, each rescanning 30,000 lines for results the key before computed. A memo of the last results turns those 40 scans of 100 keys into a restore and a rank, about 3.3 ms off each of them, while the 50 typed keys keep their scan (the line budget and its results are the search's own, and stay as they are).
 
 ## Theme 1: the memo of the grep search
 
