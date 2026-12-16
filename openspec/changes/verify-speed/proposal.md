@@ -13,6 +13,6 @@ The plan is `openspec/changes/verify-speed/plan.md`, 6 tasks, delivered on branc
 - generators-check and the pull request text scan run before the push;
 - dev-build and bench-budget share one make -j target, only if measured clean;
 - the tdd proof memoizes gone verdicts;
-- a cache-prune target runs from Prepare.
+- a cache-prune target exists and runs only when the user asks for it, by hand: no step of the workflow calls it.
 
 It is planning only and changes no editor behavior, so `.openspec.yaml` holds `skip_specs: true`.
