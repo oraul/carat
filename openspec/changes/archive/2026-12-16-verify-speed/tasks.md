@@ -65,7 +65,7 @@
 - [x] 9.1 The prune ignores a failed find or rm and still reports removed N and exits 0 (finding: The prune ignores a failed find or rm and still reports removed N and exits 0) [review] (test: sh tools/verify_speed_test.sh prune-failure)
 - [x] 9.2 prune_proc comment still says the stub is a copy of sleep (finding: prune_proc comment still says the stub is a copy of sleep) [review] (test: sh tools/verify_speed_test.sh prune-comment)
 - [x] 9.3 pr.md Testing section is stale after review task 9.2 (finding: pr.md Testing section is stale after review task 9.2) [review] (test: sh tools/verify_speed_test.sh pr-text)
-- [ ] 9.4 prune_proc stub loops forever and outlives an interrupted test (finding: prune_proc stub loops forever and outlives an interrupted test) [review] (test: sh tools/verify_speed_test.sh prune-stub-ends)
+- [x] 9.4 prune_proc stub loops forever and outlives an interrupted test (finding: prune_proc stub loops forever and outlives an interrupted test) [review] (test: sh tools/verify_speed_test.sh prune-stub-ends)
 
 ## Decided by the user
 
