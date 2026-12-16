@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header gate rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -42,6 +42,84 @@ group_header() {
       fail=1
     fi
   done
+}
+
+# change_design: the design of this change, open or archived.
+change_design() {
+  ls openspec/changes/spinel-bump-three/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/design.md 2> /dev/null | head -1
+}
+
+# design_section HEADING: the lines of the change's design from the heading
+# line that starts with HEADING up to the next heading of any level.
+design_section() {
+  awk -v h="$1" 'index($0, h) == 1 { on = 1; next } /^#/ { on = 0 } on' "$(change_design)" 2> /dev/null
+}
+
+# group_gate: the design records, under "## The gate", the gate of the
+# amendment of 2026-12-13 at the commit measured: make analysis-budget and make
+# metrics-compare passed with their bounds as they stand, and every verify step
+# took 600 s or less, each line naming that one commit in full, and a verdict;
+# SPINEL_REF may leave the old pin only when the verdict says the gate holds,
+# and a gate that failed leaves the regression's entry in docs/deferred.md.
+group_gate() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The gate')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The gate"
+    fail=1
+    return
+  fi
+  old_full=d6d4a5f06dde0e9d452227096c5278f04d82596a
+  pins=$(printf '%s\n' "$sec" | sed -n 's/^- [A-Za-z-]* [A-Za-z -]*at \([0-9a-f]\{40\}\)[: ].*/\1/p' | sort -u)
+  if [ "$(printf '%s\n' "$pins" | grep -c .)" -ne 1 ]; then
+    echo "fail: the lines of ## The gate do not all name one commit in full ($(printf '%s' "$pins" | tr '\n' ' '))"
+    fail=1
+  fi
+  line=$(printf '%s\n' "$sec" | grep -E '^- analysis-budget at ' | head -1)
+  case $line in
+    *passed*"ratio"*) ;;
+    *) echo "fail: ## The gate has no line '- analysis-budget at COMMIT: passed ... ratio ...'"; fail=1 ;;
+  esac
+  line=$(printf '%s\n' "$sec" | grep -E '^- metrics-compare at ' | head -1)
+  case $line in
+    *passed*) ;;
+    *) echo "fail: ## The gate has no line '- metrics-compare at COMMIT: passed ...'"; fail=1 ;;
+  esac
+  for step in docs-lint build dev-build test-build test-run bench-budget metrics tools-test gates generators-check; do
+    line=$(printf '%s\n' "$sec" | grep -E "^- verify $step at " | head -1)
+    secs=$(printf '%s\n' "$line" | sed -n 's/.*at [0-9a-f]\{40\}: \([0-9][0-9]*\) s.*/\1/p')
+    if [ -z "$secs" ]; then
+      echo "fail: ## The gate has no line '- verify $step at COMMIT: N s'"
+      fail=1
+    elif [ "$secs" -gt 600 ]; then
+      echo "fail: verify $step took $secs s, over the 600 s of the gate"
+      fail=1
+    fi
+  done
+  verdict=$(printf '%s\n' "$sec" | grep -E '^- Verdict: ' | head -1)
+  pinned=$(make -s spinel-rev 2>&1)
+  case $verdict in
+    '- Verdict: the gate holds at '*) ;;
+    '- Verdict: the gate fails at '*)
+      if [ "$pinned" != "$old_full" ]; then
+        echo "fail: the gate failed, so SPINEL_REF stays at $old_full, not $pinned"
+        fail=1
+      fi
+      if ! grep -q -F 'the gate of spinel-bump-three failed' docs/deferred.md 2> /dev/null; then
+        echo "fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-three failed"
+        fail=1
+      fi ;;
+    *) echo "fail: ## The gate has no line '- Verdict: the gate holds at COMMIT' or '- Verdict: the gate fails at COMMIT'"; fail=1 ;;
+  esac
+  case $verdict in
+    '- Verdict: the gate holds at '*) ;;
+    *) if [ "$pinned" != "$old_full" ]; then echo "fail: SPINEL_REF moved to $pinned with no verdict that the gate holds"; fail=1; fi ;;
+  esac
 }
 
 # group_rounds: Spinel's analysis of the test runner needs no more than the
@@ -661,7 +739,7 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+groups=${*:-pin header gate rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -669,6 +747,7 @@ for g in $groups; do
   case $g in
     pin) group_pin ;;
     header) group_header ;;
+    gate) group_gate ;;
     rounds) group_rounds ;;
     timing) group_timing ;;
     facts) group_facts ;;
