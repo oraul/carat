@@ -6,6 +6,7 @@
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
+#         ci-tools-design
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -271,7 +272,60 @@ group_ci_tools_spin() {
   done
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin}
+# group_ci_tools_design: the design lists every step of every CI job before and
+# after the job tools, so nothing is seen to be checked less (every step of
+# before is in after, the Tools step in the job tools, and the after lists are
+# the steps ci.yml has), and records the seconds of the job checks and the
+# time to spin before, from the last four ordinary runs, with what they infer
+# for after by the arithmetic of the figures.
+group_ci_tools_design() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  sec=$(section "$d" "CI steps before and after")
+  ci="$root/.github/workflows/ci.yml"
+  lines() { printf '%s\n' "$sec" | grep -c -x -F -e "$1"; }
+  listed() { printf '%s\n' "$sec" | sed -n "s/^- $1: //p"; }
+  same "the design lists 19 steps of checks before" 19 "$(listed 'before checks' | grep -c .)"
+  same "the design lists 9 steps of generators before" 9 "$(listed 'before generators' | grep -c .)"
+  same "the design lists the step of spin before" 1 "$(listed 'before spin' | grep -c .)"
+  for job in checks generators tools spin; do
+    same "the steps of $job after are the steps of ci.yml" "$(step_names "$ci" "$job")" "$(listed "after $job")"
+  done
+  # every step before is a step after, Tools in the job tools, the others
+  # in the job they were in; the step of spin is renamed with its job's count
+  for job in checks generators; do
+    listed "before $job" | while IFS= read -r name; do
+      if [ "$job" = checks ] && [ "$name" = Tools ]; then where=tools; else where=$job; fi
+      if ! listed "after $where" | grep -q -x -F -e "$name"; then echo "fail: the step $name of $job before is not in $where after"; echo 1 > "$work/lost"; fi
+    done
+  done
+  [ -f "$work/lost" ] && { fail=1; rm -f "$work/lost"; }
+  same "the design lists the step Tools in checks before" 1 "$(listed 'before checks' | grep -c -x -F -e Tools)"
+  same "the design lists no step Tools in checks after" 0 "$(listed 'after checks' | grep -c -x -F -e Tools)"
+  same "the design lists the step Tools in tools after" 1 "$(listed 'after tools' | grep -c -x -F -e Tools)"
+  same "the step of spin after says all three" 1 "$(listed 'after spin' | grep -c -x -F -e 'All three jobs succeeded')"
+  for n in 1 2 3 4; do
+    same "run $n before holds its branch, checks, Tools step, generators, and spin seconds" 1 "$(printf '%s\n' "$sec" | grep -c -E "^- before run $n: branch [a-z/-]+, checks [0-9]+ s, Tools step [0-9]+ s, generators [0-9]+ s, spin [0-9]+ s after the run started\$")"
+    same "run $n inferred holds its seconds" 1 "$(printf '%s\n' "$sec" | grep -c -E "^- inferred after run $n: checks [0-9]+ s, tools [0-9]+ s, spin [0-9]+ s\$")"
+  done
+  # the arithmetic: checks after is checks before less the Tools step, the
+  # job tools is the Tools step and the 13 s of its setup, and spin follows
+  # the later of the two by the seconds spin took after checks before
+  printf '%s\n' "$sec" | awk '
+    /^- before run [0-9]+: / { n = $4; sub(/:/, "", n); c = $0; sub(/.*, checks /, "", c); sub(/ s,.*/, "", c); t = $0; sub(/.*Tools step /, "", t); sub(/ s,.*/, "", t); sp = $0; sub(/.*, spin /, "", sp); sub(/ s after.*/, "", sp); cb[n] = c + 0; tb[n] = t + 0; sb[n] = sp + 0 }
+    /^- inferred after run [0-9]+: / { n = $5; sub(/:/, "", n); c = $0; sub(/.*checks /, "", c); sub(/ s,.*/, "", c); t = $0; sub(/.*, tools /, "", t); sub(/ s,.*/, "", t); sp = $0; sub(/.*, spin /, "", sp); sub(/ s$/, "", sp); ca[n] = c + 0; ta[n] = t + 0; sa[n] = sp + 0 }
+    END {
+      for (n = 1; n <= 4; n++) {
+        wc = cb[n] - tb[n]; wt = tb[n] + 13; m = (wc > wt) ? wc : wt; ws = m + (sb[n] - cb[n])
+        if (ca[n] != wc || ta[n] != wt || sa[n] != ws) printf "fail: run %d inferred is %d %d %d, wanted %d %d %d\n", n, ca[n], ta[n], sa[n], wc, wt, ws
+        if (tb[n] >= cb[n] || cb[n] >= sb[n]) printf "fail: run %d before is not nested (Tools step, checks, spin)\n", n
+      }
+    }' > "$work/arith"
+  same "the inferred seconds follow from the measured ones" "" "$(cat "$work/arith")"
+  same "the design says where the seconds after are read" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- after: .*pull request')"
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -279,6 +333,7 @@ for g in $groups; do
     ci-tools-job) group_ci_tools_job ;;
     ci-tools-moved) group_ci_tools_moved ;;
     ci-tools-spin) group_ci_tools_spin ;;
+    ci-tools-design) group_ci_tools_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

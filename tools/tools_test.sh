@@ -262,6 +262,7 @@ expect "verify speed: the overlap-deferred group passes" 0 "^ok   verify speed: 
 expect "verify speed: the ci-tools-job group passes" 0 "^ok   verify speed: ci-tools-job$" sh "$here/verify_speed_test.sh" ci-tools-job
 expect "verify speed: the ci-tools-moved group passes" 0 "^ok   verify speed: ci-tools-moved$" sh "$here/verify_speed_test.sh" ci-tools-moved
 expect "verify speed: the ci-tools-spin group passes" 0 "^ok   verify speed: ci-tools-spin$" sh "$here/verify_speed_test.sh" ci-tools-spin
+expect "verify speed: the ci-tools-design group passes" 0 "^ok   verify speed: ci-tools-design$" sh "$here/verify_speed_test.sh" ci-tools-design
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"
