@@ -54,4 +54,23 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 
 The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's history, and the check of the commit scopes (guard lows) reads each scope as a task of this tasks.md. Delivered last, so that the tasks they duplicate are done first.
 
-- [ ] 13.1 Name each scope of the earlier run's commits (1.1 to 1.5, 2.1 to 2.4, 3.1 to 3.3, 4.1, 5.1 to 5.5) in this tasks.md as a record: a (dup-of: ID) of the task of themes 7 to 12 that redoes it (design.md, Earlier run at 5d4a2888, names which), or a (gone: COMMAND) where its code is gone from main's tree, with no new test and no commit of those scopes [sprint 4] (test: sh tools/guard_lows_test.sh commit-scopes)
+- [x] 13.1 Name each scope of the earlier run's commits (1.1 to 1.5, 2.1 to 2.4, 3.1 to 3.3, 4.1, 5.1 to 5.5) in this tasks.md as a record: a (dup-of: ID) of the task of themes 7 to 12 that redoes it (design.md, Earlier run at 5d4a2888, names which), or a (gone: COMMAND) where its code is gone from main's tree, with no new test and no commit of those scopes [sprint 4] (test: sh tools/guard_lows_test.sh commit-scopes)
+
+- [x] 1.1 Pin SPINEL_REF at the earlier run's commit [sprint 1] (dup-of: 7.3)
+- [x] 1.2 Confirm the header generator unchanged at the earlier run's pin [sprint 1] (dup-of: 7.4)
+- [x] 1.3 Record the test-build and diagnose seconds at the earlier run's pin [sprint 1] (dup-of: 9.2)
+- [x] 1.4 Record the SP_TIMING phase figures at the earlier run's pin [sprint 1] (dup-of: 9.3)
+- [x] 1.5 Type the receivers of two-argument slices at the earlier run's pin [sprint 1] (dup-of: 9.1)
+- [x] 2.1 Recheck the dated facts of the notes at the earlier run's pin [sprint 2] (dup-of: 10.1)
+- [x] 2.2 Recheck the open notes at the earlier run's pin [sprint 2] (dup-of: 10.2)
+- [x] 2.3 Leave no note citing d6d4a5f0 as the pin, as the earlier run did [sprint 2] (dup-of: 10.3)
+- [x] 2.4 Confirm the concurrency facts at the earlier run's pin [sprint 2] (dup-of: 10.4)
+- [x] 3.1 Judge every workaround at the earlier run's pin [sprint 3] (dup-of: 11.1)
+- [x] 3.2 Drop Position.sure and its three calls [sprint 3] (dup-of: 11.2)
+- [x] 3.3 Fill the array of ListTree#walk and ListTree#visit in place [sprint 3] (dup-of: 11.3)
+- [x] 4.1 Confirm each named support with a reduced probe at the earlier run's pin [sprint 4] (dup-of: 12.1)
+- [x] 5.1 No task adopts the library support the proposal and sprint promise [sprint 4] (dup-of: 12.2)
+- [x] 5.2 Missing space after = in rest =action.start_with?, code gone from main's ManifestCheck [sprint 1] (gone: grep -rn "rest =action" carat)
+- [x] 5.3 The lint test of assignment spacing, a file main's tree does not hold [sprint 1] (gone: grep -rn "lint_assignment_spacing" test tools docs Makefile)
+- [x] 5.4 Task 3.3 leaves no row that fails if ListTree goes back to returning arrays, the rows of 11.3 reach the walk and the visit [sprint 3] (dup-of: 11.3)
+- [x] 5.5 Proposal says deferred.md stays as it is, a line this proposal does not hold [sprint 4] (gone: grep -n "stays as it is" openspec/changes/spinel-bump-three/proposal.md)
