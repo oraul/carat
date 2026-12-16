@@ -258,6 +258,7 @@ expect "workflow: the verify-proof-late groups pass" 0 '^[0-9]+/[0-9]+ passed$' 
 # the tools tests, the memo of gone verdicts, and the cache prune by hand.
 expect "verify speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/verify_speed_test.sh" nope
 expect "verify speed: the overlap-design group passes" 0 "^ok   verify speed: overlap-design$" sh "$here/verify_speed_test.sh" overlap-design
+expect "verify speed: the overlap-deferred group passes" 0 "^ok   verify speed: overlap-deferred$" sh "$here/verify_speed_test.sh" overlap-deferred
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"

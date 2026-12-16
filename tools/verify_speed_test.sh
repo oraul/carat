@@ -5,7 +5,7 @@
 # rows of the workflow itself (deliver.js, tools/workflow.sh) are groups of
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: overlap-design
+# groups: overlap-design overlap-deferred
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -108,10 +108,29 @@ group_overlap_design() {
   same "the verdict is the one the rule gives from the figures" "$want" "$got"
 }
 
-groups=${*:-overlap-design}
+# group_overlap_deferred: docs/deferred.md holds the overlap of the proof with
+# the compile stages, set aside by the verdict of the design, whole: the fields
+# of every entry, the figures that decided it, and what makes it worth
+# measuring again.
+group_overlap_deferred() {
+  df="$root/docs/deferred.md"
+  title='Overlap the tdd proof with the compile stages (verify-speed)'
+  entry=$(awk -v h="## $title" '$0 == h { on = 1; next } /^## / { on = 0 } on' "$df")
+  same "docs/deferred.md holds the entry" 1 "$(grep -c -x -F -e "## $title" "$df")"
+  for field in From Source Heading Where 'Accepted when' Entry; do
+    same "the entry has one $field line" 1 "$(printf '%s\n' "$entry" | grep -c -E "^- $field: .")"
+  done
+  same "the entry's heading line is its title" 1 "$(printf '%s\n' "$entry" | grep -c -x -F -e "- Heading: $title")"
+  for fig in d6d4a5f0 '77 s' upstream-sga upstream-handed 'rank 6' 'Overlap figures'; do
+    same "the entry names $fig" 1 "$(printf '%s\n' "$entry" | grep -c -F -e "$fig")"
+  done
+}
+
+groups=${*:-overlap-design overlap-deferred}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
+    overlap-deferred) group_overlap_deferred ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
