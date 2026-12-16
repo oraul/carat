@@ -1,8 +1,8 @@
 name: ci
 
-# Pull requests only: the full checks, in the jobs checks and generators,
-# which run side by side, and the job spin, the check branch protection
-# requires, which joins them. A push to main, and a run by hand, run
+# Pull requests only: the full checks, in the jobs checks, generators, and
+# tools, which run side by side, and the job spin, the check branch
+# protection requires, which joins them. A push to main, and a run by hand, run
 # main.yml, which measures main, warms the compile cache, and builds and
 # smoke tests the release binary; no step runs in both.
 on:
@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     # The steps mirror CHECK_STAGES in the Makefile, whose comment records
     # why CI leaves out the gates, which the
-    # push runs (the workflow runs the stages tools/workflow.sh stages names, through make check-stage, and main's gates.sh origin and static before its push); every other stage runs only here, but generators-check, which the job generators runs beside this one. CI adds the comparison with main's
+    # push runs (the workflow runs the stages tools/workflow.sh stages names, through make check-stage, and main's gates.sh origin and static before its push); every other stage runs only here, but generators-check and tools-test, which the jobs generators and tools run beside this one. CI adds the comparison with main's
     # measurement, which needs main's run on the same kind of runner.
     env:
       # The optimization level of the development builds (the editor of the
@@ -122,21 +122,13 @@ jobs:
         run: make docs-lint
 
       # The cache holds tmp/.toolchain alone, so a restored toolchain comes
-      # with no checkout of Spinel, and the upstream probes of the pin test
-      # (tools/spinel_pin_test.sh) read the lines of Spinel's sources they
-      # cite: the Makefile's own checkout fetches the pin, which a cold build
-      # of the toolchain already holds.
+      # with no checkout of Spinel: the Makefile's own checkout fetches the
+      # pin, which a cold build of the toolchain already holds. The upstream
+      # probes of the pin test (tools/spinel_pin_test.sh) read the lines of
+      # Spinel's sources they cite in the job tools, which fetches it too.
       - name: Fetch the Spinel source at the pin
         if: steps.scope.outputs.run == 'true' && steps.scope.outputs.tools == 'true'
         run: make spinel-source
-
-      # The shell tools behind CI and the workflow, tested in temporary
-      # repositories: tools/ci_scope.sh, the guard, the gates, tools/workflow_test.sh.
-      # Only when a changed file is one it reads (tools=, TOOLS_RE in
-      # tools/rules.sh).
-      - name: Tools
-        if: steps.scope.outputs.tools == 'true'
-        run: make tools-test
 
       # The editor the smoke test runs, compiled with the development flags
       # (-O 0, --incremental) like the test runner: Spinel documents the
