@@ -54,7 +54,7 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 
 The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's history, and the check of the commit scopes (guard lows) reads each scope as a task of this tasks.md. Delivered last, so that the tasks they duplicate are done first.
 
-- [x] 13.1 Name each scope of the earlier run's commits (1.1 to 1.5, 2.1 to 2.4, 3.1 to 3.3, 4.1, 5.1 to 5.5) in this tasks.md as a record: a (dup-of: ID) of the task of themes 7 to 12 that redoes it (design.md, Earlier run at 5d4a2888, names which), or a (gone: COMMAND) where its code is gone from main's tree, with no new test and no commit of those scopes [sprint 4] (test: sh tools/guard_lows_test.sh commit-scopes)
+- [x] 13.1 Name each scope of the earlier run's commits (1.1 to 1.5, 2.1 to 2.4, 3.1 to 3.3, 4.1, 5.1 to 5.5) in this tasks.md as a record: a (dup-of: ID) of the task of themes 7 to 12 that redoes it (design.md, Earlier run at 5d4a2888, names which), or a (gone: COMMAND) where its code is gone from main's tree, with no new test and no commit of those scopes [sprint 4] (test: git switch -q -c tdd-scopes-$$ && { sh tools/guard_lows_test.sh commit-scopes; r=$?; git switch -q --detach; git branch -q -D tdd-scopes-$$; exit $r; })
 
 - [x] 1.1 Pin SPINEL_REF at the earlier run's commit [sprint 1] (dup-of: 7.3)
 - [x] 1.2 Confirm the header generator unchanged at the earlier run's pin [sprint 1] (dup-of: 7.4)
