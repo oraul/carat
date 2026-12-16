@@ -375,7 +375,9 @@ group_facts() {
 group_open_notes() {
   for key in 'Open: `line[i, 1]`' 'Open: values destructured' 'Open: some string returns' \
              'Open: an empty array literal' 'Open: the runtime releases free slab' \
-             'a method a later file may still redefine' 'a `when CONST` whose bare name'; do
+             'a method a later file may still redefine' 'a `when CONST` whose bare name' \
+             'A nullable local keeps its nullable type' 'what makes PluginLink unreferenced' \
+             'the refusal at comparable.rb:134' "desugar takes 3.7 s" 'whether the runner links and passes'; do
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
@@ -390,7 +392,38 @@ group_open_notes() {
           *spinel-workarounds*) ;;
           *) echo "fail: the gone note with '$key' does not name spinel-workarounds"; fail=1 ;;
         esac ;;
+      *"losed at $NEW_SHORT"*)
+        # An investigation the new pin ended says what it measured.
+        case $line in
+          *measured*|*probe*|*compiled*) ;;
+          *) echo "fail: the closed note with '$key' does not say what was measured"; fail=1 ;;
+        esac ;;
       *) echo "fail: the open note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
+    esac
+  done
+  # The design records the verdict of each note and the probe behind it.
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The open notes at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The open notes at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The open notes at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for label in nullable-local line-slice destructured string-returns empty-array slab versioned-entries when-const plugin-link comparable desugar runner-links; do
+    row=$(printf '%s\n' "$sec" | grep -F -- "- $label: " | head -1)
+    case $row in
+      "") echo "fail: ## The open notes at the pin has no line '- $label: ...'"; fail=1 ;;
+      "- $label: still open"*|"- $label: gone"*|"- $label: closed"*) ;;
+      *) echo "fail: the line '- $label: ...' does not start with still open, gone, or closed"; fail=1 ;;
     esac
   done
 }
