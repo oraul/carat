@@ -6,7 +6,7 @@
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
-#         ci-tools-design ci-tools-docs generators-design joint-design joint-target
+#         ci-tools-design ci-tools-docs generators-design joint-design joint-target  gone-design
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -641,7 +641,32 @@ group_joint_target() {
   done
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target}
+# group_gone_design: the design records, at the pin, the seconds of a proof
+# whose gone search compiles (the search of tools/seed_reruns_test.sh, the
+# council's example) before the memo and after it: three runs of the search
+# with the load, which a proof paid at every pass and the first proof at a
+# head pays still, and the milliseconds of the read of its verdict, which
+# every later proof at the same head pays; the means the lines give are the
+# means of the runs, and the search exits 1 at the head it was measured at.
+group_gone_design() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  sec=$(section "$d" "Gone figures")
+  lines() { printf '%s\n' "$sec" | grep -c -E "$1"; }
+  same "the figures name the pin and the machine" 1 "$(lines '^- pin: Spinel d6d4a5f0, four cores, [0-9]+ GB')"
+  same "the figures name the search and its exit" 1 "$(lines '^- search: sh tools/seed_reruns_test[.]sh named, exit 1$')"
+  for n in 1 2 3; do
+    same "run $n holds its load, its search seconds, and its memo read" 1 "$(lines "^- run $n: load [0-9]+[.][0-9]+, search [0-9]+ s, memo read [0-9]+ ms\$")"
+  done
+  printf '%s\n' "$sec" | sed -n 's/^- run [123]: load [0-9.]*, search \([0-9]*\) s, memo read \([0-9]*\) ms$/\1 \2/p' > "$work/gone"
+  same "the three runs are read" 3 "$(grep -c . "$work/gone")"
+  sm=$(awk '{ s += $1 } END { printf "%d", (s / NR) + 0.5 }' "$work/gone")
+  mm=$(awk '{ s += $2 } END { printf "%d", (s / NR) + 0.5 }' "$work/gone")
+  same "before: a proof pays the mean of the searches at every pass" 1 "$(lines "^- before: every proof pays the search, $sm s a proof\$")"
+  same "after: the first proof at a head pays the search, every later one the mean memo read" 1 "$(lines "^- after: the first proof at a head pays $sm s, every later proof at the same head $mm ms\$")"
+  same "the figures give one reading" 1 "$(lines '^- reading: ')"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -654,6 +679,7 @@ for g in $groups; do
     generators-design) group_generators_design ;;
     joint-design) group_joint_design ;;
     joint-target) group_joint_target ;;
+    gone-design) group_gone_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

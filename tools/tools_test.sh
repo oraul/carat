@@ -279,6 +279,7 @@ expect "verify speed: the ci-tools-design group passes" 0 "^ok   verify speed: c
 expect "verify speed: the ci-tools-docs group passes" 0 "^ok   verify speed: ci-tools-docs$" sh "$here/verify_speed_test.sh" ci-tools-docs
 expect "verify speed: the generators-design group passes" 0 "^ok   verify speed: generators-design$" sh "$here/verify_speed_test.sh" generators-design
 expect "verify speed: the joint-design group passes" 0 "^ok   verify speed: joint-design$" sh "$here/verify_speed_test.sh" joint-design
+expect "verify speed: the gone-design group passes" 0 "^ok   verify speed: gone-design$" sh "$here/verify_speed_test.sh" gone-design
 expect "verify speed: the joint-target group passes" 0 "^ok   verify speed: joint-target$" sh "$here/verify_speed_test.sh" joint-target
 
 scope() {
