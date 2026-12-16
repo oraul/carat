@@ -2534,6 +2534,36 @@ expect "spinel pin: a design confirming each support with its probe passes the s
 expect "spinel pin: a support with no probe fails the support-probes group" 1 '^fail: the line of Array#join names no probe$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_noprobe" "$here/spinel_pin_test.sh"
 expect "spinel pin: a support with no line fails the support-probes group" 1 '^fail: ## Support probes at the pin has no line for the support: Integer.sqrt$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_missing" "$here/spinel_pin_test.sh"
 
+# The adopt-places group: the design records, under ## Adoption judgments at the
+# pin, a line for each place and each support with its verdict and its reason,
+# and the one place it adopts holds the supported form.
+expect "spinel pin: a directory without the change's design fails the adopt-places group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## Adoption judgments at the pin fails the adopt-places group" 1 '^fail: .* holds no section ## Adoption judgments at the pin$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_adopt_ok" "$work/spinel_adopt_loop" "$work/spinel_adopt_noreason" "$work/spinel_adopt_none"
+for kind in ok loop noreason none; do
+  mkdir -p "$work/spinel_adopt_$kind/openspec/changes/spinel-bump-three" "$work/spinel_adopt_$kind/carat/domain"
+  {
+    printf '# Design\n\n## Adoption judgments at the pin\n\nPinned at %s.\n\n' "$cc_pin"
+    for name in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' 'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' 'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' 'PrintCommandHandler' 'flatten!' 'Integer.sqrt' 'const_defined?'; do
+      case $kind:$name in
+        none:'Keymap#group_key') printf -- '- `%s`: left, because it keeps behavior.\n' "$name" ;;
+        noreason:'ListTree') printf -- '- `%s`: left.\n' "$name" ;;
+        *:'Keymap#group_key') printf -- '- `%s`: adopted, because join says it in one line.\n' "$name" ;;
+        *) printf -- '- `%s`: left, because the loop stops early.\n' "$name" ;;
+      esac
+    done
+  } > "$work/spinel_adopt_$kind/openspec/changes/spinel-bump-three/design.md"
+  if [ "$kind" = loop ]; then
+    printf '      def group_key(codes)\n        text = +""\n        text << " " if i > 0\n      end\n' > "$work/spinel_adopt_$kind/carat/domain/keymap.rb"
+  else
+    printf '      def group_key(codes)\n        codes.join(" ")\n      end\n' > "$work/spinel_adopt_$kind/carat/domain/keymap.rb"
+  fi
+done
+expect "spinel pin: a design adopting the join of group_key, and the code that joins, pass the adopt-places group" 0 '^ok   spinel pin: adopt-places$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a keymap that still joins by hand fails the adopt-places group" 1 '^fail: carat/domain/keymap[.]rb still joins the codes of a group key by hand: use codes.join$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_loop" "$here/spinel_pin_test.sh"
+expect "spinel pin: a place with no reason fails the adopt-places group" 1 '^fail: the line of ListTree gives no reason [(]because ...[)]$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_noreason" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design adopting no place fails the adopt-places group" 1 '^fail: ## Adoption judgments at the pin adopts no place' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_none" "$here/spinel_pin_test.sh"
+
 # The timing group: the compile-time note gives the new pin's seconds beside
 # the old pin's, measured in the same tree.
 mkdir -p "$work/spinel_timing_ok/docs" "$work/spinel_timing_bare/docs"

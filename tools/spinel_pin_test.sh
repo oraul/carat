@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds support-probes bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -746,6 +746,63 @@ group_support_probes() {
   done
 }
 
+# group_adopt_places: the design of the change (spinel-bump-three) holds,
+# under "## Adoption judgments at the pin", the pin in full and one line for
+# each place the support could replace and each support with no place, which
+# says it is adopted, left, or none found, with its reason; the place the
+# design says is adopted no longer holds its hand-written form and holds the
+# supported one (Keymap#group_key joins its codes), so the group fails while
+# the loop stands.
+group_adopt_places() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## Adoption judgments at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## Adoption judgments at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## Adoption judgments at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for key in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' \
+             'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' \
+             'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' 'PrintCommandHandler' \
+             'flatten!' 'Integer.sqrt' 'const_defined?'; do
+    line=$(printf '%s\n' "$sec" | grep -F -- "- \`$key" | head -1)
+    case $line in
+      "") echo "fail: ## Adoption judgments at the pin has no line for: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *": adopted"*|*": left"*|*": none found"*) ;;
+      *) echo "fail: the line of $key says neither adopted, left, nor none found"; fail=1 ;;
+    esac
+    case $line in
+      *because*) ;;
+      *) echo "fail: the line of $key gives no reason (because ...)"; fail=1 ;;
+    esac
+  done
+  adopted=$(printf '%s\n' "$sec" | grep -F -- '- `Keymap#group_key`: adopted' | head -1)
+  if [ -z "$adopted" ]; then
+    echo "fail: ## Adoption judgments at the pin adopts no place: Keymap#group_key is the one the supports make plainly simpler"
+    fail=1
+  fi
+  keymap=carat/domain/keymap.rb
+  if grep -q -F -- 'text << " " if i > 0' "$keymap" 2> /dev/null; then
+    echo "fail: $keymap still joins the codes of a group key by hand: use codes.join"
+    fail=1
+  fi
+  if ! grep -q -F -- 'codes.join(" ")' "$keymap" 2> /dev/null; then
+    echo "fail: $keymap does not join the codes of a group key with codes.join(\" \")"
+    fail=1
+  fi
+}
+
 # group_bench_signatures: make bench-budget compiles the key benchmark with
 # its own terminal double, which overrides the port's methods, and prints
 # no Spinel warning: every override declares the one return signature the
@@ -1188,7 +1245,7 @@ group_upstream_pin() {
   done
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds support-probes bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -1213,6 +1270,7 @@ for g in $groups; do
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
     support-probes) group_support_probes ;;
+    adopt-places) group_adopt_places ;;
     bench-signatures) group_bench_signatures ;;
     bench-cc) group_bench_cc ;;
     pr-text) group_pr_text ;;
