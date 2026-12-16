@@ -95,6 +95,90 @@ Recorded by task 2.1, measured on 2026-12-16 on this machine (four cores, 15 GB)
 
 The verdict is drop: the delivery keeps the reorder of theme 1, leaves the proof after the last stage, where it runs today, and keeps the check stages' timings as they were. Overlapping the proof with the compile stages awaits rank 6, scoping the timed upstream-* probes by path (itself awaiting the user), after which the measurement is made again with this protocol; docs/workflow.md says the proof runs after the last stage.
 
+## CI steps before and after
+
+Theme 3 moves one step to a job of its own and joins the three jobs in spin; every step of ci.yml before is a step after, in the job it was in, the step Tools in the new job tools, and the setup the job tools needs (the checkout, the base's scope decision, the Spinel commit, the toolchain and its cold build without Ruby, the source of Spinel at the pin) is a copy of checks' steps under the same if:, so the job tools runs make tools-test when the scope says the tools tests run, as the step did. The job checks keeps the step that fetches the source of Spinel, as the plan says; the job tools fetches its own, since a job has no other's files.
+
+- before checks: Check out carat
+- before checks: Scope
+- before checks: Resolve the Spinel commit
+- before checks: Restore the toolchain from cache
+- before checks: Build and install the toolchain without Ruby
+- before checks: Restore the compile cache
+- before checks: Doctor
+- before checks: No CRuby
+- before checks: Docs lint
+- before checks: Fetch the Spinel source at the pin
+- before checks: Tools
+- before checks: Build the editor for the smoke test
+- before checks: Generated config is current
+- before checks: Compile the tests
+- before checks: Test
+- before checks: Allocation budget
+- before checks: Measure
+- before checks: Restore the measurement of main
+- before checks: Compare with main
+- before generators: Check out carat
+- before generators: Scope
+- before generators: Resolve the Spinel commit
+- before generators: Restore the toolchain from cache
+- before generators: Build and install the toolchain without Ruby
+- before generators: Restore the compile cache
+- before generators: Doctor
+- before generators: Build the editor for the smoke test
+- before generators: Generators
+- before spin: Both jobs succeeded
+- after checks: Check out carat
+- after checks: Scope
+- after checks: Resolve the Spinel commit
+- after checks: Restore the toolchain from cache
+- after checks: Build and install the toolchain without Ruby
+- after checks: Restore the compile cache
+- after checks: Doctor
+- after checks: No CRuby
+- after checks: Docs lint
+- after checks: Fetch the Spinel source at the pin
+- after checks: Build the editor for the smoke test
+- after checks: Generated config is current
+- after checks: Compile the tests
+- after checks: Test
+- after checks: Allocation budget
+- after checks: Measure
+- after checks: Restore the measurement of main
+- after checks: Compare with main
+- after generators: Check out carat
+- after generators: Scope
+- after generators: Resolve the Spinel commit
+- after generators: Restore the toolchain from cache
+- after generators: Build and install the toolchain without Ruby
+- after generators: Restore the compile cache
+- after generators: Doctor
+- after generators: Build the editor for the smoke test
+- after generators: Generators
+- after tools: Check out carat
+- after tools: Scope
+- after tools: Resolve the Spinel commit
+- after tools: Restore the toolchain from cache
+- after tools: Build and install the toolchain without Ruby
+- after tools: Fetch the Spinel source at the pin
+- after tools: Tools
+- after spin: All three jobs succeeded
+
+Before, measured on 2026-12-16 from the four newest ordinary pull request runs of ci.yml that passed (read from their jobs and steps through the API; the seconds are a job's own, from its start to its end, and spin's is counted from the start of the run to the end of spin):
+
+- before run 1: branch chore/rbs-escapes, checks 790 s, Tools step 468 s, generators 237 s, spin 799 s after the run started
+- before run 2: branch chore/make-test-workflow, checks 832 s, Tools step 504 s, generators 328 s, spin 840 s after the run started
+- before run 3: branch chore/tools-test-speed, checks 722 s, Tools step 407 s, generators 229 s, spin 730 s after the run started
+- before run 4: branch chore/cf-solve-notes, checks 605 s, Tools step 352 s, generators 222 s, spin 612 s after the run started
+
+The Tools step took 56 to 61 percent of the job checks (468 of 790, 504 of 832, 407 of 722, 352 of 605 s). What the jobs side by side give, inferred from those figures and not measured: checks is the job less its Tools step, the job tools is the Tools step and the 13 s of setup steps of run 1 (the job's start, the checkout, the scope, the Spinel commit, the toolchain restore, the source at the pin), and spin follows the later of the two by the seconds it took after checks before; the runner's extra minutes are the setup of the second job, and the generators job, 222 to 328 s, is the shortest of the three and never the last:
+
+- inferred after run 1: checks 322 s, tools 481 s, spin 490 s
+- inferred after run 2: checks 328 s, tools 517 s, spin 525 s
+- inferred after run 3: checks 315 s, tools 420 s, spin 428 s
+- inferred after run 4: checks 253 s, tools 365 s, spin 372 s
+- after: read from the check runs of this pull request and of one ordinary pull request after it, and recorded in the body of this pull request, since the job exists only once the pull request runs it
+
 ## Figures of the later themes
 
 (recorded by the tasks that measure them)
