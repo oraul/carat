@@ -17,7 +17,7 @@
 - [x] 3.1 ci.yml holds a job tools with the Scope, the Spinel commit, the toolchain restore and its build on a miss, the source at the pin, and make tools-test, each under its if: [sprint 2] (test: sh tools/verify_speed_test.sh ci-tools-job)
 - [x] 3.2 The job checks keeps every step but Tools [sprint 2] (test: sh tools/verify_speed_test.sh ci-tools-moved)
 - [x] 3.3 spin needs checks, generators, and tools, runs whatever they say, and fails unless all three succeeded, and stays the one required check [sprint 2] (test: sh tools/verify_speed_test.sh ci-tools-spin)
-- [ ] 3.4 design.md lists every CI step before and after and records the seconds of checks and the time to spin before [sprint 2] (test: sh tools/verify_speed_test.sh ci-tools-design)
+- [x] 3.4 design.md lists every CI step before and after and records the seconds of checks and the time to spin before [sprint 2] (test: sh tools/verify_speed_test.sh ci-tools-design)
 - [ ] 3.5 docs/conventions.md says three jobs and spin [sprint 2] (test: sh tools/verify_speed_test.sh ci-tools-docs)
 
 ## 4. generators-check in the stages
