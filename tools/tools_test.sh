@@ -2377,6 +2377,43 @@ expect "spinel pin: notes rechecked at the pin and a design with each probe pass
 expect "spinel pin: a FIFO note that still says File.open waits whatever O_NONBLOCK asked fails the facts group" 1 '^fail: the FIFO note still says File.open of a FIFO waits whatever O_NONBLOCK asked$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_stale" "$here/spinel_pin_test.sh"
 expect "spinel pin: a FIFO note that still says a File::Stat holds its path fails the facts group" 1 '^fail: the FIFO note still says a File::Stat holds its path, not the answer$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_stale" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design with no section of the dated facts fails the facts group" 1 '^fail: .* holds no section ## The dated facts at the pin$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_nodesign" "$here/spinel_pin_test.sh"
+
+# The open-notes group: each open note says it was rechecked, gone, or closed
+# at the new pin, and the design records the verdict of each with its probe.
+mkdir -p "$work/spinel_open_ok/docs" "$work/spinel_open_nodesign/docs" "$work/spinel_open_unmeasured/docs"
+for kind in ok nodesign unmeasured; do
+  mkdir -p "$work/spinel_open_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf -- '- Open: `line[i, 1]` is slow. Rechecked at 22c7b3d3: a probe took 10 ms.\n'
+    printf -- '- Open: values destructured lose types. Rechecked at 22c7b3d3: a probe kept them.\n'
+    printf -- '- Open: some string returns answer the argument. Rechecked at 22c7b3d3: a probe answered right.\n'
+    printf -- '- Open: an empty array literal comes back empty. Rechecked at 22c7b3d3: a probe kept 2 of 2.\n'
+    printf -- '- Open: the runtime releases free slab chunks. Rechecked at 22c7b3d3: lib/sp_slab.c still does.\n'
+    printf -- '- Open: a method a later file may still redefine gets an entry. Rechecked at 22c7b3d3: a probe answered.\n'
+    printf -- '- Open: a `when CONST` whose bare name is folded. Rechecked at 22c7b3d3: a probe printed none.\n'
+    printf -- '- A nullable local keeps its nullable type. Gone at 22c7b3d3: a probe printed no warning; spinel-workarounds removes Position.sure.\n'
+    printf -- '- Open: what makes PluginLink unreferenced. Closed at 22c7b3d3: the runner compiled in 103 s.\n'
+    if [ "$kind" = unmeasured ]; then
+      printf -- '- Open: the refusal at comparable.rb:134 seen only in traced runs. Closed at 22c7b3d3.\n'
+    else
+      printf -- '- Open: the refusal at comparable.rb:134 seen only in -c traced probes. Rechecked at 22c7b3d3: a probe gave no refusal.\n'
+    fi
+    printf -- "- Closed at 22c7b3d3: why buffer's desugar takes 3.7 s with the domain only: measured 0.3 s.\n"
+    printf -- '- Closed at 22c7b3d3: whether the runner links and passes: it compiled and ran 420 of 420.\n'
+  } > "$work/spinel_open_$kind/docs/spinel-notes.md"
+done
+for kind in ok unmeasured; do
+  {
+    printf '# Design\n\n## The open notes at the pin\n\n- Pinned: %s\n' "$cc_pin"
+    for label in nullable-local line-slice destructured string-returns empty-array slab versioned-entries when-const plugin-link comparable desugar runner-links; do
+      printf -- '- %s: still open, a probe printed its answer.\n' "$label"
+    done
+  } > "$work/spinel_open_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+printf '# Design\n\n## Other\n' > "$work/spinel_open_nodesign/openspec/changes/spinel-bump-three/design.md"
+expect "spinel pin: notes each rechecked, gone, or closed at the pin pass the open-notes group" 0 '^ok   spinel pin: open-notes$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a closed note that says nothing measured fails the open-notes group" 1 "^fail: the closed note with 'the refusal at comparable.rb:134' does not say what was measured\$" sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_unmeasured" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section of the open notes fails the open-notes group" 1 '^fail: .* holds no section ## The open notes at the pin$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_nodesign" "$here/spinel_pin_test.sh"
 # The poly-slice group: the design records, under ## The two-argument slices at
 # the pin, that no receiver is left to type at the pin, or each one typed.
 expect "spinel pin: a directory without the change's design fails the poly-slice group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
