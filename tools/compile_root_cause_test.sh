@@ -301,8 +301,13 @@ group_note() {
   for probe in load required rerun; do
     same "the note claims a ratio for the probe $probe" 1 "$(count "$sec" "Probe $probe claims at least [0-9][0-9.]* times")"
   done
+  # A question the recheck of a pin closed keeps its bullet as "Closed at SHA:
+  # the question: what was measured", the key in the question; one still open
+  # says what was tried.
   for key in 'PluginLink' 'comparable.rb:134' 'desugar' '3f2edb3f'; do
-    same "the note has an open question on $key that says what was tried" 1 "$(count "$sec" "^- Open: .*$key.* tried: ")"
+    asked=$(count "$sec" "^- Open: .*$key.* tried: ")
+    closed=$(count "$sec" "^- Closed at [0-9a-f]{8}: [^:]*$key")
+    same "the note has one question on $key, open with what was tried or closed at a pin" 1 "$((asked + closed))"
   done
   for cand in 'the whole-program load' 'the widened slots' 'the untyped receivers' 'the method families' 'the size of the graph' 'the flags'; do
     same "the candidates bullet says $cand" 1 "$(count "$sec" "^- Candidates: .*$cand")"

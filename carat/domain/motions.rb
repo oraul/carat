@@ -466,8 +466,7 @@ module Carat
       #: (SentenceStarts, Position?) -> void
       def self.add_start(starts, pos)
         return nil if pos.nil?
-        sure = Position.sure(pos)
-        starts.add(sure.row, sure.col)
+        starts.add(pos.row, pos.col)
         nil
       end
 

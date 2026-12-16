@@ -1,0 +1,11 @@
+ok   a call with parentheses
+ok   a call with an argument after a space
+ok   a call with a space before the parentheses
+ok   a call of Domain::Position.sure with an argument after a space
+ok   a call with no argument
+ok   a call with a block
+ok   a method that only starts with sure
+ok   a method with an underscore after sure
+ok   a name that only ends in Position, no parentheses
+ok   a comment naming the call is no code
+lint_class_methods_calls: 10 passed, 0 failed

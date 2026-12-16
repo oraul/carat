@@ -1850,8 +1850,10 @@ group_tools_test_scope_alone() {
 }
 
 group_tools_test_blank_line() {
+  # The output names the line of each second blank line, then the count, so
+  # a failure says where to delete.
   check "tools-test-blank-line: no blank line of tools/tools_test.sh follows another" 0 '^0$' \
-    awk 'prev == "" && $0 == "" && NR > 1 { n++ } { prev = $0 } END { print n + 0 }' "$here/tools_test.sh"
+    awk 'prev == "" && $0 == "" && NR > 1 { n++; print "line " NR } { prev = $0 } END { print n + 0 }' "$here/tools_test.sh"
 }
 
 SLICE_OPR_FROM='^# -+ open_pr[.]sh$'

@@ -1,6 +1,8 @@
 ok   the leader hints show after the delay
 ok   the leader hints name the quit group
 ok   the leader hints name the docs group
+ok   the leader hints name the files group
+ok   the leader hints name the buffers group
 ok   the leader hints describe the palette
 ok   a group lists its actions
 ok   a group cuts the vertical split to its column and ends in the mark
@@ -47,4 +49,4 @@ ok   a delay out of range is reported
 ok   the delay stays the default
 ok   a group line without a name is reported
 ok   removing a plugin drops the group names it gave and keeps the configuration's
-editor_key_hints: 49 passed, 0 failed
+editor_key_hints: 51 passed, 0 failed

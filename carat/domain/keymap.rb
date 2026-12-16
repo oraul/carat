@@ -378,14 +378,7 @@ module Carat
       # spaces.
       #: (Array[Integer]) -> String
       def group_key(codes)
-        text = +""
-        i = 0
-        while i < codes.length
-          text << " " if i > 0
-          text << codes[i].to_s
-          i += 1
-        end
-        text
+        codes.join(" ")
       end
 
       # Removes the binding of the keys (a none line) and the nodes left

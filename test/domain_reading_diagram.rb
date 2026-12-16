@@ -91,6 +91,7 @@ module DomainReadingDiagramTest
     t.assert_equal("0:0+42 #{RAISE} 1:0+42 #{RAISE} 1:21+19 #{LABEL} 2:0+42 #{RAISE} 3:0+42 #{RAISE}", span_names(doc), "the label is in @markup.raise.label at the band's top right")
     t.assert_equal(padded([band_row("flowchart LR", "diagram - not drawn"), band_row("  a --> b", "")]), page(mermaid, "ascii", true, 0).texts, "under ascii the label is diagram - not drawn")
     t.assert_equal(padded([band_row("flowchart LR", "diagram · not drawn"), band_row("  a --> b", "")]), page(mermaid, "unicode", true, 1).texts, "a mermaid block is labelled whether or not a highlighter reached it")
+    t.assert_equal(padded([band_row("flowchart LR", "diagram · not drawn")]), page("```mermaid\nflowchart LR\n```", "unicode", true, 0).texts, "a mermaid fence of one line is labelled on its only row")
 
     # markdown-reading, scenario "Mermaid text in another fence stays code".
     t.assert_equal(padded([band_row("flowchart LR", "text")]), page("```text\nflowchart LR\n```", "unicode", true, 0).texts, "mermaid text in a fence of another language is a plain block labelled with its own name")

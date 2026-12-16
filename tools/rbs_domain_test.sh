@@ -183,8 +183,10 @@ group_after() {
   if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
   sec=$(section "$design" "Figures after the typing")
   same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## Figures after the typing')"
-  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
-  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  # the pin the figures of the design were measured at: a bump moves the Makefile's pin, not them
+  live=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  pin=d6d4a5f0
+  same "the Makefile names a pin" 8 "$(printf '%s' "$live" | wc -c | tr -d ' ')"
   same "the design names the pin" 1 "$([ "$(printf '%s\n' "$sec" | grep -c -F "$pin")" -gt 0 ] && echo 1 || echo 0)"
   sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
   same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
@@ -259,7 +261,8 @@ group_docs() {
   for word in nil SearchMatch __cond0 "-> void"; do
     same "what typing the domain layer taught names $word" 1 "$([ "$(printf '%s\n' "$taught" | grep -c -F -e "$word")" -gt 0 ] && echo 1 || echo 0)"
   done
-  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  # the pin the figures of the design were measured at: a bump moves the Makefile's pin, not them
+  pin=d6d4a5f0
   figures=$(grep -F -e '- Typing the domain layer (' docs/spinel-notes.md)
   same "docs/spinel-notes.md gives the figures of the domain layer at the pin" 1 "$([ "$(printf '%s\n' "$figures" | grep -c -F -e "$pin")" -gt 0 ] && echo 1 || echo 0)"
   rules=$(awk '/^## Entities$/ { on = 1; next } on && /^## / { on = 0 } on && /^Rules: / { print }' docs/codebase-map.md)

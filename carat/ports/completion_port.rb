@@ -36,13 +36,9 @@ module Carat
       # Answers the Domain::CompletionRequest the source shares with the
       # language services, which send its wanted word and keep the answer;
       # a source that answers at once holds one nobody fills.
-      # The base answers a request nobody fills rather than raising: at
-      # Spinel f34005bf a versioned entry joins a raising base's nil into
-      # the overrides' return, and the calls on the result go unresolved
-      # (spinel-notes, Known miscompilations).
       #: () -> Domain::CompletionRequest
       def shared_request
-        Domain::CompletionRequest.new
+        raise NotImplementedError, "CompletionPort#shared_request"
       end
     end
   end

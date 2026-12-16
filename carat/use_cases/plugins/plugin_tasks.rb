@@ -38,10 +38,13 @@ module Carat
       end
 
       # Hands the job to the port and holds it until it ends; returns the
-      # id the port gave it.
+      # id the port gave it. Named hold_job, not hold: a method of a name the
+      # program calls elsewhere is compiled in a test that builds no
+      # PluginTask, and --strict-rbs refuses its class as the AsyncTask the
+      # port takes (docs/spinel-notes.md).
       #: (PluginTask) -> Integer
-      def hold(job)
-        id = submit_job(job)
+      def hold_job(job)
+        id = @port.submit(job)
         job.task_id = id
         @jobs << job
         id
@@ -94,16 +97,6 @@ module Carat
         end
         @jobs = kept
         nil
-      end
-
-      private
-
-      # Hands the job to the port as the base type: the port's entry takes the
-      # class of its call's argument (docs/spinel-notes.md), and another
-      # caller passes another subclass.
-      #: (Domain::AsyncTask) -> Integer
-      def submit_job(job)
-        @port.submit(job)
       end
     end
   end

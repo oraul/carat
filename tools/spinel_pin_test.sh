@@ -2,18 +2,18 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
-# upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
 # fail when the entry is missing, or when the ratio they measure is outside the band the
-# entry records at d6d4a5f0, which is how a Spinel that fixed the cost, or made it worse, shows
+# entry records at the pin (22c7b3d3, in its Probe and Site bullets), which is how a Spinel that fixed the cost, or made it worse, shows
 # at a bump; UPSTREAM_DEFERRED names another list, for the tools tests.
 # Run from the repository root.
 set -u
-NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
-NEW_SHORT=d6d4a5f0
-OLD_SHORT=13ec4862
+NEW=22c7b3d31bb98d5a77fa637f91d336e591135688
+NEW_SHORT=22c7b3d3
+OLD_SHORT=d6d4a5f0
 fail=0
 
 # group_pin: make spinel-rev prints the head of Spinel's master branch.
@@ -41,6 +41,214 @@ group_header() {
       echo "fail: $header holds no $name, which lib/sp_poly_cold.c reads"
       fail=1
     fi
+  done
+  # The ported generator says it was checked against Spinel's own at the new
+  # pin and found unchanged, so no port was due.
+  gen=tools/spinel/gen_respond_to_tables.rb
+  if ! grep -q -F -- "the generator of $NEW_SHORT, which is the one of $OLD_SHORT, unchanged" "$gen" 2> /dev/null; then
+    echo "fail: $gen does not say: the generator of $NEW_SHORT, which is the one of $OLD_SHORT, unchanged"
+    fail=1
+  fi
+}
+
+# change_design: the design of this change, open or archived.
+change_design() {
+  ls openspec/changes/spinel-bump-three/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/design.md 2> /dev/null | head -1
+}
+
+# design_section HEADING: the lines of the change's design from the heading
+# line that starts with HEADING up to the next heading of any level.
+design_section() {
+  awk -v h="$1" 'index($0, h) == 1 { on = 1; next } /^#/ { on = 0 } on' "$(change_design)" 2> /dev/null
+}
+
+# group_generator: the ported header generator compiles with --strict-rbs and
+# the warning guard's flags with the toolchain of PREFIX (default
+# tmp/.toolchain), with no warning, and run on the Spinel checkout (SPINEL_SRC,
+# default tmp/.spinel) it writes the vendored header, byte for byte: Spinel
+# refuses an empty array literal it takes for Array[untyped], where the
+# generator's name lists are typed Array[String].
+group_generator() {
+  gen=tools/spinel/gen_respond_to_tables.rb
+  if [ ! -f "$gen" ]; then
+    echo "fail: $gen is missing"
+    fail=1
+    return
+  fi
+  root=$(pwd)
+  src=${SPINEL_SRC:-tmp/.spinel}
+  PATH="${PREFIX:-$root/tmp/.toolchain}/bin:$PATH"
+  if ! spinel "$gen" --warn-widen --strict-rbs -o "$upwork/gen_respond_to_tables" > "$upwork/gen.log" 2>&1; then
+    echo "fail: $gen did not compile with --strict-rbs"
+    grep -E '(warning|--strict-rbs)' "$upwork/gen.log" | head -5 | sed 's/^/  | /'
+    fail=1
+    return
+  fi
+  if grep -q -E '(warning|--strict-rbs)' "$upwork/gen.log"; then
+    echo "fail: $gen compiled with a warning"
+    grep -E '(warning|--strict-rbs)' "$upwork/gen.log" | head -5 | sed 's/^/  | /'
+    fail=1
+    return
+  fi
+  if ! "$upwork/gen_respond_to_tables" "$src" > "$upwork/header.h" 2> "$upwork/gen.err"; then
+    echo "fail: the generator failed on $src"
+    head -3 "$upwork/gen.err" | sed 's/^/  | /'
+    fail=1
+    return
+  fi
+  if ! cmp -s "$upwork/header.h" tools/spinel/spinel_rt_responds_generated.h; then
+    echo "fail: the generator writes a header that differs from tools/spinel/spinel_rt_responds_generated.h"
+    fail=1
+  fi
+}
+
+# group_gate: the design records, under "## The gate", the gate of the
+# amendment of 2026-12-13 at the commit measured: make analysis-budget and make
+# metrics-compare passed with their bounds as they stand, and every verify step
+# took 600 s or less, each line naming that one commit in full, and a verdict;
+# SPINEL_REF may leave the old pin only when the verdict says the gate holds,
+# and a gate that failed leaves the regression's entry in docs/deferred.md.
+group_gate() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The gate')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The gate"
+    fail=1
+    return
+  fi
+  old_full=d6d4a5f06dde0e9d452227096c5278f04d82596a
+  pins=$(printf '%s\n' "$sec" | sed -n 's/^- [A-Za-z-]* [A-Za-z -]*at \([0-9a-f]\{40\}\)[: ].*/\1/p' | sort -u)
+  if [ "$(printf '%s\n' "$pins" | grep -c .)" -ne 1 ]; then
+    echo "fail: the lines of ## The gate do not all name one commit in full ($(printf '%s' "$pins" | tr '\n' ' '))"
+    fail=1
+  fi
+  line=$(printf '%s\n' "$sec" | grep -E '^- analysis-budget at ' | head -1)
+  case $line in
+    *passed*"ratio"*) ;;
+    *) echo "fail: ## The gate has no line '- analysis-budget at COMMIT: passed ... ratio ...'"; fail=1 ;;
+  esac
+  line=$(printf '%s\n' "$sec" | grep -E '^- metrics-compare at ' | head -1)
+  case $line in
+    *passed*) ;;
+    *) echo "fail: ## The gate has no line '- metrics-compare at COMMIT: passed ...'"; fail=1 ;;
+  esac
+  for step in docs-lint build dev-build test-build test-run bench-budget metrics tools-test gates generators-check; do
+    line=$(printf '%s\n' "$sec" | grep -E "^- verify $step at " | head -1)
+    secs=$(printf '%s\n' "$line" | sed -n 's/.*at [0-9a-f]\{40\}: \([0-9][0-9]*\) s.*/\1/p')
+    if [ -z "$secs" ]; then
+      echo "fail: ## The gate has no line '- verify $step at COMMIT: N s'"
+      fail=1
+    elif [ "$secs" -gt 600 ]; then
+      echo "fail: verify $step took $secs s, over the 600 s of the gate"
+      fail=1
+    fi
+  done
+  verdict=$(printf '%s\n' "$sec" | grep -E '^- Verdict: ' | head -1)
+  pinned=$(make -s spinel-rev 2>&1)
+  case $verdict in
+    '- Verdict: the gate holds at '*) ;;
+    '- Verdict: the gate fails at '*)
+      if [ "$pinned" != "$old_full" ]; then
+        echo "fail: the gate failed, so SPINEL_REF stays at $old_full, not $pinned"
+        fail=1
+      fi
+      if ! grep -q -F 'the gate of spinel-bump-three failed' docs/deferred.md 2> /dev/null; then
+        echo "fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-three failed"
+        fail=1
+      fi ;;
+    *) echo "fail: ## The gate has no line '- Verdict: the gate holds at COMMIT' or '- Verdict: the gate fails at COMMIT'"; fail=1 ;;
+  esac
+  case $verdict in
+    '- Verdict: the gate holds at '*) ;;
+    *) if [ "$pinned" != "$old_full" ]; then echo "fail: SPINEL_REF moved to $pinned with no verdict that the gate holds"; fail=1; fi ;;
+  esac
+}
+
+# group_newest: the design records, under "## The pin", the one commit the
+# delivery pins as "- Pinned: COMMIT (...), found with git ls-remote ...": the
+# newest commit of Spinel's default branch when the delivery measured the gate,
+# in full, never the commit of an earlier run (5d4a2888) nor the old pin
+# (d6d4a5f0); when a Spinel checkout is there (SPINEL_SRC, default tmp/.spinel)
+# it holds that commit.
+group_newest() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The pin"
+    fail=1
+    return
+  fi
+  line=$(printf '%s\n' "$sec" | grep -E '^- Pinned: ' | head -1)
+  commit=$(printf '%s\n' "$line" | sed -n 's/^- Pinned: \([0-9a-f]\{40\}\)[ ,].*/\1/p')
+  if [ -z "$commit" ]; then
+    echo "fail: ## The pin has no line '- Pinned: COMMIT' with the commit in full"
+    fail=1
+    return
+  fi
+  case $line in
+    *"git ls-remote"*) ;;
+    *) echo "fail: the pinned line does not say it was found with git ls-remote"; fail=1 ;;
+  esac
+  for banned in 5d4a28885c4a22bf633db91e758fa282afafa9c6 d6d4a5f06dde0e9d452227096c5278f04d82596a; do
+    if [ "$commit" = "$banned" ]; then
+      echo "fail: the design pins $commit, the commit of an earlier run or the old pin, not the newest"
+      fail=1
+    fi
+  done
+  src=${SPINEL_SRC:-tmp/.spinel}
+  if [ -d "$src/.git" ] && ! git -C "$src" cat-file -e "$commit^{commit}" 2> /dev/null; then
+    echo "fail: the Spinel checkout $src holds no commit $commit"
+    fail=1
+  fi
+}
+
+# group_alias_cc: the design records, under "## The cc failures at the pin", the
+# failures of the C compiler at the pin that this change fixes in carat's code:
+# a line "- Walker: ..." naming sp_Walker_initialize_entry, the sp_oint it
+# assigns to an sp_int member, and walker.rb:24; a line "- MessageHistory: ..."
+# naming sp_MessageHistory_initialize_entry1, the sp_int it assigns to an
+# sp_StrArray, -Werror=int-conversion, and message_history.rb:19; and the pin in
+# full, which is the commit the failures were seen at.
+group_alias_cc() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The cc failures at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The cc failures at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The cc failures at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  line=$(printf '%s\n' "$sec" | grep -E '^- Walker: ' | head -1)
+  for word in sp_Walker_initialize_entry sp_oint sp_int walker.rb:24; do
+    case $line in
+      *"$word"*) ;;
+      *) echo "fail: ## The cc failures at the pin has no line '- Walker: ...' naming $word"; fail=1 ;;
+    esac
+  done
+  line=$(printf '%s\n' "$sec" | grep -E '^- MessageHistory: ' | head -1)
+  for word in sp_MessageHistory_initialize_entry1 sp_StrArray sp_int -Werror=int-conversion message_history.rb:19; do
+    case $line in
+      *"$word"*) ;;
+      *) echo "fail: ## The cc failures at the pin has no line '- MessageHistory: ...' naming $word"; fail=1 ;;
+    esac
   done
 }
 
@@ -72,6 +280,13 @@ group_timing() {
     *"$OLD_SHORT"*"At $NEW_SHORT"*"make test-build took "*" s"*"make diagnose took "*" s"*) ;;
     *) echo "fail: the compile-time note does not close with: At $NEW_SHORT, make test-build took N s ... make diagnose took N s"; fail=1 ;;
   esac
+  # Each figure of the new pin stands beside the old pin's, both measured in
+  # the same tree (the runner is built in shards now, so the seconds of the
+  # old sentences are not comparable with them).
+  case $line in
+    *"At $NEW_SHORT"*"make test-build took "*" s against "*" s at $OLD_SHORT"*"make diagnose took "*" s against "*" s at $OLD_SHORT"*) ;;
+    *) echo "fail: the compile-time note gives no figure against the old pin's: make test-build took N s against N s at $OLD_SHORT ... make diagnose took N s against N s at $OLD_SHORT"; fail=1 ;;
+  esac
 }
 
 # note_line KEY: the line of docs/spinel-notes.md holding the fixed string KEY.
@@ -84,7 +299,9 @@ note_line() {
 group_facts() {
   for key in 'Symbol#to_s` allocates' '`String#inspect` and `#dump`' \
              '`Process.wait` of a child inside a `Fiber`' '`private_constant` compiled' \
-             '`File.file?` answers true for a FIFO' 'Only UTF-8 and binary encodings exist'; do
+             '`File.file?` answers true for a FIFO' 'Only UTF-8 and binary encodings exist' \
+             'its bundled `tmpdir` package' 'Sockets compile and run nonblocking' \
+             'Threads run in parallel with no global lock' 'Spinel drops a method whose name nothing in the program holds'; do
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
@@ -108,6 +325,46 @@ group_facts() {
     "") ;;
     *) echo "fail: the encodings note does not say that capitalize raises on an illegal byte too"; fail=1 ;;
   esac
+  # The FIFO note holds the two facts that changed: a File.open that asks for
+  # O_NONBLOCK answers at once as open(2) does, and an open File's stat is the
+  # descriptor's (fstat), not the path's.
+  line=$(note_line '`File.file?` answers true for a FIFO')
+  case $line in
+    *'whatever `O_NONBLOCK` asked'*) echo "fail: the FIFO note still says File.open of a FIFO waits whatever O_NONBLOCK asked"; fail=1 ;;
+  esac
+  case $line in
+    *'A `File::Stat` holds its path, not the answer'*) echo "fail: the FIFO note still says a File::Stat holds its path, not the answer"; fail=1 ;;
+  esac
+  case $line in
+    "") ;;
+    *'answers at once'*'fstat'*) ;;
+    *) echo "fail: the FIFO note does not say that File.open with O_NONBLOCK answers at once and that File#stat is the descriptor's fstat"; fail=1 ;;
+  esac
+  # The design records the probe of each fact and what it printed at the pin.
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The dated facts at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The dated facts at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The dated facts at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for label in open3 Symbol#to_s String#inspect Process.wait private_constant File.file? encodings sockets threads dropped-methods; do
+    row=$(printf '%s\n' "$sec" | grep -F -- "- $label: " | head -1)
+    case $row in
+      "") echo "fail: ## The dated facts at the pin has no line '- $label: ...'"; fail=1 ;;
+      *printed*) ;;
+      *) echo "fail: the line '- $label: ...' does not say what the probe printed"; fail=1 ;;
+    esac
+  done
 }
 
 # group_open_notes: each open note of docs/spinel-notes.md says it was
@@ -118,7 +375,9 @@ group_facts() {
 group_open_notes() {
   for key in 'Open: `line[i, 1]`' 'Open: values destructured' 'Open: some string returns' \
              'Open: an empty array literal' 'Open: the runtime releases free slab' \
-             'a method a later file may still redefine' 'a `when CONST` whose bare name'; do
+             'a method a later file may still redefine' 'a `when CONST` whose bare name' \
+             'A nullable local keeps its nullable type' 'what makes PluginLink unreferenced' \
+             'the refusal at comparable.rb:134' "desugar takes 3.7 s" 'whether the runner links and passes'; do
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
@@ -133,7 +392,38 @@ group_open_notes() {
           *spinel-workarounds*) ;;
           *) echo "fail: the gone note with '$key' does not name spinel-workarounds"; fail=1 ;;
         esac ;;
+      *"losed at $NEW_SHORT"*)
+        # An investigation the new pin ended says what it measured.
+        case $line in
+          *measured*|*probe*|*compiled*) ;;
+          *) echo "fail: the closed note with '$key' does not say what was measured"; fail=1 ;;
+        esac ;;
       *) echo "fail: the open note with '$key' does not say: Rechecked at $NEW_SHORT"; fail=1 ;;
+    esac
+  done
+  # The design records the verdict of each note and the probe behind it.
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The open notes at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The open notes at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The open notes at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for label in nullable-local line-slice destructured string-returns empty-array slab versioned-entries when-const plugin-link comparable desugar runner-links; do
+    row=$(printf '%s\n' "$sec" | grep -F -- "- $label: " | head -1)
+    case $row in
+      "") echo "fail: ## The open notes at the pin has no line '- $label: ...'"; fail=1 ;;
+      "- $label: still open"*|"- $label: gone"*|"- $label: closed"*) ;;
+      *) echo "fail: the line '- $label: ...' does not start with still open, gone, or closed"; fail=1 ;;
     esac
   done
 }
@@ -141,11 +431,16 @@ group_open_notes() {
 # group_pin_cites: no note cites the old pin alone, as the pin: a line of
 # docs/spinel-notes.md, of its backlog entries, or of docs/architecture.md,
 # that names it names the new pin too, as a note does that compares the two.
+# A row of a table of figures whose first cell is the old pin is the figure
+# measured at that pin (the rows of the typing baseline, which the figures
+# tests of the typing changes compare with their designs, row for row), not a
+# claim that it is the pin, so it stands as it is.
 group_pin_cites() {
   for file in docs/spinel-notes.md docs/backlog/docs/spinel-notes.md.md docs/architecture.md; do
     grep -n -F "$OLD_SHORT" "$file" 2> /dev/null | while IFS= read -r hit; do
       case $hit in
         *"$NEW_SHORT"*) ;;
+        *:"| $OLD_SHORT | "*) ;;
         *) echo "fail: $file:${hit%%:*} cites $OLD_SHORT with no $NEW_SHORT"; echo x >> "$cites_marker" ;;
       esac
     done
@@ -198,6 +493,185 @@ group_concurrency() {
     echo "fail: docs/architecture.md still says Spinel never mentions Ractor"
     fail=1
   fi
+  # The design records the source each fact was confirmed against at the pin.
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The concurrency facts at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The concurrency facts at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The concurrency facts at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for label in ractor fiber-scheduler threads scheduler-aware-io; do
+    row=$(printf '%s\n' "$sec" | grep -F -- "- $label: " | head -1)
+    case $row in
+      "") echo "fail: ## The concurrency facts at the pin has no line '- $label: ...'"; fail=1 ;;
+      *docs/limitations.md*|*docs/thread.md*|*src/builtin_names.c*) ;;
+      *) echo "fail: the line '- $label: ...' names no source of Spinel it was confirmed against"; fail=1 ;;
+    esac
+  done
+}
+
+# group_poly_slice: the design records, under "## The two-argument slices at the
+# pin", what the compile of the runner at the pin (the full commit, named in the
+# section) still fails on in the slices of an untyped receiver: a line
+# "- Verdict: none is left" when the shard compiles hold none once the alias of
+# the message history is gone, or a line "- Typed: FILE:LINE ..." for each
+# receiver this change typed.
+group_poly_slice() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The two-argument slices at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The two-argument slices at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The two-argument slices at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -E '^- (Verdict: none is left|Typed: [a-z_/]+[.]rb:[0-9]+)'; then
+    echo "fail: ## The two-argument slices at the pin has no line '- Verdict: none is left' or '- Typed: FILE:LINE ...'"
+    fail=1
+  fi
+}
+
+# group_baseline: the design records, under "## The build-time baseline", the
+# table of tools/build_baseline.sh at the old pin and at the new pin (the pin
+# short in the first column): for each pin one row for the editor test and one
+# for the runner, each cold and with a warm cache, whose wall seconds, phase
+# figures, bytes of C, and widened count are numbers.
+group_baseline() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The build-time baseline')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The build-time baseline"
+    fail=1
+    return
+  fi
+  for pin in "$OLD_SHORT" "$NEW_SHORT"; do
+    for compile in test runner; do
+      for cache in cold warm; do
+        row=$(printf '%s\n' "$sec" | grep -E "^[|] $pin [|] $compile [|] $cache [|]" | head -1)
+        if [ -z "$row" ]; then
+          echo "fail: ## The build-time baseline has no row of $pin, $compile, $cache"
+          fail=1
+        elif printf '%s\n' "$row" | awk -F'|' '{ for (i = 5; i <= 14; i++) { v = $i; gsub(/ /, "", v); if (v !~ /^[0-9][0-9.]*$/) exit 1 } }'; then
+          :
+        else
+          echo "fail: the row of $pin, $compile, $cache holds a figure that is no number"
+          fail=1
+        fi
+      done
+    done
+  done
+}
+
+# group_escape_rows: the design records, under "## The escape rows at the pin",
+# the count of each class the ratchet counts per root at the pin (the full
+# commit, named in the section), as lines "- ROOT CLASS COUNT", and the rows of
+# tools/escape_budget.txt equal them: the ratchet holds what the pin measures,
+# only lowered from the rows of the old pin.
+group_escape_rows() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The escape rows at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The escape rows at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The escape rows at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  budget=tools/escape_budget.txt
+  missing=$(grep -v '^#' "$budget" 2> /dev/null | while read -r root class count; do
+    [ -n "$root" ] || continue
+    if ! printf '%s\n' "$sec" | grep -q -x -- "- $root $class $count"; then
+      echo "fail: $budget holds '$root $class $count', which ## The escape rows at the pin does not record"
+    fi
+  done)
+  if [ -n "$missing" ]; then
+    printf '%s\n' "$missing"
+    fail=1
+  fi
+}
+
+# group_recorded_pins: the figures tests of the typing changes (tools/rbs_*_test.sh)
+# check the figures their designs recorded at the pin those figures were
+# measured at, d6d4a5f0, and do not read the pin of the Makefile, which a bump
+# moves: the figures of an archived change stay at the pin they were measured.
+group_recorded_pins() {
+  recorded=d6d4a5f0
+  reads="pin=\$(sed -n 's/^SPINEL_REF"
+  for name in adapters domain helpers plugins strict tests use_cases; do
+    f=tools/rbs_${name}_test.sh
+    if [ ! -f "$f" ]; then
+      echo "fail: $f does not exist"
+      fail=1
+      continue
+    fi
+    if grep -q -F -- "$reads" "$f"; then
+      echo "fail: $f reads the pin of the figures it checks from the Makefile: a bump moves it, and the figures the design records stay at $recorded"
+      fail=1
+    fi
+    if ! grep -q -F -- "pin=$recorded" "$f"; then
+      echo "fail: $f does not name the pin $recorded of the figures it checks"
+      fail=1
+    fi
+  done
+}
+
+# group_live_pin: the row "the Makefile names a pin" of the figures tests of the
+# typing changes (tools/rbs_*_test.sh) measures the pin the Makefile holds, not the
+# constant of the pin their figures were taken at: in a tree whose Makefile names
+# no pin, each of those groups fails the row, as rbs_helpers_test.sh's does.
+group_live_pin() {
+  sb=$upwork/live_pin
+  rm -rf "$sb"
+  mkdir -p "$sb"
+  for e in *; do
+    if [ "$e" != Makefile ]; then ln -s "$PWD/$e" "$sb/$e"; fi
+  done
+  printf 'all:\n' > "$sb/Makefile"
+  for pair in adapters:figures domain:after helpers:figures plugins:figures strict:deferred strict:figures tests:deferred tests:figures use_cases:figures; do
+    name=${pair%%:*}
+    group=${pair#*:}
+    f=tools/rbs_${name}_test.sh
+    if [ ! -f "$f" ]; then
+      echo "fail: $f does not exist"
+      fail=1
+      continue
+    fi
+    out=$(cd "$sb" && sh "$f" "$group" 2>&1)
+    if ! printf '%s\n' "$out" | grep -q -x -F 'fail: the Makefile names a pin'; then
+      echo "fail: the row 'the Makefile names a pin' of group $group of $f does not read the Makefile: with no pin in it the row still passes"
+      fail=1
+    fi
+  done
 }
 
 # group_sprint_tags: the change's tasks.md tags each task of section N with
@@ -222,23 +696,28 @@ group_sprint_tags() {
   fi
 }
 
-# group_workarounds: the design of the change lists, under "## Workaround
-# judgments", one line for each workaround the notes name, which says it was
-# removed or kept at the new pin and names the probe that judged it, and the
-# placeholder the proposal left there is gone.
+# group_workarounds: the design of the change (spinel-bump-three) lists, under
+# "## Workaround judgments", one line for each workaround the notes name, which
+# says it was removed or kept at the new pin and names the probe that judged
+# it, and the placeholder the proposal left there is gone.
 group_workarounds() {
-  design=$(ls openspec/changes/spinel-bump-two/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two/design.md 2> /dev/null | head -1)
+  design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-two"
+    echo "fail: no design.md for the change spinel-bump-three"
     fail=1
     return
   fi
-  judged=$(awk 'index($0, "## Workaround judgments") == 1 { on = 1; next } /^#/ { on = 0 } on' "$design")
+  judged=$(design_section "## Workaround judgments")
   case $judged in
-    *"Filled in by task 3.1"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
+    "") echo "fail: $design holds no section: Workaround judgments"; fail=1; return ;;
+  esac
+  case $judged in
+    *"Filled in by task"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
   esac
   for key in 'Mode.visual_kind' 'KeyNotation' 'Config#merge_runs' 'HandleKey' 'Utf8.boundary' \
-             'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE'; do
+             'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE' \
+             'Utf8.lower' 'CompletionPort' 'AsyncPort#submit' 'ListTree#listing' \
+             'ListTree#walk' 'SmokeEditorTest.plain_run' 'LineSplice' 'FakeContainers#keep'; do
     line=$(printf '%s\n' "$judged" | grep -F -- "$key" | head -1)
     case $line in
       "") echo "fail: $design judges no workaround named: $key"; fail=1; continue ;;
@@ -252,6 +731,105 @@ group_workarounds() {
       *) echo "fail: the judgment of $key names no probe"; fail=1 ;;
     esac
   done
+}
+
+# group_support_probes: the design of the change (spinel-bump-three) holds,
+# under "## Support probes at the pin", the pin in full and one line for each
+# support the request names, which says it is confirmed, missing, or wrong at
+# the pin and names the probe and what it printed.
+group_support_probes() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## Support probes at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## Support probes at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## Support probes at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for key in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' \
+             'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?'; do
+    line=$(printf '%s\n' "$sec" | grep -F -- "- \`$key\`" | head -1)
+    case $line in
+      "") echo "fail: ## Support probes at the pin has no line for the support: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *confirmed*|*missing*|*wrong*) ;;
+      *) echo "fail: the line of $key says neither confirmed, missing, nor wrong"; fail=1 ;;
+    esac
+    case $line in
+      *"The probe"*|*"The probe:"*) ;;
+      *) echo "fail: the line of $key names no probe"; fail=1 ;;
+    esac
+    case $line in
+      *printed*) ;;
+      *) echo "fail: the line of $key says nothing of what the probe printed"; fail=1 ;;
+    esac
+  done
+}
+
+# group_adopt_places: the design of the change (spinel-bump-three) holds,
+# under "## Adoption judgments at the pin", the pin in full and one line for
+# each place the support could replace and each support with no place, which
+# says it is adopted, left, or none found, with its reason; the place the
+# design says is adopted no longer holds its hand-written form and holds the
+# supported one (Keymap#group_key joins its codes), so the group fails while
+# the loop stands.
+group_adopt_places() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## Adoption judgments at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## Adoption judgments at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## Adoption judgments at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for key in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' \
+             'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' \
+             'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' 'PrintCommandHandler' \
+             'flatten!' 'Integer.sqrt' 'const_defined?'; do
+    line=$(printf '%s\n' "$sec" | grep -F -- "- \`$key" | head -1)
+    case $line in
+      "") echo "fail: ## Adoption judgments at the pin has no line for: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *": adopted"*|*": left"*|*": none found"*) ;;
+      *) echo "fail: the line of $key says neither adopted, left, nor none found"; fail=1 ;;
+    esac
+    case $line in
+      *because*) ;;
+      *) echo "fail: the line of $key gives no reason (because ...)"; fail=1 ;;
+    esac
+  done
+  adopted=$(printf '%s\n' "$sec" | grep -F -- '- `Keymap#group_key`: adopted' | head -1)
+  if [ -z "$adopted" ]; then
+    echo "fail: ## Adoption judgments at the pin adopts no place: Keymap#group_key is the one the supports make plainly simpler"
+    fail=1
+  fi
+  keymap=carat/domain/keymap.rb
+  if grep -q -F -- 'text << " " if i > 0' "$keymap" 2> /dev/null; then
+    echo "fail: $keymap still joins the codes of a group key by hand: use codes.join"
+    fail=1
+  fi
+  if ! grep -q -F -- 'codes.join(" ")' "$keymap" 2> /dev/null; then
+    echo "fail: $keymap does not join the codes of a group key with codes.join(\" \")"
+    fail=1
+  fi
 }
 
 # group_bench_signatures: make bench-budget compiles the key benchmark with
@@ -293,8 +871,9 @@ names_group() {
 }
 
 # group_pr_text: the change's pr.md says "of the N tasks" with N the number of
-# tasks its tasks.md holds, and names every group of this script's header, so
-# the pull request text does not lag the tasks and groups added after it.
+# tasks its tasks.md holds, and names every group that script had when the
+# change was archived (a fixed list: the header of this script has grown with
+# later changes, and an archived pr.md is not edited).
 group_pr_text() {
   dir=$(ls -d openspec/changes/spinel-bump-two openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two 2> /dev/null | head -1)
   if [ -z "$dir" ] || [ ! -f "$dir/pr.md" ] || [ ! -f "$dir/tasks.md" ]; then
@@ -307,7 +886,7 @@ group_pr_text() {
     echo "fail: $dir/pr.md does not say every one of the $count tasks"
     fail=1
   fi
-  listed=$(grep -E '^# groups: ' "$0" | sed 's/^# groups: //')
+  listed="pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash"
   for g in $listed; do
     if ! names_group "$(grep -E '^- Run the groups ' "$dir/pr.md")" "$g"; then
       echo "fail: $dir/pr.md names no group $g of this script"
@@ -362,9 +941,9 @@ up_band() {
     return 1
   fi
   nums=$(printf '%s\n' "$text" | grep -E '^- Probe: ' | head -n 1 |
-    sed -n 's/.*ratio \([0-9][0-9.]*\) at d6d4a5f0 (band \([0-9][0-9.]*\) to \([0-9][0-9.]*\)).*/\1 \2 \3/p')
+    sed -n "s/.*ratio \([0-9][0-9.]*\) at $NEW_SHORT (band \([0-9][0-9.]*\) to \([0-9][0-9.]*\)).*/\1 \2 \3/p")
   if [ -z "$nums" ]; then
-    echo "fail: the entry ($1) has no Probe bullet with its ratio at d6d4a5f0 and its band"
+    echo "fail: the entry ($1) has no Probe bullet with its ratio at $NEW_SHORT and its band"
     fail=1
     return 1
   fi
@@ -404,7 +983,7 @@ up_ratio() {
 # up_judge CODE GROUP RATIO WHAT: fail unless the ratio is in the entry's band.
 up_judge() {
   if ! awk -v r="$3" -v lo="$UP_LOW" -v hi="$UP_HIGH" 'BEGIN { exit !(r != "" && r + 0 >= lo + 0 && r + 0 <= hi + 0) }'; then
-    echo "fail: $2 measured $3 ($4), outside the band $UP_LOW to $UP_HIGH the entry ($1) records at d6d4a5f0 (ratio $UP_RATIO): Spinel changed the cost it describes, a fix or a regression; measure the reproducer again and update the entry"
+    echo "fail: $2 measured $3 ($4), outside the band $UP_LOW to $UP_HIGH the entry ($1) records at $NEW_SHORT (ratio $UP_RATIO): Spinel changed the cost it describes, a fix or a regression; measure the reproducer again and update the entry"
     fail=1
   fi
 }
@@ -464,12 +1043,12 @@ group_upstream_regression() {
 }
 
 # up_sites CODE: each Site bullet of the entry names a file and a line of Spinel's
-# sources at d6d4a5f0 and the text that line holds there, which the checkout at
+# sources at the pin and the text that line holds there, which the checkout at
 # the pin (SPINEL_SRC, default tmp/.spinel) must still show, so a request never
 # cites a line a bump moved.
 up_sites() {
   src=${SPINEL_SRC:-tmp/.spinel}
-  sites=$(up_entry "$1" | sed -n 's/^- Site: \(src\/[a-z_]*[.]c\):\([0-9][0-9]*\) at d6d4a5f0 holds `\([^`]*\)`.*/\1 \2 \3/p')
+  sites=$(up_entry "$1" | sed -n "s/^- Site: \(src\/[a-z_]*[.]c\):\([0-9][0-9]*\) at $NEW_SHORT holds \`\([^\`]*\)\`.*/\1 \2 \3/p")
   if [ -z "$sites" ]; then
     echo "fail: the entry ($1) has no Site bullet"
     fail=1
@@ -661,7 +1240,42 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+# group_upstream_pin: each entry of the deferred list that the upstream groups
+# run (U1, U2, S1 to S5) was measured again at the new pin and says so, with no
+# toolchain: its Probe bullet gives a ratio at the pin that lies inside the band
+# beside it, it has a "Figures at 22c7b3d3" bullet that gives seconds, and each
+# Site bullet gives the line the pin holds, then the lines of d6d4a5f0 and of
+# 3f2edb3f it held before (the groups above read the first, from the checkout).
+group_upstream_pin() {
+  for code in U1 U2 S1 S2 S3 S4 S5; do
+    text=$(up_entry "$code")
+    up_band "$code" || continue
+    if ! awk -v r="$UP_RATIO" -v lo="$UP_LOW" -v hi="$UP_HIGH" 'BEGIN { exit !(lo + 0 <= r + 0 && r + 0 <= hi + 0) }'; then
+      echo "fail: the entry ($code) gives the ratio $UP_RATIO outside its band $UP_LOW to $UP_HIGH"
+      fail=1
+    fi
+    fig=$(printf '%s\n' "$text" | sed -n "s/^- Figures at $NEW_SHORT: //p" | head -n 1)
+    case $fig in
+      "") echo "fail: the entry ($code) has no Figures at $NEW_SHORT bullet"; fail=1 ;;
+      *[0-9]' s'*|*[0-9]' ms'*) ;;
+      *) echo "fail: the entry ($code) says no seconds in its Figures at $NEW_SHORT bullet"; fail=1 ;;
+    esac
+    case $code in
+      S*)
+        sites=$(printf '%s\n' "$text" | grep -E '^- Site: ')
+        bad=$(printf '%s\n' "$sites" | grep -v -E "^- Site: src/[a-z_]+[.]c:[0-9]+ at $NEW_SHORT holds \`[^\`]+\`, at $OLD_SHORT src/[a-z_]+[.]c:[0-9]+, at 3f2edb3f src/[a-z_]+[.]c:[0-9]+: .{10,}" | head -n 1)
+        if [ -z "$sites" ]; then
+          echo "fail: the entry ($code) has no Site bullet"
+          fail=1
+        elif [ -n "$bad" ]; then
+          echo "fail: a Site bullet of the entry ($code) does not read: FILE:LINE at $NEW_SHORT holds \`TEXT\`, at $OLD_SHORT FILE:LINE, at 3f2edb3f FILE:LINE: WHAT: $bad"
+          fail=1
+        fi ;;
+    esac
+  done
+}
+
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -669,14 +1283,25 @@ for g in $groups; do
   case $g in
     pin) group_pin ;;
     header) group_header ;;
+    generator) group_generator ;;
+    gate) group_gate ;;
+    newest) group_newest ;;
+    alias-cc) group_alias_cc ;;
     rounds) group_rounds ;;
     timing) group_timing ;;
     facts) group_facts ;;
     open-notes) group_open_notes ;;
     pin-cites) group_pin_cites ;;
     concurrency) group_concurrency ;;
+    poly-slice) group_poly_slice ;;
+    baseline) group_baseline ;;
+    escape-rows) group_escape_rows ;;
+    recorded-pins) group_recorded_pins ;;
+    live-pin) group_live_pin ;;
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
+    support-probes) group_support_probes ;;
+    adopt-places) group_adopt_places ;;
     bench-signatures) group_bench_signatures ;;
     bench-cc) group_bench_cc ;;
     pr-text) group_pr_text ;;
@@ -689,6 +1314,7 @@ for g in $groups; do
     upstream-miscompile) group_upstream_miscompile ;;
     upstream-seeds) group_upstream_seeds ;;
     upstream-reachable) group_upstream_reachable ;;
+    upstream-pin) group_upstream_pin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

@@ -75,7 +75,7 @@ module Carat
         environment["GIT_EDITOR"] = "true"
         listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git commit", refresh: false)
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: commit_words(message.dup), environment: environment)
-        id = submit_job(job)
+        id = @tasks.submit(job)
         listener.job_id = id
         @commit = listener
         listener.line(NOTE)
@@ -95,7 +95,7 @@ module Carat
         return PluginApi::Response.failure(TRANSPORT_RUNNING) if !running.nil? && !running.done?
         listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git #{word}", refresh: true)
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: transport_words(word), environment: transport_environment)
-        id = submit_job(job)
+        id = @tasks.submit(job)
         listener.job_id = id
         @transport = listener
         PluginApi::Response.success("", id)
@@ -147,14 +147,6 @@ module Carat
       end
 
       private
-
-      # Hands the job to the port as the base type: the port's entry takes the
-      # class of its call's argument (docs/spinel-notes.md), and another
-      # caller passes another subclass.
-      #: (Domain::AsyncTask) -> Integer
-      def submit_job(job)
-        @tasks.submit(job)
-      end
 
       # Why the commit is not started, "" when it may be.
       #: (String) -> String

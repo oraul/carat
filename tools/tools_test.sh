@@ -2227,7 +2227,7 @@ MULT=1
 expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1_design
 expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 expect "workflow: the plan-readers-counts group passes with the plugins plan's read counts summed" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" plan_readers_counts
-expect "workflow: the plan-deferred-move pins pass when the planner appended an entry to the deferred list" 0 '^6$' sh -c 'd=$(mktemp -d "$1/deferred.XXXXXX") && mkdir "$d/tools" "$d/docs" && cp "$2/workflow_test.sh" "$d/tools/" && { cat "$2/../docs/deferred.md"; printf "\n## A later entry\n\n- From: a later plan\n"; } > "$d/docs/deferred.md" && sh "$d/tools/workflow_test.sh" plan-deferred-move 2>&1 | grep -c "^ok "' _ "$work" "$here"
+expect "workflow: the plan-deferred-move pins pass when the planner appended an entry to the deferred list" 0 '^7$' sh -c 'd=$(mktemp -d "$1/deferred.XXXXXX") && mkdir "$d/tools" "$d/docs" && cp "$2/workflow_test.sh" "$d/tools/" && { cat "$2/../docs/deferred.md"; printf "\n## A later entry\n\n- From: a later plan\n"; } > "$d/docs/deferred.md" && sh "$d/tools/workflow_test.sh" plan-deferred-move 2>&1 | grep -c "^ok "' _ "$work" "$here"
 expect "workflow: sprint-check is no longer a command, the usage answers" 2 '^The deterministic steps of the workflow' sh "$here/workflow.sh" sprint-check
 expect "workflow: plan-check refuses a change that has no plan.md" 1 '^refused: no plan.md for change nochange$' sh -c 'cd "$1" && sh "$2" plan-check nochange' _ "$work" "$here/workflow.sh"
 
@@ -2245,23 +2245,408 @@ expect "git tools docs: a directory without the version test fails the labels gr
 # Spinel checkout that is no repository fails the header group.
 expect "spinel pin: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/spinel_pin_test.sh" nope
 mkdir -p "$work/spinel_pin"
-printf 'spinel-rev:\n\t@echo 13ec4862e649cb93f58a39ba544812982b5f367f\n' > "$work/spinel_pin/Makefile"
-expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints 13ec4862e649cb93f58a39ba544812982b5f367f, not d6d4a5f0" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
-expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not d6d4a5f0" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+printf 'spinel-rev:\n\t@echo d6d4a5f06dde0e9d452227096c5278f04d82596a\n' > "$work/spinel_pin/Makefile"
+expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints d6d4a5f06dde0e9d452227096c5278f04d82596a, not 22c7b3d3" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not 22c7b3d3" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+# The pr-text group reads the groups the archived pull request text of spinel-bump-two
+# was written for, not the header of a script that has grown since: the default run passes
+# there, a text that names those groups alone passes, and a text that lacks one of them fails.
+expect "spinel pin: the pr-text group passes against the archived text of spinel-bump-two" 0 '^ok   spinel pin: pr-text$' sh -c 'cd "$1" && sh tools/spinel_pin_test.sh pr-text' _ "$here/.."
+mkdir -p "$work/spinel_prtext/openspec/changes/spinel-bump-two" "$work/spinel_prtext_ok/openspec/changes/spinel-bump-two"
+for d in spinel_prtext spinel_prtext_ok; do
+  printf -- '- [x] 1.1 one\n- [x] 1.2 two\n' > "$work/$d/openspec/changes/spinel-bump-two/tasks.md"
+done
+printf -- 'every one of the 2 tasks\n- Run the groups pin, header, rounds, timing, facts, open-notes, pin-cites, concurrency, sprint-tags, workarounds, bench-signatures, bench-cc, pr-text, and pr-text-whole\n' > "$work/spinel_prtext/openspec/changes/spinel-bump-two/pr.md"
+printf -- 'every one of the 2 tasks\n- Run the groups pin, header, rounds, timing, facts, open-notes, pin-cites, concurrency, sprint-tags, workarounds, bench-signatures, bench-cc, pr-text, pr-text-whole, and notes-clash\n' > "$work/spinel_prtext_ok/openspec/changes/spinel-bump-two/pr.md"
+expect "spinel pin: a text that names the groups of its change alone passes the pr-text group" 0 '^ok   spinel pin: pr-text$' sh -c 'cd "$1" && sh "$2" pr-text' _ "$work/spinel_prtext_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a text that lacks a group of its change fails the pr-text group" 1 '^fail: openspec/changes/spinel-bump-two/pr[.]md names no group notes-clash of this script$' sh -c 'cd "$1" && sh "$2" pr-text' _ "$work/spinel_prtext" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the facts group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Symbol#to_s` allocates$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the open-notes group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Open: `line.i, 1.`$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 mkdir -p "$work/spinel_pin/docs"
-printf -- '- Open: rechecked at 13ec4862.\n' > "$work/spinel_pin/docs/spinel-notes.md"
-expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites 13ec4862 with no d6d4a5f0$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+printf -- '- Open: rechecked at d6d4a5f0.\n' > "$work/spinel_pin/docs/spinel-notes.md"
+expect "spinel pin: a note citing the old pin alone fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:1 cites d6d4a5f0 with no 22c7b3d3$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the architecture fails the concurrency group" 1 '^fail: docs/architecture[.]md holds no section ## Principles$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the change's tasks fails the sprint-tags group" 1 '^fail: no tasks[.]md for the change bump-spinel$' sh -c 'cd "$1" && sh "$2" sprint-tags' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
-expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-two$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+
+# The gate group: the design of the change records, under ## The gate, the
+# analysis budget, the metrics comparison, and the seconds of every verify
+# step at one commit, and a verdict; SPINEL_REF may leave the old pin only
+# when the verdict says the gate holds.
+expect "spinel pin: a directory without the generator fails the generator group" 1 '^fail: tools/spinel/gen_respond_to_tables[.]rb is missing$' sh -c 'cd "$1" && sh "$2" generator' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a directory without the change's design fails the gate group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+gate_commit=0123456789abcdef0123456789abcdef01234567
+gate_design() {
+  # gate_design DIR BUILD_SECONDS VERDICT: a Makefile pinning the old Spinel
+  # and a design whose gate lines name one commit, the build taking BUILD_SECONDS
+  mkdir -p "$1/openspec/changes/spinel-bump-three"
+  printf 'spinel-rev:\n\t@echo d6d4a5f06dde0e9d452227096c5278f04d82596a\n' > "$1/Makefile"
+  {
+    printf '# Design\n\n## The gate\n\n'
+    printf -- '- analysis-budget at %s: passed, every root within 1 re-narrowing rounds, ratio 3.99\n' "$gate_commit"
+    printf -- '- metrics-compare at %s: passed, no allocation or analysis-round regression\n' "$gate_commit"
+    for step in docs-lint dev-build test-build test-run bench-budget metrics tools-test gates generators-check; do
+      printf -- '- verify %s at %s: 60 s\n' "$step" "$gate_commit"
+    done
+    printf -- '- verify build at %s: %s s\n' "$gate_commit" "$2"
+    printf -- '- Verdict: %s\n' "$3"
+  } > "$1/openspec/changes/spinel-bump-three/design.md"
+}
+mkdir -p "$work/spinel_gate_ok" "$work/spinel_gate_slow" "$work/spinel_gate_failed" "$work/spinel_gate_bare"
+gate_design "$work/spinel_gate_ok" 80 "the gate holds at $gate_commit"
+expect "spinel pin: a design recording the gate that holds passes the gate group" 0 '^ok   spinel pin: gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_ok" "$here/spinel_pin_test.sh"
+gate_design "$work/spinel_gate_slow" 700 "the gate holds at $gate_commit"
+expect "spinel pin: a verify step over 600 s fails the gate group" 1 '^fail: verify build took 700 s, over the 600 s of the gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_slow" "$here/spinel_pin_test.sh"
+gate_design "$work/spinel_gate_failed" 80 "the gate fails at $gate_commit"
+expect "spinel pin: a failed gate with no entry in docs/deferred.md fails the gate group" 1 '^fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-three failed$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_failed" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_gate_bare/openspec/changes/spinel-bump-three"
+printf '# Design\n\n## Decisions\n' > "$work/spinel_gate_bare/openspec/changes/spinel-bump-three/design.md"
+expect "spinel pin: a design with no section ## The gate fails the gate group" 1 '^fail: .* holds no section ## The gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+
+# The newest group: the design names, under ## The pin, the one commit the
+# delivery pins, found with git ls-remote, in full, and not an old pin.
+expect "spinel pin: a directory without the change's design fails the newest group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## The pin fails the newest group" 1 '^fail: .* holds no section ## The pin$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_newest_ok" "$work/spinel_newest_old" "$work/spinel_newest_short"
+for kind in ok old short; do
+  mkdir -p "$work/spinel_newest_$kind/openspec/changes/spinel-bump-three"
+  case $kind in
+    ok) pinned=0123456789abcdef0123456789abcdef01234567 ;;
+    old) pinned=5d4a28885c4a22bf633db91e758fa282afafa9c6 ;;
+    short) pinned=0123456789ab ;;
+  esac
+  printf '# Design\n\n## The pin\n\n- Pinned: %s (2026-12-16, a merge), found with git ls-remote on the default branch\n' "$pinned" > "$work/spinel_newest_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+expect "spinel pin: a design pinning a commit in full passes the newest group" 0 '^ok   spinel pin: newest$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_newest_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design pinning the commit of the earlier run fails the newest group" 1 '^fail: the design pins 5d4a28885c4a22bf633db91e758fa282afafa9c6, the commit of an earlier run or the old pin, not the newest$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_newest_old" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design naming the commit short fails the newest group" 1 "^fail: ## The pin has no line '- Pinned: COMMIT' with the commit in full$" sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_newest_short" "$here/spinel_pin_test.sh"
+
+# The alias-cc group: the design records, under ## The cc failures at the pin,
+# the two failures of the C compiler the pin brings, with the lines that fail.
+expect "spinel pin: a directory without the change's design fails the alias-cc group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## The cc failures at the pin fails the alias-cc group" 1 '^fail: .* holds no section ## The cc failures at the pin$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_cc_ok" "$work/spinel_cc_bare"
+cc_pin=22c7b3d31bb98d5a77fa637f91d336e591135688
+for kind in ok bare; do
+  mkdir -p "$work/spinel_cc_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '# Design\n\n## The cc failures at the pin\n\nAt %s:\n\n' "$cc_pin"
+    if [ "$kind" = ok ]; then
+      printf -- '- Walker: sp_Walker_initialize_entry assigns an sp_oint to an sp_int member, walker.rb:24\n'
+      printf -- '- MessageHistory: sp_MessageHistory_initialize_entry1 assigns an sp_int to an sp_StrArray member, -Werror=int-conversion, message_history.rb:19\n'
+    else
+      printf -- '- Walker: sp_Walker_initialize_entry, walker.rb:24\n'
+    fi
+  } > "$work/spinel_cc_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+sed -i "s/$cc_pin/0123456789abcdef0123456789abcdef01234567/" "$work/spinel_cc_bare/openspec/changes/spinel-bump-three/design.md"
+printf 'spinel-rev:\n\t@echo %s\n' "$cc_pin" > "$work/spinel_cc_ok/Makefile"
+expect "spinel pin: a design recording both cc failures passes the alias-cc group" 0 '^ok   spinel pin: alias-cc$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design without the MessageHistory line fails the alias-cc group" 1 "^fail: ## The cc failures at the pin has no line '- MessageHistory: ...' naming sp_MessageHistory_initialize_entry1$" sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design that does not name the pin fails the alias-cc group" 1 '^fail: ## The cc failures at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
+
+# The facts group: the notes say each dated fact was rechecked at the new pin
+# with a probe, the FIFO note holds what changed, and the design records what
+# each probe printed.
+mkdir -p "$work/spinel_facts_ok/docs" "$work/spinel_facts_stale/docs" "$work/spinel_facts_nodesign/docs"
+for kind in ok stale nodesign; do
+  mkdir -p "$work/spinel_facts_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf -- '- `open3` compiles, its bundled `tmpdir` package warns. Rechecked at 22c7b3d3: a probe printed the warning.\n'
+    printf -- '- `Symbol#to_s` allocates. Rechecked at 22c7b3d3: a probe printed false.\n'
+    printf -- '- `String#inspect` and `#dump` escape. Rechecked at 22c7b3d3: a probe printed the escape.\n'
+    printf -- '- A `Process.wait` of a child inside a `Fiber` answers. Rechecked at 22c7b3d3: a probe printed 3.\n'
+    printf -- '- `private_constant` compiled and is enforced. Rechecked at 22c7b3d3: a probe raised NameError.\n'
+    if [ "$kind" = stale ]; then
+      printf -- '- `File.file?` answers true for a FIFO. A File.open of a FIFO waits whatever `O_NONBLOCK` asked. A `File::Stat` holds its path, not the answer. Rechecked at 22c7b3d3: a probe printed it.\n'
+    else
+      printf -- '- `File.file?` answers true for a FIFO. A File.open with `O_NONBLOCK` answers at once; File#stat is the fstat of the descriptor. Rechecked at 22c7b3d3: a probe printed it.\n'
+    fi
+    printf -- '- Only UTF-8 and binary encodings exist. capitalize raises. Rechecked at 22c7b3d3: a probe raised.\n'
+    printf -- '- Sockets compile and run nonblocking at the pin. Rechecked at 22c7b3d3: the probe passes.\n'
+    printf -- '- Threads run in parallel with no global lock. Rechecked at 22c7b3d3: a probe of Ractor.new raised NameError.\n'
+    printf -- '- Spinel drops a method whose name nothing in the program holds. Rechecked at 22c7b3d3: a probe printed no warning.\n'
+  } > "$work/spinel_facts_$kind/docs/spinel-notes.md"
+done
+for kind in ok stale; do
+  {
+    printf '# Design\n\n## The dated facts at the pin\n\n- Pinned: %s\n' "$cc_pin"
+    for label in open3 Symbol#to_s String#inspect Process.wait private_constant 'File.file?' encodings sockets threads dropped-methods; do
+      printf -- '- %s: a probe printed its answer.\n' "$label"
+    done
+  } > "$work/spinel_facts_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+printf '# Design\n\n## Other\n' > "$work/spinel_facts_nodesign/openspec/changes/spinel-bump-three/design.md"
+cp "$work/spinel_facts_ok/docs/spinel-notes.md" "$work/spinel_facts_nodesign/docs/spinel-notes.md"
+expect "spinel pin: notes rechecked at the pin and a design with each probe pass the facts group" 0 '^ok   spinel pin: facts$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a FIFO note that still says File.open waits whatever O_NONBLOCK asked fails the facts group" 1 '^fail: the FIFO note still says File.open of a FIFO waits whatever O_NONBLOCK asked$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_stale" "$here/spinel_pin_test.sh"
+expect "spinel pin: a FIFO note that still says a File::Stat holds its path fails the facts group" 1 '^fail: the FIFO note still says a File::Stat holds its path, not the answer$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_stale" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section of the dated facts fails the facts group" 1 '^fail: .* holds no section ## The dated facts at the pin$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_facts_nodesign" "$here/spinel_pin_test.sh"
+
+# The open-notes group: each open note says it was rechecked, gone, or closed
+# at the new pin, and the design records the verdict of each with its probe.
+mkdir -p "$work/spinel_open_ok/docs" "$work/spinel_open_nodesign/docs" "$work/spinel_open_unmeasured/docs"
+for kind in ok nodesign unmeasured; do
+  mkdir -p "$work/spinel_open_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf -- '- Open: `line[i, 1]` is slow. Rechecked at 22c7b3d3: a probe took 10 ms.\n'
+    printf -- '- Open: values destructured lose types. Rechecked at 22c7b3d3: a probe kept them.\n'
+    printf -- '- Open: some string returns answer the argument. Rechecked at 22c7b3d3: a probe answered right.\n'
+    printf -- '- Open: an empty array literal comes back empty. Rechecked at 22c7b3d3: a probe kept 2 of 2.\n'
+    printf -- '- Open: the runtime releases free slab chunks. Rechecked at 22c7b3d3: lib/sp_slab.c still does.\n'
+    printf -- '- Open: a method a later file may still redefine gets an entry. Rechecked at 22c7b3d3: a probe answered.\n'
+    printf -- '- Open: a `when CONST` whose bare name is folded. Rechecked at 22c7b3d3: a probe printed none.\n'
+    printf -- '- A nullable local keeps its nullable type. Gone at 22c7b3d3: a probe printed no warning; spinel-workarounds removes Position.sure.\n'
+    printf -- '- Open: what makes PluginLink unreferenced. Closed at 22c7b3d3: the runner compiled in 103 s.\n'
+    if [ "$kind" = unmeasured ]; then
+      printf -- '- Open: the refusal at comparable.rb:134 seen only in traced runs. Closed at 22c7b3d3.\n'
+    else
+      printf -- '- Open: the refusal at comparable.rb:134 seen only in -c traced probes. Rechecked at 22c7b3d3: a probe gave no refusal.\n'
+    fi
+    printf -- "- Closed at 22c7b3d3: why buffer's desugar takes 3.7 s with the domain only: measured 0.3 s.\n"
+    printf -- '- Closed at 22c7b3d3: whether the runner links and passes: it compiled and ran 420 of 420.\n'
+  } > "$work/spinel_open_$kind/docs/spinel-notes.md"
+done
+for kind in ok unmeasured; do
+  {
+    printf '# Design\n\n## The open notes at the pin\n\n- Pinned: %s\n' "$cc_pin"
+    for label in nullable-local line-slice destructured string-returns empty-array slab versioned-entries when-const plugin-link comparable desugar runner-links; do
+      printf -- '- %s: still open, a probe printed its answer.\n' "$label"
+    done
+  } > "$work/spinel_open_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+printf '# Design\n\n## Other\n' > "$work/spinel_open_nodesign/openspec/changes/spinel-bump-three/design.md"
+expect "spinel pin: notes each rechecked, gone, or closed at the pin pass the open-notes group" 0 '^ok   spinel pin: open-notes$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a closed note that says nothing measured fails the open-notes group" 1 "^fail: the closed note with 'the refusal at comparable.rb:134' does not say what was measured\$" sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_unmeasured" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section of the open notes fails the open-notes group" 1 '^fail: .* holds no section ## The open notes at the pin$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_nodesign" "$here/spinel_pin_test.sh"
+# A row of a table of figures whose first cell is the old pin stands, and a
+# line of text that cites the old pin beside a row still fails.
+mkdir -p "$work/spinel_cites_row/docs" "$work/spinel_cites_text/docs"
+printf -- '| d6d4a5f0 | before | one test | cold | 41 |\n- The pin is 22c7b3d3, not d6d4a5f0.\n' > "$work/spinel_cites_row/docs/spinel-notes.md"
+printf -- '| d6d4a5f0 | before | one test | cold | 41 |\n- The figures at d6d4a5f0 are the pin.\n' > "$work/spinel_cites_text/docs/spinel-notes.md"
+expect "spinel pin: a table row of figures at the old pin passes the pin-cites group" 0 '^ok   spinel pin: pin-cites$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_row" "$here/spinel_pin_test.sh"
+expect "spinel pin: a line of text citing the old pin beside a table row fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:2 cites d6d4a5f0 with no 22c7b3d3$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_text" "$here/spinel_pin_test.sh"
+
+# The concurrency group: the architecture names the pin in each section, and
+# the design records the source of Spinel each fact was confirmed against.
+mkdir -p "$work/spinel_conc_ok/docs" "$work/spinel_conc_nosec/docs" "$work/spinel_conc_nosource/docs"
+for kind in ok nosec nosource; do
+  mkdir -p "$work/spinel_conc_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '## Principles\n\nRactor has no runtime at 22c7b3d3, threads and queues carry the servers.\n\n'
+    printf '## Spinel rules\n\n- lint-checked: no Ractor, no runtime at 22c7b3d3.\n- review: threads, checked at 22c7b3d3, no global lock, M:N, work stealing, preemption.\n\n'
+    printf '## Concurrency\n\nM:N at 22c7b3d3, true parallelism, sleep and blocking IO park, Fiber.scheduler, Ractor has no runtime.\n\n'
+    printf '## Decisions\n\nAt 22c7b3d3 Ractor has no runtime, Fiber.scheduler is always nil, M:N.\n'
+  } > "$work/spinel_conc_$kind/docs/architecture.md"
+done
+{
+  printf '# Design\n\n## The concurrency facts at the pin\n\n- Pinned: %s\n' "$cc_pin"
+  for label in ractor fiber-scheduler threads scheduler-aware-io; do
+    printf -- '- %s: read in docs/limitations.md of the checkout.\n' "$label"
+  done
+} > "$work/spinel_conc_ok/openspec/changes/spinel-bump-three/design.md"
+printf '# Design\n\n## Other\n' > "$work/spinel_conc_nosec/openspec/changes/spinel-bump-three/design.md"
+{
+  printf '# Design\n\n## The concurrency facts at the pin\n\n- Pinned: %s\n' "$cc_pin"
+  for label in ractor fiber-scheduler threads scheduler-aware-io; do
+    printf -- '- %s: believed.\n' "$label"
+  done
+} > "$work/spinel_conc_nosource/openspec/changes/spinel-bump-three/design.md"
+expect "spinel pin: an architecture at the pin and a design naming each source pass the concurrency group" 0 '^ok   spinel pin: concurrency$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_conc_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section of the concurrency facts fails the concurrency group" 1 '^fail: .* holds no section ## The concurrency facts at the pin$' sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_conc_nosec" "$here/spinel_pin_test.sh"
+expect "spinel pin: a concurrency fact with no source fails the concurrency group" 1 "^fail: the line '- ractor: ...' names no source of Spinel it was confirmed against\$" sh -c 'cd "$1" && sh "$2" concurrency' _ "$work/spinel_conc_nosource" "$here/spinel_pin_test.sh"
+
+# The upstream-pin group: each upstream entry of the deferred list gives its
+# ratio at the new pin inside its band, its figures at the new pin in seconds,
+# and for S1 to S5 each site as the line the pin holds, then the older lines.
+# UPSTREAM_DEFERRED names the fixture list.
+mkdir -p "$work/spinel_uppin"
+for kind in ok noband nofigures badsite; do
+  {
+    for code in U1 U2 S1 S2 S3 S4 S5; do
+      printf '## An entry (%s)\n\n' "$code"
+      if [ "$kind" = noband ] && [ "$code" = U2 ]; then
+        printf -- '- Probe: group upstream-regression of tools/spinel_pin_test.sh, ratio 3.0 at 22c7b3d3 (band 0.5 to 2.0)\n'
+      else
+        printf -- '- Probe: group upstream-x of tools/spinel_pin_test.sh, ratio 1.2 at 22c7b3d3 (band 0.5 to 2.0)\n'
+      fi
+      if [ "$kind" = nofigures ] && [ "$code" = U1 ]; then
+        printf -- '- Figures at d6d4a5f0: the analysis took 3 s.\n'
+      else
+        printf -- '- Figures at 22c7b3d3: the analysis took 1.2 s against 1.0 s.\n'
+      fi
+      case $code in
+        S*)
+          if [ "$kind" = badsite ] && [ "$code" = S3 ]; then
+            printf -- '- Site: src/call_plan.c:9395 at d6d4a5f0 holds `int f() {`, at 3f2edb3f src/call_plan.c:8780: the test\n'
+          else
+            printf -- '- Site: src/call_plan.c:9395 at 22c7b3d3 holds `int f() {`, at d6d4a5f0 src/call_plan.c:7683, at 3f2edb3f src/call_plan.c:8780: the test that a boxed call builds\n'
+          fi ;;
+      esac
+      printf '\n'
+    done
+  } > "$work/spinel_uppin/$kind.md"
+done
+expect "spinel pin: entries measured at the new pin pass the upstream-pin group" 0 '^ok   spinel pin: upstream-pin$' env UPSTREAM_DEFERRED="$work/spinel_uppin/ok.md" sh "$here/spinel_pin_test.sh" upstream-pin
+expect "spinel pin: a ratio outside its band fails the upstream-pin group" 1 '^fail: the entry [(]U2[)] gives the ratio 3.0 outside its band 0.5 to 2.0$' env UPSTREAM_DEFERRED="$work/spinel_uppin/noband.md" sh "$here/spinel_pin_test.sh" upstream-pin
+expect "spinel pin: an entry with no figures at the new pin fails the upstream-pin group" 1 '^fail: the entry [(]U1[)] has no Figures at 22c7b3d3 bullet$' env UPSTREAM_DEFERRED="$work/spinel_uppin/nofigures.md" sh "$here/spinel_pin_test.sh" upstream-pin
+expect "spinel pin: a site that names no line of the new pin fails the upstream-pin group" 1 '^fail: a Site bullet of the entry [(]S3[)] does not read: ' env UPSTREAM_DEFERRED="$work/spinel_uppin/badsite.md" sh "$here/spinel_pin_test.sh" upstream-pin
+expect "spinel pin: a list with no entry fails the upstream-pin group" 1 '^fail: .* holds no entry whose heading ends in [(]U1[)]$' env UPSTREAM_DEFERRED="$work/spinel_pin/none.md" sh "$here/spinel_pin_test.sh" upstream-pin
+expect "spinel pin: the deferred list's upstream entries are measured at the new pin" 0 '^ok   spinel pin: upstream-pin$' sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-pin' _ "$here/.."
+
+# The poly-slice group: the design records, under ## The two-argument slices at
+# the pin, that no receiver is left to type at the pin, or each one typed.
+expect "spinel pin: a directory without the change's design fails the poly-slice group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## The two-argument slices at the pin fails the poly-slice group" 1 '^fail: .* holds no section ## The two-argument slices at the pin$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_slice_ok" "$work/spinel_slice_nopin" "$work/spinel_slice_novote"
+for kind in ok nopin novote; do
+  mkdir -p "$work/spinel_slice_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '# Design\n\n## The two-argument slices at the pin\n\n'
+    if [ "$kind" = nopin ]; then
+      printf -- '- At 0123456789abcdef0123456789abcdef01234567 the shards compile.\n- Verdict: none is left\n'
+    elif [ "$kind" = novote ]; then
+      printf -- '- At %s the shards compile.\n' "$cc_pin"
+    else
+      printf -- '- At %s the shards compile.\n- Verdict: none is left, the alias was the only way in\n' "$cc_pin"
+    fi
+  } > "$work/spinel_slice_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+expect "spinel pin: a design saying none is left passes the poly-slice group" 0 '^ok   spinel pin: poly-slice$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design that does not name the pin fails the poly-slice group" 1 '^fail: ## The two-argument slices at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_nopin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no verdict and no typed receiver fails the poly-slice group" 1 "^fail: ## The two-argument slices at the pin has no line '- Verdict: none is left' or '- Typed: FILE:LINE ...'$" sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_novote" "$here/spinel_pin_test.sh"
+
+# The support-probes group: the design records, under ## Support probes at the
+# pin, the pin in full and a line for each support the request names, with its
+# verdict, its probe, and what it printed.
+expect "spinel pin: a directory without the change's design fails the support-probes group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## Support probes at the pin fails the support-probes group" 1 '^fail: .* holds no section ## Support probes at the pin$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_support_ok" "$work/spinel_support_noprobe" "$work/spinel_support_missing"
+for kind in ok noprobe missing; do
+  mkdir -p "$work/spinel_support_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '# Design\n\n## Support probes at the pin\n\nPinned at %s.\n\n' "$cc_pin"
+    for name in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' 'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?'; do
+      case $kind:$name in
+        missing:'Integer.sqrt') continue ;;
+        noprobe:'Array#join') printf -- '- `%s`: confirmed, it printed 1.\n' "$name" ;;
+        *) printf -- '- `%s`: confirmed. The probe printed 1.\n' "$name" ;;
+      esac
+    done
+  } > "$work/spinel_support_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+expect "spinel pin: a design confirming each support with its probe passes the support-probes group" 0 '^ok   spinel pin: support-probes$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a support with no probe fails the support-probes group" 1 '^fail: the line of Array#join names no probe$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_noprobe" "$here/spinel_pin_test.sh"
+expect "spinel pin: a support with no line fails the support-probes group" 1 '^fail: ## Support probes at the pin has no line for the support: Integer.sqrt$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_missing" "$here/spinel_pin_test.sh"
+
+# The adopt-places group: the design records, under ## Adoption judgments at the
+# pin, a line for each place and each support with its verdict and its reason,
+# and the one place it adopts holds the supported form.
+expect "spinel pin: a directory without the change's design fails the adopt-places group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## Adoption judgments at the pin fails the adopt-places group" 1 '^fail: .* holds no section ## Adoption judgments at the pin$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_adopt_ok" "$work/spinel_adopt_loop" "$work/spinel_adopt_noreason" "$work/spinel_adopt_none"
+for kind in ok loop noreason none; do
+  mkdir -p "$work/spinel_adopt_$kind/openspec/changes/spinel-bump-three" "$work/spinel_adopt_$kind/carat/domain"
+  {
+    printf '# Design\n\n## Adoption judgments at the pin\n\nPinned at %s.\n\n' "$cc_pin"
+    for name in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' 'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' 'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' 'PrintCommandHandler' 'flatten!' 'Integer.sqrt' 'const_defined?'; do
+      case $kind:$name in
+        none:'Keymap#group_key') printf -- '- `%s`: left, because it keeps behavior.\n' "$name" ;;
+        noreason:'ListTree') printf -- '- `%s`: left.\n' "$name" ;;
+        *:'Keymap#group_key') printf -- '- `%s`: adopted, because join says it in one line.\n' "$name" ;;
+        *) printf -- '- `%s`: left, because the loop stops early.\n' "$name" ;;
+      esac
+    done
+  } > "$work/spinel_adopt_$kind/openspec/changes/spinel-bump-three/design.md"
+  if [ "$kind" = loop ]; then
+    printf '      def group_key(codes)\n        text = +""\n        text << " " if i > 0\n      end\n' > "$work/spinel_adopt_$kind/carat/domain/keymap.rb"
+  else
+    printf '      def group_key(codes)\n        codes.join(" ")\n      end\n' > "$work/spinel_adopt_$kind/carat/domain/keymap.rb"
+  fi
+done
+expect "spinel pin: a design adopting the join of group_key, and the code that joins, pass the adopt-places group" 0 '^ok   spinel pin: adopt-places$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a keymap that still joins by hand fails the adopt-places group" 1 '^fail: carat/domain/keymap[.]rb still joins the codes of a group key by hand: use codes.join$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_loop" "$here/spinel_pin_test.sh"
+expect "spinel pin: a place with no reason fails the adopt-places group" 1 '^fail: the line of ListTree gives no reason [(]because ...[)]$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_noreason" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design adopting no place fails the adopt-places group" 1 '^fail: ## Adoption judgments at the pin adopts no place' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_none" "$here/spinel_pin_test.sh"
+
+# The timing group: the compile-time note gives the new pin's seconds beside
+# the old pin's, measured in the same tree.
+mkdir -p "$work/spinel_timing_ok/docs" "$work/spinel_timing_bare/docs"
+printf -- '- Spinel 2440954d1 is a regression. At d6d4a5f0, make test-build took 140 s and make diagnose took 476 s. At 22c7b3d3, make test-build took 100 s against 141 s at d6d4a5f0, and make diagnose took 273 s against 480 s at d6d4a5f0.\n' > "$work/spinel_timing_ok/docs/spinel-notes.md"
+printf -- '- Spinel 2440954d1 is a regression. At d6d4a5f0, make test-build took 140 s and make diagnose took 476 s. At 22c7b3d3, make test-build took 100 s and make diagnose took 273 s.\n' > "$work/spinel_timing_bare/docs/spinel-notes.md"
+expect "spinel pin: a note with each figure against the old pin's passes the timing group" 0 '^ok   spinel pin: timing$' sh -c 'cd "$1" && sh "$2" timing' _ "$work/spinel_timing_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a note with no figure against the old pin's fails the timing group" 1 '^fail: the compile-time note gives no figure against the old pin.s: make test-build took N s against N s at d6d4a5f0 ' sh -c 'cd "$1" && sh "$2" timing' _ "$work/spinel_timing_bare" "$here/spinel_pin_test.sh"
+
+# The baseline group: the design records, under ## The build-time baseline, a row
+# of the table for the test and the runner, cold and warm, at each pin.
+expect "spinel pin: a directory without the change's design fails the baseline group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## The build-time baseline fails the baseline group" 1 '^fail: .* holds no section ## The build-time baseline$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_base_ok" "$work/spinel_base_missing" "$work/spinel_base_blank"
+for kind in ok missing blank; do
+  mkdir -p "$work/spinel_base_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '# Design\n\n## The build-time baseline\n\n'
+    printf '| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened | peak MB |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n'
+    for pin in d6d4a5f0 22c7b3d3; do
+      for compile in test runner; do
+        for cache in cold warm; do
+          [ "$kind" = missing ] && [ "$pin" = 22c7b3d3 ] && [ "$compile" = runner ] && [ "$cache" = warm ] && continue
+          if [ "$kind" = blank ] && [ "$pin" = d6d4a5f0 ] && [ "$compile" = test ] && [ "$cache" = cold ]; then
+            printf '| %s | %s | %s | 9 | 1 | 2 | 3 | 4 | 5 | 6 | ? | 1000 | 2 | 300 |\n' "$pin" "$compile" "$cache"
+          else
+            printf '| %s | %s | %s | 9 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 1000 | 2 | 300 |\n' "$pin" "$compile" "$cache"
+          fi
+        done
+      done
+    done
+  } > "$work/spinel_base_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+expect "spinel pin: a design with the eight rows passes the baseline group" 0 '^ok   spinel pin: baseline$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_base_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no warm row of the runner at the new pin fails the baseline group" 1 '^fail: ## The build-time baseline has no row of 22c7b3d3, runner, warm$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_base_missing" "$here/spinel_pin_test.sh"
+expect "spinel pin: a row holding a question mark fails the baseline group" 1 '^fail: the row of d6d4a5f0, test, cold holds a figure that is no number$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_base_blank" "$here/spinel_pin_test.sh"
+
+# The escape-rows group: the rows of tools/escape_budget.txt are the figures the
+# design records at the pin.
+expect "spinel pin: a directory without the change's design fails the escape-rows group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## The escape rows at the pin fails the escape-rows group" 1 '^fail: .* holds no section ## The escape rows at the pin$' sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_rows_ok" "$work/spinel_rows_high"
+for kind in ok high; do
+  mkdir -p "$work/spinel_rows_$kind/openspec/changes/spinel-bump-three" "$work/spinel_rows_$kind/tools"
+  {
+    printf '# Design\n\n## The escape rows at the pin\n\nAt %s:\n\n' "$cc_pin"
+    printf -- '- bin/carat.rb never-bound 2\n- test/runner/shard_1.rb untraced-whole 94\n'
+  } > "$work/spinel_rows_$kind/openspec/changes/spinel-bump-three/design.md"
+  printf '# the rows\nbin/carat.rb never-bound 2\ntest/runner/shard_1.rb untraced-whole 94\n' > "$work/spinel_rows_$kind/tools/escape_budget.txt"
+done
+printf '# the rows\nbin/carat.rb never-bound 2\ntest/runner/shard_1.rb untraced-whole 95\n' > "$work/spinel_rows_high/tools/escape_budget.txt"
+expect "spinel pin: rows equal to the recorded figures pass the escape-rows group" 0 '^ok   spinel pin: escape-rows$' sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_rows_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a row above the recorded figure fails the escape-rows group" 1 "^fail: tools/escape_budget.txt holds 'test/runner/shard_1.rb untraced-whole 95', which ## The escape rows at the pin does not record$" sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_rows_high" "$here/spinel_pin_test.sh"
+
+# The recorded-pins group: the figures tests of the typing changes check their
+# designs' figures at the pin they were measured at, not at the Makefile's.
+mkdir -p "$work/spinel_rec_ok/tools" "$work/spinel_rec_reads/tools" "$work/spinel_rec_bare/tools"
+for kind in ok reads bare; do
+  for name in adapters domain helpers plugins strict tests use_cases; do
+    case $kind in
+      ok) printf '  pin=d6d4a5f0\n' ;;
+      reads) printf "  pin=\$(sed -n 's/^SPINEL_REF *?*= *\\(........\\).*/\\1/p' Makefile)\n  pin=d6d4a5f0\n" ;;
+      bare) printf '  echo no pin here\n' ;;
+    esac > "$work/spinel_rec_$kind/tools/rbs_${name}_test.sh"
+  done
+done
+expect "spinel pin: figures tests that name the recorded pin pass the recorded-pins group" 0 '^ok   spinel pin: recorded-pins$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_rec_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a figures test that reads the Makefile's pin fails the recorded-pins group" 1 '^fail: tools/rbs_adapters_test[.]sh reads the pin of the figures it checks from the Makefile: a bump moves it, and the figures the design records stay at d6d4a5f0$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_rec_reads" "$here/spinel_pin_test.sh"
+expect "spinel pin: a figures test that names no pin fails the recorded-pins group" 1 '^fail: tools/rbs_use_cases_test[.]sh does not name the pin d6d4a5f0 of the figures it checks$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_rec_bare" "$here/spinel_pin_test.sh"
+expect "spinel pin: a missing figures test fails the recorded-pins group" 1 '^fail: tools/rbs_helpers_test[.]sh does not exist$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+# The live-pin group: the figures tests read the Makefile's pin in the row that says so.
+expect "spinel pin: the figures tests measure the pin of the Makefile in their pin row" 0 '^ok   spinel pin: live-pin$' sh -c 'cd "$1" && sh tools/spinel_pin_test.sh live-pin' _ "$here/.."
+expect "spinel pin: a missing figures test fails the live-pin group" 1 '^fail: tools/rbs_adapters_test[.]sh does not exist$' sh -c 'cd "$1" && sh "$2" live-pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
@@ -2676,6 +3061,25 @@ scopes_case() {
 expect "guard lows: a branch whose own change holds its task numbers passes commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_case scopes-own own 3-2
 expect "guard lows: a branch whose own change lacks a task number fails commit-scopes" 1 '^  \|  t3-9$' scopes_case scopes-lack own 3-9
 expect "guard lows: a branch that adds no change fails commit-scopes" 1 '^  \| .*t3-2$' scopes_case scopes-none none 3-2
+
+# A task line that records a scope of an earlier run, as a duplicate of a task
+# or a search that finds nothing, is a task of the change like any other.
+scopes_record_case() {
+  fresh "$1"
+  cp "$here/guard_lows_test.sh" tools/guard_lows_test.sh
+  commit "chore: add the guard lows test"
+  mkdir -p openspec/changes/own-change
+  {
+    printf '%s\n' "- [x] 3.2 Pin the thing [sprint 3] (dup-of: 7.3)"
+    printf '%s\n' "- [x] 3.3 Fix the line [review] [sprint 3] (gone: test -e missing.rb)"
+  } > openspec/changes/own-change/tasks.md
+  echo x > file.txt
+  commit "fix(t3-2): do the thing"
+  echo y > file.txt
+  commit "fix(t3-3): do the other thing"
+  BASE=main sh tools/guard_lows_test.sh commit-scopes
+}
+expect "guard lows: a branch whose change records its scopes as a dup-of and a gone passes commit-scopes" 0 '^ok   guard lows: commit-scopes$' scopes_record_case scopes-record
 
 # The commit subject guard's test (tools/commit_subject_guard_test.sh): an
 # unknown group is refused, and each group passes. A group added to that

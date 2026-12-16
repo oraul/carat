@@ -3618,11 +3618,16 @@ group_plan_deferred_move() {
   d="$root/docs/deferred.md"
   expect "plan-deferred-move: docs/deferred.md exists" 0 '^ok$' sh -c 'test -f "$1" && echo ok' _ "$d"
   expect "plan-deferred-move: the old list is gone" 0 '^ok$' sh -c 'test ! -e "$1" && echo ok' _ "$root/$old_deferred"
-  # The planner appends entries to the end, so the pins read the first 406 lines, the 30 entries the move carried.
-  expect "plan-deferred-move: its first 406 lines hold its 30 entries" 0 '^30$' sh -c 'head -n 406 "$1" | grep -c "^## "' _ "$d"
-  expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'head -n 406 "$1" | grep "^## " | md5sum | cut -d" " -f1' _ "$d"
-  expect "plan-deferred-move: its From lines are unchanged" 0 '^31a251d0f9cae6c2c35ffbd430b72a91$' sh -c 'head -n 406 "$1" | grep "^- From:" | md5sum | cut -d" " -f1' _ "$d"
-  expect "plan-deferred-move: it keeps its 406 lines and any the planner appended" 0 '^ok$' sh -c 'test "$(wc -l < "$1" | tr -d " ")" -ge 406 && echo ok' _ "$d"
+  # PIN is the line of the From line of the 30th entry (the row below says so):
+  # a line added inside the first 30 entries moves it, a line the planner
+  # appends after them does not.
+  pin=413
+  # The planner appends entries to the end, so the pins read the first PIN lines, the 30 entries the move carried, up to the From line of the 30th.
+  expect "plan-deferred-move: its first $pin lines hold its 30 entries" 0 '^30$' sh -c 'head -n "$2" "$1" | grep -c "^## "' _ "$d" "$pin"
+  expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'head -n "$2" "$1" | grep "^## " | md5sum | cut -d" " -f1' _ "$d" "$pin"
+  expect "plan-deferred-move: its From lines are unchanged" 0 '^31a251d0f9cae6c2c35ffbd430b72a91$' sh -c 'head -n "$2" "$1" | grep "^- From:" | md5sum | cut -d" " -f1' _ "$d" "$pin"
+  expect "plan-deferred-move: it keeps its $pin lines and any the planner appended" 0 '^ok$' sh -c 'test "$(wc -l < "$1" | tr -d " ")" -ge "$2" && echo ok' _ "$d" "$pin"
+  expect "plan-deferred-move: the pin is the line of the From line of the 30th entry" 0 '^ok$' sh -c 'test "$(grep -n "^- From:" "$1" | sed -n 30p | cut -d: -f1)" = "$2" && echo ok' _ "$d" "$pin"
   # A checkout cut short, as CI's of two commits is, holds no history of the move to follow, so it cannot say; a checkout with more is asked.
   expect "plan-deferred-move: its history follows the move" 0 '^ok$' deferred_history_ok "$root"
 }
@@ -4033,14 +4038,15 @@ group_plans_into_queue_backlog() {
   queue_group queue-backlog.md 10993 backlog-sweep-two backlog-sweep-three backlog-sweep-four backlog-sweep-five backlog-sweep-six backlog-sweep-seven backlog-sweep-eight
 }
 
-# docs/deferred.md cites the pending spinel-bump-three as its plan.md and holds no
+# docs/deferred.md cites spinel-bump-three as its plan.md, at the open path or at
+# the dated archive path once the change is archived, and holds no
 # backticked path of the old sprint directory (plans-into-changes); the plain-text
 # citations of finished sprint files stay as history.
 group_plans_into_deferred() {
   d="$root/docs/deferred.md"
-  expect "plans-into-deferred: the bump entry cites the plan.md of spinel-bump-three" 0 '^1$' grep -c -F -e '(`openspec/changes/spinel-bump-three/plan.md`)' "$d"
   expect "plans-into-deferred: no backticked path of the old sprint directory is left" 0 '^0$' awk -F'`' -v p="docs/sp""rints" '{ for (i = 2; i <= NF; i += 2) if (index($i, p) > 0) n++ } END { print n + 0 }' "$d"
-  expect "plans-into-deferred: that plan.md exists" 0 '^ok$' sh -c 'test -f "$1/openspec/changes/spinel-bump-three/plan.md" && echo ok' _ "$root"
+  expect "plans-into-deferred: the entry cites one plan.md of spinel-bump-three, open or archived" 0 '^1$' grep -c -E -e '\(`openspec/changes/(archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-)?spinel-bump-three/plan[.]md`\)' "$d"
+  expect "plans-into-deferred: the plan.md the entry cites exists" 0 '^ok$' sh -c 'p=$(grep -o -E -e "openspec/changes/(archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-)?spinel-bump-three/plan[.]md" "$1/docs/deferred.md" | sort -u); test "$(printf "%s\n" "$p" | grep -c .)" = 1 && test -f "$1/$p" && echo ok' _ "$root"
   expect "plans-into-deferred: the paths check of docs_lint passes" 0 '^ok   paths:' sh -c 'sh "$1/docs_lint.sh" "$2" 2>&1 | grep "^[a-zA-Z]* *paths:"' _ "$here" "$root"
 }
 

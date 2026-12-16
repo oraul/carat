@@ -1574,6 +1574,8 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/lint_abstract.rb`
 - `test/lint_one_line_record.rb`
 - `test/lint_record_comment.rb`
+- `test/lint_class_methods_names.rb`
+- `test/lint_class_methods_calls.rb`
 
 ## Tools and build
 

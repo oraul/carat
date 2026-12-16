@@ -217,8 +217,10 @@ group_figures() {
   if [ ! -f "$design" ]; then echo "fail: $design does not exist"; fail=1; return; fi
   sec=$(awk '$0 == "## The figures" { on = 1; print; next } /^## / { on = 0 } on { print }' "$design")
   same "the design has the section" 1 "$(printf '%s\n' "$sec" | grep -c -x -F '## The figures')"
-  pin=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
-  same "the Makefile names a pin" 8 "$(printf '%s' "$pin" | wc -c | tr -d ' ')"
+  # the pin the figures of the design were measured at: a bump moves the Makefile's pin, not them
+  live=$(sed -n 's/^SPINEL_REF *?*= *\(........\).*/\1/p' Makefile)
+  pin=d6d4a5f0
+  same "the Makefile names a pin" 8 "$(printf '%s' "$live" | wc -c | tr -d ' ')"
   sha=$(printf '%s\n' "$sec" | sed -n 's/^- main merged in: \([0-9a-f]\{40\}\)$/\1/p' | head -n 1)
   same "the design names the commit of main it merged" 1 "$([ -n "$sha" ] && echo 1 || echo 0)"
   if [ -n "$sha" ]; then
