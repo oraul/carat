@@ -23,4 +23,4 @@
 
 ## 5. Review round 1.2
 
-- [ ] 5.1 The budget-order and usage-groups groups of grep_speed_test.sh are not run by tools_test.sh (finding: The budget-order and usage-groups groups of grep_speed_test.sh are not run by tools_test.sh) [review] (test: sh tools/grep_speed_test.sh rows-run)
+- [x] 5.1 The budget-order and usage-groups groups of grep_speed_test.sh are not run by tools_test.sh (finding: The budget-order and usage-groups groups of grep_speed_test.sh are not run by tools_test.sh) [review] (test: sh tools/grep_speed_test.sh rows-run)
