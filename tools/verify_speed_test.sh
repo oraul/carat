@@ -789,9 +789,10 @@ group_prune_age() {
 }
 
 # prune_proc NAME CACHE [VAR=VALUE...]: starts a process whose command name is
-# NAME (a copy of sleep under that name, which the prune reads from /proc as it
-# reads a spinel, a spin, or a C compiler) with the variables given, its pid in
-# proc_pid, and waits until the kernel shows the name. prune_stop ends it.
+# NAME (a script whose file name is NAME, so the kernel shows NAME as its command
+# name, which the prune reads from /proc as it reads a spinel, a spin, or a C
+# compiler) with the variables given, its pid in proc_pid, and waits until the
+# kernel shows the name. prune_stop ends it.
 proc_pid=
 prune_proc() {
   pn=$1
