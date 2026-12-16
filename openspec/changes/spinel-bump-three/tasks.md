@@ -43,6 +43,7 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 - [ ] 11.1 Judge every workaround the notes name at the new pin with a probe and list each removal and each kept workaround in this change's design [sprint 3] (test: sh tools/spinel_pin_test.sh workarounds)
 - [x] 11.2 Drop Position.sure and its calls (TextObjects.pair and Motions.add_start), whose pitfall is gone at the new pin, and refuse it in lint [sprint 3] (test: make test-one T=test/lint_class_methods.rb)
 - [x] 11.3 Fill the array of ListTree#walk and ListTree#visit in place, whose empty-array pitfall is gone for them at the new pin [sprint 3] (test: make test-one T=test/use_cases_plugin_files.rb)
+- [ ] 11.4 Drop the two base-type hand-offs the pin no longer needs: CompletionPort's base raises as its siblings do instead of answering a request nobody fills, and PluginTasks and GitRequests call the port's submit with their own task instead of a private submit_job signed with the base [sprint 3] (test: make test-one T=test/use_cases_plugins.rb)
 
 ## 12. The new Spinel support
 

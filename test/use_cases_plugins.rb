@@ -623,6 +623,17 @@ module UseCasesPluginsTest
     editor.type(":e b.txt<CR>:bd<CR>:e dir/a.txt<CR>:e a.txt<CR><Space>pp")
     recent = lister.host.recent_files
     t.assert_equal([true, ["a.txt", "dir/a.txt", "b.txt"], ["a.txt", "dir/a.txt"]], [recent.ok, recent.lines, lister.host.list_buffers.lines], "recent_files answers the files most recent first through the host, b.txt kept after :bd, as in Recent files most recent first")
+
+    # The hand-offs the notes asked for at f34005bf are gone at the pinned
+    # Spinel: the base port raises as its siblings do, and the plugin task
+    # and git request classes call the port with their own task.
+    unimplemented = false
+    begin
+      Carat::Ports::CompletionPort.new.shared_request
+    rescue NotImplementedError
+      unimplemented = true
+    end
+    t.assert_equal([true, false, false], [unimplemented, Carat::UseCases::PluginTasks.private_method_defined?(:submit_job), Carat::UseCases::GitRequests.private_method_defined?(:submit_job)], "the completion port's base raises, and no private submit_job hands a task to the port as its base")
     t.finish
   end
 end
