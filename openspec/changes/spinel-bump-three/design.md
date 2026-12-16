@@ -169,6 +169,23 @@ Each dated fact of docs/spinel-notes.md, rerun at 22c7b3d31bb98d5a77fa637f91d336
 - threads: holds, with one clarification; a probe of `Ractor.new` compiled and printed `NameError` when it ran, `src/builtin_names.c` holds the name only in its table, and `docs/limitations.md` of the checkout still describes the M:N runtime with work stealing, a monitor thread's preemption, and `Fiber.scheduler` always nil; it also says every allocation crosses one global heap lock, which the notes now say beside "no global lock" (there is no GVL, execution is parallel).
 - dropped-methods: holds; a probe of a module with a called and a never-called signed class method and a `public_class_method` line, compiled with `-c --warn-widen --strict-rbs`, printed no warning.
 
+## The open notes at the pin
+
+Each open note of docs/spinel-notes.md, judged at 22c7b3d31bb98d5a77fa637f91d336e591135688 (the pin) with a reduced probe compiled by the toolchain of this worktree, from a scratch directory outside the worktree (the probe of the nullable local from a scratch copy of the tree, outside the worktree too); the verdict leads each line, and the notes carry the same figures. One pitfall is gone (the nullable local, whose workaround task 11.2 removes) and three investigations the earlier pins left open are closed; the others are still open as far as a probe can tell.
+
+- nullable-local: gone; a probe of a nullable `Data` local, nil-checked, its members read into a new `Data`, printed no warning with `--warn-widen --strict-rbs`, and the compiles of `test/editor_motions.rb` and `test/editor_text_objects.rb` through the guard of `tools/spinel_warnings.sh`, in a scratch copy with `Position.sure` and its three calls replaced by the nullable value, passed (1 widened slot made by Spinel, 116 and 115 declared untyped, counted apart); the workaround is task 11.2's.
+- line-slice: still open; a probe of a loop of one-character slices printed 10 ms over 10,000 `é` and 160 ms over 40,000, against 0 ms for ASCII lines (11 ms and 157 ms at d6d4a5f0).
+- destructured: still open as far as a probe can tell; a probe of five values of five classes destructured twenty times in one method, one assigned through an attribute chain, printed 1340, the right sum.
+- string-returns: still open as far as a probe can tell; a probe of the four reduced shapes printed `beta`, `zz`, `he`, and `true` and `false`, each right.
+- empty-array: still open as far as a probe can tell; a probe of a fill of an empty literal passed as a local, an instance variable, a record member, and a method-level local printed 2 for each, so the appends were kept.
+- slab: still open; `lib/sp_slab.c` of the checkout releases with `MADV_DONTNEED` at line 492 and marks arenas `MADV_HUGEPAGE` at lines 512 to 520 unless `SPINEL_SLAB_HUGE=0`.
+- versioned-entries: still open as far as a probe can tell; a probe of a raising base `Host#stat` and a subclass defining `stat` twice, called from a method taking the base, printed 4 and the raise, right, and `spinel-doctor` printed only an advice line.
+- when-const: still open; a probe of `Mode::VISUAL` a Symbol beside `Hi::VISUAL` an Integer, a `case` on the Symbol, printed `none` for `:visual`, qualified or not.
+- plugin-link: closed; `test/use_cases_plugins.rb` compiled alone in 22.5 s with `--warn-widen --strict-rbs` and printed no warning about `Host#read_buffer`, where it did not finish at d6d4a5f0 in 40 minutes, and the runner that holds it compiled in 103 s.
+- comparable: still open as an unreproduced refusal; a probe of a Comparable class compiled with and without `-c`, `--warn-widen`, `--strict-rbs`, and `SPINEL_WARN_UNRESOLVED=1` printed no refusal.
+- desugar: closed; `an_desugar_register` of the program that requires the version, the plugin API, and the domain layer printed 306 ms (0.3 s), and 1258 ms for `bin/carat.rb`, against the 3.3 s of 5d4a2888 for the first.
+- runner-links: closed; the gate of this change measured `make test-build` linking the four shards and `make test-run` passing 420 of 420 at the pin.
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
