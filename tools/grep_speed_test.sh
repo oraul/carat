@@ -4,7 +4,7 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before
+# groups: grep-before grep-after
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -59,10 +59,41 @@ group_grep_before() {
   figures grep-before "Grep figures before"
 }
 
-groups=${*:-grep-before}
+
+# first_number SECTION LABEL: the first number after "- LABEL: " of a section.
+first_number() {
+  printf '%s\n' "$1" | sed -n "s/^- $2: \([0-9][0-9]*[.][0-9]*\).*/\1/p" | sed -n '1p'
+}
+
+# mean_ms SECTION: the mean of the three runs of the milliseconds per key.
+mean_ms() {
+  printf '%s\n' "$1" | sed -n 's/^- ms per key: \(.*\)$/\1/p' | awk '{ printf "%.3f\n", ($1 + $2 + $3) / 3 }'
+}
+
+# group_grep_after: the design names the milliseconds and allocations per key
+# of the grep scenario after the change, the allocations no more than before
+# and the milliseconds fewer, and the budget of the scenario in
+# SCENARIO_BUDGETS is lowered to the measured figure: the first whole number
+# above it, never the 1100 it was, and never under the figure.
+group_grep_after() {
+  figures grep-after "Grep figures after"
+  d=$(design_file)
+  [ -n "$d" ] || return
+  before=$(section "$d" "Grep figures before")
+  after=$(section "$d" "Grep figures after")
+  fig_before=$(first_number "$before" "allocations per key")
+  fig_after=$(first_number "$after" "allocations per key")
+  same "the allocations per key of the grep scenario are no more than before" yes "$(awk -v a="$fig_after" -v b="$fig_before" 'BEGIN { print (a != "" && b != "" && a + 0 <= b + 0) ? "yes" : "no" }')"
+  same "the milliseconds per key of the grep scenario are fewer than before" yes "$(awk -v a="$(mean_ms "$after")" -v b="$(mean_ms "$before")" 'BEGIN { print (a != "" && b != "" && a + 0 < b + 0) ? "yes" : "no" }')"
+  budget=$(sed -n 's/^SCENARIO_BUDGETS ?= //p' "$root/Makefile" | tr ' ' '\n' | sed -n 's/^grep:\([0-9][0-9]*\)$/\1/p')
+  same "the budget of grep in SCENARIO_BUDGETS is the first whole number above the measured figure" yes "$(awk -v n="$budget" -v f="$fig_after" 'BEGIN { print (n != "" && f != "" && n + 0 > f + 0 && n + 0 - f <= 1) ? "yes" : "no" }')"
+}
+
+groups=${*:-grep-before grep-after}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
+    grep-after) group_grep_after ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

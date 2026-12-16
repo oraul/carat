@@ -3620,6 +3620,7 @@ expect "workflow steps: the approved-or-deferred group passes" 0 "^ok   workflow
 # picker and for a paste into the command line, and the budgets that follow them.
 expect "grep speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/grep_speed_test.sh" nope
 expect "grep speed: the grep-before group passes" 0 "^ok   grep speed: grep-before$" sh "$here/grep_speed_test.sh" grep-before
+expect "grep speed: the grep-after group passes" 0 "^ok   grep speed: grep-after$" sh "$here/grep_speed_test.sh" grep-after
 
 settle_pool
 if [ -n "$only" ]; then
