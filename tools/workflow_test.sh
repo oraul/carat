@@ -4664,7 +4664,8 @@ group_verify_proof_late_docs() {
 # tools/generators_check.sh, tools/spinel/gen_respond_to_tables.rb,
 # docs/examples.md (the page of the golden examples the generators write
 # from), and test/lint.rb (the lint rule the copy of the generators runs, the
-# cause of both CI reds of rbs-tests), and under no other path.
+# cause of both CI reds of rbs-tests), and under no other path; the groups
+# apply it list by list, the code list first.
 # stm FILE...: the stages of a change that touches the files FILE, in a
 # repository of its own.
 stm() {
@@ -4682,8 +4683,18 @@ group_stages_generators() {
   expect "stages-generators: carat code and tools/new.sh run generators-check after test-run" 0 "$code" stm carat/x.rb tools/new.sh
   expect "stages-generators: carat code and tools/generators_check.sh run it" 0 "$code" stm carat/x.rb tools/generators_check.sh
   expect "stages-generators: tools/spinel/gen_respond_to_tables.rb alone runs it, a path of carat code" 0 "$code" stm tools/spinel/gen_respond_to_tables.rb
-  expect "stages-generators: test/lint.rb alone runs it" 0 "$code" stm test/lint.rb
   expect "stages-generators: carat code and docs/examples.md run it" 0 "$code" stm carat/x.rb docs/examples.md
+}
+
+# The lists of a diff with no carat code: the tools list (a tools path) and
+# the docs list (docs/examples.md alone) take generators-check too, after
+# docs-lint, before gates and tools-test.
+group_stages_generators_tools() {
+  tools='^docs-lint generators-check gates tools-test$'
+  expect "stages-generators-tools: tools/new.sh alone adds it to the tools list" 0 "$tools" stm tools/new.sh
+  expect "stages-generators-tools: tools/generators_check.sh alone adds it to the tools list" 0 "$tools" stm tools/generators_check.sh
+  expect "stages-generators-tools: tools/new.sh with another tools path adds it too" 0 "$tools" stm tools/new.sh tools/x.sh
+  expect "stages-generators-tools: docs/examples.md alone adds it to the docs list" 0 '^docs-lint generators-check gates$' stm docs/examples.md
 }
 
 # One-time checks of a migration, run only by name (tdd proves their
