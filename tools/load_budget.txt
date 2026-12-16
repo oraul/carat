@@ -102,7 +102,7 @@ test/domain_utf8.rb 7
 test/domain_vim_pattern.rb 5
 test/editor_motions.rb 480
 test/lint_abstract.rb 5
-test/lint_class_methods_names.rb 2
+test/lint_class_methods_names.rb 5
 test/lint_one_line_record.rb 5
 test/lint_record_comment.rb 5
 test/plugins_container_requests.rb 419

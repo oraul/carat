@@ -268,6 +268,21 @@ module LintTest
     ""
   end
 
+  # Whether a line of code calls Position.sure, the removed helper: a name
+  # that only ends in Position, CursorPosition, is no such call, so the match
+  # starts at a character that is no part of an identifier.
+  #: (String) -> bool
+  def self.sure_call?(code)
+    pattern = "Position.sure("
+    at = code.index(pattern)
+    until at.nil?
+      before = at > 0 ? code[at - 1, 1].to_s : ""
+      return true unless before.match?(/[A-Za-z0-9_]/)
+      at = code.index(pattern, at + 1)
+    end
+    false
+  end
+
   # Why a line of code is a call of a helper the pinned Spinel no longer
   # needs, or "": public_class_method, since a method nothing in the program
   # names is dropped with no warning, with the call or without it, so the
@@ -276,7 +291,7 @@ module LintTest
   #: (untyped) -> String # a table value is mixed
   def self.class_method_problem(line)
     code = code_of(line.to_s.strip)
-    return "Position.sure is gone: a nullable local keeps its type after a nil check and widens nothing, so read the value itself" if code.include?("Position.sure(")
+    return "Position.sure is gone: a nullable local keeps its type after a nil check and widens nothing, so read the value itself" if sure_call?(code)
     return "" unless code.start_with?("public_class_method ") || code.start_with?("public_class_method(")
     "public_class_method keeps nothing: Spinel drops an unnamed method with no warning, with or without it"
   end
