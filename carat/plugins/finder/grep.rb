@@ -117,9 +117,12 @@ module Carat
           @rows_digits = 0
         end
 
-        # Sets the files to read, paths relative to root, none read yet.
+        # Sets the files to read, paths relative to root, none read yet; the
+        # states a narrowing replaced, which a backspace takes back, are of the
+        # files as they were and are dropped.
         #: (String, Array[String]) -> void
         def start(root, paths)
+          forget
           @root = root
           @listed = paths
           @next_file = 0
@@ -128,10 +131,13 @@ module Carat
 
         # Stores the lines of a file read at the path, none of a binary file,
         # and at most MAX_LINES lines in all; load_slice adds each file it
-        # reads this way.
+        # reads this way. The states a narrowing replaced are dropped, since
+        # a file stored changes what they would find; one the store skips
+        # drops none.
         #: (String, Array[String]) -> void
         def add_file(path, lines)
           return if binary?(lines)
+          forget
           index = @files.length
           @files << path
           @starts << @texts.length
