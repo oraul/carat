@@ -77,4 +77,4 @@ The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's h
 
 ## 14. Review round 1
 
-- [ ] 14.1 Position.sure lint matches any name that ends in Position: anchor the match of the Position.sure rule to a non-identifier character before Position, with a row for a name that only ends in Position (finding: Position.sure lint matches any name that ends in Position) [review] (test: make test-one T=test/lint_class_methods_names.rb)
+- [x] 14.1 Position.sure lint matches any name that ends in Position: anchor the match of the Position.sure rule to a non-identifier character before Position, with a row for a name that only ends in Position (finding: Position.sure lint matches any name that ends in Position) [review] (test: make test-one T=test/lint_class_methods_names.rb)
