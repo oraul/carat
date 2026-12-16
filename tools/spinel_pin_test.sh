@@ -280,6 +280,13 @@ group_timing() {
     *"$OLD_SHORT"*"At $NEW_SHORT"*"make test-build took "*" s"*"make diagnose took "*" s"*) ;;
     *) echo "fail: the compile-time note does not close with: At $NEW_SHORT, make test-build took N s ... make diagnose took N s"; fail=1 ;;
   esac
+  # Each figure of the new pin stands beside the old pin's, both measured in
+  # the same tree (the runner is built in shards now, so the seconds of the
+  # old sentences are not comparable with them).
+  case $line in
+    *"At $NEW_SHORT"*"make test-build took "*" s against "*" s at $OLD_SHORT"*"make diagnose took "*" s against "*" s at $OLD_SHORT"*) ;;
+    *) echo "fail: the compile-time note gives no figure against the old pin's: make test-build took N s against N s at $OLD_SHORT ... make diagnose took N s against N s at $OLD_SHORT"; fail=1 ;;
+  esac
 }
 
 # note_line KEY: the line of docs/spinel-notes.md holding the fixed string KEY.
