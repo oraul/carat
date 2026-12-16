@@ -63,6 +63,7 @@
 ## 9. Review findings
 
 - [x] 9.1 The prune ignores a failed find or rm and still reports removed N and exits 0 (finding: The prune ignores a failed find or rm and still reports removed N and exits 0) [review] (test: sh tools/verify_speed_test.sh prune-failure)
+- [ ] 9.2 prune_proc comment still says the stub is a copy of sleep (finding: prune_proc comment still says the stub is a copy of sleep) [review] (test: sh tools/verify_speed_test.sh prune-comment)
 
 ## Decided by the user
 

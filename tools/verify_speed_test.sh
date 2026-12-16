@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1186,7 +1186,16 @@ group_prune_failure() {
   same "an rm that fails leaves the object" "./ab/old.o " "$(prune_left bad)"
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure}
+# The comment above prune_proc says what the stub is: a script whose file name
+# is the command name, not a copy of sleep (a multicall coreutils refuses one).
+group_prune_comment() {
+  doc=$(awk '/^# prune_proc NAME/ { on = 1 } on && /^prune_proc\(\)/ { exit } on { print }' "$here/verify_speed_test.sh")
+  same "the comment above prune_proc is found" yes "$([ -n "$doc" ] && echo yes || echo no)"
+  same "the comment above prune_proc does not call the stub a copy of sleep" 0 "$(printf '%s\n' "$doc" | grep -c 'a copy of sl''eep')"
+  matches "the comment above prune_proc says the stub is a script" 'a script' "$doc"
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1209,6 +1218,7 @@ for g in $groups; do
     prune-by-hand) group_prune_by_hand ;;
     prune-docs) group_prune_docs ;;
     prune-failure) group_prune_failure ;;
+    prune-comment) group_prune_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

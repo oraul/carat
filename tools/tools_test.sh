@@ -290,6 +290,7 @@ expect "verify speed: the prune-warm group passes" 0 "^ok   verify speed: prune-
 expect "verify speed: the prune-by-hand group passes" 0 "^ok   verify speed: prune-by-hand$" sh "$here/verify_speed_test.sh" prune-by-hand
 expect "verify speed: the prune-docs group passes" 0 "^ok   verify speed: prune-docs$" sh "$here/verify_speed_test.sh" prune-docs
 expect "verify speed: the prune-failure group passes" 0 "^ok   verify speed: prune-failure$" sh "$here/verify_speed_test.sh" prune-failure
+expect "verify speed: the prune-comment group passes" 0 "^ok   verify speed: prune-comment$" sh "$here/verify_speed_test.sh" prune-comment
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"
