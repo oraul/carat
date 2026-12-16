@@ -11,9 +11,9 @@
 # at a bump; UPSTREAM_DEFERRED names another list, for the tools tests.
 # Run from the repository root.
 set -u
-NEW=d6d4a5f06dde0e9d452227096c5278f04d82596a
-NEW_SHORT=d6d4a5f0
-OLD_SHORT=13ec4862
+NEW=22c7b3d31bb98d5a77fa637f91d336e591135688
+NEW_SHORT=22c7b3d3
+OLD_SHORT=d6d4a5f0
 fail=0
 
 # group_pin: make spinel-rev prints the head of Spinel's master branch.
