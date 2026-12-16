@@ -797,8 +797,10 @@ prune_proc() {
   pn=$1
   shift
   mkdir -p "$work/procbin"
-  cp "$(command -v sleep)" "$work/procbin/$pn"
-  env "$@" "$work/procbin/$pn" 30 &
+  # a script, not a copy of sleep: a multicall coreutils refuses a copy under another name
+  printf '%s\n' '#!/bin/sh' 'while :; do sleep 1 > /dev/null 2>&1; done' > "$work/procbin/$pn"
+  chmod +x "$work/procbin/$pn"
+  env "$@" "$work/procbin/$pn" &
   proc_pid=$!
   i=0
   while [ "$(cat "/proc/$proc_pid/comm" 2> /dev/null)" != "$pn" ] && [ "$i" -lt 100 ]; do

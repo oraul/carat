@@ -65,7 +65,7 @@ resolve() {
 # cache and returns 0, or returns 1 when none does.
 using_cache() {
   for p in /proc/[0-9]*; do
-    read -r comm < "$p/comm" 2> /dev/null || continue
+    { read -r comm < "$p/comm"; } 2> /dev/null || continue
     case $comm in
       spin | spinel | spinel-* | cc | c99 | gcc | gcc-* | clang | clang-* | cc1 | cc1plus | tcc | collect2 | ld | as | *-gcc | *-gcc-*) ;;
       *) continue ;;
