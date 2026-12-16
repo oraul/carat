@@ -25,7 +25,7 @@
 - [x] 4.1 workflow.sh stages adds generators-check after test-run in the code list when the diff touches the generators, their check, their templates, or the header generator [sprint 3] (test: sh tools/workflow_test.sh stages-generators)
 - [x] 4.2 workflow.sh stages adds it to the tools list under the same paths [sprint 3] (test: sh tools/workflow_test.sh stages-generators-tools)
 - [x] 4.3 Under no other path it appears, and every stage of every list of today stays [sprint 3] (test: sh tools/workflow_test.sh stages-generators-kept)
-- [ ] 4.4 design.md says which of the three CI reds the rules catch and records the seconds generators-check adds [sprint 3] (test: sh tools/verify_speed_test.sh generators-design)
+- [x] 4.4 design.md says which of the three CI reds the rules catch and records the seconds generators-check adds [sprint 3] (test: sh tools/verify_speed_test.sh generators-design)
 - [x] 4.5 The stages usage text and docs/workflow.md steps 4 and 5 say it [sprint 3] (test: sh tools/workflow_test.sh stages-generators-docs)
 
 ## 5. The text scan of the push preflight
