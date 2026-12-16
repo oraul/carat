@@ -47,7 +47,7 @@
 - [x] 7.4 A gone verdict and a test verdict of the same commit and command never read each other [sprint 5] (test: sh tools/workflow_test.sh gone-memo-kinds)
 - [x] 7.5 A worktree with uncommitted changes neither reads nor writes the memo of gone verdicts [sprint 5] (test: sh tools/workflow_test.sh gone-memo-dirty)
 - [ ] 7.6 design.md records the seconds of a proof whose gone search compiles before and after [sprint 5] (test: sh tools/verify_speed_test.sh gone-design)
-- [ ] 7.7 The usage text and docs/workflow.md say gone verdicts are memoized [sprint 5] (test: sh tools/workflow_test.sh gone-memo-docs)
+- [x] 7.7 The usage text and docs/workflow.md say gone verdicts are memoized [sprint 5] (test: sh tools/workflow_test.sh gone-memo-docs)
 
 ## 8. The cache prune, by hand
 
