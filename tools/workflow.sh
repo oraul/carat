@@ -309,7 +309,7 @@ tdd() {
     if recorded "$gone_head" "$2" 1; then echo "confirmed $1 (gone)"; return 0; fi
     (PATH="$(pwd -P)/tools/noruby:$(pwd -P)/tmp/.toolchain/bin:$PATH" sh -c "$2") < /dev/null > /dev/null 2>&1
     gone_status=$?
-    record "$gone_head" "$2" "$gone_status"
+    if [ "$gone_status" -eq 1 ]; then record "$gone_head" "$2" 1; fi
     case $gone_status in
       1) echo "confirmed $1 (gone)"; return 0 ;;
       0) echo "refused $1: its search still finds the code" ;;
