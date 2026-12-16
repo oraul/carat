@@ -51,7 +51,7 @@
 
 ## 8. The cache prune, by hand
 
-- [ ] 8.1 design.md records the size, object count, free space, and access ages of the cache, and the N chosen from them [sprint 6] (test: sh tools/verify_speed_test.sh prune-design)
+- [x] 8.1 design.md records the size, object count, free space, and access ages of the cache, and the N chosen from them [sprint 6] (test: sh tools/verify_speed_test.sh prune-design)
 - [ ] 8.2 make cache-prune removes the objects older than N days by access time and keeps the newer [sprint 6] (test: sh tools/verify_speed_test.sh prune-age)
 - [ ] 8.3 It prunes nothing and says why while a compile runs [sprint 6] (test: sh tools/verify_speed_test.sh prune-running)
 - [ ] 8.4 It refuses on a mount with noatime and reads relatime as day-grained [sprint 6] (test: sh tools/verify_speed_test.sh prune-noatime)
