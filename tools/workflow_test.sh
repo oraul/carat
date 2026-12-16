@@ -4697,6 +4697,38 @@ group_stages_generators_tools() {
   expect "stages-generators-tools: docs/examples.md alone adds it to the docs list" 0 '^docs-lint generators-check gates$' stm docs/examples.md
 }
 
+# The paths: test/lint.rb, the lint rule the copy of the generators runs and
+# the cause of both CI reds of rbs-tests (the rule widened to test/ while
+# the test the generator writes had no signature; the second red was a
+# Spinel warning inside the rule itself), runs it too; no other path does,
+# and every stage of every list of before stays, in its place.
+# stm_plain FILE...: the stages of stm without generators-check.
+stm_plain() {
+  stm "$@" | sed 's/ generators-check//'
+}
+
+# stm_count FILE...: how many times generators-check is in the stages of stm.
+stm_count() {
+  stm "$@" | grep -o generators-check | wc -l | tr -d ' '
+}
+
+group_stages_generators_kept() {
+  code='build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates'
+  expect "stages-generators-kept: test/lint.rb alone runs it, after test-run" 0 '^build docs-lint dev-build test-build test-run generators-check bench-budget metrics tools-test gates$' stm test/lint.rb
+  expect "stages-generators-kept: a test program other than the lint rule does not" 0 "^$code\$" stm test/x.rb
+  expect "stages-generators-kept: carat code does not" 0 "^$code\$" stm carat/x.rb
+  expect "stages-generators-kept: a Makefile change does not" 0 "^$code\$" stm Makefile
+  expect "stages-generators-kept: another path of tools/spinel does not" 0 "^$code\$" stm tools/spinel/other.rb
+  expect "stages-generators-kept: another tools path does not" 0 '^docs-lint gates tools-test$' stm tools/gates.sh
+  expect "stages-generators-kept: a workflow path does not" 0 '^docs-lint gates tools-test$' stm .claude/workflows/x.js
+  expect "stages-generators-kept: a documentation path does not" 0 '^docs-lint gates$' stm docs/notes.md
+  expect "stages-generators-kept: a name that only begins like a generator does not" 0 '^docs-lint gates tools-test$' stm tools/new.sh.bak tools/generators_check.sh.orig
+  expect "stages-generators-kept: every stage of the code list stays when it joins" 0 "^$code\$" stm_plain test/lint.rb
+  expect "stages-generators-kept: every stage of the tools list stays when it joins" 0 '^docs-lint gates tools-test$' stm_plain tools/new.sh
+  expect "stages-generators-kept: every stage of the docs list stays when it joins" 0 '^docs-lint gates$' stm_plain docs/examples.md
+  expect "stages-generators-kept: it appears once in a list when two paths ask for it" 0 '^1$' stm_count tools/new.sh tools/generators_check.sh test/lint.rb
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
