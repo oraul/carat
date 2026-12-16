@@ -125,13 +125,21 @@ group_paste_after() {
   same "the budget of grep-paste in SCENARIO_BUDGETS is the first whole number above the measured figure" yes "$(awk -v n="$budget" -v f="$fig_after" 'BEGIN { print (n != "" && f != "" && n + 0 > f + 0 && n + 0 - f <= 1) ? "yes" : "no" }')"
 }
 
-groups=${*:-grep-before grep-after paste-scenario paste-after}
+# group_budget_order: the rows of tools/load_budget.txt stay sorted by path, the
+# rows this change adds among them.
+group_budget_order() {
+  rows=$(grep -v '^#' "$root/tools/load_budget.txt" | awk '{ print $1 }')
+  same "the rows of tools/load_budget.txt are sorted by path" "" "$(printf '%s\n' "$rows" | LC_ALL=C sort -c 2>&1)"
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after budget-order}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
     grep-after) group_grep_after ;;
     paste-scenario) group_paste_scenario ;;
     paste-after) group_paste_after ;;
+    budget-order) group_budget_order ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

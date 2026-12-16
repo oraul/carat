@@ -15,3 +15,7 @@
 
 - [x] 3.1 bench/keys.rb has a scenario that pastes a string into the grep picker as one bracketed chunk [sprint 2] (test: sh tools/grep_speed_test.sh paste-scenario)
 - [x] 3.2 design.md records the milliseconds and allocations per key of the paste scenario after, and SCENARIO_BUDGETS holds its allocation budget one above the measured figure [sprint 2] (test: sh tools/grep_speed_test.sh paste-after)
+
+## 4. Review round 1.1
+
+- [ ] 4.1 The new load_budget rows break the sorted order of the file (finding: The new load_budget rows break the sorted order of the file) [review] (test: sh tools/grep_speed_test.sh budget-order)
