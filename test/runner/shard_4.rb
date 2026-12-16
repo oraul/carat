@@ -80,6 +80,7 @@ require_relative "../editor_git_root_cr"
 require_relative "../editor_git_signs_stale"
 require_relative "../editor_git_unstage"
 require_relative "../editor_grammar"
+require_relative "../editor_grep_memo_files"
 require_relative "../editor_grep_path_column"
 require_relative "../editor_hint_columns"
 require_relative "../editor_jumps"
@@ -192,6 +193,7 @@ module RunnerShard4
     when "editor_git_signs_stale" then EditorGitSignsStaleTest.main
     when "editor_git_unstage" then EditorGitUnstageTest.main
     when "editor_grammar" then EditorGrammarTest.main
+    when "editor_grep_memo_files" then EditorGrepMemoFilesTest.main
     when "editor_grep_path_column" then EditorGrepPathColumnTest.main
     when "editor_hint_columns" then EditorHintColumnsTest.main
     when "editor_jumps" then EditorJumpsTest.main
