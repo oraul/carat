@@ -4948,6 +4948,20 @@ gone_dirty() {
 group_gone_memo_dirty() {
   expect "gone-memo-dirty: a worktree with uncommitted changes neither reads nor writes the memo of gone verdicts" 0 '^runs/verdicts: 1/0 2/0 3/1 4/1 5/1 5/1$' gone_dirty "$work/gone-dirty"
 }
+# The usage text of tdd and docs/workflow.md say that the verdict of a gone
+# task is memoized, by what, and when it is not.
+group_gone_memo_docs() {
+  w="$root/docs/workflow.md"
+  hd() { sed -n '1,70p' "$wsh" | tr '\n#' '  ' | tr -s ' ' | grep -q -F -e "$1" && echo ok; }
+  expect "gone-memo-docs: the usage text says a gone verdict is memoized the same way" 0 '^ok$' hd "A gone verdict (a search that exits 1 at HEAD) is memoized the same way"
+  expect "gone-memo-docs: the usage text says it has a kind of its own" 0 '^ok$' hd "under a kind of its own that no test verdict reads"
+  expect "gone-memo-docs: the usage text says only an exit of 1 is stored" 0 '^ok$' hd "only a search that exits 1 is stored"
+  expect "gone-memo-docs: the usage text says a dirty worktree neither reads nor writes it" 0 '^ok$' hd "a worktree with uncommitted changes neither reads nor writes it"
+  expect "gone-memo-docs: workflow.md says the verdict of a gone task is memoized" 0 '^ok$' has "$w" "A gone task's verdict is memoized the same way"
+  expect "gone-memo-docs: workflow.md says it has a kind of its own" 0 '^ok$' has "$w" "under a kind of its own that no test verdict reads"
+  expect "gone-memo-docs: workflow.md says only an exit of 1 is stored" 0 '^ok$' has "$w" "only a search that exits 1 is stored"
+  expect "gone-memo-docs: workflow.md says a dirty worktree neither reads nor writes it" 0 '^ok$' has "$w" "a worktree with uncommitted changes neither reads nor writes it"
+}
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
