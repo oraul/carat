@@ -5,7 +5,7 @@
 - [x] 1.1 design.md records at 22c7b3d3 where a key of the grep scenario goes (typing apart from backspaces, the scan, rank, rows, and render) and its milliseconds and allocations per key before [sprint 1] (test: sh tools/grep_speed_test.sh grep-before)
 - [x] 1.2 A backspace to a query a narrowing left takes its results back and checks no line, and typing, backspace, and a search from nothing show the same rows in the same order [sprint 1] (test: make test-one T=test/editor_grep_memo.rb)
 - [x] 1.3 A file added or a new listing drops the kept results, so a backspace never serves the rows of a file set that changed [sprint 1] (test: make test-one T=test/editor_grep_memo_files.rb)
-- [ ] 1.4 design.md records the milliseconds and allocations per key of the grep scenario after, and grep's budget in SCENARIO_BUDGETS is lowered to the measured figure [sprint 1] (test: sh tools/grep_speed_test.sh grep-after)
+- [x] 1.4 design.md records the milliseconds and allocations per key of the grep scenario after, and grep's budget in SCENARIO_BUDGETS is lowered to the measured figure [sprint 1] (test: sh tools/grep_speed_test.sh grep-after)
 
 ## 2. A paste into the command line is one search and one prompt update
 
