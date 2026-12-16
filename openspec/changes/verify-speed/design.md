@@ -182,3 +182,18 @@ The Tools step took 56 to 61 percent of the job checks (468 of 790, 504 of 832, 
 ## Figures of the later themes
 
 (recorded by the tasks that measure them)
+
+## generators-check in the stages
+
+The CI reds the council counted that the local stages did not catch, read from the logs of the jobs, and the rule that catches each now:
+
+- red 1: job 151181277799, generators-check on rbs-tests: `make lint` failed in the copy of the tree because the inline RBS rule, widened to test/ by that change, found two unsigned methods in the test the generator wrote (test/probe_test.rb); caught by the path test/lint.rb (the squash commit of that change touched test/lint.rb, 219 lines, and tools/new.sh), a path the plan does not name and this change adds to the rule, since the log of the job puts the root of the red in the rule and not in the generator
+- red 2: job 151203249711, generators-check on rbs-tests: `make test-one` of test/lint.rb printed five Spinel warnings, unresolved calls on a poly receiver at test/lint.rb lines 1477 to 2061, and the build refused them; caught by the same path, test/lint.rb, which that change edited
+- red 3: the text job (the scan) on readme-demo: the title, body, or a commit of the pull request held text CLAUDE.md forbids; caught by the scan of preflight push, which runs the script of the job on the same text (tools/pr_scan.sh, main's copy) before the push, so it is read there and no longer after it
+- the paths of the rule: tools/new.sh, tools/generators_check.sh, tools/spinel/gen_respond_to_tables.rb, docs/examples.md (the page of the golden examples the generators write from), and test/lint.rb; the golden files themselves are not in it, since the generators write from the templates inside tools/new.sh and not from the files, and a change of a golden file is compiled and tested by test-build and test-run
+- the Makefile: not in the rule, because a Makefile change already runs every stage but this one, the copy of the generators runs the Makefile's own targets (gen-config, lint, test-build, test-run) so the rest of the stages exercise the same recipes, neither red came from a recipe, and putting it in would add minutes to every change of a recipe; the rule is widened later by a red it would have caught, not by a guess
+- the seconds generators-check adds, `make generators-check CARAT_BIN=build/dev/carat` at the pin (Spinel d6d4a5f0) in this worktree, alone, with the compile cache warm for the units of the copy (the council measured 144 to 233 s, on a cold cache or on the runner); the load is the one-minute load average read before each run, which the first run shared with the tail of another compile and the three runs with a few short shell tests of this change
+- run 1: 132 s, load 5.02, Spinel d6d4a5f0
+- run 2: 140 s, load 2.24, Spinel d6d4a5f0
+- run 3: 138 s, load 1.91, Spinel d6d4a5f0
+- adds: 132 to 140 s a pass where it runs
