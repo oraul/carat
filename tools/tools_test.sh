@@ -2361,6 +2361,14 @@ expect "spinel pin: a design saying none is left passes the poly-slice group" 0 
 expect "spinel pin: a design that does not name the pin fails the poly-slice group" 1 '^fail: ## The two-argument slices at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_nopin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design with no verdict and no typed receiver fails the poly-slice group" 1 "^fail: ## The two-argument slices at the pin has no line '- Verdict: none is left' or '- Typed: FILE:LINE ...'$" sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_novote" "$here/spinel_pin_test.sh"
 
+# The timing group: the compile-time note gives the new pin's seconds beside
+# the old pin's, measured in the same tree.
+mkdir -p "$work/spinel_timing_ok/docs" "$work/spinel_timing_bare/docs"
+printf -- '- Spinel 2440954d1 is a regression. At d6d4a5f0, make test-build took 140 s and make diagnose took 476 s. At 22c7b3d3, make test-build took 100 s against 141 s at d6d4a5f0, and make diagnose took 273 s against 480 s at d6d4a5f0.\n' > "$work/spinel_timing_ok/docs/spinel-notes.md"
+printf -- '- Spinel 2440954d1 is a regression. At d6d4a5f0, make test-build took 140 s and make diagnose took 476 s. At 22c7b3d3, make test-build took 100 s and make diagnose took 273 s.\n' > "$work/spinel_timing_bare/docs/spinel-notes.md"
+expect "spinel pin: a note with each figure against the old pin's passes the timing group" 0 '^ok   spinel pin: timing$' sh -c 'cd "$1" && sh "$2" timing' _ "$work/spinel_timing_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a note with no figure against the old pin's fails the timing group" 1 '^fail: the compile-time note gives no figure against the old pin.s: make test-build took N s against N s at d6d4a5f0 ' sh -c 'cd "$1" && sh "$2" timing' _ "$work/spinel_timing_bare" "$here/spinel_pin_test.sh"
+
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
 expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope
