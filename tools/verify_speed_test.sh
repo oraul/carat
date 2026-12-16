@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1143,7 +1143,48 @@ group_prune_docs() {
   same "the row names the default N of the design" 1 "$([ "$(printf '%s\n' "$row" | grep -c -F -e "default $nn")" -ge 1 ] && echo 1 || echo 0)"
   same "the variable of the help line is listed" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory -C "$root" help 2> /dev/null | grep -c -F -e "CACHE_DAYS=$nn")"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs}
+# group_prune_failure: the prune is no success when find or rm failed: an N of
+# more digits than the cutoff can hold is a usage error (status 2) that removes
+# nothing, a find that fails ends the run with status 1 and no removal line, and
+# an rm that fails does the same and does not say it removed the objects.
+group_prune_failure() {
+  prune_mounts
+  prune_stub big
+  prune_obj big ab/old.o 40
+  prune_run strict "$work/big/cache" 6405119470038039
+  same "an N of sixteen digits is refused with status 2" 2 "$st"
+  same "an N of sixteen digits says no removal" 0 "$(printf '%s\n' "$out" | grep -c '^cache-prune: removed')"
+  same "an N of sixteen digits removes nothing" "./ab/old.o " "$(prune_left big)"
+  prune_run strict "$work/big/cache" 100000
+  same "an N of six digits is refused with status 2" 2 "$st"
+  prune_run strict "$work/big/cache" 99999
+  same "an N of five digits passes" 0 "$st"
+  # find and rm that fail, the others passing through
+  realfind=$(command -v find)
+  realrm=$(command -v rm)
+  mkdir -p "$work/failbin"
+  printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = -print0 ] && exit 1; done\nexec "%s" "$@"\n' "$realfind" > "$work/failbin/find"
+  chmod +x "$work/failbin/find"
+  prune_stub bad
+  prune_obj bad ab/old.o 40
+  out=$(PATH="$work/failbin:$PATH" TMPDIR="$work" CARAT_TOOLS_TEST=1 CACHE_PRUNE_MOUNTINFO="$work/mounts/strict" sh "$root/tools/cache_prune.sh" "$work/bad/cache" 7 2>&1)
+  st=$?
+  same "a find that fails is refused with status 1" 1 "$st"
+  same "a find that fails says no removal" 0 "$(printf '%s\n' "$out" | grep -c '^cache-prune: removed')"
+  matches "a find that fails says it failed" '^cache-prune: failed: ' "$out"
+  same "a find that fails leaves the object" "./ab/old.o " "$(prune_left bad)"
+  rm -f "$work/failbin/find"
+  printf '#!/bin/sh\nfor a in "$@"; do case $a in *.o) exit 1 ;; esac; done\nexec "%s" "$@"\n' "$realrm" > "$work/failbin/rm"
+  chmod +x "$work/failbin/rm"
+  out=$(PATH="$work/failbin:$PATH" TMPDIR="$work" CARAT_TOOLS_TEST=1 CACHE_PRUNE_MOUNTINFO="$work/mounts/strict" sh "$root/tools/cache_prune.sh" "$work/bad/cache" 7 2>&1)
+  st=$?
+  same "an rm that fails is refused with status 1" 1 "$st"
+  same "an rm that fails says no removal of objects" 0 "$(printf '%s\n' "$out" | grep -c '^cache-prune: removed')"
+  matches "an rm that fails says it failed" '^cache-prune: failed: ' "$out"
+  same "an rm that fails leaves the object" "./ab/old.o " "$(prune_left bad)"
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1165,6 +1206,7 @@ for g in $groups; do
     prune-warm) group_prune_warm ;;
     prune-by-hand) group_prune_by_hand ;;
     prune-docs) group_prune_docs ;;
+    prune-failure) group_prune_failure ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

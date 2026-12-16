@@ -60,6 +60,10 @@
 - [x] 8.7 Neither Prepare nor any step of deliver.js or workflow.sh calls the prune, it runs only by hand [sprint 6] (test: sh tools/verify_speed_test.sh prune-by-hand)
 - [x] 8.8 docs/conventions.md's table and make help name cache-prune and say it is by hand [sprint 6] (test: sh tools/verify_speed_test.sh prune-docs)
 
+## 9. Review findings
+
+- [ ] 9.1 The prune ignores a failed find or rm and still reports removed N and exits 0 (finding: The prune ignores a failed find or rm and still reports removed N and exits 0) [review] (test: sh tools/verify_speed_test.sh prune-failure)
+
 ## Decided by the user
 
 - Test patterns hold a literal email address and a link that the pull request scan refuses: settled on 2026-12-16 under the user's standing rule (no answer in 10 minutes, a read-only council of three, majority route A): commit 9ee2a4bb, never pushed, was rewritten so it holds the split literals (the fix 943f61bf folded into it, the branch saved first as a local backup), and the review task 9.1 with its test and fix was dropped, since after the rewrite no commit holds the defect and its test could not fail at its red commit; main's content gate and the CI scan read every added line of every commit, which covers what the dropped test checked
