@@ -2248,6 +2248,18 @@ mkdir -p "$work/spinel_pin"
 printf 'spinel-rev:\n\t@echo d6d4a5f06dde0e9d452227096c5278f04d82596a\n' > "$work/spinel_pin/Makefile"
 expect "spinel pin: a Makefile pinning the old Spinel fails" 1 "^fail: make spinel-rev prints d6d4a5f06dde0e9d452227096c5278f04d82596a, not 22c7b3d3" sh -c 'cd "$1" && sh "$2" pin' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a Spinel checkout that is no repository fails the header group" 1 "^fail: the Spinel checkout .* is at .*, not 22c7b3d3" sh -c 'cd "$1" && SPINEL_SRC="$1" sh "$2" header' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+# The pr-text group reads the groups the archived pull request text of spinel-bump-two
+# was written for, not the header of a script that has grown since: the default run passes
+# there, a text that names those groups alone passes, and a text that lacks one of them fails.
+expect "spinel pin: the pr-text group passes against the archived text of spinel-bump-two" 0 '^ok   spinel pin: pr-text$' sh -c 'cd "$1" && sh tools/spinel_pin_test.sh pr-text' _ "$here/.."
+mkdir -p "$work/spinel_prtext/openspec/changes/spinel-bump-two" "$work/spinel_prtext_ok/openspec/changes/spinel-bump-two"
+for d in spinel_prtext spinel_prtext_ok; do
+  printf -- '- [x] 1.1 one\n- [x] 1.2 two\n' > "$work/$d/openspec/changes/spinel-bump-two/tasks.md"
+done
+printf -- 'every one of the 2 tasks\n- Run the groups pin, header, rounds, timing, facts, open-notes, pin-cites, concurrency, sprint-tags, workarounds, bench-signatures, bench-cc, pr-text, and pr-text-whole\n' > "$work/spinel_prtext/openspec/changes/spinel-bump-two/pr.md"
+printf -- 'every one of the 2 tasks\n- Run the groups pin, header, rounds, timing, facts, open-notes, pin-cites, concurrency, sprint-tags, workarounds, bench-signatures, bench-cc, pr-text, pr-text-whole, and notes-clash\n' > "$work/spinel_prtext_ok/openspec/changes/spinel-bump-two/pr.md"
+expect "spinel pin: a text that names the groups of its change alone passes the pr-text group" 0 '^ok   spinel pin: pr-text$' sh -c 'cd "$1" && sh "$2" pr-text' _ "$work/spinel_prtext_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a text that lacks a group of its change fails the pr-text group" 1 '^fail: openspec/changes/spinel-bump-two/pr[.]md names no group notes-clash of this script$' sh -c 'cd "$1" && sh "$2" pr-text' _ "$work/spinel_prtext" "$here/spinel_pin_test.sh"
 
 expect "spinel pin: a directory without the notes fails the facts group" 1 '^fail: docs/spinel-notes[.]md holds no note with: Symbol#to_s` allocates$' sh -c 'cd "$1" && sh "$2" facts' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
