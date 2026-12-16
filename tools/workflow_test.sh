@@ -4046,6 +4046,8 @@ group_plans_into_deferred() {
   expect "plans-into-deferred: the bump entry cites the plan.md of spinel-bump-three" 0 '^1$' grep -c -F -e '(`openspec/changes/spinel-bump-three/plan.md`)' "$d"
   expect "plans-into-deferred: no backticked path of the old sprint directory is left" 0 '^0$' awk -F'`' -v p="docs/sp""rints" '{ for (i = 2; i <= NF; i += 2) if (index($i, p) > 0) n++ } END { print n + 0 }' "$d"
   expect "plans-into-deferred: that plan.md exists" 0 '^ok$' sh -c 'test -f "$1/openspec/changes/spinel-bump-three/plan.md" && echo ok' _ "$root"
+  expect "plans-into-deferred: the entry cites one plan.md of spinel-bump-three, open or archived" 0 '^1$' grep -c -E -e '\(`openspec/changes/(archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-)?spinel-bump-three/plan[.]md`\)' "$d"
+  expect "plans-into-deferred: the plan.md the entry cites exists" 0 '^ok$' sh -c 'p=$(grep -o -E -e "openspec/changes/(archive/[0-9]{4}-[0-9]{2}-[0-9]{2}-)?spinel-bump-three/plan[.]md" "$1/docs/deferred.md" | sort -u); test "$(printf "%s\n" "$p" | grep -c .)" = 1 && test -f "$1/$p" && echo ok' _ "$root"
   expect "plans-into-deferred: the paths check of docs_lint passes" 0 '^ok   paths:' sh -c 'sh "$1/docs_lint.sh" "$2" 2>&1 | grep "^[a-zA-Z]* *paths:"' _ "$here" "$root"
 }
 
