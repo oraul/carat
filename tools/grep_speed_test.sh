@@ -4,7 +4,7 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment
+# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -159,7 +159,14 @@ group_budgets_comment() {
   same "the SCENARIO_BUDGETS comment holds no stale grep figure 684.0" 0 "$(printf '%s\n' "$text" | grep -c -F '684.0')"
 }
 
-groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment}
+# group_conventions_paste: the benchmark paragraph of docs/conventions.md names
+# the grep-paste scenario among those whose budgets CI enforces.
+group_conventions_paste() {
+  para=$(grep -F 'bench/keys.rb` is the key benchmark' "$root/docs/conventions.md")
+  same "the benchmark paragraph names the grep-paste scenario" 1 "$(printf '%s\n' "$para" | grep -c -F 'grep-paste')"
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
@@ -170,6 +177,7 @@ for g in $groups; do
     usage-groups) group_usage_groups ;;
     rows-run) group_rows_run ;;
     budgets-comment) group_budgets_comment ;;
+    conventions-paste) group_conventions_paste ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
