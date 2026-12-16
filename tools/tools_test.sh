@@ -257,6 +257,7 @@ expect "workflow: the verify-proof-late groups pass" 0 '^[0-9]+/[0-9]+ passed$' 
 expect "workflow: the stages-generators group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators
 expect "workflow: the stages-generators-tools group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-tools
 expect "workflow: the stages-generators-kept group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-kept
+expect "workflow: the stages-generators-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-docs
 expect "workflow: the preflight-scan-refuse group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-refuse
 expect "workflow: the preflight-scan-clean group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-clean
 expect "workflow: the preflight-scan-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-docs

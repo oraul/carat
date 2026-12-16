@@ -4783,6 +4783,18 @@ group_preflight_scan_docs() {
   expect "preflight-scan-docs: workflow.md says the text is never run" 0 '^ok$' has "$root/docs/workflow.md" 'the text goes to the scanner through the environment and is never run'
 }
 
+# The usage text of stages and docs/workflow.md steps 4 and 5 say that
+# generators-check joins the stages and under which paths.
+group_stages_generators_docs() {
+  w="$root/docs/workflow.md"
+  expect "stages-generators-docs: the usage text says stages adds generators-check" 0 '^ok$' has "$wsh" 'adds generators-check when the diff touches'
+  expect "stages-generators-docs: the usage text says where it stands, after test-run or docs-lint" 0 '^ok$' has "$wsh" 'after test-run, or after docs-lint when the list has no test-run'
+  expect "stages-generators-docs: the usage text names the paths" 0 '^ok$' has "$wsh" 'tools/new.sh, tools/generators_check.sh, tools/spinel/gen_respond_to_tables.rb, docs/examples.md, or test/lint.rb'
+  expect "stages-generators-docs: workflow.md step 4 says stages adds generators-check" 0 '^ok$' has "$w" 'and adds `generators-check`, which CI runs in the job `generators`'
+  expect "stages-generators-docs: workflow.md step 4 names the paths" 0 '^ok$' has "$w" 'when the diff touches `tools/new.sh`, `tools/generators_check.sh`, `tools/spinel/gen_respond_to_tables.rb`, `docs/examples.md`, or `test/lint.rb`'
+  expect "stages-generators-docs: workflow.md step 5 says the two reds are caught before the push" 0 '^ok$' has "$w" 'the jobs `generators` and `scan` no longer fail only after the push'
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
