@@ -73,7 +73,7 @@ The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's h
 - [x] 5.2 Missing space after = in rest =action.start_with?, code gone from main's ManifestCheck [sprint 1] (gone: grep -rn "rest =action" carat)
 - [x] 5.3 The lint test of assignment spacing, a file main's tree does not hold [sprint 1] (gone: grep -rn "lint_assignment_spacing" test tools docs Makefile)
 - [x] 5.4 Task 3.3 leaves no row that fails if ListTree goes back to returning arrays, the rows of 11.3 reach the walk and the visit [sprint 3] (dup-of: 11.3)
-- [x] 5.5 Proposal says deferred.md stays as it is, a line this proposal does not hold [sprint 4] (gone: cat openspec/changes/spinel-bump-three/proposal.md openspec/changes/archive/*-spinel-bump-three/proposal.md 2>/dev/null | grep -n "stays as it is")
+- [x] 5.5 Proposal says deferred.md stays as it is, a line this proposal does not hold [sprint 4] (gone: cat openspec/changes/spinel-bump-three/proposal.md openspec/changes/archive/2026-12-16-spinel-bump-three/proposal.md 2>/dev/null | grep -n "stays as it is")
 
 ## 14. Review round 1
 
