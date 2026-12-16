@@ -571,10 +571,11 @@ case "$cmd" in
     # generators-check, which CI runs in the job generators and the local
     # lists did not, joins when the diff touches what the generators or
     # their check read: the generators and their check, the header
-    # generator, and the page of the golden examples. It follows test-run
-    # in the code list and docs-lint in the others, and is never added
-    # otherwise.
-    if printf '%s\n' "$paths" | grep -q -E '^(tools/(new|generators_check)\.sh|tools/spinel/gen_respond_to_tables\.rb|docs/examples\.md)$'; then
+    # generator, the page of the golden examples, and test/lint.rb, the lint
+    # rule the copy of the generators runs (the cause of both CI reds of
+    # rbs-tests). It follows test-run in the code list and docs-lint in the
+    # others, and is never added otherwise.
+    if printf '%s\n' "$paths" | grep -q -E '^(tools/(new|generators_check)\.sh|tools/spinel/gen_respond_to_tables\.rb|docs/examples\.md|test/lint\.rb)$'; then
       stage_list | awk '{ out = ""; for (i = 1; i <= NF; i++) { out = out (i > 1 ? " " : "") $i; if ($i == "test-run" || ($i == "docs-lint" && $0 !~ /test-run/)) out = out " generators-check" } print out }'
     else
       stage_list
