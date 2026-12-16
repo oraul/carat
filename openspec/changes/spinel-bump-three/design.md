@@ -186,6 +186,15 @@ Each open note of docs/spinel-notes.md, judged at 22c7b3d31bb98d5a77fa637f91d336
 - desugar: closed; `an_desugar_register` of the program that requires the version, the plugin API, and the domain layer printed 306 ms (0.3 s), and 1258 ms for `bin/carat.rb`, against the 3.3 s of 5d4a2888 for the first.
 - runner-links: closed; the gate of this change measured `make test-build` linking the four shards and `make test-run` passing 420 of 420 at the pin.
 
+## The concurrency facts at the pin
+
+The concurrency facts of docs/architecture.md (the Non-goals line, the Principles, the Spinel rules, the Concurrency section, and the Decisions row), confirmed against the sources of the checkout at 22c7b3d31bb98d5a77fa637f91d336e591135688 (the pin) before the lines that named d6d4a5f0 moved to 22c7b3d3; every fact holds, so no task stops. Each line names the source it was read in.
+
+- ractor: holds; no file under `lib/` of the checkout mentions Ractor, `src/builtin_names.c` holds the name in its table of builtin names, `src/core_class_methods.inc` and `src/builtin_method_tables.inc` hold its method names, and `docs/limitations.md` names no Ractor runtime; a probe of `Ractor.new { 1 }` compiled and printed `NameError` when it ran, so the lines that say Ractor has no runtime in Spinel stay.
+- fiber-scheduler: holds; the row "A fiber scheduler (`Fiber.set_scheduler`, `Fiber.schedule`, the `Fiber::Scheduler` hooks)" of `docs/limitations.md` says it is not supported and that `Fiber.scheduler` and `Fiber.current_scheduler` are always nil, with blocking IO, `sleep`, and the thread primitives parking the green thread on Spinel's own scheduler, so the fiber runner of the async port stays carat's own.
+- threads: holds; the row "`Thread` real parallelism" of `docs/limitations.md` says a true M:N runtime with no GVL, N OS workers over a stop-the-world GC, per-worker run queues with work stealing, and a monitor thread that preempts a CPU-bound thread (about a 10 ms quantum, `SIGURG`), and `docs/thread.md` says individual operations are not made atomic by a global lock, so shared state goes through a `Mutex` or a `Queue`; the same row says every allocation still crosses one global heap lock, which is not an interpreter lock, and the note of docs/spinel-notes.md says so beside "no global lock" (docs/architecture.md keeps its words, being at its byte budget).
+- scheduler-aware-io: holds; the row "`Thread` real parallelism" of `docs/limitations.md` says `Kernel#sleep` and blocking I/O are scheduler-aware, a sleeping or I/O-blocked thread freeing its OS worker, which the Concurrency section's "sleep and blocking IO" states.
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
