@@ -88,11 +88,37 @@ Each place the sprint's fourth task lists, and each hand-written loop a search o
 - `const_defined?`: none found, because no module of `carat/` names a constant of a mixin through a splice.
 - The notes and the conventions: unchanged, because none contradicts a supported method (`docs/spinel-notes.md` names no method of this list as unsupported).
 
+
 ## Reopened on main's amended plan
 
-Main's plan.md for this change (amended on 2026-12-13) replaces the earlier run's sprint file. The sections above are that run's record at 5d4a2888; none of them holds for the new pin until its task is done again.
+Main's plan.md for this change (amended on 2026-12-13) replaces the earlier run's sprint file. The sections above are that run's record at 5d4a2888; none of them holds for the new pin until its task is done again, and the tasks of tasks.md are numbered from theme 7 so that none shares a scope with a commit of that run.
 
-- The gate of the amendment comes first (task 1.6): make analysis-budget and make metrics-compare at the newest commit with their bounds as they stand, and the seconds of every verify step, each 600 s or less, are recorded here before SPINEL_REF moves; when either fails SPINEL_REF stays at d6d4a5f0, the regression goes to docs/deferred.md, and the run stops to ask the user. The earlier run measured test-build over 600 s at 5d4a2888 (see Risks), which the gate judges again.
-- The pin is the newest commit of Spinel's default branch when the delivery runs (task 1.7), recorded in full here, not 5d4a2888.
-- Task 5 of the plan is theme 6 (the alias H = D::MessageHistory, whose miscompile the council found at 3f2edb3f); it is delivered right after the pin moves, before the make check of theme 1, and its cc failure is recorded here (task 6.1).
+- The gate of the amendment comes first (task 7.1): make analysis-budget and make metrics-compare at the newest commit with their bounds as they stand, and the seconds of every verify step, each 600 s or less, are recorded here before SPINEL_REF moves; when either fails SPINEL_REF stays at d6d4a5f0, the regression goes to docs/deferred.md, and the run stops to ask the user. The earlier run measured test-build over 600 s at 5d4a2888 (see Risks), which the gate judges again.
+- The pin is the newest commit of Spinel's default branch when the delivery runs (task 7.2), recorded in full here, not 5d4a2888.
+- Task 5 of the plan is theme 8 (the alias H = D::MessageHistory, whose miscompile the council found at 3f2edb3f); it is delivered right after the pin moves, before the make check of theme 9, and its cc failure is recorded here (task 8.1).
 - The merge of main put every file of the earlier run back to main's: SPINEL_REF at d6d4a5f0, the pin test and its rows, the notes, the workaround removals, the typed slices, and the lint rule of assignment spacing. The earlier run's code is in the branch's history.
+- The five review tasks of the earlier run are not renumbered: each answered a finding about that run's code (the lint rule of assignment spacing, the ListTree guard, the proposal and the map order), which main's tree no longer holds, and a new review round reports what still applies.
+
+## Earlier run at 5d4a2888 (superseded)
+
+The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
+
+- 1.1 (now 7.3): Pin SPINEL_REF at 5d4a28885c4a22bf633db91e758fa282afafa9c6 and move the pin test and its tools_test rows (test: sh tools/spinel_pin_test.sh pin). Reopened: the pin is the commit 7.2 records, not 5d4a2888, and lands only after 7.1 holds.
+- 1.2 (now 7.4): Confirm at the new pin that Spinel's header generator is unchanged (test: sh tools/spinel_pin_test.sh header). Reopened: the generator is compared again at the new commit.
+- 1.3 (now 9.2): Record the test-build and diagnose seconds at the new pin beside d6d4a5f0's (test: sh tools/spinel_pin_test.sh timing). Reopened: measured at the new commit; the 5d4a2888 figures (test-build over 600 s) are history.
+- 1.4 (now 9.3): Record the SP_TIMING phase figures and the size of the generated C at both pins (test: sh tools/spinel_pin_test.sh baseline). Reopened: measured again beside main's figures, which the build-time sprints changed.
+- 1.5 (now 9.1): Type the receivers of two-argument slices (test: sh tools/spinel_pin_test.sh poly-slice). Reopened: main typed ManifestCheck.check_actions since; the new commit decides which slices still fail the C compile.
+- 2.1 (now 10.1): Recheck the dated facts of docs/spinel-notes.md at the new pin (test: sh tools/spinel_pin_test.sh facts). Reopened: the notes changed on main and are rechecked at the new commit.
+- 2.2 (now 10.2): Recheck the open notes at the new pin (test: sh tools/spinel_pin_test.sh open-notes). Reopened: main's notes are rechecked at the new commit.
+- 2.3 (now 10.3): Leave no note citing d6d4a5f0 as the pin (test: sh tools/spinel_pin_test.sh pin-cites). Reopened: main's notes cite d6d4a5f0 until the pin moves.
+- 2.4 (now 10.4): Confirm the concurrency facts of docs/architecture.md at the new pin (test: sh tools/spinel_pin_test.sh concurrency). Reopened: confirmed at the new commit; main's lines name d6d4a5f0.
+- 3.1 (now 11.1): Judge every workaround the notes name at the new pin (test: sh tools/spinel_pin_test.sh workarounds). Reopened: the judgments above were made at 5d4a2888, and main added uses since (Motions.add_start calls Position.sure).
+- 3.2 (now 11.2): Drop Position.sure and its three calls and refuse it in lint (test: make test-one T=test/lint_class_methods.rb). Reopened: the removal went with the merge; judged again at the new commit.
+- 3.3 (now 11.3): Fill the array of ListTree#walk and ListTree#visit in place (test: make test-one T=test/use_cases_plugin_files.rb). Reopened: ListTree is main's again.
+- 4.1 (now 12.1): Confirm each named support with a reduced probe (test: sh tools/spinel_pin_test.sh support-probes). Reopened: the probes are rerun at the new commit.
+- 5.1 (review, not renumbered, covered by 12.2): No task adopts the library support the proposal and sprint promise (test: sh tools/spinel_pin_test.sh adoptions).
+- 5.2 (review, not renumbered): Missing space after = in `rest =action.start_with?` (test: make test-one T=test/lint_assignment_spacing.rb). The code it named is gone from main's ManifestCheck.
+- 5.3 (review, not renumbered): test/lint_assignment_spacing.rb is appended after test/smoke_editor.rb, out of the list's sorted order (test: sh tools/spinel_pin_test.sh map-order).
+- 5.4 (review, not renumbered): Task 3.3 leaves no row that fails if ListTree goes back to returning arrays (test: sh tools/spinel_pin_test.sh in-place-guard).
+- 5.5 (review, not renumbered): Proposal says deferred.md stays as it is, but the change adds an entry to it (test: sh tools/spinel_pin_test.sh out-of-scope).
+- Added in the reopening, now 12.2: adopt each support where it makes the code simpler; the earlier run adopted nothing and entered the task in the deferred file, which the merge dropped.
