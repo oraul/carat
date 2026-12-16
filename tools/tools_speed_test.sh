@@ -554,12 +554,16 @@ group_rows() {
 # of workflow_test.sh, the longest case, follows them at once. Without a
 # toolchain the probes are not there and the workflow row is the first.
 group_order() {
-  tools_test TOOLS_TEST_LIST=1
+  # a stub spinel and spin on the PATH of the listing, so the probes are
+  # listed whether or not the machine holds the toolchain
+  mkdir -p "$work/order_bin"
+  printf '#!/bin/sh\nexit 0\n' > "$work/order_bin/spinel"
+  cp "$work/order_bin/spinel" "$work/order_bin/spin"
+  chmod +x "$work/order_bin/spinel" "$work/order_bin/spin"
+  tools_test TOOLS_TEST_LIST=1 PATH="$work/order_bin:$PATH"
   rows=$(printf '%s\n' "$out" | grep "$(printf '\t')")
-  if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-    same "the first seven rows are the timed probes" 7 "$(printf '%s\n' "$rows" | head -n 7 | grep -c 'upstream-')"
-    same "no timed probe comes after them" 7 "$(printf '%s\n' "$rows" | grep -c 'upstream-')"
-  fi
+  same "the first seven rows are the timed probes" 7 "$(printf '%s\n' "$rows" | head -n 7 | grep -c 'upstream-')"
+  same "no timed probe comes after them" 7 "$(printf '%s\n' "$rows" | grep -c 'upstream-')"
   same "the every-group row of workflow_test.sh is among the first fifteen" 1 "$(printf '%s\n' "$rows" | head -n 15 | grep -c 'workflow: tools/workflow_test.sh passes every group')"
 }
 
