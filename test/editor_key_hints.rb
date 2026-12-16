@@ -148,6 +148,8 @@ module EditorKeyHintsTest
       ["the leader hints show after the delay", ["", 24, "<Space>", 1, "w  +windows"], [1, "␣ leader", true]],
       ["the leader hints name the quit group", ["", 24, "<Space>", 1, "q  +quit"], [1, "␣ leader", true]],
       ["the leader hints name the docs group", ["", 24, "<Space>", 1, "d  +docs"], [1, "␣ leader", true]],
+      ["the leader hints name the files group", ["", 24, "<Space>", 1, "f  +files"], [1, "␣ leader", true]],
+      ["the leader hints name the buffers group", ["", 24, "<Space>", 1, "b  +buffers"], [1, "␣ leader", true]],
       ["the leader hints describe the palette", ["", 24, "<Space>", 1, "p  Command palette"], [1, "␣ leader", true]],
       # Scenario "Group hints list actions".
       ["a group lists its actions", ["", 24, "<Space>w", 1, "s  Split window"], [1, "␣w windows", true]],
