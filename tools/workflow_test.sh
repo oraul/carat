@@ -4795,6 +4795,46 @@ group_stages_generators_docs() {
   expect "stages-generators-docs: workflow.md step 5 says the two reds are caught before the push" 0 '^ok$' has "$w" 'the jobs `generators` and `scan` no longer fail only after the push'
 }
 
+# The change verify-speed, theme 7 (the groups gone-memo-hit, gone-memo-key,
+# gone-memo-refused, gone-memo-kinds, gone-memo-dirty, and gone-memo-docs, run
+# by name from rows of tools/tools_test.sh): the tdd proof of a gone task
+# (a search that exits 1 at HEAD) keeps its verdict like a test pair's, so a
+# search that compiles runs once a commit, not once a proof.
+# gone_repo DIR COUNT TASKS...: a repository whose change c holds the task
+# lines TASKS (one an argument each) and whose search.sh appends a line to the
+# file COUNT and exits with its first argument, 1 without one; build/ and tmp/
+# are ignored as the project's are.
+gone_repo() {
+  gd=$1
+  gc=$2
+  shift 2
+  rm -rf "$gd" && mkdir -p "$gd" && cd "$gd" && git_q init -q && printf 'build/\ntmp/\n' > .gitignore && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'echo r >> "%s"\nexit "${1:-1}"\n' "$gc" > search.sh
+  mkdir -p openspec/changes/c
+  printf '# Tasks\n\n' > openspec/changes/c/tasks.md
+  for t in "$@"; do printf '%s\n' "$t" >> openspec/changes/c/tasks.md; done
+  commit_all "docs: tasks and search"
+  cd "$root"
+}
+# gone_tdd DIR [ID]: tdd of the change c in DIR, its state beside it.
+gone_tdd() { (cd "$1" && BASE=base WORKFLOW_STATE="$1-state" sh "$wsh" tdd c ${2:-}); }
+# gone_files DIR: the verdicts the memo of DIR holds.
+gone_files() { ls "$1/build/workflow/memo" 2> /dev/null | wc -l | tr -d ' '; }
+
+# A second tdd at the same HEAD runs the search no more and confirms the task
+# from the memo, which holds one verdict.
+gone_hit() {
+  gone_repo "$1" "$1.count" "- [x] 1.1 the code is gone (gone: sh search.sh)"
+  gone_tdd "$1" > "$1.out1" 2>&1
+  r1=$(memo_runs "$1.count")
+  gone_tdd "$1" > "$1.out2" 2>&1
+  printf 'runs1=%s runs2=%s files=%s %s %s\n' "$r1" "$(memo_runs "$1.count")" "$(gone_files "$1")" "$(cat "$1.out1")" "$(cat "$1.out2")"
+}
+
+group_gone_memo_hit() {
+  expect "gone-memo-hit: a second tdd at the same head runs the search no more, the memo holds one verdict, and both runs confirm" 0 '^runs1=1 runs2=1 files=1 confirmed 1\.1 \(gone\) confirmed 1\.1 \(gone\)$' gone_hit "$work/gone-hit"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.
