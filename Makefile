@@ -756,7 +756,7 @@ spec-validate:
 spec-update:
 	$(OPENSPEC) update
 
-# The prune of the compile cache (tools/cache_prune.sh), run by hand.
+## cache-prune: by hand only, remove the objects of SPINEL_CACHE_DIR whose access time is older than CACHE_DAYS days (default 7); it refuses while a compile uses the cache and on a mount with noatime, and no step of the workflow runs it (tools/cache_prune.sh)
 cache-prune:
 	@sh tools/cache_prune.sh "$(SPINEL_CACHE_DIR)" "$(CACHE_DAYS)"
 
@@ -767,6 +767,6 @@ help:
 	@echo "Carat targets:"
 	@grep -E '^## [a-z-]+:' $(MAKEFILE_LIST) | sed -E 's/^## ([a-z-]+): (.*)/  \1\t\2/' | expand -t 16
 	@echo
-	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  PARTS=\"$(PARTS)\"  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
+	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CACHE_DAYS=$(CACHE_DAYS)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  PARTS=\"$(PARTS)\"  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
 .PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build dev-bench run install pack clean test test-build $(SHARD_TARGETS) test-run test-one test-timing lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check cache-prune tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
