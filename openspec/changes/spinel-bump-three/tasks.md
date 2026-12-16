@@ -48,3 +48,9 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 
 - [ ] 12.1 Confirm each support the request names at the new pin with a reduced probe and record the probes and what they printed in this change's design [sprint 4] (test: sh tools/spinel_pin_test.sh support-probes)
 - [ ] 12.2 Adopt each support where it makes carat's code simpler, each with a row that fails before the rewrite, and list every place adopted and every candidate left with its reason in this design, none past ALLOC_BUDGET, SCENARIO_BUDGETS or ANALYSIS_ROUNDS [sprint 4] (test: sh tools/spinel_pin_test.sh adopt-places)
+
+## 13. The tasks of the earlier run
+
+The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's history, and the check of the commit scopes (guard lows) reads each scope as a task of this tasks.md. Delivered last, so that the tasks they duplicate are done first.
+
+- [ ] 13.1 Name each scope of the earlier run's commits (1.1 to 1.5, 2.1 to 2.4, 3.1 to 3.3, 4.1, 5.1 to 5.5) in this tasks.md as a record: a (dup-of: ID) of the task of themes 7 to 12 that redoes it (design.md, Earlier run at 5d4a2888, names which), or a (gone: COMMAND) where its code is gone from main's tree, with no new test and no commit of those scopes [sprint 4] (test: sh tools/guard_lows_test.sh commit-scopes)
