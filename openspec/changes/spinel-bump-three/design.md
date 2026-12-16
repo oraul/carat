@@ -66,6 +66,12 @@ What the steps showed besides their seconds: every step but tools-test and gates
 
 The newest commit of Spinel's default branch moved while the gate ran (f976066d2fce9440c8d15508871e66d027601a25, 2026-12-16 10:23 UTC), as it does every hour; a gate must be measured at the commit it pins, so the pin of this change is the commit measured, which task 7.2 records, and a later commit is a later bump.
 
+## The two-argument slices at the pin
+
+At 22c7b3d31bb98d5a77fa637f91d336e591135688, with the toolchain of this worktree, from the head after tasks 8.3 and 8.2, `make test-build` compiles the four shards of the runner in 108 s with no C compiler failure and no refusal of `--strict-rbs`; the log holds no line about a slice or a versioned entry. The failure of task 8.1 on `sp_MessageHistory_initialize_entry1` came from a two-argument slice of carat/domain/manifest_check.rb reaching a record with its own initialize through the alias of the test; with the alias gone, no slice of an untyped receiver reaches the new of a record whose versioned entry stores an integer into a pinned array, in any of the four shards.
+
+- Verdict: none is left, since the alias of the message history was the only way in; no receiver of a two-argument slice needed a type beyond what main already typed (ManifestCheck.check_actions).
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
