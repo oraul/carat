@@ -90,3 +90,8 @@ The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's h
 - [x] 16.2 Two blank lines in a row in tools_test.sh fail the tools-test-blank-line group: delete one of the two, the group naming the line of each second blank line (finding: Two blank lines in a row in tools_test.sh fail the tools-test-blank-line group) [review] (test: sh tools/tools_backlog_test.sh tools-test-blank-line)
 - [x] 16.3 Lines added to the first 406 lines of deferred.md fail the plan-deferred-move pins: the entries need the Figures bullets, so the pin follows the line of the 30th From line, a row says so, and its history row still holds (finding: Lines added to the first 406 lines of deferred.md fail the plan-deferred-move pins) [review] (test: sh tools/workflow_test.sh plan-deferred-move)
 - [x] 16.4 Position.sure rule misses a call written without parentheses: match Position.sure followed by a non-identifier character, with rows for the forms (finding: Position.sure rule misses a call written without parentheses) [review] (test: make test-one T=test/lint_class_methods_calls.rb)
+
+## 17. Verify fixes
+
+- [ ] 17.1 Make the plans-into-deferred group follow the plan of spinel-bump-three to its archive path: the entry cites exactly one of the open and the dated archive path, and that file exists (test: sh tools/workflow_test.sh plans-into-deferred)
+- [ ] 17.2 Count only the exact probe rows in the group order check of tools_speed_test.sh, so the rows of the upstream-pin group are no timed probe, with a stub toolchain on its PATH (test: sh tools/tools_speed_test.sh order)
