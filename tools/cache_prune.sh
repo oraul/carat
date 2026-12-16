@@ -2,7 +2,7 @@
 # The prune of the shared compile cache (make cache-prune), run by hand.
 # Usage: sh tools/cache_prune.sh DIR DAYS
 #   removes the objects of the cache DIR (SPINEL_CACHE_DIR) whose access time
-#   is older than DAYS days, a whole number from 1, and says the size, the
+#   is older than DAYS days, a whole number from 1 to 99999, and says the size, the
 #   number of objects, and the free space before and after. An object is a
 #   regular file objects/XX/NAME.o of the cache, as Spinel lays them out: the
 #   cache directory, its objects directory and their subdirectories stay, and
@@ -19,15 +19,17 @@
 #   tests). Under relatime the kernel moves an access time forward at most once
 #   a day, so access times are day-grained and the cutoff is DAYS and one more
 #   day.
-# Exit: 0 pruned, 1 refused (nothing removed), 2 a bad argument.
+#   It ends with status 1 and says it failed when find cannot list the objects
+#   or rm cannot remove one, and says the count removed only after the rm passed.
+# Exit: 0 pruned, 1 refused or failed, 2 a bad argument.
 set -u
 
 dir=${1-}
 days=${2-}
 
 case $days in
-  '' | *[!0-9]* | 0 | 0[0-9]*)
-    echo "cache-prune: the days of N must be a whole number from 1, not '$days'" >&2
+  '' | *[!0-9]* | 0 | 0[0-9]* | [0-9][0-9][0-9][0-9][0-9][0-9]*)
+    echo "cache-prune: the days of N must be a whole number from 1 to 99999, not '$days'" >&2
     exit 2 ;;
 esac
 [ -n "$dir" ] || { echo "usage: sh tools/cache_prune.sh DIR DAYS" >&2; exit 2; }
@@ -138,10 +140,17 @@ record before
 list=$(mktemp "${TMPDIR:-/tmp}/carat-cache-prune.XXXXXX")
 trap 'rm -f "$list"' EXIT
 trap 'exit 1' HUP INT TERM
-objects -amin "+$minutes" -print0 > "$list"
-removed=$(tr -cd '\0' < "$list" | wc -c | tr -d ' ')
+failed() {
+  echo "cache-prune: failed: $1" >&2
+  exit 1
+}
+objects -amin "+$minutes" -print0 > "$list" || failed "find could not list the objects, nothing was removed"
+listed=$(tr -cd '\0' < "$list" | wc -c | tr -d ' ')
 # a compile may have started while the list was made
 refuse_running
-[ "$removed" -eq 0 ] || xargs -0 rm -f -- < "$list"
+if [ "$listed" -ne 0 ]; then
+  xargs -0 rm -f -- < "$list" || failed "rm could not remove every object listed, the prune is incomplete"
+fi
+removed=$listed
 echo "cache-prune: removed $removed objects not read in $days days"
 record after
