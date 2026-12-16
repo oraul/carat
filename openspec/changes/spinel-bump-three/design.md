@@ -30,6 +30,28 @@ Main's plan.md for this change (amended on 2026-12-13) replaces the earlier run'
 - The merge of main put every file of the earlier run back to main's: SPINEL_REF at d6d4a5f0, the pin test and its rows, the notes, the workaround removals, the typed slices, and the lint rule of assignment spacing. The earlier run's code is in the branch's history.
 - The five review tasks of the earlier run are not renumbered: each answered a finding about that run's code (the lint rule of assignment spacing, the ListTree guard, the proposal and the map order), which main's tree no longer holds, and a new review round reports what still applies.
 
+## The gate
+
+The gate of the amendment of 2026-12-13 (task 7.1), measured at the commit 22c7b3d31bb98d5a77fa637f91d336e591135688 (Merge PR #15663, 2026-12-16 09:30 UTC, the newest commit of Spinel's default branch when this delivery built its toolchain), with the toolchain of this worktree (`make toolchain` at that commit, in `tmp/.toolchain` of the worktree alone), on four cores, in a scratch copy of the branch outside the worktree (a clone with the fixes the pin needs to compile: the require order of Walker, task 8.3; the alias of the test of the message history, task 8.2; the typed name lists of the header generator, task 7.5; and SPINEL_REF and the pin test moved, task 7.3), each step started cold, with an empty compile cache. The base of the comparison is main (5f3af322) at d6d4a5f06dde0e9d452227096c5278f04d82596a, measured the same way in a copy of main with the shared toolchain read only (dev-build 44 s, test-build 152 s, bench-budget 49 s, metrics 59 s there). No bound was raised: the ratios, ANALYSIS_ROUNDS, ANALYSIS_MS, the budgets, and the escape ratchet are as main has them.
+
+- analysis-budget at 22c7b3d31bb98d5a77fa637f91d336e591135688: passed, every root within 1 re-narrowing rounds: bin/carat.rb 26048.2 ms of analysis at 7 fixpoint rounds, ratio 3.99 over an_cls_facts (bound 4.4); the runner 77896.7 ms at 9 fixpoint rounds, ratio 4.95 over an_cls_facts (bound 6.2); the shard compiles of test-build stay within the same bound (shard_1 40835.4 ms, ratio 4.68; shard_2 44538.6 ms, ratio 4.82)
+- metrics-compare at 22c7b3d31bb98d5a77fa637f91d336e591135688: passed against main's measurement at d6d4a5f0, no allocation or analysis-round regression: rounds 1 and 1, total_rounds 8 and 10, settle_changed 0 and 0, write_calls 14 and 16 equal to main's (carat and runner), every allocs.* equal or lower (ddp 55.7 against 56.0, finder 369.0 against 370.0, palette 273.5 against 274.5, grep 527.5 against 528.5), analysis_ms 27670.0 against 29852.5 (carat) and 51605.0 against 66509.4 (runner)
+- verify docs-lint at 22c7b3d31bb98d5a77fa637f91d336e591135688: 8 s
+- verify build at 22c7b3d31bb98d5a77fa637f91d336e591135688: 80 s
+- verify dev-build at 22c7b3d31bb98d5a77fa637f91d336e591135688: 39 s
+- verify test-build at 22c7b3d31bb98d5a77fa637f91d336e591135688: 103 s
+- verify test-run at 22c7b3d31bb98d5a77fa637f91d336e591135688: 57 s
+- verify bench-budget at 22c7b3d31bb98d5a77fa637f91d336e591135688: 43 s
+- verify metrics at 22c7b3d31bb98d5a77fa637f91d336e591135688: 54 s
+- verify tools-test at 22c7b3d31bb98d5a77fa637f91d336e591135688: 457 s
+- verify gates at 22c7b3d31bb98d5a77fa637f91d336e591135688: 4 s
+- verify generators-check at 22c7b3d31bb98d5a77fa637f91d336e591135688: 168 s
+- Verdict: the gate holds at 22c7b3d31bb98d5a77fa637f91d336e591135688
+
+What the steps showed besides their seconds: every step but tools-test and gates passed (test-run 420 of 420; a first scratch copy with no git history and no release binary failed two test files of its own, which the clone does not). tools-test ran 1449 rows with 22 failing, and gates failed on one case, all of which are tasks of this change and none a regression of the gate: the five upstream probes whose Site lines moved (task 10.5), the seed-reruns and balloon-fixes rows that compile a test of their own and meet the refusals of tasks 9.4 and 9.5, the rows that tie the notes and the baseline figures to the pin (tasks 9.2, 9.3, 9.6, 10.1 to 10.3), the commit-scopes row (the scopes t1-1 to t5-5 of the earlier run's commits name no task of this tasks.md, which numbers its tasks from 7 since those commits stay in the history), and the cases gate (a test commit of tools/spinel_pin_test.sh without a tools_test row, which the row commit of task 7.1 answers). The escape ratchet only says to lower rows (task 9.6).
+
+The newest commit of Spinel's default branch moved while the gate ran (f976066d2fce9440c8d15508871e66d027601a25, 2026-12-16 10:23 UTC, about 30 commits later), as it does every hour; a gate must be measured at the commit it pins, so the pin of this change is the commit measured, which task 7.2 records, and a later commit is a later bump.
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
