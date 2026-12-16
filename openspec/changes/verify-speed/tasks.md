@@ -8,7 +8,7 @@
 ## 2. The tdd proof overlapping the compile stages, measured
 
 - [x] 2.1 design.md records at the pin the seconds of a verify pass, the analysis ratios, and the ratios of the seven upstream probes with and without the proof overlapping the compile stages, three runs each with the load [sprint 1] (test: sh tools/verify_speed_test.sh overlap-design)
-- [ ] 2.2 verify keeps the tdd proof after the last stage, as the verdict drop of task 2.1 says, and its report says where the proof runs [sprint 1] (test: sh tools/workflow_test.sh verify-proof-late)
+- [x] 2.2 verify keeps the tdd proof after the last stage, as the verdict drop of task 2.1 says, and its report says where the proof runs [sprint 1] (test: sh tools/workflow_test.sh verify-proof-late)
 - [ ] 2.3 docs/workflow.md step 4 says the proof runs after the last stage, never beside the compile stages, and why [sprint 1] (test: sh tools/workflow_test.sh verify-proof-late-docs)
 - [ ] 2.4 docs/deferred.md holds the overlap of the proof with the compile stages, with its figures and what makes it worth measuring again [sprint 1] (test: sh tools/verify_speed_test.sh overlap-deferred)
 
