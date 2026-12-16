@@ -268,16 +268,19 @@ module LintTest
     ""
   end
 
-  # Whether a line of code calls Position.sure, the removed helper: a name
-  # that only ends in Position, CursorPosition, is no such call, so the match
-  # starts at a character that is no part of an identifier.
+  # Whether a line of code calls Position.sure, the removed helper, written
+  # with parentheses, with a space, with a block, or with nothing after it: a
+  # name that only ends in Position, CursorPosition, is no such call, so the
+  # match starts at a character that is no part of an identifier, and a name
+  # that only starts with sure, Position.surely, is no such call either.
   #: (String) -> bool
   def self.sure_call?(code)
-    pattern = "Position.sure("
+    pattern = "Position.sure"
     at = code.index(pattern)
     until at.nil?
       before = at > 0 ? code[at - 1, 1].to_s : ""
-      return true unless before.match?(/[A-Za-z0-9_]/)
+      after = code[at + pattern.length, 1].to_s
+      return true unless before.match?(/[A-Za-z0-9_]/) || after.match?(/[A-Za-z0-9_?!]/)
       at = code.index(pattern, at + 1)
     end
     false
