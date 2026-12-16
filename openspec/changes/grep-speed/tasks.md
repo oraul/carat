@@ -14,4 +14,4 @@
 ## 3. The paste scenario of the benchmark
 
 - [x] 3.1 bench/keys.rb has a scenario that pastes a string into the grep picker as one bracketed chunk [sprint 2] (test: sh tools/grep_speed_test.sh paste-scenario)
-- [ ] 3.2 design.md records the milliseconds and allocations per key of the paste scenario after, and SCENARIO_BUDGETS holds its allocation budget one above the measured figure [sprint 2] (test: sh tools/grep_speed_test.sh paste-after)
+- [x] 3.2 design.md records the milliseconds and allocations per key of the paste scenario after, and SCENARIO_BUDGETS holds its allocation budget one above the measured figure [sprint 2] (test: sh tools/grep_speed_test.sh paste-after)
