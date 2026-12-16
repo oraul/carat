@@ -462,7 +462,7 @@ group_ci_docs() {
   same "the design says the compile cache is only read" 1 "$(printf '%s\n' "$sec" | grep -c '^- the cache: .*restore.\{20,\}')"
   same "the design says what is not measured here" 1 "$(printf '%s\n' "$sec" | grep -c '^- seconds: .*pull request.\{20,\}')"
   conv="$repo/docs/conventions.md"
-  same "conventions says the jobs checks and generators" 1 "$(grep -c 'the jobs `checks` and `generators`' "$conv")"
+  same "conventions says the jobs checks, generators, and tools" 1 "$(grep -c 'three jobs, `checks`, `generators`, and `tools`' "$conv")"
   same "conventions says spin joins them" 1 "$(grep -c 'the required job `spin`, which joins them' "$conv")"
   same "conventions says generators-check runs in the second job" 1 "$(grep -c 'make generators-check. | .*the job .generators. of CI' "$conv")"
   same "the Makefile says CI runs generators-check in a job of its own" 1 "$(grep -c 'CI runs it in the job generators beside the tests' "$repo/Makefile")"
