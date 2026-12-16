@@ -4888,6 +4888,34 @@ gone_refused() {
 group_gone_memo_refused() {
   expect "gone-memo-refused: a search that finds the code and one that did not run cleanly run again, are refused again, and are never stored" 0 '^runs1=2 runs2=4 files=0 refused 1\.1: its search still finds the code refused 1\.2: its search did not run cleanly [(]exit 2[)] $' gone_refused "$work/gone-refused"
 }
+# A gone verdict and a test pair's verdict of the same commit and command
+# never read each other: the change d holds the gone task and the change c
+# the test task, both of the command sh chk.sh, which exits 1 under GONE_MODE
+# and, at the fix commit that is HEAD, passes without it. The runs counted
+# after tdd of d (a search: 1), of c (a red and a fix: 3), of d again (none),
+# and of c again (none) show each verdict kept beside the other.
+gone_kinds() {
+  d=$1
+  rm -rf "$d" && mkdir -p "$d" && cd "$d" && git_q init -q && printf 'build/\ntmp/\n' > .gitignore && echo base > README && commit_all "chore: base" && git_q tag base
+  mkdir -p openspec/changes/c openspec/changes/d
+  printf '# Tasks\n\n- [x] 1.1 a.txt (test: sh chk.sh)\n' > openspec/changes/c/tasks.md
+  printf '# Tasks\n\n- [x] 1.1 gone (gone: sh chk.sh)\n' > openspec/changes/d/tasks.md
+  commit_all "docs: tasks"
+  printf 'echo r >> "%s.count"\ntest -z "$GONE_MODE" && test -f a.txt\n' "$d" > chk.sh && commit_all "test(t1-1): require a.txt"
+  echo a > a.txt && commit_all "feat(t1-1): add a.txt"
+  cd "$root"
+  seq=""
+  for c in d c d c; do
+    if [ "$c" = d ]; then (cd "$d" && GONE_MODE=1 BASE=base WORKFLOW_STATE="$d-state-$c" sh "$wsh" tdd d) > /dev/null 2>&1
+    else (cd "$d" && BASE=base WORKFLOW_STATE="$d-state-$c" sh "$wsh" tdd c) > /dev/null 2>&1; fi
+    seq="$seq $(memo_runs "$d.count")"
+  done
+  echo "runs:$seq"
+}
+
+group_gone_memo_kinds() {
+  expect "gone-memo-kinds: a gone verdict and a test verdict of the same commit and command stay beside each other, neither read for the other" 0 '^runs: 1 3 3 3$' gone_kinds "$work/gone-kinds"
+}
 
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
