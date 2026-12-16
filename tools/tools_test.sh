@@ -2263,6 +2263,39 @@ expect "spinel pin: a directory without the change's tasks fails the sprint-tags
 
 expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-two$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
+# The gate group: the design of the change records, under ## The gate, the
+# analysis budget, the metrics comparison, and the seconds of every verify
+# step at one commit, and a verdict; SPINEL_REF may leave the old pin only
+# when the verdict says the gate holds.
+expect "spinel pin: a directory without the change's design fails the gate group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+gate_commit=0123456789abcdef0123456789abcdef01234567
+gate_design() {
+  # gate_design DIR BUILD_SECONDS VERDICT: a Makefile pinning the old Spinel
+  # and a design whose gate lines name one commit, the build taking BUILD_SECONDS
+  mkdir -p "$1/openspec/changes/spinel-bump-three"
+  printf 'spinel-rev:\n\t@echo d6d4a5f06dde0e9d452227096c5278f04d82596a\n' > "$1/Makefile"
+  {
+    printf '# Design\n\n## The gate\n\n'
+    printf -- '- analysis-budget at %s: passed, every root within 1 re-narrowing rounds, ratio 3.99\n' "$gate_commit"
+    printf -- '- metrics-compare at %s: passed, no allocation or analysis-round regression\n' "$gate_commit"
+    for step in docs-lint dev-build test-build test-run bench-budget metrics tools-test gates generators-check; do
+      printf -- '- verify %s at %s: 60 s\n' "$step" "$gate_commit"
+    done
+    printf -- '- verify build at %s: %s s\n' "$gate_commit" "$2"
+    printf -- '- Verdict: %s\n' "$3"
+  } > "$1/openspec/changes/spinel-bump-three/design.md"
+}
+mkdir -p "$work/spinel_gate_ok" "$work/spinel_gate_slow" "$work/spinel_gate_failed" "$work/spinel_gate_bare"
+gate_design "$work/spinel_gate_ok" 80 "the gate holds at $gate_commit"
+expect "spinel pin: a design recording the gate that holds passes the gate group" 0 '^ok   spinel pin: gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_ok" "$here/spinel_pin_test.sh"
+gate_design "$work/spinel_gate_slow" 700 "the gate holds at $gate_commit"
+expect "spinel pin: a verify step over 600 s fails the gate group" 1 '^fail: verify build took 700 s, over the 600 s of the gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_slow" "$here/spinel_pin_test.sh"
+gate_design "$work/spinel_gate_failed" 80 "the gate fails at $gate_commit"
+expect "spinel pin: a failed gate with no entry in docs/deferred.md fails the gate group" 1 '^fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-three failed$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_failed" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_gate_bare/openspec/changes/spinel-bump-three"
+printf '# Design\n\n## Decisions\n' > "$work/spinel_gate_bare/openspec/changes/spinel-bump-three/design.md"
+expect "spinel pin: a design with no section ## The gate fails the gate group" 1 '^fail: .* holds no section ## The gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
 expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope
