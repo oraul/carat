@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1090,7 +1090,39 @@ group_prune_warm() {
   done
   same "the figures give one reading" 1 "$(lines '^- reading: ')"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm}
+
+# group_prune_by_hand: nothing calls the prune of the compile cache but a hand:
+# no step of deliver.js (Prepare included) or of tools/workflow.sh, no agent,
+# command, skill, or setting under .claude, no workflow of CI, no other tools
+# script, and no target of the Makefile (a stage list, a prerequisite, a
+# recipe) names make cache-prune or tools/cache_prune.sh, and docs/workflow.md
+# says no step of the workflow prunes the cache, which waits for the user.
+group_prune_by_hand() {
+  hits=$(cd "$root" && grep -r -l -E 'cache-prune|cache_prune' .claude .github tools 2> /dev/null | sort | tr '\n' ' ')
+  same "only the script and its rows name the prune under .claude, .github, and tools" "tools/cache_prune.sh tools/verify_speed_test.sh " "$hits"
+  for f in .claude/workflows/deliver.js tools/workflow.sh tools/workflow_guard.sh tools/gates.sh tools/agent_guard.sh tools/tools_scope.sh tools/tools_ci.sh tools/job_pool.sh .github/workflows/ci.yml .github/workflows/main.yml .claude/settings.json; do
+    same "$f does not name the prune" 0 "$(grep -c -E 'cache-prune|cache_prune' "$root/$f")"
+  done
+  same "no agent, command, or skill names the prune" 0 "$(grep -r -c -E 'cache-prune|cache_prune' "$root/.claude/agents" "$root/.claude/commands" "$root/.claude/skills" | awk -F: '{ n += $2 } END { print n + 0 }')"
+  # Prepare is the step that links the shared cache: it only links it
+  prep=$(awk '/Prepare/ { on = 1 } on { print } /preflight/ && on { exit }' "$root/.claude/workflows/deliver.js")
+  same "the Prepare step of deliver.js is found" yes "$([ -n "$prep" ] && echo yes || echo no)"
+  same "Prepare does not prune" 0 "$(printf '%s\n' "$prep" | grep -c -i 'prune')"
+  # the Makefile: the phony list and the target's own line are the only places
+  mk=$(grep -v '^[[:space:]]*#' "$root/Makefile" | grep -E 'cache-prune|cache_prune')
+  same "the Makefile names the prune on three lines" 3 "$(printf '%s\n' "$mk" | grep -c .)"
+  same "one of them is the phony list" 1 "$(printf '%s\n' "$mk" | grep -c -E '^[.]PHONY: ')"
+  same "one is the target, with no prerequisite" 1 "$(printf '%s\n' "$mk" | grep -c -x 'cache-prune:')"
+  same "one is its recipe, the script on the directory and the days" 1 "$(printf '%s\n' "$mk" | grep -c -x -F -e "$(printf '\t')@sh tools/cache_prune.sh \"\$(SPINEL_CACHE_DIR)\" \"\$(CACHE_DAYS)\"")"
+  for var in CHECK_STAGES FAST_STAGES PARTS; do
+    same "$var does not hold the prune" 0 "$(sed -n "s/^$var *:\\{0,1\\}[?]\\{0,1\\}= //p" "$root/Makefile" | grep -c 'cache-prune')"
+  done
+  same "no target takes the prune as a prerequisite" 0 "$(grep -c -E '^[a-zA-Z$(][^:=]*:[^=]*[[:space:]]cache-prune' "$root/Makefile" | tr -d ' ')"
+  # the documents say it
+  wf=$(grep -c -E 'No step of the workflow prunes the compile cache: `make cache-prune` runs only when the user asks for it, by hand[.]' "$root/docs/workflow.md")
+  same "docs/workflow.md says no step prunes the cache and the user asks for it" 1 "$wf"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1110,6 +1142,7 @@ for g in $groups; do
     prune-noatime) group_prune_noatime ;;
     prune-bounds) group_prune_bounds ;;
     prune-warm) group_prune_warm ;;
+    prune-by-hand) group_prune_by_hand ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
