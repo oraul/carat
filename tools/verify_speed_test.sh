@@ -6,7 +6,7 @@
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
-#         ci-tools-design ci-tools-docs
+#         ci-tools-design ci-tools-docs generators-design
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -343,7 +343,36 @@ group_ci_tools_docs() {
   same "it no longer says spin runs after both" 0 "$(has 'after both')"
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs}
+# group_generators_design: the design says which of the three CI reds the
+# council counted (generators-check twice on rbs-tests, the job scan on
+# readme-demo) the new rules catch, each with the rule that catches it, says
+# why the Makefile is not among the paths, and records three runs of
+# generators-check at the pin with the load, and the seconds it adds, as the
+# least and the most of those runs.
+group_generators_design() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  sec=$(section "$d" "generators-check in the stages")
+  same "the design has the section generators-check in the stages" 1 "$([ -n "$sec" ] && echo 1 || echo 0)"
+  red() { printf '%s\n' "$sec" | grep -E "^- red $1: "; }
+  for n in 1 2 3; do
+    same "red $n is one line saying what catches it" 1 "$(red $n | grep -c -E ' caught by ')"
+  done
+  same "red 1 names its job and the file the rule reads" 1 "$(red 1 | grep -c -E '151181277799.*test/lint\.rb')"
+  same "red 2 names its job and the file the rule reads" 1 "$(red 2 | grep -c -E '151203249711.*test/lint\.rb')"
+  same "red 3 is caught by the scan of the push preflight" 1 "$(red 3 | grep -c -E 'readme-demo.*caught by .*preflight push')"
+  same "the design says why the Makefile is not among the paths" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- the Makefile: not in the rule, because ')"
+  secs=""
+  for n in 1 2 3; do
+    same "run $n of generators-check holds its seconds and its load" 1 "$(printf '%s\n' "$sec" | grep -c -E "^- run $n: [0-9]+ s, load [0-9]+[.][0-9]+, Spinel d6d4a5f0\$")"
+    secs="$secs $(printf '%s\n' "$sec" | sed -n "s/^- run $n: \([0-9][0-9]*\) s, load.*/\1/p")"
+  done
+  least=$(printf '%s\n' $secs | sort -n | head -n 1)
+  most=$(printf '%s\n' $secs | sort -n | tail -n 1)
+  same "the design says the seconds it adds, the least and the most of the runs" 1 "$(printf '%s\n' "$sec" | grep -c -x -F -e "- adds: $least to $most s a pass where it runs")"
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -353,6 +382,7 @@ for g in $groups; do
     ci-tools-spin) group_ci_tools_spin ;;
     ci-tools-design) group_ci_tools_design ;;
     ci-tools-docs) group_ci_tools_docs ;;
+    generators-design) group_generators_design ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
