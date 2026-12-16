@@ -9,7 +9,7 @@
 
 ## 2. A paste into the command line is one search and one prompt update
 
-- [ ] 2.1 A bracketed paste of N characters into the command line runs one search and one prompt update and ends with the text, cursor, highlight, and results typing the same characters gives [sprint 2] (test: make test-one T=test/editor_paste_cmdline.rb)
+- [x] 2.1 A bracketed paste of N characters into the command line runs one search and one prompt update and ends with the text, cursor, highlight, and results typing the same characters gives [sprint 2] (test: make test-one T=test/editor_paste_cmdline.rb)
 
 ## 3. The paste scenario of the benchmark
 
