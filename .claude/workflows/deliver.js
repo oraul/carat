@@ -588,6 +588,11 @@ async function verify() {
     if (r.missed) return { stop: r.output }
     return r.ok ? null : r.output.slice(-3000)
   }
+  // The proof runs after the last stage, never beside the compile stages:
+  // starting it with the first stage was measured at the pin and moved two
+  // timed upstream probes toward their bounds (the design of verify-speed,
+  // Overlap figures), so the report says where it runs.
+  say('the tdd proof runs after the last stage, its overlap with the compile stages having been measured and dropped')
   const t = await tddProof(h)
   if (t.missed) return { stop: t.output }
   if (!t.ok) {
