@@ -2351,7 +2351,6 @@ expect "spinel pin: a design recording both cc failures passes the alias-cc grou
 expect "spinel pin: a design without the MessageHistory line fails the alias-cc group" 1 "^fail: ## The cc failures at the pin has no line '- MessageHistory: ...' naming sp_MessageHistory_initialize_entry1$" sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design that does not name the pin fails the alias-cc group" 1 '^fail: ## The cc failures at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
 
-
 # The facts group: the notes say each dated fact was rechecked at the new pin
 # with a probe, the FIFO note holds what changed, and the design records what
 # each probe printed.
