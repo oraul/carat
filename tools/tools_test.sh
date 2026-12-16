@@ -3624,6 +3624,9 @@ expect "grep speed: the grep-before group passes" 0 "^ok   grep speed: grep-befo
 expect "grep speed: the grep-after group passes" 0 "^ok   grep speed: grep-after$" sh "$here/grep_speed_test.sh" grep-after
 expect "grep speed: the paste-scenario group passes" 0 "^ok   grep speed: paste-scenario$" sh "$here/grep_speed_test.sh" paste-scenario
 expect "grep speed: the paste-after group passes" 0 "^ok   grep speed: paste-after$" sh "$here/grep_speed_test.sh" paste-after
+expect "grep speed: the budget-order group passes" 0 "^ok   grep speed: budget-order$" sh "$here/grep_speed_test.sh" budget-order
+expect "grep speed: the usage-groups group passes" 0 "^ok   grep speed: usage-groups$" sh "$here/grep_speed_test.sh" usage-groups
+expect "grep speed: the rows-run group passes" 0 "^ok   grep speed: rows-run$" sh "$here/grep_speed_test.sh" rows-run
 
 settle_pool
 if [ -n "$only" ]; then
