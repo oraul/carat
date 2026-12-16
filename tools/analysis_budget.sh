@@ -6,7 +6,11 @@
 # costs the analysis extra rounds over the whole library, and the count is
 # the same on every machine for the same sources and compiler, so a root
 # that needs more than MAX_ROUNDS fails. The analysis time depends on the
-# machine, so a root slower than MAX_MS milliseconds is only a warning.
+# machine, so a root slower than MAX_MS milliseconds is only a warning. A
+# root compiled beside another compile (make dev-bench) is slowed by it, so
+# the warning says which one, from ANALYSIS_BESIDE, the root of that other
+# compile; with it empty or unset, the root was compiled alone and the warning
+# says nothing of the kind.
 #
 # A root whose report shows the pass an_settle_seed_boxes changing a slot
 # also fails: Spinel drops the seed of a signed parameter or return when an
@@ -165,7 +169,9 @@ check() {
   ratio=$(ratio_of "$report")
   echo "analysis budget: $root: analysis $ms ms, fixpoint $fixpoint rounds, re-narrowing $rounds rounds, ratio $ratio over an_cls_facts $facts ms"
   if [ "$ms" != "?" ] && awk -v a="$ms" -v m="$max_ms" 'BEGIN { exit !(a > m) }'; then
-    echo "analysis budget: warning: $root took $ms ms of analysis, more than $max_ms (machine dependent, not a failure)" >&2
+    beside=""
+    [ -z "${ANALYSIS_BESIDE:-}" ] || beside="; measured beside the compile of $ANALYSIS_BESIDE"
+    echo "analysis budget: warning: $root took $ms ms of analysis, more than $max_ms (machine dependent, not a failure$beside)" >&2
   fi
   if [ "$rounds" = "?" ]; then
     echo "analysis budget: $root: the report has no re-narrowing rounds; see $report" >&2

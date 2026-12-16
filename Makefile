@@ -182,6 +182,11 @@ TYPES_RBS    := tmp/.types/carat.rbs
 ANALYSIS_ROOTS  ?= bin/carat.rb $(TEST_RUNNER)
 ANALYSIS_ROUNDS ?= 1
 ANALYSIS_MS     ?= 30000
+# The root compiled beside the one dev-build checks, which make dev-bench sets
+# (bench/keys.rb): the ANALYSIS_MS warning of a compile that ran beside another
+# says so (tools/analysis_budget.sh), and make dev-build alone, the compile CI
+# runs, says nothing of the kind.
+ANALYSIS_BESIDE ?=
 # The regression guard of a Spinel bump: the analysis milliseconds of a
 # root over its an_cls_facts milliseconds, which fails when over the bound
 # (tools/analysis_budget.sh). A pass of the analysis that gets slower leaves
@@ -276,6 +281,10 @@ endef
 # the release build, runs with its smoke test only on a push to main
 # (.github/workflows/main.yml), pull requests smoke testing dev-build. docs-lint
 # comes right after doctor: it needs no build and fails in a second.
+# dev-bench, dev-build and bench-budget side by side in one make -j 2, is no
+# stage: CHECK_STAGES, FAST_STAGES, and CI keep naming both of its targets, so
+# every check stays in every list, and the target is for a hand that wants the
+# two compiles at once (docs/deferred.md holds naming it in the lists).
 # generators-check follows the tests: it copies the tree, runs the five
 # generators there, and compiles, lints, and tests the copy, so it takes a
 # second full analysis of the library; it is not one of FAST_STAGES, the push
@@ -459,7 +468,11 @@ build:
 ## dev-build: compile the editor bin/carat.rb with the development flags (-O TEST_OPT, --incremental) into build/dev/carat, the binary CI's smoke test runs on pull requests (make test-run CARAT_BIN=build/dev/carat); make build stays the release build; it skips the compile when the binary is up to date (build/dev/carat.stamp, tools/up_to_date.sh)
 dev-build:
 	$(call dev_compile,dev-build,bin/carat.rb,$(DEV_BIN),bin/carat.rb did not compile,stamped)
-	$(ANALYSIS_BOUNDS) $(call ratio_repeat,bin/carat.rb,$(DEV_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
+	ANALYSIS_BESIDE="$(ANALYSIS_BESIDE)" $(ANALYSIS_BOUNDS) $(call ratio_repeat,bin/carat.rb,$(DEV_BIN)) sh tools/analysis_budget.sh --check $(ANALYSIS_ROUNDS) $(ANALYSIS_MS) bin/carat.rb $(DEV_BIN).timing
+
+## dev-bench: make dev-build and make bench-budget side by side, in one make -j 2 (the editor and the key benchmark, each compiled and checked as its own target does, a failure or a warning of either failing this one, and the ANALYSIS_MS warning of bin/carat.rb saying it was measured beside the compile of bench/keys.rb); it is no stage, the stage lists and CI name dev-build and bench-budget; at d6d4a5f0 a pass took 38 s against 72 s one after the other (the design of the change verify-speed, Joint figures)
+dev-bench:
+	@$(MAKE) --no-print-directory -j 2 --output-sync=target ANALYSIS_BESIDE=bench/keys.rb dev-build bench-budget
 
 ## run: build and run the editor on FILE (default README.md), e.g. make run FILE=path/to/file
 run:
@@ -750,4 +763,4 @@ help:
 	@echo
 	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  PARTS=\"$(PARTS)\"  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build run install pack clean test test-build $(SHARD_TARGETS) test-run test-one test-timing lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build dev-bench run install pack clean test test-build $(SHARD_TARGETS) test-run test-one test-timing lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
