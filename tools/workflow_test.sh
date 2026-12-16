@@ -4656,6 +4656,36 @@ group_verify_proof_late_docs() {
   expect "verify-proof-late-docs: workflow.md says when it is measured again" 0 '^ok$' has "$w" 'the measurement is made again once the timed probes are scoped by path'
 }
 
+# The change verify-speed, theme 4 (the groups stages-generators,
+# stages-generators-tools, stages-generators-kept, and stages-generators-docs,
+# run by name from rows of tools/tools_test.sh): workflow.sh stages adds
+# generators-check, which CI runs and the local stages did not, when the diff
+# touches what the generators or their check read: tools/new.sh,
+# tools/generators_check.sh, tools/spinel/gen_respond_to_tables.rb,
+# docs/examples.md (the page of the golden examples the generators write
+# from), and test/lint.rb (the lint rule the copy of the generators runs, the
+# cause of both CI reds of rbs-tests), and under no other path.
+# stm FILE...: the stages of a change that touches the files FILE, in a
+# repository of its own.
+stm() {
+  rm -rf "$work/st" && mkdir -p "$work/st" && cd "$work/st" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  for f in "$@"; do mkdir -p "$(dirname "$f")" && echo x > "$f"; done
+  commit_all "chore: touch $*"
+  BASE=base sh "$wsh" stages
+  status=$?
+  cd "$root"
+  return $status
+}
+
+group_stages_generators() {
+  code='^build docs-lint dev-build test-build test-run generators-check bench-budget metrics tools-test gates$'
+  expect "stages-generators: carat code and tools/new.sh run generators-check after test-run" 0 "$code" stm carat/x.rb tools/new.sh
+  expect "stages-generators: carat code and tools/generators_check.sh run it" 0 "$code" stm carat/x.rb tools/generators_check.sh
+  expect "stages-generators: tools/spinel/gen_respond_to_tables.rb alone runs it, a path of carat code" 0 "$code" stm tools/spinel/gen_respond_to_tables.rb
+  expect "stages-generators: test/lint.rb alone runs it" 0 "$code" stm test/lint.rb
+  expect "stages-generators: carat code and docs/examples.md run it" 0 "$code" stm carat/x.rb docs/examples.md
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.

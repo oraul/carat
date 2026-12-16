@@ -254,6 +254,7 @@ expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[1-9][0-
 # order after a failed stage and its docs, and where the proof runs.
 expect "workflow: the verify-first groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-first verify-first-docs
 expect "workflow: the verify-proof-late groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-proof-late verify-proof-late-docs
+expect "workflow: the stages-generators group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators
 # The change verify-speed (tools/verify_speed_test.sh): the figures of its design, the CI job of
 # the tools tests, the memo of gone verdicts, and the cache prune by hand.
 expect "verify speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/verify_speed_test.sh" nope
