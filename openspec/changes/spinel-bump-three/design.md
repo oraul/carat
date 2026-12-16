@@ -91,6 +91,65 @@ The baseline of the build-time sprint (task 9.3), taken with `make build-baselin
 | 22c7b3d3 | runner | warm | 95 | 681 | 42775 | 77441 | 13861 | 35498 | 87131 | 0 | 65298478 | 697 | 1507 |
 | 22c7b3d3 | runner | edit | 91 | 691 | 42371 | 74555 | 15493 | 33053 | 83038 | 446 | 65298479 | 697 | 1487 |
 
+## The escape rows at the pin
+
+The counts of the slots of carat's own code that `--warn-widen` prints at 22c7b3d31bb98d5a77fa637f91d336e591135688, the pin, per class the ratchet counts (tools/spinel_warnings.sh), for each root a check stage compiles through the guard, from `make dev-build`, `make test-build`, and `make analysis-budget` at the head after task 9.5, with the toolchain of this worktree. The compile of bin/carat.rb prints 116 slots at the pin against 1090 at d6d4a5f0 (the build-time baseline above: the test's 1224 and 117, the runner's 2279 and 697, counted with the declared ones), so every row of the ratchet that the pin does not leave at its figure comes down to it, and the rows of tools/escape_budget.txt equal these lines, each only lowered from the rows of d6d4a5f0 (54, 4, 1, 0, 122, 74, 0, 1, 8 for bin/carat.rb, and the like for the runner and its shards). Three classes fall to 0 at every root (never-bound, synth-return, representation), the untraced-whole class by 1 to 4, and the others stay.
+
+- bin/carat.rb untraced-whole 50
+- bin/carat.rb untraced-pins 4
+- bin/carat.rb untraced-skip 1
+- bin/carat.rb untraced-other 0
+- bin/carat.rb never-bound 0
+- bin/carat.rb synth-return 0
+- bin/carat.rb skip-return 0
+- bin/carat.rb abstract-return 1
+- bin/carat.rb representation 0
+- test/runner/run_all.rb untraced-whole 206
+- test/runner/run_all.rb untraced-pins 6
+- test/runner/run_all.rb untraced-skip 1
+- test/runner/run_all.rb untraced-other 0
+- test/runner/run_all.rb never-bound 0
+- test/runner/run_all.rb synth-return 0
+- test/runner/run_all.rb skip-return 0
+- test/runner/run_all.rb abstract-return 1
+- test/runner/run_all.rb representation 0
+- test/runner/shard_1.rb untraced-whole 94
+- test/runner/shard_1.rb untraced-pins 4
+- test/runner/shard_1.rb untraced-skip 1
+- test/runner/shard_1.rb untraced-other 0
+- test/runner/shard_1.rb never-bound 0
+- test/runner/shard_1.rb synth-return 0
+- test/runner/shard_1.rb skip-return 0
+- test/runner/shard_1.rb abstract-return 1
+- test/runner/shard_1.rb representation 0
+- test/runner/shard_2.rb untraced-whole 99
+- test/runner/shard_2.rb untraced-pins 4
+- test/runner/shard_2.rb untraced-skip 1
+- test/runner/shard_2.rb untraced-other 0
+- test/runner/shard_2.rb never-bound 0
+- test/runner/shard_2.rb synth-return 0
+- test/runner/shard_2.rb skip-return 0
+- test/runner/shard_2.rb abstract-return 1
+- test/runner/shard_2.rb representation 0
+- test/runner/shard_3.rb untraced-whole 108
+- test/runner/shard_3.rb untraced-pins 5
+- test/runner/shard_3.rb untraced-skip 1
+- test/runner/shard_3.rb untraced-other 0
+- test/runner/shard_3.rb never-bound 0
+- test/runner/shard_3.rb synth-return 0
+- test/runner/shard_3.rb skip-return 0
+- test/runner/shard_3.rb abstract-return 1
+- test/runner/shard_3.rb representation 0
+- test/runner/shard_4.rb untraced-whole 101
+- test/runner/shard_4.rb untraced-pins 5
+- test/runner/shard_4.rb untraced-skip 1
+- test/runner/shard_4.rb untraced-other 0
+- test/runner/shard_4.rb never-bound 0
+- test/runner/shard_4.rb synth-return 0
+- test/runner/shard_4.rb skip-return 0
+- test/runner/shard_4.rb abstract-return 1
+- test/runner/shard_4.rb representation 0
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
