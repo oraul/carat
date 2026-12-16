@@ -4598,8 +4598,9 @@ group_stage_flag_docs() {
 }
 
 # The groups of the change verify-speed run by name, from the rows of
-# tools/tools_test.sh (the one section "verify speed" that names them), so the
-# default run of this script does not run them twice: verify-first verify-first-docs.
+# tools/tools_test.sh (the one that names them beside the row of this script's
+# default list), so the default run does not run them twice: verify-first
+# verify-first-docs.
 # The change verify-speed, rank 2 of the bottleneck council: verify runs the
 # stage that failed the last pass first, so a fix that fails again gets its
 # verdict before the stages it did not touch run, and the pass counts only
