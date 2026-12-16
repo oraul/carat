@@ -52,12 +52,12 @@ module Carat
         @failure = ""
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "container list"
       end
@@ -78,7 +78,7 @@ module Carat
 
       # Starts the job and reads it to its end, then its exit status;
       # answers the output.
-      # @rbs skip
+      #: () -> String
       def run
         @output = @processes.begin_job(@argv, {})
         output = @output
@@ -117,7 +117,7 @@ module Carat
       end
 
       # Tells the listener each container, then the end.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         unless @failure.empty?
           @listener.done(@failure)

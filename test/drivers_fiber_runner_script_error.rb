@@ -18,13 +18,13 @@ module DriversFiberRunnerScriptErrorTest
       @in_apply = in_apply
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       raise NotImplementedError, "not done" unless @in_apply
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       raise NotImplementedError, "not done" if @in_apply
     end

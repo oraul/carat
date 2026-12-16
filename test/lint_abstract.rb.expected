@@ -1,0 +1,15 @@
+ok   a base with parameter pins and no return is refused
+ok   a base with a whole signature passes
+ok   a base with a return pin beside its parameter pins passes
+ok   a base marked skip is refused
+ok   a method of a class with a superclass is no base
+ok   a method that does more than raise is no abstract method
+ok   a method that does not raise passes
+ok   a nested class is read by its own line
+ok   a test program is read as carat is
+ok   a bench program is read as carat is
+ok   a base held in ABSTRACT_UNSIGNED passes
+ok   the same name in another file is refused
+ok   a held entry whose method is signed fails
+ok   a held entry whose method is gone fails
+lint_abstract: 14 passed, 0 failed

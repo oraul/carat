@@ -77,12 +77,17 @@ module SmokeEditorTest
 
   # What a hostile session drew and how it ended.
   class HostileRun < Struct.new(:out, :code, keyword_init: true)
+    # @rbs @out: String
+    # @rbs @code: Integer
   end
 
   # What one session drew at a terminal: the escape sequences the status
   # bar's file name (StatusLine) and its file type (StatusLineDim) were
   # written after.
   class BarRun < Struct.new(:name, :quiet, :code, keyword_init: true)
+    # @rbs @name: String
+    # @rbs @quiet: String
+    # @rbs @code: Integer
   end
 
   # The escape sequence written last before the first word at or after
@@ -128,6 +133,8 @@ module SmokeEditorTest
 
   # What a run without a terminal wrote to its standard error and how it ended.
   class PlainRun < Struct.new(:err, :code, keyword_init: true)
+    # @rbs @err: String
+    # @rbs @code: Integer
   end
 
   # Runs the editor on one or two file arguments with its standard input at

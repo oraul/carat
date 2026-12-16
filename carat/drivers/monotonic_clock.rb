@@ -5,7 +5,7 @@ module Carat
     # The process's monotonic clock.
     class MonotonicClock < Ports::ClockPort
       # Returns seconds from an arbitrary start as a Float.
-      # @rbs skip
+      #: () -> Float
       def now
         Process.clock_gettime(Process::CLOCK_MONOTONIC)
       end

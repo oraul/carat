@@ -26,7 +26,7 @@ module PluginsExplorerGitNarrowTest
     end
 
     # Returns a Response with the entry names.
-    # @rbs path: String
+    #: (String) -> Carat::PluginApi::Response
     def list_dir(path)
       Carat::PluginApi::Response.listing(@files.list(path))
     end

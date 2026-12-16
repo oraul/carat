@@ -6,7 +6,7 @@ On 2026-12-14 the user asked "Do also a check if nothing escaped from adding rbs
 
 ## What Changes
 
-The plan is `openspec/changes/rbs-escapes/plan.md`, 5 tasks, delivered on branch chore/rbs-escapes after use-case-readers merges:
+The plan is `openspec/changes/rbs-escapes/plan.md`, 5 tasks, delivered on branch chore/rbs-escapes, by the user's order of 2026-12-15 right after make-test-workflow and before verify-speed and use-case-readers (design, Context):
 
 - classify every counted-apart slot by cause;
 - pin every record member, and make lint fail an unpinned one;

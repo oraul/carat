@@ -324,10 +324,7 @@ module Carat
         # read-cap note, and a failed status's sentence one dim token over
         # the whole line, empty states with no cursor-row fill; any other
         # line of the panel stays plain.
-        # @rbs filetype: String
-        # @rbs text: String
-        # @rbs state: Integer
-        # @rbs tokens: Array[Integer]
+        #: (String, String, Integer, Array[Integer]) -> Integer
         def tokenize(filetype, text, state, tokens)
           state = DiffTokens.tokenize(text, state, tokens, @groups)
           if state == DiffTokens::PLAIN

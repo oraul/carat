@@ -28,16 +28,14 @@ module PluginsProgramTaskLimitTest
       @killed = []
     end
 
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_capture(argv, environment)
       path = "#{DIR}/spill.txt"
       File.write(path, @text)
       File.open(path, "r")
     end
 
-    # @rbs output: IO
-    # @rbs kill: bool
+    #: (IO, bool) -> void
     def end_capture(output, kill)
       output.close
       @killed << kill
@@ -58,12 +56,12 @@ module PluginsProgramTaskLimitTest
       @environment = {}
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @read.read(@argv, @environment)
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
   end

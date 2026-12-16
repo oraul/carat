@@ -63,7 +63,7 @@ module Carat
 
       # Returns the terminate flag, set by terminate or by reaching the
       # poll limit.
-      # @rbs skip
+      #: () -> bool
       def terminated?
         @polls += 1
         @resized = true if @polls == @resize_at
@@ -72,7 +72,7 @@ module Carat
       end
 
       # Returns the resize flag.
-      # @rbs skip
+      #: () -> bool
       def resized?
         @resized
       end

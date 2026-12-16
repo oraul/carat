@@ -56,6 +56,7 @@ module Carat
       # Returns a Response.
       # @rbs buffer: Integer
       # @rbs edits: Array[untyped] # the edit list is the plugin API's
+      # @rbs return: PluginApi::Response
       def edit_buffer(buffer, edits)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -76,6 +77,7 @@ module Carat
       # @rbs width: Integer
       # @rbs lines: Array[String]
       # @rbs bindings: untyped # keymap lines a plugin gives, checked as strings
+      # @rbs return: PluginApi::WindowResponse
       def open_scratch(title, side, width, lines, bindings)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -83,8 +85,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs title: String
-      # @rbs lines: Array[String]
+      #: (String, Array[String]) -> PluginApi::Response
       def set_scratch_lines(title, lines)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -92,8 +93,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs title: String
-      # @rbs row: Integer
+      #: (String, Integer) -> PluginApi::Response
       def mark_scratch_row(title, row)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -101,7 +101,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs title: String
+      #: (String) -> PluginApi::Response
       def close_scratch(title)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -125,9 +125,7 @@ module Carat
       end
 
       # Returns a WindowResponse.
-      # @rbs window: Integer
-      # @rbs path: String
-      # @rbs vertical: bool
+      #: (Integer, String, bool) -> PluginApi::WindowResponse
       def open_in_split(window, path, vertical)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -135,7 +133,7 @@ module Carat
       end
 
       # Returns a WindowResponse.
-      # @rbs path: String
+      #: (String) -> PluginApi::WindowResponse
       def open_in_tab(path)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -143,7 +141,7 @@ module Carat
       end
 
       # Returns a WindowResponse.
-      # @rbs path: String
+      #: (String) -> PluginApi::WindowResponse
       def open_as_tab(path)
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -151,8 +149,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs text: String
-      # @rbs error: bool
+      #: (String, bool) -> PluginApi::Response
       def message(text, error)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -160,7 +157,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs text: String
+      #: (String) -> PluginApi::Response
       def set_status(text)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -176,9 +173,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs buffer: Integer
-      # @rbs row: Integer
-      # @rbs icon: String
+      #: (Integer, Integer, String) -> PluginApi::Response
       def place_sign(buffer, row, icon)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -186,7 +181,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs buffer: Integer
+      #: (Integer) -> PluginApi::Response
       def clear_signs(buffer)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -194,7 +189,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs skip
+      #: () -> PluginApi::Response
       def list_buffers
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -202,7 +197,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs skip
+      #: () -> PluginApi::Response
       def recent_files
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -210,7 +205,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs text: String
+      #: (String) -> PluginApi::Response
       def run_ex(text)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -218,7 +213,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs path: String
+      #: (String) -> PluginApi::Response
       def list_dir(path)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -226,8 +221,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs root: String
-      # @rbs ignore: Array[String]
+      #: (String, Array[String]) -> PluginApi::Response
       def list_files(root, ignore)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -235,8 +229,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs path: String
-      # @rbs rows: Integer
+      #: (String, Integer) -> PluginApi::Response
       def read_file(path, rows)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -260,9 +253,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs kind: String
-      # @rbs args: Array[String]
-      # @rbs label: String
+      #: (String, Array[String], String) -> PluginApi::Response
       def submit_task(kind, args, label)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -270,7 +261,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs id: Integer
+      #: (Integer) -> PluginApi::Response
       def cancel_task(id)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -280,7 +271,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs message: String
+      #: (String) -> PluginApi::Response
       def commit(message)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -288,7 +279,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs word: String
+      #: (String) -> PluginApi::Response
       def transport(word)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -296,7 +287,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs paths: Array[String]
+      #: (Array[String]) -> PluginApi::Response
       def mark_changed(paths)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -304,7 +295,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs skip
+      #: () -> PluginApi::Response
       def list_containers
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -312,8 +303,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs verb: String
-      # @rbs id: String
+      #: (String, String) -> PluginApi::Response
       def control_container(verb, id)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -321,7 +311,7 @@ module Carat
       end
 
       # Returns a LogsResponse.
-      # @rbs id: String
+      #: (String) -> PluginApi::LogsResponse
       def follow_container_logs(id)
         why = refusal
         return PluginApi::LogsResponse.failure(why) unless why.empty?
@@ -345,7 +335,7 @@ module Carat
       end
 
       # Returns a TextResponse.
-      # @rbs skip
+      #: () -> PluginApi::TextResponse
       def working_directory
         why = refusal
         return PluginApi::TextResponse.failure(why) unless why.empty?
@@ -353,7 +343,7 @@ module Carat
       end
 
       # Returns a WindowResponse.
-      # @rbs skip
+      #: () -> PluginApi::WindowResponse
       def editing_window
         why = refusal
         return PluginApi::WindowResponse.failure(why) unless why.empty?
@@ -377,9 +367,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs window: Integer
-      # @rbs row: Integer
-      # @rbs col: Integer
+      #: (Integer, Integer, Integer) -> PluginApi::Response
       def move_float(window, row, col)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -387,9 +375,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs window: Integer
-      # @rbs lines: Array[String]
-      # @rbs title: String
+      #: (Integer, Array[String], String) -> PluginApi::Response
       def set_float_lines(window, lines, title)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -397,9 +383,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs window: Integer
-      # @rbs selected: Integer
-      # @rbs spans: Array[Integer]
+      #: (Integer, Integer, Array[Integer]) -> PluginApi::Response
       def style_float(window, selected, spans)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -407,8 +391,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs window: Integer
-      # @rbs style: String
+      #: (Integer, String) -> PluginApi::Response
       def set_float_border(window, style)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -416,8 +399,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs window: Integer
-      # @rbs text: String
+      #: (Integer, String) -> PluginApi::Response
       def set_float_footer(window, text)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -433,7 +415,7 @@ module Carat
       end
 
       # Returns a FloatFrame.
-      # @rbs border: bool
+      #: (bool) -> PluginApi::FloatFrame
       def float_frame(border)
         why = refusal
         return PluginApi::FloatFrame.failure(why) unless why.empty?
@@ -441,7 +423,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs window: Integer
+      #: (Integer) -> PluginApi::Response
       def close_float(window)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -449,8 +431,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs root: String
-      # @rbs path: String
+      #: (String, String) -> PluginApi::Response
       def make_file(root, path)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -458,8 +439,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs root: String
-      # @rbs path: String
+      #: (String, String) -> PluginApi::Response
       def make_dir(root, path)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -467,9 +447,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs root: String
-      # @rbs path: String
-      # @rbs name: String
+      #: (String, String, String) -> PluginApi::Response
       def rename_path(root, path, name)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -477,8 +455,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs root: String
-      # @rbs path: String
+      #: (String, String) -> PluginApi::Response
       def delete_path(root, path)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -486,9 +463,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs id: String
-      # @rbs text: String
-      # @rbs initial: String
+      #: (String, String, String) -> PluginApi::Response
       def prompt(id, text, initial)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -496,10 +471,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs id: String
-      # @rbs text: String
-      # @rbs initial: String
-      # @rbs bindings: Array[String]
+      #: (String, String, String, Array[String]) -> PluginApi::Response
       def live_prompt(id, text, initial, bindings)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -507,7 +479,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs window: Integer
+      #: (Integer) -> PluginApi::Response
       def float_prompt(window)
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?
@@ -516,7 +488,7 @@ module Carat
       end
 
       # Returns a Response.
-      # @rbs skip
+      #: () -> PluginApi::Response
       def close_prompt
         why = refusal
         return PluginApi::Response.failure(why) unless why.empty?

@@ -11,16 +11,16 @@ require_relative "../carat/testing"
 module PortsAsyncCancelRaiseTest
   # A task whose abandon raises, then logs when it does not.
   class Raising < Carat::Domain::AsyncTask
-    # @rbs skip
+    #: () -> String
     def run
       "answer"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
 
-    # @rbs skip
+    #: () -> void
     def abandon
       raise "abandon failed"
     end
@@ -35,16 +35,16 @@ module PortsAsyncCancelRaiseTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       "answer"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
 
-    # @rbs skip
+    #: () -> void
     def abandon
       @log << "abandon"
     end

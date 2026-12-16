@@ -26,16 +26,14 @@ module Carat
 
       # Answers whether a running server of the buffer's file type
       # completes.
-      # @rbs buffer: Domain::Buffer
+      #: (Domain::Buffer) -> bool
       def ready?(buffer)
         @request.completes?(buffer.filetype)
       end
 
       # Answers the server's answer for the word, or records the word and
       # answers an empty list.
-      # @rbs buffer: Domain::Buffer
-      # @rbs row: Integer
-      # @rbs col: Integer
+      #: (Domain::Buffer, Integer, Integer) -> Domain::CompletionList
       def candidates(buffer, row, col)
         request = @request
         return request.list if request.answer_for?(buffer.id, row, col, buffer.line(row))
@@ -46,8 +44,7 @@ module Carat
       # Answers the documentation held for the candidate of the request's
       # list, recording it as picked; "" for another list, such as one the
       # menu still filters after the word was asked again.
-      # @rbs list: Domain::CompletionList
-      # @rbs index: Integer
+      #: (Domain::CompletionList, Integer) -> String
       def documentation(list, index)
         request = @request
         return "" unless list.equal?(request.list)
@@ -57,7 +54,7 @@ module Carat
       end
 
       # Answers the request shared with the language gateway.
-      # @rbs skip
+      #: () -> Domain::CompletionRequest
       def shared_request
         @request
       end

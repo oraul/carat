@@ -26,7 +26,7 @@ module Carat
       end
 
       # True: the range is the lines to mark.
-      # @rbs skip
+      #: () -> bool
       def ranged?
         true
       end

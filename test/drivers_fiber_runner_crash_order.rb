@@ -18,12 +18,12 @@ module DriversFiberRunnerCrashOrderTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       raise "run failed"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply"
     end
@@ -53,13 +53,13 @@ module DriversFiberRunnerCrashOrderTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @tasks.cancel(@id[0])
       raise "run failed"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "apply"
     end

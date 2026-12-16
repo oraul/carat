@@ -21,6 +21,9 @@ module DomainBufferListTest
   # The buffer list over a tab list whose one window shows the buffer, and
   # the state over them.
   class Lists < Struct.new(:tabs, :buffers, :state, keyword_init: true)
+    # @rbs @tabs: Carat::Domain::TabList
+    # @rbs @buffers: Carat::Domain::BufferList
+    # @rbs @state: Carat::Domain::EditorState
   end
 
   #: (Carat::Domain::Buffer) -> DomainBufferListTest::Lists

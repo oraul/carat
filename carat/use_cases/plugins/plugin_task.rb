@@ -44,27 +44,27 @@ module Carat
       end
 
       # The plugin's name.
-      # @rbs skip
+      #: () -> String
       def owner
         @plugin_name
       end
 
       # What the task is called in the port's list.
-      # @rbs skip
+      #: () -> String
       def label
         @label
       end
 
       # Waits the milliseconds, parked, and answers no text; or reads the
       # program's output.
-      # @rbs skip
+      #: () -> String
       def run
         return program if @kind == "program"
         @tasks.sleep(@milliseconds / 1000.0)
         ""
       end
 
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @requests.deliver(self, result)
       end

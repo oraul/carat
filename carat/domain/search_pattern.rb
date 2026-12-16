@@ -8,6 +8,7 @@ module Carat
     # A Data value.
     class SearchPattern < Data.define(:source, :regexp, :size, :error)
       # @rbs @source: String
+      # @rbs @regexp: untyped # a Regexp signature is not applied by Spinel
       # @rbs @size: Integer
       # @rbs @error: String
 

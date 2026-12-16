@@ -30,8 +30,7 @@ module UseCasesExTest
     end
 
     # Raises for RACED and reads the others.
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       raise ArgumentError, "No such file or directory" if path == RACED
       super(path, limit)
@@ -42,6 +41,10 @@ module UseCasesExTest
   # list and tab list, and the ex use case wired over them with a plugin
   # host with no plugins.
   class World < Struct.new(:state, :buffers, :tabs, :ex, keyword_init: true)
+    # @rbs @state: Carat::Domain::EditorState
+    # @rbs @buffers: Carat::Domain::BufferList
+    # @rbs @tabs: Carat::Domain::TabList
+    # @rbs @ex: Carat::UseCases::ExecuteEx
   end
 
   #: (untyped, Array[String], String) -> UseCasesExTest::World # a table value is mixed

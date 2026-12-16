@@ -6,7 +6,7 @@ module Carat
     # The message queue as an array: a test pushes what a server's reader
     # thread would, and the editor pops it.
     class MemoryQueue < Ports::MessageQueuePort
-      # @rbs @items: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @items: Array[Domain::ServiceMessage]
 
       #: () -> void
       def initialize
@@ -20,7 +20,7 @@ module Carat
       end
 
       # The oldest message, or nil when there is none.
-      # @rbs skip
+      #: () -> Domain::ServiceMessage?
       def pop
         return nil if @items.empty?
         message = first_message

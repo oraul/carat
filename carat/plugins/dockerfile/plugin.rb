@@ -42,10 +42,7 @@ module Carat
         end
 
         # Returns the state at the end of the line.
-        # @rbs filetype: String
-        # @rbs text: String
-        # @rbs state: Integer
-        # @rbs tokens: Array[Integer]
+        #: (String, String, Integer, Array[Integer]) -> Integer
         def tokenize(filetype, text, state, tokens)
           @tokenizer.call(text, state, tokens)
         end

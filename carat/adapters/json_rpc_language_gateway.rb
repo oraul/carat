@@ -121,7 +121,7 @@ module Carat
         @followed = ""
       end
 
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> bool
       def poll(state)
         changed = drain
         draw_published(state.options.icons)
@@ -158,7 +158,7 @@ module Carat
       # 0) runs no more: its entry is dropped and a new one launched.
       # Answers the message to show, "" when a server starts or already
       # runs.
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> String
       def start(state)
         language = state.buffer.filetype
         return no_server unless command?(language)
@@ -178,7 +178,7 @@ module Carat
       # Answers whether a request kind is owed a tick: a wanted completion
       # or documentation, a hover, definition, signature, or symbols ask
       # not yet sent, or a request in flight.
-      # @rbs skip
+      #: () -> bool
       def waiting?
         @completions.waiting? || @hovers.waiting? || @definitions.waiting? || @signatures.waiting? || @outlines.waiting?
       end
@@ -189,7 +189,7 @@ module Carat
         nil
       end
 
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> String
       def restart(state)
         stop
         i = 0

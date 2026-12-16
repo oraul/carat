@@ -56,7 +56,7 @@ class NullTerminal < Carat::Ports::TerminalPort
     [@rows, @cols]
   end
 
-  # @rbs timeout: Float
+  #: (Float) -> String?
   def read_key(timeout)
     if @queue.empty?
       @clock.advance(timeout)

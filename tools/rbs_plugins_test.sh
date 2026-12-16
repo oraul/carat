@@ -11,7 +11,7 @@
 # groups: widen-scope strict-scope git explorer containers finder tokens layer
 #         strict strict-bench pitfall-cause untyped docs deferred wired figures
 #         shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict
-#         deferred-comma pr-groups
+#         deferred-comma pr-groups archived
 # Run from the repository root. The compiling groups use the toolchain of
 # PREFIX, as the Makefile does.
 set -u
@@ -197,8 +197,24 @@ group_untyped() {
   before=${untyped%% *}
   after=${untyped#* }
   now=$(sh "$here/untyped_reasons.sh" count carat/plugins carat/plugin_api.rb carat.rb carat/version.rb)
+  # The later move of rbs-escapes (its design says why): the layer's count is
+  # the figure the line of the design records after it, and it grows by no
+  # more than the bound the design of rbs-escapes names, the four Manifest
+  # members the user decided to pin untyped with a reason.
+  later=$(sed -n 's/^- Reasoned untyped in the layer after rbs-escapes: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p' "$design")
+  same "the design records the later move of the layer's reasoned untyped" 1 "$([ -n "$later" ] && echo 1 || echo 0)"
+  [ -n "$later" ] || return
+  same "the later move starts at the figure the first one ended at" "$after" "${later%% *}"
+  later_before=${later%% *}
+  after=${later#* }
   same "the layer's reasoned untyped is the design's after" "$after" "$now"
-  same "the layer holds fewer reasoned untyped than at the start" 1 "$([ "$now" -lt "$before" ] && echo 1 || echo 0)"
+  bound=$(sed -n 's/^- Bound on the growth of the layer'"'"'s reasoned untyped: \([0-9][0-9]*\)\.$/\1/p' "$(escapes_file design.md)")
+  same "the design of rbs-escapes names the bound on the layer's growth" 1 "$([ -n "$bound" ] && echo 1 || echo 0)"
+  [ -n "$bound" ] || return
+  same "the later move grows the layer by at most the bound" 1 "$([ "$after" -le $((later_before + bound)) ] && echo 1 || echo 0)"
+  same "the layer holds at most the start plus the bound" 1 "$([ "$now" -le $((before + bound)) ] && echo 1 || echo 0)"
+  decided=$(sed -n '/^## Decided by the user$/,$p' "$(escapes_file tasks.md)")
+  same "tasks.md of rbs-escapes records the user's decision on the layer's figure" 1 "$(printf '%s\n' "$decided" | grep -c -F -e "The plugin layer's reasoned untyped goes from 8 to 10")"
   held=$(sh "$here/untyped_reasons.sh" held)
   limit=$((UNTYPED_BASE - before + now))
   same "UNTYPED_REASONS of test/lint.rb is at most $limit" 1 "$([ "$held" -le "$limit" ] && echo 1 || echo 0)"
@@ -267,6 +283,15 @@ change_file() {
   echo "openspec/changes/rbs-plugins/$1"
 }
 
+# escapes_file NAME: the path of NAME in the change rbs-escapes, open or
+# archived.
+escapes_file() {
+  for dir in openspec/changes/rbs-escapes openspec/changes/archive/????-??-??-rbs-escapes; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  echo "openspec/changes/rbs-escapes/$1"
+}
+
 # part TEXT FROM TO: the lines of TEXT after the line FROM and before the line
 # TO (the end when TO is empty).
 part() {
@@ -325,10 +350,12 @@ group_figures() {
   done
   untyped=$(printf '%s\n' "$sec" | sed -n 's/^- Reasoned untyped in the layer: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p')
   same "the design counts the reasoned untyped before and after" 1 "$([ -n "$untyped" ] && echo 1 || echo 0)"
-  if [ -n "$untyped" ]; then
-    same "the layer holds no more reasoned untyped than before" 1 "$([ "${untyped#* }" -le "${untyped%% *}" ] && echo 1 || echo 0)"
+  later=$(printf '%s\n' "$sec" | sed -n 's/^- Reasoned untyped in the layer after rbs-escapes: \([0-9][0-9]*\) before, \([0-9][0-9]*\) after$/\1 \2/p')
+  same "the design counts the later move after rbs-escapes" 1 "$([ -n "$later" ] && echo 1 || echo 0)"
+  if [ -n "$untyped" ] && [ -n "$later" ]; then
+    same "the layer held no more reasoned untyped than before, at its own change" 1 "$([ "${untyped#* }" -le "${untyped%% *}" ] && echo 1 || echo 0)"
     now=$(sh "$here/untyped_reasons.sh" count carat/plugins carat/plugin_api.rb carat.rb carat/version.rb)
-    same "the reasoned untyped after is the layer's count" "${untyped#* }" "$now"
+    same "the reasoned untyped after the later move is the layer's count" "${later#* }" "$now"
   fi
   same "the design says what the typing won back" 1 "$(printf '%s\n' "$sec" | grep -c -E '^- Analysis won back: .*re-narrowing rounds')"
 }
@@ -363,6 +390,18 @@ group_wired() {
     same "tools/tools_test.sh runs rbs_plugins_test.sh $g" 1 "$(grep -c -F -e "sh tools/rbs_plugins_test.sh $g' _" tools/tools_test.sh)"
   done
   same "tools/tools_test.sh refuses an unknown group of rbs_plugins_test.sh" 1 "$(grep -c -F -e 'sh "$here/rbs_plugins_test.sh" nope' tools/tools_test.sh)"
+}
+
+# group_archived: once the plan of a change and the change are both archived,
+# their directories end in the same name (2026-01-01-plan-rbs-escapes and
+# 2026-01-02-rbs-escapes): escapes_file reads the one of the change, never the
+# one of its plan.
+group_archived() {
+  tree="$work/archived"
+  mkdir -p "$tree/openspec/changes/archive/2026-01-01-plan-rbs-escapes" "$tree/openspec/changes/archive/2026-01-02-rbs-escapes"
+  : > "$tree/openspec/changes/archive/2026-01-01-plan-rbs-escapes/design.md"
+  : > "$tree/openspec/changes/archive/2026-01-02-rbs-escapes/design.md"
+  same "escapes_file picks the archive of the change, not of its plan" "openspec/changes/archive/2026-01-02-rbs-escapes/design.md" "$(cd "$tree" && escapes_file design.md)"
 }
 
 # group_shallow: CI checks out two commits, so a commit of main that the design
@@ -504,7 +543,7 @@ group_pr_groups() {
   done
 }
 
-groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict deferred-comma pr-groups}
+groups=${*:-widen-scope strict-scope git explorer containers finder tokens layer strict strict-bench pitfall-cause untyped docs deferred wired figures shallow pr-text generated-plugin pitfall-builtin pr-findings notes-strict deferred-comma pr-groups archived}
 for g in $groups; do
   case $g in
     widen-scope) group_widen_scope ;;
@@ -523,6 +562,7 @@ for g in $groups; do
     docs) group_docs ;;
     deferred) group_deferred ;;
     wired) group_wired ;;
+    archived) group_archived ;;
     figures) group_figures ;;
     shallow) group_shallow ;;
     pr-text) group_pr_text ;;

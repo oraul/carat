@@ -9,7 +9,7 @@ module Carat
     # shipped config/default.caratrc gives Carat's.
     class ConfigPort
       # Returns the Domain::Config.
-      # @rbs skip
+      #: () -> Domain::Config
       def load
         raise NotImplementedError, "ConfigPort#load"
       end

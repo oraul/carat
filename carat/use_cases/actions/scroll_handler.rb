@@ -23,7 +23,7 @@ module Carat
 
       # Whether the action breaks the insert session: true, as a page key
       # does in Neovim.
-      # @rbs skip
+      #: () -> bool
       def breaks_insert?
         true
       end

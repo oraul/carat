@@ -7,7 +7,7 @@ module Carat
       # list of program objects, so a class of its own with a pinned list
       # and a typed reader, which no caller hands an untyped array to.
       class NodeList
-        # @rbs @items: Array[untyped] # a list of program objects behind a typed reader
+        # @rbs @items: Array[Node]
 
         #: () -> void
         def initialize

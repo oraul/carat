@@ -22,7 +22,7 @@ module Carat
         # @rbs @show_hidden: bool
         # @rbs @ignore: Array[String]
         # @rbs @marked: String
-        # @rbs @nodes: Array[untyped] # a list of program objects behind a typed reader
+        # @rbs @nodes: Array[Node]
         # @rbs @git: GitState
         # @rbs @width: Integer
         # @rbs @dot: String

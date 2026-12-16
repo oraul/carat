@@ -90,7 +90,7 @@ module Carat
 
       # Returns the next scripted read, or nil after advancing the clock by
       # timeout when nothing is scripted.
-      # @rbs timeout: Float
+      #: (Float) -> String?
       def read_key(timeout)
         if @queue.empty?
           @clock.advance(timeout)

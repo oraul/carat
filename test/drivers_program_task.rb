@@ -30,12 +30,12 @@ module DriversProgramTaskTest
       @answers = []
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @read.read(@argv, @environment)
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @answers << result
     end

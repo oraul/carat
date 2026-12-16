@@ -528,7 +528,7 @@ module Carat
       # Runs the block with the leaf of that tab page standing as the
       # current window, a focused float left for it, then puts the
       # current tab page, window, and float focus back.
-      # @rbs skip
+      #: (Integer, Integer) { () -> Outcome } -> Outcome
       def in_window(tab_index, leaf)
         state = @state
         tab = @tabs.tab_at(tab_index)

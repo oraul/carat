@@ -123,8 +123,7 @@ module Carat
 
       # Returns the file's text, raising when it is absent, a directory,
       # special, or longer than limit, with the driver's messages.
-      # @rbs path: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> String
       def read(path, limit)
         contents(path, limit)
       end
@@ -201,7 +200,7 @@ module Carat
       end
 
       # Returns whether a file or a directory is at the path.
-      # @rbs path: String
+      #: (String) -> bool
       def exist?(path)
         k = key(path)
         @files.key?(k) || @dirs.key?(k)
@@ -209,7 +208,7 @@ module Carat
 
       # Returns the sorted names of the entries of a directory, raising
       # for a path that is not one, as the disk does.
-      # @rbs dir: String
+      #: (String) -> Array[String]
       def list(dir)
         k = key(dir)
         raise ArgumentError, "no such directory: #{dir}" unless @dirs.key?(k)
@@ -219,8 +218,7 @@ module Carat
       # Returns the sorted names of at most limit entries of a directory,
       # the first limit as children lists them (its files, then its
       # directories), raising for a path that is not one.
-      # @rbs dir: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> Array[String]
       def list_first(dir, limit)
         k = key(dir)
         raise ArgumentError, "no such directory: #{dir}" unless @dirs.key?(k)
@@ -246,7 +244,7 @@ module Carat
       # Returns the path with the links a test gave targets replaced by
       # their targets, one level each, from the root down; raises when
       # nothing is there.
-      # @rbs path: String
+      #: (String) -> String
       def real_path(path)
         current = "/"
         rest = key(path)
@@ -319,13 +317,13 @@ module Carat
       end
 
       # Returns the working directory.
-      # @rbs skip
+      #: () -> String
       def cwd
         @cwd
       end
 
       # Returns the home directory, "/home/user" unless a test moves it.
-      # @rbs skip
+      #: () -> String
       def home
         @home
       end

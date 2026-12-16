@@ -39,7 +39,7 @@ module Carat
 
       # Whether the command takes a range: true for a command that
       # resolves one itself, false here, so ExecuteEx answers E481.
-      # @rbs skip
+      #: () -> bool
       def ranged?
         false
       end

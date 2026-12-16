@@ -369,10 +369,14 @@ module LintTest
     "show" => "shows a language server on the bar, answering whether the slot changed",
     "hold" => "shows a language server waiting for :LspStart on the bar, answering whether the slot changed",
     "drain" => "handles the queued messages of the language servers, answering whether any",
+    "take_served" => "answers whether a slice changed the state since the last call, and clears it",
     "set_lsp" => "sets the lsp slot, answering whether it changed",
     "count_diagnostics" => "counts a buffer's diagnostics into the diagnostics slot, answering whether a count changed",
     "read_header" => "reads a frame's headers, answering whether they are complete",
     "refuse" => "refuses a server's stream, answering false for the caller",
+    "poll" => "reads what the language servers sent and tells them about the documents, answering whether the state changed and the screen should be redrawn",
+    "take_applied" => "takes whether a task's result was applied since the last call, and clears it",
+    "write" => "queues bytes for a child's input, answering whether the child still takes input",
     "write_bytes" => "writes to a child's input, answering whether it took them",
     "post" => "queues bytes on a child's outbox, answering whether its writer still takes them",
     "idle_work" => "submits the idle task at an idle read and ticks the port once, answering whether its slices changed the state",
@@ -1387,7 +1391,7 @@ module LintTest
   # down. A tree with more fails; type a signature or lower the number when
   # the tree has fewer. tools/untyped_reasons.sh holds the same rule with no
   # compile (docs/conventions.md).
-  UNTYPED_REASONS = 121
+  UNTYPED_REASONS = 119
 
   # Why the tree's count of reasoned untyped is over the held one, or "".
   #: (Integer, Integer) -> String
@@ -1424,17 +1428,167 @@ module LintTest
     found
   end
 
+  # The members a record declaration names: the symbols of its Data.define or
+  # Struct.new, "" for none (keyword_init: true is no member).
+  #: (String) -> Array[String]
+  def self.record_members(stripped)
+    return [] unless stripped.start_with?("class ")
+    from = stripped.index("< Data.define(")
+    from = stripped.index("< Struct.new(") if from.nil?
+    return [] if from.nil?
+    open = stripped.index("(", from)
+    return [] if open.nil?
+    inner = stripped[open + 1, stripped.length - open - 1].split(")")[0].to_s
+    names = []
+    inner.split(",").each do |part|
+      word = part.strip
+      names << word[1, word.length - 1].to_s if word.start_with?(":")
+    end
+    names
+  end
+
+  # What the rule finds for the record declared at line i, if one is: each
+  # member of it that no "# @rbs @member:" line of its class body pins, the
+  # body running to the "end" at the indent of the class line, and a record
+  # that ends on its own line having none.
+  #: (String, Array[String], Integer) -> Array[String]
+  def self.record_member_problems(path, lines, i)
+    found = []
+    stripped = lines[i].strip
+    members = record_members(stripped)
+    return found if members.empty?
+    indent = lines[i][/\A */].length
+    pinned = []
+    j = i + 1
+    # A one-line record ends on its own line and has no body to read; a
+    # trailing comment is no part of the line's code, whatever it ends in.
+    code = stripped.split(" #", 2)[0].to_s.rstrip
+    j = lines.length if code.end_with?(" end") || code.end_with?(";end")
+    while j < lines.length
+      text = lines[j].strip
+      break if text == "end" && lines[j][/\A */].length == indent
+      pinned << text if text.start_with?("# @rbs @")
+      j += 1
+    end
+    name = declared_name(stripped)
+    members.each do |member|
+      has = false
+      pinned.each { |pin| has = true if pin.start_with?("# @rbs @#{member}:") }
+      found << "#{path}:#{i + 1}: the record #{name} has no # @rbs @#{member}: pin for its member #{member}" unless has
+    end
+    found
+  end
+
+  # The abstract base methods whose return Spinel refuses to type, each as
+  # "path#name" with the reason it stays unsigned. The family of a base takes
+  # a return only when every definition declares it, and a list of program
+  # objects has no typed form Spinel applies, so these stay held here, with
+  # their figures in docs/deferred.md. An entry whose method is signed or gone
+  # fails, so the list only goes down.
+  ABSTRACT_UNSIGNED = {
+    "carat/ports/async_port.rb#running" => "an Array of Domain::RunningTask is a list of program objects, which Spinel types untyped"
+  }
+
+  # Whether the def at the line index has only a raise of NotImplementedError
+  # for its body.
+  #: (Array[String], Integer) -> bool
+  def self.raises_only?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i + 1
+    j += 1 while j < lines.length && lines[j].strip.empty?
+    return false if j >= lines.length
+    return false unless lines[j].strip.start_with?("raise NotImplementedError")
+    k = j + 1
+    k += 1 while k < lines.length && lines[k].strip.empty?
+    k < lines.length && lines[k].strip == "end" && lines[k][/\A */].length == indent
+  end
+
+  # Whether the def at the line index is in a class or module that has no
+  # superclass: the base of a family, not an override of one.
+  #: (Array[String], Integer) -> bool
+  def self.base_scope?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i - 1
+    while j >= 0
+      text = lines[j].strip
+      if !text.empty? && lines[j][/\A */].length < indent && (text.start_with?("class ") || text.start_with?("module "))
+        return !text.include?(" < ")
+      end
+      j -= 1
+    end
+    true
+  end
+
+  # Whether the comment block directly above the def at the line index holds
+  # a whole signature ("#:") or a return pin ("# @rbs return:").
+  #: (Array[String], Integer) -> bool
+  def self.return_signed?(lines, i)
+    indent = lines[i][/\A */].length
+    j = i - 1
+    while j >= 0
+      above = lines[j]
+      break unless above[/\A */].length == indent && above.strip.start_with?("#")
+      text = above.strip
+      return true if text.start_with?("#:") || text.start_with?("# @rbs return:")
+      j -= 1
+    end
+    false
+  end
+
+  # The line indexes of the abstract base methods of a file with no return
+  # signature: a def whose only statement raises NotImplementedError, in a
+  # class or module with no superclass, with no "#:" and no "# @rbs return:"
+  # line above it.
+  #: (Array[String]) -> Array[Integer]
+  def self.unsigned_abstract_lines(lines)
+    found = []
+    lines.each_with_index do |line, i|
+      next if def_name(line.strip).empty?
+      next unless raises_only?(lines, i)
+      next unless base_scope?(lines, i)
+      next if return_signed?(lines, i)
+      found << i
+    end
+    found
+  end
+
+  # What the abstract method rule finds in a file: each unsigned abstract
+  # base method that ABSTRACT_UNSIGNED does not hold, and each held entry of
+  # the file whose method is no longer one.
+  #: (String, Array[String]) -> Array[String]
+  def self.abstract_problems(path, lines)
+    found = []
+    held = []
+    unsigned_abstract_lines(lines).each do |at|
+      name = def_name(lines[at].strip)
+      if ABSTRACT_UNSIGNED.key?(path + "#" + name)
+        held << name
+      else
+        found << "#{path}:#{at + 1}: #{lines[at].strip[0, 40]} raises NotImplementedError and has no return signature: sign it with #: or # @rbs return:"
+      end
+    end
+    ABSTRACT_UNSIGNED.each do |key, why|
+      next unless key.split("#")[0] == path
+      name = key.split("#")[1].to_s
+      found << "#{path}:1: ABSTRACT_UNSIGNED holds #{name}, which is signed or gone: remove its entry" unless held.include?(name)
+    end
+    found
+  end
+
   # What the inline RBS rule finds in the lines of a file: a def with no
   # signature above it (the comment block directly above, at its indent, holds
   # a line starting with "#:" or "# @rbs"), an attr_* with no trailing "#:"
-  # type, and an untyped in a signature with no reason.
+  # type, a record member (Data.define or Struct.new) with no "# @rbs @member:"
+  # pin in its class body, an abstract base method with no return signature,
+  # and an untyped in a signature with no reason.
   #: (String, Array[String]) -> Array[String]
   def self.inline_rbs_problems(path, lines)
-    found = []
+    found = abstract_problems(path, lines)
     lines.each_with_index do |line, i|
       stripped = line.strip
       problem = untyped_reason_problem(stripped)
       found << "#{path}:#{i + 1}: #{problem}" unless problem.empty?
+      record_member_problems(path, lines, i).each { |member| found << member }
       if stripped.start_with?("def ") || stripped.start_with?("private def ") || stripped.start_with?("protected def ")
         indent = line[/\A */].length
         covered = false
@@ -2324,6 +2478,38 @@ module LintTest
       want_rows << []
     end
     t.assert_equal(want_rows, inline_rows, "an unsigned def, an attr with no type, and an untyped with no reason fail in carat/, test/, bench/, bin/, and test/runner/")
+    # A record's members: a Data.define or Struct.new member needs its
+    # "# @rbs @member:" pin in the class body, in every root the rule reads.
+    data_bare = ["module X\n", "  class Point < Data.define(:row, :col)\n", "  end\n", "end\n"]
+    data_some = ["module X\n", "  class Point < Data.define(:row, :col)\n", "    # @rbs @row: Integer\n", "  end\n", "end\n"]
+    data_all = ["module X\n", "  class Point < Data.define(:row, :col)\n", "    # @rbs @row: Integer\n", "    # @rbs @col: Integer\n", "  end\n", "end\n"]
+    struct_bare = ["class Run < Struct.new(:out, :code, keyword_init: true)\n", "end\n"]
+    struct_all = ["class Run < Struct.new(:out, :code, keyword_init: true)\n", "  # @rbs @out: String\n", "  # @rbs @code: Integer\n", "end\n"]
+    member_reasoned = ["class Box < Data.define(:value)\n", "  # @rbs @value: untyped # a plugin's table, whose empty literal a pinned type refuses\n", "end\n"]
+    member_reasonless = ["class Box < Data.define(:value)\n", "  # @rbs @value: untyped\n", "end\n"]
+    member_string = ["rows = [\"class Command < Data.define(:id)\\nend\\n\"]\n", "rows << \"Point = Struct.new(:x)\\n\"\n"]
+    member_rows = []
+    member_want = []
+    ["carat/domain/x.rb", "test/x.rb", "bench/x.rb", "bin/x.rb"].each do |where|
+      member_rows << inline_rbs_problems(where, data_bare)
+      member_rows << inline_rbs_problems(where, data_some)
+      member_rows << inline_rbs_problems(where, data_all)
+      member_rows << inline_rbs_problems(where, struct_bare)
+      member_rows << inline_rbs_problems(where, struct_all)
+      member_rows << inline_rbs_problems(where, member_reasoned)
+      member_rows << inline_rbs_problems(where, member_reasonless)
+      member_rows << inline_rbs_problems(where, member_string)
+      member_want << ["#{where}:2: the record Point has no # @rbs @row: pin for its member row", "#{where}:2: the record Point has no # @rbs @col: pin for its member col"]
+      member_want << ["#{where}:2: the record Point has no # @rbs @col: pin for its member col"]
+      member_want << []
+      member_want << ["#{where}:1: the record Run has no # @rbs @out: pin for its member out", "#{where}:1: the record Run has no # @rbs @code: pin for its member code"]
+      member_want << []
+      member_want << []
+      member_want << ["#{where}:2: untyped in a signature has no reason: end the line with ` # why` (docs/conventions.md)"]
+      member_want << []
+    end
+    t.assert_equal(member_want, member_rows, "a Data or Struct member with no pin fails in carat/, test/, bench/, and bin/; pinned, reasoned untyped, and a record in a string pass")
+    t.assert_equal([true, false, true], [untyped_reasoned?(member_reasoned[1]), untyped_reasoned?(member_reasonless[1]), untyped_reasoned?("  # @rbs @code: untyped # the exit code of a hostile run")], "a member pinned untyped with a reason is counted by the budgets")
     t.assert_equal(["", "", "the programs have 364 reasoned untyped, more than the 363 held in PROGRAM_UNTYPED_REASONS: type the signature instead"], [program_untyped_reasons_problem(362, 363), program_untyped_reasons_problem(363, 363), program_untyped_reasons_problem(364, 363)], "the count of reasoned untyped of the programs")
     t.assert_equal([true, true, true, true, false, false, false], [inline_rbs_path?("carat/domain/x.rb"), inline_rbs_path?("test/x.rb"), inline_rbs_path?("test/runner/run_all.rb"), inline_rbs_path?("bench/keys.rb"), inline_rbs_path?("tools/x.rb"), inline_rbs_path?("carat.rb"), inline_rbs_path?("test/x.rb.expected")], "the paths the inline RBS rule reads")
     t.assert_equal(["", "", "the tree has 144 reasoned untyped, more than the 143 held in UNTYPED_REASONS: type the signature instead"], [untyped_reasons_problem(142, 143), untyped_reasons_problem(143, 143), untyped_reasons_problem(144, 143)], "the count of reasoned untyped")

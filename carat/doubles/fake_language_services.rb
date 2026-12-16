@@ -17,19 +17,19 @@ module Carat
       end
 
       # Answers false: nothing changes.
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> bool
       def poll(state)
         false
       end
 
       # Answers that no server is configured.
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> String
       def start(state)
         "No language server for this buffer"
       end
 
       # Answers that no server is configured.
-      # @rbs state: Domain::EditorState
+      #: (Domain::EditorState) -> String
       def restart(state)
         "No language server for this buffer"
       end
@@ -41,7 +41,7 @@ module Carat
       end
 
       # Answers false: nothing waits.
-      # @rbs skip
+      #: () -> bool
       def waiting?
         false
       end

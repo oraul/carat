@@ -25,8 +25,7 @@ module EditorFinderGrepCancelTest
       @reads = 0
     end
 
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       @reads += 1
       super(path, limit)

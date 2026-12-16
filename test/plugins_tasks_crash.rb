@@ -22,14 +22,12 @@ require_relative "../carat/testing"
 module PluginsTasksCrashTest
   # Processes whose children raise as they start.
   class Raising < Carat::Doubles::FakeProcesses
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_capture(argv, environment)
       raise "no pipe left"
     end
 
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_job(argv, environment)
       raise "no pipe left"
     end

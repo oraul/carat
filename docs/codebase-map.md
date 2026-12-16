@@ -1571,6 +1571,9 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; snapshots only thr
 - `test/runner/shard_4.rb`
 - `test/smoke_editor.rb`
 - `test/testing_nested_table.rb`
+- `test/lint_abstract.rb`
+- `test/lint_one_line_record.rb`
+- `test/lint_record_comment.rb`
 
 ## Tools and build
 
@@ -1595,6 +1598,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `tools/up_to_date.sh`
 - `tools/tools_ci.sh`
 - `tools/load_budget.txt`
+- `tools/escape_budget.txt`
 - `tools/build_baseline.sh`
 - `tools/demo_copy.sh`
 - `tools/demo_privacy.sh`
@@ -1733,6 +1737,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/preview_thirds_review_test.sh`
 - `tools/rbs_adapters_test.sh`
 - `tools/rbs_domain_test.sh`
+- `tools/rbs_escapes_test.sh`
 - `tools/rbs_guard_test.sh`
 - `tools/rbs_helpers_test.sh`
 - `tools/rbs_plugins_test.sh`

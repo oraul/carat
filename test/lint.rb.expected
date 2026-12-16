@@ -1,4 +1,6 @@
 ok   an unsigned def, an attr with no type, and an untyped with no reason fail in carat/, test/, bench/, bin/, and test/runner/
+ok   a Data or Struct member with no pin fails in carat/, test/, bench/, and bin/; pinned, reasoned untyped, and a record in a string pass
+ok   a member pinned untyped with a reason is counted by the budgets
 ok   the count of reasoned untyped of the programs
 ok   the paths the inline RBS rule reads
 ok   the count of reasoned untyped
@@ -45,4 +47,4 @@ ok   the untyped parameter rule
 ok   the shared list rule
 ok   no lint violations
 ok   every method and attribute has an inline RBS signature
-lint: 47 passed, 0 failed
+lint: 49 passed, 0 failed

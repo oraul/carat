@@ -28,8 +28,9 @@
 #   tools/widen_origins.sh run ROOT TOP DIR FLAGS...
 #       from the root of a tree: compile ROOT with spin flags, FLAGS, and -o
 #       DIR/NAME.c, SP_TIMING=1 on, keep the log as DIR/NAME.log, and print
-#       the root, the builds of the elaboration (an_elab_points), and the
-#       count; run through make widen-origins
+#       the root, the builds of the elaboration (an_elab_points), the
+#       count, and the slots counted apart by cause (tools/spinel_warnings.sh
+#       classes); run through make widen-origins
 set -u
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -144,6 +145,8 @@ run() {
   echo "root: $root"
   echo "elaboration builds: ${builds:-?}"
   count "$top" "$log"
+  # the slots the guard counts apart, by cause (tools/spinel_warnings.sh classes)
+  sh "$here/spinel_warnings.sh" classes --top "$top" "widen-origins: $root" "$log"
   # the report is printed; the guard fails the target on a slot that starts
   # in carat's code or a --strict-rbs error
   sh "$here/spinel_warnings.sh" check "widen-origins: $root" "$log"

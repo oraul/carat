@@ -1,0 +1,65 @@
+# The counts of the slots of carat's own code that Spinel's --warn-widen
+# prints and the guard counts apart (sh tools/spinel_warnings.sh classes), per
+# root a check stage compiles through the guard: bin/carat.rb, the test runner,
+# and its four shards. A row is ROOT CLASS COUNT, the figure measured after the
+# signatures of the change rbs-escapes (Spinel d6d4a5f0), and only ever
+# lowered: a compile over a row fails, naming the root, the class, the counts,
+# and the slots (a new escape, caught where it is written), and one under it
+# passes and says to lower the row. The classes of Spinel's own and of the
+# toolchain (splat, construction, no-form, toolchain) and the ones a signature
+# declares untyped (declared, which lint counts) are not held. A root with no
+# row is not ratcheted. This file defines each count once.
+bin/carat.rb untraced-whole 54
+bin/carat.rb untraced-pins 4
+bin/carat.rb untraced-skip 1
+bin/carat.rb untraced-other 0
+bin/carat.rb never-bound 122
+bin/carat.rb synth-return 74
+bin/carat.rb skip-return 0
+bin/carat.rb abstract-return 1
+bin/carat.rb representation 8
+test/runner/run_all.rb untraced-whole 207
+test/runner/run_all.rb untraced-pins 6
+test/runner/run_all.rb untraced-skip 1
+test/runner/run_all.rb untraced-other 0
+test/runner/run_all.rb never-bound 144
+test/runner/run_all.rb synth-return 237
+test/runner/run_all.rb skip-return 0
+test/runner/run_all.rb abstract-return 1
+test/runner/run_all.rb representation 9
+test/runner/shard_1.rb untraced-whole 95
+test/runner/shard_1.rb untraced-pins 4
+test/runner/shard_1.rb untraced-skip 1
+test/runner/shard_1.rb untraced-other 0
+test/runner/shard_1.rb never-bound 133
+test/runner/shard_1.rb synth-return 139
+test/runner/shard_1.rb skip-return 0
+test/runner/shard_1.rb abstract-return 1
+test/runner/shard_1.rb representation 9
+test/runner/shard_2.rb untraced-whole 101
+test/runner/shard_2.rb untraced-pins 4
+test/runner/shard_2.rb untraced-skip 1
+test/runner/shard_2.rb untraced-other 0
+test/runner/shard_2.rb never-bound 137
+test/runner/shard_2.rb synth-return 133
+test/runner/shard_2.rb skip-return 0
+test/runner/shard_2.rb abstract-return 1
+test/runner/shard_2.rb representation 9
+test/runner/shard_3.rb untraced-whole 111
+test/runner/shard_3.rb untraced-pins 5
+test/runner/shard_3.rb untraced-skip 1
+test/runner/shard_3.rb untraced-other 0
+test/runner/shard_3.rb never-bound 136
+test/runner/shard_3.rb synth-return 137
+test/runner/shard_3.rb skip-return 0
+test/runner/shard_3.rb abstract-return 1
+test/runner/shard_3.rb representation 9
+test/runner/shard_4.rb untraced-whole 104
+test/runner/shard_4.rb untraced-pins 5
+test/runner/shard_4.rb untraced-skip 1
+test/runner/shard_4.rb untraced-other 0
+test/runner/shard_4.rb never-bound 133
+test/runner/shard_4.rb synth-return 137
+test/runner/shard_4.rb skip-return 0
+test/runner/shard_4.rb abstract-return 1
+test/runner/shard_4.rb representation 9

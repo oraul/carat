@@ -19,6 +19,10 @@
 # Forbidden text (addresses, links, model names) is assembled from pieces
 # here, so this file does not trip the content gate it tests.
 set -u
+# A stub toolchain's slots are no measure of the editor's: its compiles of the
+# real roots are held by no row of tools/escape_budget.txt.
+export ESCAPE_BUDGET=/dev/null
+export CARAT_TOOLS_TEST=1
 
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${TMPDIR:-/tmp}/carat-tools-test.XXXXXX")
@@ -2433,6 +2437,24 @@ expect "rbs guard: the reasoned group passes" 0 "^ok   rbs guard: reasoned$" sh 
 expect "rbs guard: the reasoned-defaults group passes" 0 "^ok   rbs guard: reasoned-defaults$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh reasoned-defaults' _ "$here/.."
 expect "rbs guard: the exported group passes" 0 "^ok   rbs guard: exported$" sh -c 'cd "$1" && sh tools/rbs_guard_test.sh exported' _ "$here/.."
 
+# The escapes of the RBS (tools/rbs_escapes_test.sh): an unknown group is
+# refused, and each group passes.
+expect "rbs escapes: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/rbs_escapes_test.sh" nope
+expect "rbs escapes: the classes group passes" 0 "^ok   rbs escapes: classes$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh classes' _ "$here/.."
+expect "rbs escapes: the table group passes" 0 "^ok   rbs escapes: table$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh table' _ "$here/.."
+expect "rbs escapes: the closed group passes" 0 "^ok   rbs escapes: closed$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh closed' _ "$here/.."
+expect "rbs escapes: the ratchet group passes" 0 "^ok   rbs escapes: ratchet$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh ratchet' _ "$here/.."
+expect "rbs escapes: the budget_env group passes" 0 "^ok   rbs escapes: budget_env$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh budget_env' _ "$here/.."
+expect "rbs escapes: the deferred group passes" 0 "^ok   rbs escapes: deferred$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh deferred' _ "$here/.."
+expect "rbs escapes: the generators group passes" 0 "^ok   rbs escapes: generators$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh generators' _ "$here/.."
+expect "rbs escapes: the wired group passes" 0 "^ok   rbs escapes: wired$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh wired' _ "$here/.."
+expect "rbs escapes: the archived group passes" 0 "^ok   rbs escapes: archived$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh archived' _ "$here/.."
+expect "rbs escapes: the marker_words group passes" 0 "^ok   rbs escapes: marker_words$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh marker_words' _ "$here/.."
+expect "rbs escapes: the docs group passes" 0 "^ok   rbs escapes: docs$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh docs' _ "$here/.."
+expect "rbs escapes: the bench_compile group passes" 0 "^ok   rbs escapes: bench_compile$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh bench_compile' _ "$here/.."
+expect "rbs escapes: the pr_text group passes" 0 "^ok   rbs escapes: pr_text$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh pr_text' _ "$here/.."
+expect "rbs escapes: the pr_review_count group passes" 0 "^ok   rbs escapes: pr_review_count$" sh -c 'cd "$1" && sh tools/rbs_escapes_test.sh pr_review_count' _ "$here/.."
+
 # The typed test helpers (tools/rbs_helpers_test.sh): the groups that need no
 # compile. The groups testing and doubles compile with the real toolchain,
 # which this test does not have, and no stage runs them; the guard of every
@@ -2465,6 +2487,7 @@ expect "rbs plugins: the pr-findings group passes" 0 "^ok   rbs plugins: pr-find
 expect "rbs plugins: the notes-strict group passes" 0 "^ok   rbs plugins: notes-strict$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh notes-strict' _ "$here/.."
 expect "rbs plugins: the deferred-comma group passes" 0 "^ok   rbs plugins: deferred-comma$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh deferred-comma' _ "$here/.."
 expect "rbs plugins: the pr-groups group passes" 0 "^ok   rbs plugins: pr-groups$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh pr-groups' _ "$here/.."
+expect "rbs plugins: the archived group passes" 0 "^ok   rbs plugins: archived$" sh -c 'cd "$1" && sh tools/rbs_plugins_test.sh archived' _ "$here/.."
 
 # The typed adapters and drivers (tools/rbs_adapters_test.sh): the groups that
 # need no compile. The groups scopes, strict, and use-cases-strict compile

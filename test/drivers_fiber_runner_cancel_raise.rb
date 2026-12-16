@@ -17,13 +17,13 @@ module DriversFiberRunnerCancelRaiseTest
       @tasks = tasks
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @tasks.sleep(1.0)
       ""
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
 

@@ -26,8 +26,7 @@ module AdaptersConfigGatewayTest
   # A file system whose project file is there but raises on read.
   class UnreadableFiles < Carat::Doubles::MemoryFiles
     # Raises for the project file and reads the others.
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       raise ArgumentError, "Permission denied" if path == PROJECT
       super(path, limit)

@@ -14,13 +14,13 @@ module DriversMainLoopTest
       @log = log
     end
 
-    # @rbs skip
+    #: () -> String
     def run
       @log << "ran"
       "done"
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @log << "applied #{result}"
     end

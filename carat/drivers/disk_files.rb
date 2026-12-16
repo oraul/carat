@@ -13,8 +13,7 @@ module Carat
       # One byte past the limit is read to tell a file of exactly the
       # limit from a longer one; the bytes are UTF-8, as File.read gives
       # them.
-      # @rbs path: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> String
       def read(path, limit)
         read_open(path, File::RDONLY | File::NONBLOCK, limit)
       end
@@ -101,13 +100,13 @@ module Carat
       end
 
       # Returns whether path exists.
-      # @rbs path: String
+      #: (String) -> bool
       def exist?(path)
         File.exist?(path)
       end
 
       # Returns the sorted entry names of a directory.
-      # @rbs dir: String
+      #: (String) -> Array[String]
       def list(dir)
         Dir.children(dir).sort
       end
@@ -115,8 +114,7 @@ module Carat
       # Returns the sorted names of at most limit entries, read one at a
       # time through Dir#read, which stops at the limit, "." and ".."
       # left out.
-      # @rbs dir: String
-      # @rbs limit: Integer
+      #: (String, Integer) -> Array[String]
       def list_first(dir, limit)
         names = []
         handle = Dir.open(dir)
@@ -150,7 +148,7 @@ module Carat
       end
 
       # Returns the path with every link resolved, through File.realpath.
-      # @rbs path: String
+      #: (String) -> String
       def real_path(path)
         File.realpath(path)
       end
@@ -188,14 +186,14 @@ module Carat
       end
 
       # Returns the working directory.
-      # @rbs skip
+      #: () -> String
       def cwd
         Dir.pwd
       end
 
       # Returns HOME from the environment, "" when it is unset or not an
       # absolute path.
-      # @rbs skip
+      #: () -> String
       def home
         value = ENV["HOME"].to_s
         value.start_with?("/") ? value : ""

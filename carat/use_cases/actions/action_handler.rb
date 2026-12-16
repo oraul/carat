@@ -33,7 +33,7 @@ module Carat
       end
 
       # Whether the action breaks the insert session: false.
-      # @rbs skip
+      #: () -> bool
       def breaks_insert?
         false
       end

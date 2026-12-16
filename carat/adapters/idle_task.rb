@@ -69,12 +69,12 @@ module Carat
         @steps = 0
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "idle work"
       end
@@ -106,7 +106,7 @@ module Carat
       # the plugins that declare no trigger of their own (git_signs), so
       # none of their work, git included, runs before the editor is on
       # screen.
-      # @rbs skip
+      #: () -> String
       def run
         serve(@services.poll(@state) == true)
         rest
@@ -139,21 +139,21 @@ module Carat
 
       # The task ended without a cancel: nothing to take from the result, its
       # changes were made as the slices ran.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @done = true
       end
 
       # Whether a slice changed the state since the last take_served, so the
       # port draws the screen when the task ends.
-      # @rbs skip
+      #: () -> bool
       def redraw?
         @served
       end
 
       # Returns whether a slice changed the state since the last call, and
       # clears it, so the loop draws what the slices changed.
-      # @rbs skip
+      #: () -> bool
       def take_served
         taken = @served
         @served = false

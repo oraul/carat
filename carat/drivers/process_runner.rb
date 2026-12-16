@@ -95,8 +95,7 @@ module Carat
         handle
       end
 
-      # @rbs handle: Integer
-      # @rbs bytes: String
+      #: (Integer, String) -> bool
       def write(handle, bytes)
         return false unless open?(handle)
         post(handle, bytes)
@@ -121,8 +120,7 @@ module Carat
         kill(pid) if waiter.join(STOP_SECONDS).nil? && waiter.alive?
       end
 
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> String?
       def capture(argv, environment)
         @timed_out = false
         return nil if argv.empty?
@@ -145,8 +143,7 @@ module Carat
 
       # The read end of the child's output, which the task reads without
       # blocking, or nil when the command cannot start.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> IO?
       def begin_capture(argv, environment)
         return nil if argv.empty?
         output_read, output_write = IO.pipe
@@ -162,8 +159,7 @@ module Carat
       end
 
       # Closes the output and reaps its child, killed first when asked.
-      # @rbs output: IO
-      # @rbs kill: bool
+      #: (IO, bool) -> void
       def end_capture(output, kill)
         at = 0
         at += 1 while at < @outputs.length && !@outputs[at].equal?(output)
@@ -181,8 +177,7 @@ module Carat
       # started as a job, which a task reads without blocking, or nil when
       # the command cannot start. Process.detach reaps the child when it
       # ends and keeps its status for job_status.
-      # @rbs argv: Array[String]
-      # @rbs environment: Hash[String, String]
+      #: (Array[String], Hash[String, String]) -> IO?
       def begin_job(argv, environment)
         return nil if argv.empty?
         output_read, output_write = IO.pipe
@@ -200,7 +195,7 @@ module Carat
 
       # The child's exit status, 128 and the signal's number when a signal
       # ended it, -1 while it runs.
-      # @rbs output: IO
+      #: (IO) -> Integer
       def job_status(output)
         at = job_at(output)
         return -1 if at < 0
@@ -214,8 +209,7 @@ module Carat
       # Closes the output and forgets the job. A cancelled job that still
       # runs gets TERM at once and, from a thread that waits for its reaping
       # at most STOP_SECONDS, KILL, so the editor thread never waits.
-      # @rbs output: IO
-      # @rbs cancel: bool
+      #: (IO, bool) -> void
       def end_job(output, cancel)
         at = job_at(output)
         return if at < 0
@@ -234,14 +228,14 @@ module Carat
       # Whether the program starts: the file a name with a slash gives is an
       # executable file, any other name has an absolute PATH entry holding an
       # executable file of it (program_path); a bool.
-      # @rbs name: String
+      #: (String) -> bool
       def installed?(name)
         return File.file?(name) && File.executable?(name) if name.include?("/")
         !program_path(name).empty?
       end
 
       # Whether the last capture was killed at the deadline; a bool.
-      # @rbs skip
+      #: () -> bool
       def timed_out?
         @timed_out
       end

@@ -71,10 +71,7 @@ module UseCasesPluginSyntaxTest
     end
 
     # Returns the fixed end state.
-    # @rbs filetype: String
-    # @rbs text: String
-    # @rbs state: Integer
-    # @rbs tokens: Array[Integer]
+    #: (String, String, Integer, Array[Integer]) -> Integer
     def tokenize(filetype, text, state, tokens)
       @log << "#{filetype} #{text} #{state}"
       i = 0

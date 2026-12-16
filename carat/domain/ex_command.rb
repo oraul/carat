@@ -6,6 +6,11 @@ module Carat
     # which :normal reads with its trailing blanks. A Data value: equal by
     # value and frozen.
     class ExCommand < Data.define(:range, :name, :bang, :args, :literal)
+      # @rbs @range: String
+      # @rbs @name: String
+      # @rbs @bang: bool
+      # @rbs @args: String
+      # @rbs @literal: String
     end
   end
 end

@@ -99,6 +99,7 @@ require_relative "../editor_windows"
 require_relative "../lint"
 require_relative "../lint_class_methods"
 require_relative "../lint_map"
+require_relative "../lint_one_line_record"
 require_relative "../lint_untyped_reasons"
 require_relative "../plugins_explorer_git"
 require_relative "../plugins_git_invisible"
@@ -210,6 +211,7 @@ module RunnerShard3
     when "lint" then LintTest.main
     when "lint_class_methods" then LintClassMethodsTest.main
     when "lint_map" then LintMapTest.main
+    when "lint_one_line_record" then LintOneLineRecordTest.main
     when "lint_untyped_reasons" then LintUntypedReasonsTest.main
     when "plugins_explorer_git" then PluginsExplorerGitTest.main
     when "plugins_git_invisible" then PluginsGitInvisibleTest.main
