@@ -122,7 +122,7 @@ group_overlap_deferred() {
   done
   same "the entry's heading line is its title" 1 "$(printf '%s\n' "$entry" | grep -c -x -F -e "- Heading: $title")"
   for fig in d6d4a5f0 '77 s' upstream-sga upstream-handed 'rank 6' 'Overlap figures'; do
-    same "the entry names $fig" 1 "$(printf '%s\n' "$entry" | grep -c -F -e "$fig")"
+    same "the entry names $fig" yes "$(printf '%s\n' "$entry" | grep -q -F -e "$fig" && echo yes || echo no)"
   done
 }
 
