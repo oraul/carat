@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1018,7 +1018,79 @@ group_prune_bounds() {
   matches "the refusal says it is the root" '^cache-prune: refused: / is the root of the machine, nothing was removed$' "$out"
   same "the refusal of the root looked for no object and removed none" 0 "$(grep -c . "$work/stub.log")"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds}
+
+# prune_compile CACHE PROGRAM: compiles PROGRAM with Spinel's development flags
+# into the cache CACHE and leaves the numbers of its unit line, "units=N hit=H
+# miss=M", as the words units, hit, and miss.
+prune_compile() {
+  line=$(PATH="${PREFIX:-$root/tmp/.toolchain}/bin:$PATH" SPINEL_CACHE_DIR="$1" spinel "$2" -O 0 --incremental --cache-stats -o "$work/warm/out" 2>&1 | grep -E '^spinel: cache: units=' | head -n 1)
+  units=$(printf '%s\n' "$line" | sed -n 's/.* units=\([0-9]*\) .*/\1/p')
+  hit=$(printf '%s\n' "$line" | sed -n 's/.* hit=\([0-9]*\) .*/\1/p')
+  miss=$(printf '%s\n' "$line" | sed -n 's/.* miss=\([0-9]*\) .*/\1/p')
+}
+
+# group_prune_warm: after a prune at N, a compile that was warm misses no unit
+# it hit before: a hit refreshes the access time of its object, so a prune
+# keeps every unit a compile read within N days and removes those no compile
+# read, which the next compile of them misses (a cache that went idle for
+# longer than N turns cold, as it must); the design records the same on the
+# development builds of the editor and of the test runner, measured on a copy
+# of the shared cache whose every object was ten days old.
+group_prune_warm() {
+  prune_mounts
+  rm -rf "$work/warm"
+  mkdir -p "$work/warm"
+  c="$work/warm/cache"
+  printf 'puts [1, 2, 3].map { |x| x * 2 }.sum\n' > "$work/warm/p.rb"
+  printf 'h = { "a" => 1, "b" => 2 }\nputs h.keys.join(",")\nputs h.values.map { |v| v + 1 }.inspect\n' > "$work/warm/q.rb"
+  prune_compile "$c" "$work/warm/p.rb"
+  pu=$units
+  same "the first compile of a program is cold" "$pu 0 $pu" "$units $hit $miss"
+  prune_compile "$c" "$work/warm/q.rb"
+  qu=$units
+  same "the second program shares some units and has some of its own" yes "$([ "$qu" -gt 0 ] && [ "$miss" -gt 0 ] && [ "$miss" -lt "$qu" ] && echo yes || echo no)"
+  qown=$miss
+  all=$(find "$c/objects" -type f -name '*.o' | wc -l | tr -d ' ')
+  find "$c/objects" -type f -name '*.o' -exec touch -a -m -d "@$(( $(date +%s) - 10 * 86400 ))" {} +
+  # a warm compile of the first program refreshes the units it reads
+  prune_compile "$c" "$work/warm/p.rb"
+  same "a warm compile of the first program hits every unit" "$pu $pu 0" "$units $hit $miss"
+  prune_run strict "$c" 7
+  same "the prune passes" 0 "$st"
+  matches "the prune removed the objects of the other program, no compile read them in 10 days" "^cache-prune: removed $qown objects not read in 7 days\$" "$out"
+  same "the objects the compile read are all that is left" "$pu" "$(find "$c/objects" -type f -name '*.o' | wc -l | tr -d ' ')"
+  prune_compile "$c" "$work/warm/p.rb"
+  same "after the prune the warm compile misses no unit it hit before" "$pu $pu 0" "$units $hit $miss"
+  prune_compile "$c" "$work/warm/q.rb"
+  same "the units no compile read in 10 days are compiled again" "$qu $((qu - qown)) $qown" "$units $hit $miss"
+  same "the cache held every unit of both programs before" "$((pu + qown))" "$all"
+  # the design records the same for the compiles of the editor and the runner
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  sec=$(section "$d" "Prune figures")
+  lines() { printf '%s\n' "$sec" | grep -c -E "$1"; }
+  same "the figures name the pin and the machine" 1 "$(lines '^- pin: Spinel d6d4a5f0, four cores, [0-9]+ GB$')"
+  same "the figures name the cache they were measured on" 1 "$(lines '^- cache: a copy of the shared cache, every object set to 10 days since its last read, then read by a warm dev-build and a warm test-build, then pruned$')"
+  nn=$(section "$d" "Cache figures" | sed -n 's/^- N: \([0-9]*\)$/\1/p')
+  same "the prune is at the N of the cache figures" 1 "$(lines "^- prune: N $nn, removed [0-9]+ objects\$")"
+  same "the figures hold the cache before and after" 2 "$(lines '^- (before|after): [0-9]+ KiB in [0-9]+ objects, free [0-9]+ KiB$')"
+  bo=$(printf '%s\n' "$sec" | sed -n 's/^- before: [0-9]* KiB in \([0-9]*\) objects, .*$/\1/p')
+  ao=$(printf '%s\n' "$sec" | sed -n 's/^- after: [0-9]* KiB in \([0-9]*\) objects, .*$/\1/p')
+  ro=$(printf '%s\n' "$sec" | sed -n 's/^- prune: N [0-9]*, removed \([0-9]*\) objects$/\1/p')
+  same "the objects removed are those that went" "$(( ${bo:-0} - ${ao:-0} ))" "${ro:-x}"
+  same "the prune removed something and left something" yes "$([ "${ro:-0}" -gt 0 ] && [ "${ao:-0}" -gt 0 ] && echo yes || echo no)"
+  same "the compile figures before the prune are recorded" 2 "$(lines '^- before the prune: (dev-build|test-build) [0-9]+ of [0-9]+ units hit$')"
+  same "the compile figures after the prune are recorded" 2 "$(lines '^- after the prune: (dev-build|test-build) [0-9]+ of [0-9]+ units hit$')"
+  for b in dev-build test-build; do
+    bf=$(printf '%s\n' "$sec" | sed -n "s/^- before the prune: $b \([0-9]*\) of \([0-9]*\) units hit\$/\1 \2/p")
+    af=$(printf '%s\n' "$sec" | sed -n "s/^- after the prune: $b \([0-9]*\) of \([0-9]*\) units hit\$/\1 \2/p")
+    hitall=$(printf '%s\n' "$bf" | awk 'NF == 2 && $1 == $2 && $2 > 0 { print "yes" }')
+    same "$b hit every unit it compiled before the prune" yes "${hitall:-no}"
+    same "$b missed no unit after the prune that it hit before" "$bf" "$af"
+  done
+  same "the figures give one reading" 1 "$(lines '^- reading: ')"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1037,6 +1109,7 @@ for g in $groups; do
     prune-running) group_prune_running ;;
     prune-noatime) group_prune_noatime ;;
     prune-bounds) group_prune_bounds ;;
+    prune-warm) group_prune_warm ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
