@@ -4,7 +4,7 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run
+# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -148,7 +148,18 @@ group_rows_run() {
   done
 }
 
-groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run}
+# group_budgets_comment: the comment above SCENARIO_BUDGETS in the Makefile
+# names grep-paste in its opening sentence and holds no stale grep figure of
+# 684.0.
+group_budgets_comment() {
+  text=$(awk '/^#/ { block = block " " substr($0, 3); next } /^SCENARIO_BUDGETS \?=/ { print block; exit } { block = "" }' "$root/Makefile")
+  opening=${text%% may allocate*}
+  same "the opening sentence of the SCENARIO_BUDGETS comment names grep-paste" 1 "$(printf '%s\n' "$opening" | grep -c -F 'grep-paste')"
+  same "the SCENARIO_BUDGETS comment names the grep-paste figure 320.5" 1 "$(printf '%s\n' "$text" | grep -c -F '320.5')"
+  same "the SCENARIO_BUDGETS comment holds no stale grep figure 684.0" 0 "$(printf '%s\n' "$text" | grep -c -F '684.0')"
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
@@ -158,6 +169,7 @@ for g in $groups; do
     budget-order) group_budget_order ;;
     usage-groups) group_usage_groups ;;
     rows-run) group_rows_run ;;
+    budgets-comment) group_budgets_comment ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

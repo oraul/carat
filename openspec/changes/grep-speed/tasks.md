@@ -24,3 +24,8 @@
 ## 5. Review round 1.2
 
 - [x] 5.1 The budget-order and usage-groups groups of grep_speed_test.sh are not run by tools_test.sh (finding: The budget-order and usage-groups groups of grep_speed_test.sh are not run by tools_test.sh) [review] (test: sh tools/grep_speed_test.sh rows-run)
+
+## 6. Review round 1.3
+
+- [ ] 6.1 The SCENARIO_BUDGETS comment still lists grep at 684.0 and omits grep-paste from its scenario list (finding: The SCENARIO_BUDGETS comment still lists grep at 684.0 and omits grep-paste from its scenario list) [review] (test: sh tools/grep_speed_test.sh budgets-comment)
+- [ ] 6.2 conventions.md names the scenarios whose budgets CI enforces without the grep-paste scenario (finding: conventions.md names the scenarios whose budgets CI enforces without the grep-paste scenario) [review] (test: sh tools/grep_speed_test.sh conventions-paste)
