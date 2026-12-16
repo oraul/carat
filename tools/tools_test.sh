@@ -2414,6 +2414,23 @@ printf '# the rows\nbin/carat.rb never-bound 2\ntest/runner/shard_1.rb untraced-
 expect "spinel pin: rows equal to the recorded figures pass the escape-rows group" 0 '^ok   spinel pin: escape-rows$' sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_rows_ok" "$here/spinel_pin_test.sh"
 expect "spinel pin: a row above the recorded figure fails the escape-rows group" 1 "^fail: tools/escape_budget.txt holds 'test/runner/shard_1.rb untraced-whole 95', which ## The escape rows at the pin does not record$" sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_rows_high" "$here/spinel_pin_test.sh"
 
+# The recorded-pins group: the figures tests of the typing changes check their
+# designs' figures at the pin they were measured at, not at the Makefile's.
+mkdir -p "$work/spinel_rec_ok/tools" "$work/spinel_rec_reads/tools" "$work/spinel_rec_bare/tools"
+for kind in ok reads bare; do
+  for name in adapters domain helpers plugins strict tests use_cases; do
+    case $kind in
+      ok) printf '  pin=d6d4a5f0\n' ;;
+      reads) printf "  pin=\$(sed -n 's/^SPINEL_REF *?*= *\\(........\\).*/\\1/p' Makefile)\n  pin=d6d4a5f0\n" ;;
+      bare) printf '  echo no pin here\n' ;;
+    esac > "$work/spinel_rec_$kind/tools/rbs_${name}_test.sh"
+  done
+done
+expect "spinel pin: figures tests that name the recorded pin pass the recorded-pins group" 0 '^ok   spinel pin: recorded-pins$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_rec_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a figures test that reads the Makefile's pin fails the recorded-pins group" 1 '^fail: tools/rbs_adapters_test[.]sh reads the pin of the figures it checks from the Makefile: a bump moves it, and the figures the design records stay at d6d4a5f0$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_rec_reads" "$here/spinel_pin_test.sh"
+expect "spinel pin: a figures test that names no pin fails the recorded-pins group" 1 '^fail: tools/rbs_use_cases_test[.]sh does not name the pin d6d4a5f0 of the figures it checks$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_rec_bare" "$here/spinel_pin_test.sh"
+expect "spinel pin: a missing figures test fails the recorded-pins group" 1 '^fail: tools/rbs_helpers_test[.]sh does not exist$' sh -c 'cd "$1" && sh "$2" recorded-pins' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
 expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope
