@@ -342,6 +342,22 @@ module UseCasesPluginFilesTest
     ]) do |r|
       r.is_a?(Carat::PluginApi::Response) ? [r.ok, r.message, r.lines] : r
     end
+    # The walk of list_files fills the caller's array in place and answers
+    # nothing: the empty-array pitfall that had it return the array is gone
+    # at the pinned Spinel (docs/spinel-notes.md).
+    tree = Carat::UseCases::ListTree.new(files: files)
+    found = [""]
+    found.clear
+    walked = tree.walk("/w/lib", "", files.list("/w/lib"), ["deep"], "/w/lib", 10, found)
+    t.assert_equal([["x.rb"], true], [found, walked.nil?], "walk fills the caller's array in place and answers nothing")
+    entered = [""]
+    entered.clear
+    visited = tree.visit("/w/lib", "", "deep", [], "/w/lib", 10, entered)
+    t.assert_equal([["deep/c.rb"], true], [entered, visited.nil?], "visit fills the caller's array in place and answers nothing")
+    short = [""]
+    short.clear
+    tree.walk("/w", "", files.list("/w"), [".git"], "/w", 2, short)
+    t.assert_equal(["a.txt", "b.txt"], short, "walk stops filling at the limit")
     files.put("binary.bin", "a\n\x80b\n")
     r = fs.host.read_file("/w/binary.bin", 2)
     t.assert_equal([true, ["a", "\x80b"]], [r.ok, r.lines], "read_file reads a line that starts with a continuation byte")
