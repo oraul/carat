@@ -1733,6 +1733,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_grid_test.sh`
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
+- `tools/grep_speed_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/job_pool_test.sh`
 - `tools/narrow_loads_test.sh`

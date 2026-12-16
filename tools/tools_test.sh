@@ -3616,6 +3616,11 @@ expect "workflow steps: the proposals group passes" 0 "^ok   workflow steps: pro
 expect "workflow steps: the docs-commands group passes" 0 "^ok   workflow steps: docs-commands$" sh "$here/workflow_steps_test.sh" docs-commands
 expect "workflow steps: the approved-or-deferred group passes" 0 "^ok   workflow steps: approved-or-deferred$" sh "$here/workflow_steps_test.sh" approved-or-deferred
 
+# The change grep-speed (tools/grep_speed_test.sh): the figures its design records for the grep
+# picker and for a paste into the command line, and the budgets that follow them.
+expect "grep speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/grep_speed_test.sh" nope
+expect "grep speed: the grep-before group passes" 0 "^ok   grep speed: grep-before$" sh "$here/grep_speed_test.sh" grep-before
+
 settle_pool
 if [ -n "$only" ]; then
   echo "scoped to: $only (ran groups:$ran; $skipped rows of other groups not run)"
