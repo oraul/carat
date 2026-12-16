@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header gate rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header gate newest rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -120,6 +120,49 @@ group_gate() {
     '- Verdict: the gate holds at '*) ;;
     *) if [ "$pinned" != "$old_full" ]; then echo "fail: SPINEL_REF moved to $pinned with no verdict that the gate holds"; fail=1; fi ;;
   esac
+}
+
+# group_newest: the design records, under "## The pin", the one commit the
+# delivery pins as "- Pinned: COMMIT (...), found with git ls-remote ...": the
+# newest commit of Spinel's default branch when the delivery measured the gate,
+# in full, never the commit of an earlier run (5d4a2888) nor the old pin
+# (d6d4a5f0); when a Spinel checkout is there (SPINEL_SRC, default tmp/.spinel)
+# it holds that commit.
+group_newest() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The pin"
+    fail=1
+    return
+  fi
+  line=$(printf '%s\n' "$sec" | grep -E '^- Pinned: ' | head -1)
+  commit=$(printf '%s\n' "$line" | sed -n 's/^- Pinned: \([0-9a-f]\{40\}\)[ ,].*/\1/p')
+  if [ -z "$commit" ]; then
+    echo "fail: ## The pin has no line '- Pinned: COMMIT' with the commit in full"
+    fail=1
+    return
+  fi
+  case $line in
+    *"git ls-remote"*) ;;
+    *) echo "fail: the pinned line does not say it was found with git ls-remote"; fail=1 ;;
+  esac
+  for banned in 5d4a28885c4a22bf633db91e758fa282afafa9c6 d6d4a5f06dde0e9d452227096c5278f04d82596a; do
+    if [ "$commit" = "$banned" ]; then
+      echo "fail: the design pins $commit, the commit of an earlier run or the old pin, not the newest"
+      fail=1
+    fi
+  done
+  src=${SPINEL_SRC:-tmp/.spinel}
+  if [ -d "$src/.git" ] && ! git -C "$src" cat-file -e "$commit^{commit}" 2> /dev/null; then
+    echo "fail: the Spinel checkout $src holds no commit $commit"
+    fail=1
+  fi
 }
 
 # group_rounds: Spinel's analysis of the test runner needs no more than the
@@ -739,7 +782,7 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header gate rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+groups=${*:-pin header gate newest rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -748,6 +791,7 @@ for g in $groups; do
     pin) group_pin ;;
     header) group_header ;;
     gate) group_gate ;;
+    newest) group_newest ;;
     rounds) group_rounds ;;
     timing) group_timing ;;
     facts) group_facts ;;

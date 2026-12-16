@@ -2296,6 +2296,24 @@ mkdir -p "$work/spinel_gate_bare/openspec/changes/spinel-bump-three"
 printf '# Design\n\n## Decisions\n' > "$work/spinel_gate_bare/openspec/changes/spinel-bump-three/design.md"
 expect "spinel pin: a design with no section ## The gate fails the gate group" 1 '^fail: .* holds no section ## The gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
 
+# The newest group: the design names, under ## The pin, the one commit the
+# delivery pins, found with git ls-remote, in full, and not an old pin.
+expect "spinel pin: a directory without the change's design fails the newest group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## The pin fails the newest group" 1 '^fail: .* holds no section ## The pin$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_newest_ok" "$work/spinel_newest_old" "$work/spinel_newest_short"
+for kind in ok old short; do
+  mkdir -p "$work/spinel_newest_$kind/openspec/changes/spinel-bump-three"
+  case $kind in
+    ok) pinned=0123456789abcdef0123456789abcdef01234567 ;;
+    old) pinned=5d4a28885c4a22bf633db91e758fa282afafa9c6 ;;
+    short) pinned=0123456789ab ;;
+  esac
+  printf '# Design\n\n## The pin\n\n- Pinned: %s (2026-12-16, a merge), found with git ls-remote on the default branch\n' "$pinned" > "$work/spinel_newest_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+expect "spinel pin: a design pinning a commit in full passes the newest group" 0 '^ok   spinel pin: newest$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_newest_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design pinning the commit of the earlier run fails the newest group" 1 '^fail: the design pins 5d4a28885c4a22bf633db91e758fa282afafa9c6, the commit of an earlier run or the old pin, not the newest$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_newest_old" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design naming the commit short fails the newest group" 1 "^fail: ## The pin has no line '- Pinned: COMMIT' with the commit in full$" sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_newest_short" "$here/spinel_pin_test.sh"
+
 # The architecture-and-map sprint's test (tools/architecture_map_test.sh): an
 # unknown group is refused, and each group runs on trees it builds itself.
 expect "architecture map: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/architecture_map_test.sh" nope
