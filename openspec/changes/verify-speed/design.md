@@ -222,3 +222,18 @@ The verdict is apply: by the rule the joint runs moved no figure toward its boun
 How contention is handled, so the ANALYSIS_MS warning stays honest: a compile the target measures beside another says so. tools/analysis_budget.sh reads `ANALYSIS_BESIDE`, the root compiled beside the one it checks, and adds "measured beside the compile of ROOT" to its ANALYSIS_MS warning; the target sets it to bench/keys.rb for dev-build's check, and `make dev-build` alone, CI's step, sets nothing, so a warning of a compile run alone says nothing of the kind. The warning is the only thing the beside changes: the budget of re-narrowing rounds and the ratio bound of 4.4 are checked exactly as in `make dev-build` (the ratio repeats its compile when over the bound, as it does alone), and metrics, which reads the report of dev-build and a warning only, compares with the figure of main that CI measured from a compile run alone.
 
 The stage lists do not change. CHECK_STAGES is pinned by the design of make-test-workflow (a row of tools/up_to_date_test.sh compares it with the stages that design lists, archived and kept as it was), FAST_STAGES must be a part of it, CI mirrors it step by step (the job checks compiles with make dev-build and make bench-budget, rows of tools/rbs_guard_test.sh and tools/verify_speed_test.sh keep both), and the code list of tools/workflow.sh and the rows of tools/workflow_test.sh and tools/build_repeats_test.sh name both stages; every check stays in every list, as it was, and `make dev-bench` is the target for a hand that wants the two compiles side by side. Naming it in a list is set aside to docs/deferred.md with these figures, since it replaces two stage names in the Makefile, the code list, CI, and the rows that name them, and the user decides whether CI and the verify of a delivery take it.
+
+## Gone figures
+
+Recorded by task 7.6, measured on 2026-12-16 on this machine (four cores, 15 GB), at Spinel d6d4a5f0 and main de2e10e7, in the worktree, the compile cache warm, nothing else of mine running beside it. The search is the council's example, the one of task 2.6 of compile-root-cause that compiles the three roots of the editor and reads the analysis of each: `sh tools/seed_reruns_test.sh named`, a gone task's command, which exits 1 when no root changes a slot in the pass an_settle_seed_boxes, as it does at this head. tdd is started only by the workflow, so the seconds are those of the commands a proof runs, timed one by one: the search as prove_gone runs it (the compile and the analysis of the three roots), and the read of the memo (the sha256 of the installed spinel, the head, the sha256 of the key, and the file of the verdict, which a proof that finds it confirms the task from).
+
+- pin: Spinel d6d4a5f0, four cores, 15 GB, the toolchain of the worktree
+- search: sh tools/seed_reruns_test.sh named, exit 1
+- run 1: load 1.05, search 95 s, memo read 23 ms
+- run 2: load 1.28, search 95 s, memo read 24 ms
+- run 3: load 1.35, search 89 s, memo read 24 ms
+- before: every proof pays the search, 93 s a proof
+- after: the first proof at a head pays 93 s, every later proof at the same head 24 ms
+- reading: before the memo every tdd run of a change whose gone search compiles paid 89 to 95 s for that task; with the memo it pays it once a commit, and a second proof at the same head reads the verdict in 24 ms, almost all of which is the hash of the installed spinel, read once for a whole run; a fix commit, another compiler, another pin, or a worktree with uncommitted changes runs it again, as the rules of theme 7 say
+
+The compile is the cost: the 93 s of the search are the whole of the proof of this task, and the memo takes them off every proof after the first at a head.

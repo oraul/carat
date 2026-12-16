@@ -6,7 +6,7 @@
 # tools/workflow_test.sh.
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
-#         ci-tools-design ci-tools-docs generators-design joint-design joint-target  gone-design
+#         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
