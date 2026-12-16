@@ -7,7 +7,13 @@
 #   It removes nothing, and says why, while a compile uses the cache: a spin,
 #   a spinel, or a C compiler process whose cache is DIR (SPINEL_CACHE_DIR,
 #   else XDG_CACHE_HOME/spinel, else HOME/.cache/spinel, as Spinel reads them),
-#   or one whose environment cannot be read, which may be.
+#   or one whose environment cannot be read, which may be. It refuses on a
+#   mount with noatime, whose access times say nothing, and when it cannot read
+#   the mount options (/proc/self/mountinfo, the mount point that holds DIR and
+#   is longest decides; CACHE_PRUNE_MOUNTINFO names another table, for the tools
+#   tests). Under relatime the kernel moves an access time forward at most once
+#   a day, so access times are day-grained and the cutoff is DAYS and one more
+#   day.
 # Exit: 0 pruned, 1 refused (nothing removed), 2 a bad argument.
 set -u
 
@@ -63,6 +69,31 @@ using_cache() {
   return 1
 }
 
+# mount_options: the options of the mount that holds the cache, or nothing.
+mount_options() {
+  awk -v d="$phys" '
+    { mp = $5; gsub(/\\040/, " ", mp)
+      if ((d == mp || mp == "/" || index(d, mp "/") == 1) && length(mp) >= best) { best = length(mp); opts = $6; found = 1 } }
+    END { if (found) print opts }' "${CACHE_PRUNE_MOUNTINFO:-/proc/self/mountinfo}" 2> /dev/null
+}
+
+# refuse_mount: refuses on noatime and when the options cannot be read, and says
+# the day grain of relatime.
+refuse_mount() {
+  if ! opts=$(mount_options) || [ -z "$opts" ]; then
+    echo "cache-prune: refused: the mount options of the cache cannot be read, nothing was removed" >&2
+    exit 1
+  fi
+  case ",$opts," in
+    *,noatime,*)
+      echo "cache-prune: refused: the cache is on a mount with noatime, whose access times say nothing, nothing was removed" >&2
+      exit 1 ;;
+    *,relatime,*)
+      grace=1
+      echo "cache-prune: mounted relatime: access times are day-grained, so the cutoff is $((days + 1)) days" ;;
+  esac
+}
+
 # refuse_running: refuses, removing nothing, while a compile uses the cache.
 refuse_running() {
   if who=$(using_cache); then
@@ -79,7 +110,9 @@ record() {
   echo "cache-prune: $1: $kib KiB in $count objects, $free KiB free"
 }
 
-minutes=$((days * 1440))
+grace=0
+refuse_mount
+minutes=$(((days + grace) * 1440))
 refuse_running
 record before
 list=$(mktemp "${TMPDIR:-/tmp}/carat-cache-prune.XXXXXX")
