@@ -4,7 +4,7 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before grep-after
+# groups: grep-before grep-after paste-scenario
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -89,11 +89,24 @@ group_grep_after() {
   same "the budget of grep in SCENARIO_BUDGETS is the first whole number above the measured figure" yes "$(awk -v n="$budget" -v f="$fig_after" 'BEGIN { print (n != "" && f != "" && n + 0 > f + 0 && n + 0 - f <= 1) ? "yes" : "no" }')"
 }
 
-groups=${*:-grep-before grep-after}
+# group_paste_scenario: bench/keys.rb has the scenario grep-paste: the grep
+# picker over the same files, one bracketed paste of a string then <C-w>, and
+# its encode writes the paste as one bracketed chunk of its own.
+group_paste_scenario() {
+  keys="$root/bench/keys.rb"
+  same "bench/keys.rb has the grep-paste row over the grep picker" 1 "$(grep -c -E '^  \["grep-paste", "paste:[^"<]+<C-w>", 100, 1_000, " fg", "code", "grep"\],?$' "$keys")"
+  enc=$(awk '/^def encode\(/ { on = 1 } on { print } on && /^end$/ { exit }' "$keys")
+  same "encode reads a paste:TEXT notation" 1 "$(printf '%s\n' "$enc" | grep -c -F 'start_with?("paste:")')"
+  same "encode opens the bracket of a paste once" 1 "$(printf '%s\n' "$enc" | grep -c -F '\e[200~')"
+  same "encode closes the bracket of a paste once" 1 "$(printf '%s\n' "$enc" | grep -c -F '\e[201~')"
+}
+
+groups=${*:-grep-before grep-after paste-scenario}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
     grep-after) group_grep_after ;;
+    paste-scenario) group_paste_scenario ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
