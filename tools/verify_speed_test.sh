@@ -792,14 +792,15 @@ group_prune_age() {
 # NAME (a script whose file name is NAME, so the kernel shows NAME as its command
 # name, which the prune reads from /proc as it reads a spinel, a spin, or a C
 # compiler) with the variables given, its pid in proc_pid, and waits until the
-# kernel shows the name. prune_stop ends it.
+# kernel shows the name. prune_stop ends it, and the script ends itself after 30
+# seconds, so an interrupted test leaves no orphan keeping a compiler name.
 proc_pid=
 prune_proc() {
   pn=$1
   shift
   mkdir -p "$work/procbin"
   # a script, not a copy of sleep: a multicall coreutils refuses a copy under another name
-  printf '%s\n' '#!/bin/sh' 'while :; do sleep 1 > /dev/null 2>&1; done' > "$work/procbin/$pn"
+  printf '%s\n' '#!/bin/sh' 'i=0' 'while [ "$i" -lt 30 ]; do sleep 1 > /dev/null 2>&1; i=$((i + 1)); done' > "$work/procbin/$pn"
   chmod +x "$work/procbin/$pn"
   env "$@" "$work/procbin/$pn" &
   proc_pid=$!

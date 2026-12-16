@@ -22,10 +22,10 @@ Delivers the council's ranks 2, 4, 5, 7, 9 and 10 as planned in 423, so a verify
 
 ## Testing
 
-- Run the tdd proof of every task, 39 tasks from 1.1 to 9.3, each test failing at its red commit and passing at its fix, and all confirmed.
+- Run the tdd proof of every task, 40 tasks from 1.1 to 9.4, each test failing at its red commit and passing at its fix, and all confirmed.
 - Run the pull request body check, sh tools/gates.sh pr-body, on this body, and it passes.
 - Run the security review of the diff by the reviewer agent, and it reports no open finding in its last round.
-- Run the code review of the diff by the reviewer agent, which found that the prune ignored a failed find or rm and still exited 0, closed by task 9.1 with its own test, then that a comment above the test stub still called it a copy of sleep, closed by task 9.2, then that this text was stale after task 9.2, closed by task 9.3, each with its own test, and its last round reports no open finding.
+- Run the code review of the diff by the reviewer agent, which found that the prune ignored a failed find or rm and still exited 0, closed by task 9.1 with its own test, then that a comment above the test stub still called it a copy of sleep, closed by task 9.2, then that this text was stale after task 9.2, closed by task 9.3, then that the test stub looped with no bound and could outlive an interrupted test, closed by task 9.4, each with its own test, and its last round reports no open finding.
 - Measure at the pin, three runs each, the verify pass with and without the proof overlapping the compile stages, the CI step seconds, generators-check at 132 to 140 s, the joint target at 38 s against 72 s in turn, the gone search at 89 to 95 s against a 24 ms memo read, and the cache before and after a prune; the figures are in the design.
 
 ---
