@@ -540,6 +540,25 @@ preflight() {
     push)
       branch=$(git rev-parse --abbrev-ref HEAD)
       printf '%s\n' "$branch" | grep -q -E "$BRANCH_RE" || refuse "the branch $branch is not type/kebab-case"
+      # The scan CI runs after the push (tools/pr_scan.sh, here the copy
+      # beside this script, which the workflow takes from main) on the title
+      # and body of the change's pr.md, the one the branch adds under
+      # openspec/changes/archive, and on the commits from the base to HEAD
+      # and their added lines. The text goes to the scanner through the
+      # environment only and is never run.
+      prs=$(git diff --name-only "$base...HEAD" -- 'openspec/changes/archive/*/pr.md')
+      [ "$(printf '%s\n' "$prs" | grep -c .)" -le 1 ] || refuse "more than one pr.md on the branch: $(printf '%s' "$prs" | tr '\n' ' ')"
+      title=
+      body=
+      if [ -n "$prs" ] && [ -f "$prs" ]; then
+        title=$(sed -n 1p "$prs")
+        body=$(tail -n +3 "$prs")
+      fi
+      scan_out=$(PR_TITLE="$title" PR_BODY="$body" BASE_SHA=$(git rev-parse "$base^{commit}") HEAD_SHA=$(git rev-parse HEAD) sh "$here/pr_scan.sh" 2>&1)
+      scan_status=$?
+      [ "$scan_status" -eq 0 ] || refuse "the pull request scan found text CLAUDE.md forbids, or did not run (status $scan_status), so the push would fail the job scan:
+$scan_out"
+      printf '%s\n' "$scan_out"
       ;;
   esac
   echo "preflight $step: ok"
