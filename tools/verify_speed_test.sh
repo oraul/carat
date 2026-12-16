@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment pr-text
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment prune-stub-ends pr-text
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1196,6 +1196,21 @@ group_prune_comment() {
   matches "the comment above prune_proc says the stub is a script" 'a script' "$doc"
 }
 
+# The stub prune_proc starts ends itself: a loop that counts to a bound, never a
+# loop that runs on, so an orphan left by an interrupted test goes away by itself
+# and does not keep a compiler name that makes a later prune refuse.
+group_prune_stub_ends() {
+  prune_proc stubends
+  stub=$(cat "$work/procbin/stubends" 2> /dev/null)
+  prune_stop
+  same "the stub script is found" yes "$([ -n "$stub" ] && echo yes || echo no)"
+  same "the stub does not loop with no bound" 0 "$(printf '%s\n' "$stub" | grep -c -E 'while +(:|true)')"
+  matches "the stub counts to a bound" '(-lt|-le) +[0-9]+' "$stub"
+  # the bound is short: one second a step, at most a minute
+  bound=$(printf '%s\n' "$stub" | sed -n 's/.*-l[te] *\([0-9][0-9]*\).*/\1/p' | sed -n '1p')
+  same "the stub's bound is at most 60" yes "$([ -n "$bound" ] && [ "$bound" -le 60 ] && echo yes || echo no)"
+}
+
 # The pull request text says what the tasks say: its Testing section counts
 # the tasks of tasks.md and names the last one, and names every review task by
 # its ID, so a review task added after the text was written is not missing.
@@ -1218,7 +1233,7 @@ group_pr_text() {
   done
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment pr-text}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment prune-stub-ends pr-text}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1242,6 +1257,7 @@ for g in $groups; do
     prune-docs) group_prune_docs ;;
     prune-failure) group_prune_failure ;;
     prune-comment) group_prune_comment ;;
+    prune-stub-ends) group_prune_stub_ends ;;
     pr-text) group_pr_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
