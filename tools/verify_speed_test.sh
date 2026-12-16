@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design
+#         prune-design prune-age
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -698,7 +698,96 @@ group_prune_design() {
   same "N is under the 14 days of Spinel's own prune" 1 "$([ "$want" -lt 14 ] && echo 1 || echo 0)"
   same "the figures give one reading" 1 "$(lines '^- reading: ')"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design}
+
+# The stub caches of the prune rows: prune_stub NAME makes $work/NAME/cache with
+# the layout Spinel gives a cache (objects/XX/HASH.o), prune_obj NAME PATH DAYS
+# writes an object whose access time is DAYS days ago (its modification time
+# stays now), prune_mounts writes the mount tables the prune reads in place of
+# the machine's (a hook it honors only with CARAT_TOOLS_TEST set), and
+# prune_run MOUNTS DIR DAYS runs the script, its output in out and its exit
+# status in st.
+prune_stub() {
+  rm -rf "${work:?}/$1"
+  mkdir -p "$work/$1/cache/objects/ab" "$work/$1/cache/objects/cd"
+}
+prune_obj() {
+  mkdir -p "$(dirname "$work/$1/cache/objects/$2")"
+  head -c 1024 /dev/zero > "$work/$1/cache/objects/$2"
+  touch -a -d "@$(( $(date +%s) - $3 * 86400 ))" "$work/$1/cache/objects/$2"
+}
+prune_mounts() {
+  mkdir -p "$work/mounts"
+  printf '36 1 8:1 / / rw,relatime shared:1 - ext4 /dev/sda1 rw\n' > "$work/mounts/relatime"
+  printf '36 1 8:1 / / rw,noatime shared:1 - ext4 /dev/sda1 rw\n' > "$work/mounts/noatime"
+  printf '36 1 8:1 / / rw shared:1 - ext4 /dev/sda1 rw\n' > "$work/mounts/strict"
+}
+prune_run() {
+  out=$(CARAT_TOOLS_TEST=1 CACHE_PRUNE_MOUNTINFO="$work/mounts/$1" sh "$root/tools/cache_prune.sh" "$2" "$3" 2>&1)
+  st=$?
+}
+prune_left() {
+  (cd "$work/$1/cache/objects" && find . -type f | sort | tr '\n' ' ')
+}
+
+# group_prune_age: make cache-prune removes the objects of SPINEL_CACHE_DIR
+# whose access time is older than CACHE_DAYS days and keeps the others, the
+# modification time never deciding, says the size, the objects, and the free
+# space before and after, takes its default N from the design, and refuses an
+# N that is no whole number of days.
+group_prune_age() {
+  prune_mounts
+  prune_stub age
+  prune_obj age ab/old1.o 10
+  prune_obj age ab/old2.o 8
+  prune_obj age ab/aold.o 20
+  prune_obj age cd/edge.o 6
+  prune_obj age cd/new.o 2
+  prune_obj age cd/fresh.o 0
+  prune_obj age ab/mold.o 0
+  touch -m -d "@$(( $(date +%s) - 30 * 86400 ))" "$work/age/cache/objects/ab/mold.o"
+  prune_run strict "$work/age/cache" 7
+  same "a prune of a stub cache passes" 0 "$st"
+  same "the objects not read in 7 days are gone, the others kept, the modification time deciding nothing" "./ab/mold.o ./cd/edge.o ./cd/fresh.o ./cd/new.o " "$(prune_left age)"
+  matches "it records the size, the objects, and the free space before" '^cache-prune: before: [0-9]+ KiB in 7 objects, [0-9]+ KiB free$' "$out"
+  matches "it says what it removed" '^cache-prune: removed 3 objects not read in 7 days$' "$out"
+  matches "it records the size, the objects, and the free space after" '^cache-prune: after: [0-9]+ KiB in 4 objects, [0-9]+ KiB free$' "$out"
+  prune_run strict "$work/age/cache" 7
+  same "a second prune passes" 0 "$st"
+  matches "a second prune removes nothing" '^cache-prune: removed 0 objects not read in 7 days$' "$out"
+  same "a second prune keeps what the first kept" "./ab/mold.o ./cd/edge.o ./cd/fresh.o ./cd/new.o " "$(prune_left age)"
+  # a smaller N takes more
+  prune_run strict "$work/age/cache" 1
+  matches "N = 1 removes the objects read 6 and 2 days ago, not the one read now" '^cache-prune: removed 2 objects not read in 1 days$' "$out"
+  same "N = 1 keeps what was read within a day" "./ab/mold.o ./cd/fresh.o " "$(prune_left age)"
+  # the Makefile target, its variable, and its default N: the design's
+  d=$(design_file)
+  want=$(section "$d" "Cache figures" | sed -n 's/^- N: \([0-9]*\)$/\1/p')
+  same "the Makefile's CACHE_DAYS default is the design's N" "$want" "$(sed -n 's/^CACHE_DAYS ?= \([0-9]*\)$/\1/p' "$root/Makefile")"
+  same "cache-prune is phony" 1 "$(grep -c -E '^[.]PHONY: .* cache-prune ' "$root/Makefile")"
+  prune_stub make
+  prune_obj make ab/five.o 5
+  prune_obj make ab/nine.o 9
+  prune_obj make cd/now.o 0
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL CARAT_TOOLS_TEST=1 CACHE_PRUNE_MOUNTINFO="$work/mounts/strict" make -s --no-print-directory -C "$root" cache-prune SPINEL_CACHE_DIR="$work/make/cache" 2>&1)
+  st=$?
+  same "make cache-prune passes" 0 "$st"
+  matches "make cache-prune prunes at the default N" "^cache-prune: removed 1 objects not read in $want days\$" "$out"
+  same "make cache-prune removed the object older than the default N" "./ab/five.o ./cd/now.o " "$(prune_left make)"
+  out=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL CARAT_TOOLS_TEST=1 CACHE_PRUNE_MOUNTINFO="$work/mounts/strict" make -s --no-print-directory -C "$root" cache-prune SPINEL_CACHE_DIR="$work/make/cache" CACHE_DAYS=3 2>&1)
+  same "make cache-prune CACHE_DAYS=3 passes" 0 "$?"
+  same "CACHE_DAYS is the N" "./cd/now.o " "$(prune_left make)"
+  # an N that is no whole number of days is a usage error and removes nothing
+  prune_stub badn
+  prune_obj badn ab/old.o 40
+  for n in 0 -3 abc 1.5 ""; do
+    prune_run strict "$work/badn/cache" "$n"
+    same "N '$n' is refused with status 2" 2 "$st"
+    same "N '$n' removes nothing" "./ab/old.o " "$(prune_left badn)"
+  done
+  out=$(CARAT_TOOLS_TEST=1 CACHE_PRUNE_MOUNTINFO="$work/mounts/strict" sh "$root/tools/cache_prune.sh" 2>&1)
+  same "no argument is refused with status 2" 2 "$?"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -713,6 +802,7 @@ for g in $groups; do
     joint-target) group_joint_target ;;
     gone-design) group_gone_design ;;
     prune-design) group_prune_design ;;
+    prune-age) group_prune_age ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
