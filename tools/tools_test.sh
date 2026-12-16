@@ -2511,6 +2511,29 @@ expect "spinel pin: a design saying none is left passes the poly-slice group" 0 
 expect "spinel pin: a design that does not name the pin fails the poly-slice group" 1 '^fail: ## The two-argument slices at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_nopin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design with no verdict and no typed receiver fails the poly-slice group" 1 "^fail: ## The two-argument slices at the pin has no line '- Verdict: none is left' or '- Typed: FILE:LINE ...'$" sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_novote" "$here/spinel_pin_test.sh"
 
+# The support-probes group: the design records, under ## Support probes at the
+# pin, the pin in full and a line for each support the request names, with its
+# verdict, its probe, and what it printed.
+expect "spinel pin: a directory without the change's design fails the support-probes group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section ## Support probes at the pin fails the support-probes group" 1 '^fail: .* holds no section ## Support probes at the pin$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_support_ok" "$work/spinel_support_noprobe" "$work/spinel_support_missing"
+for kind in ok noprobe missing; do
+  mkdir -p "$work/spinel_support_$kind/openspec/changes/spinel-bump-three"
+  {
+    printf '# Design\n\n## Support probes at the pin\n\nPinned at %s.\n\n' "$cc_pin"
+    for name in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' 'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?'; do
+      case $kind:$name in
+        missing:'Integer.sqrt') continue ;;
+        noprobe:'Array#join') printf -- '- `%s`: confirmed, it printed 1.\n' "$name" ;;
+        *) printf -- '- `%s`: confirmed. The probe printed 1.\n' "$name" ;;
+      esac
+    done
+  } > "$work/spinel_support_$kind/openspec/changes/spinel-bump-three/design.md"
+done
+expect "spinel pin: a design confirming each support with its probe passes the support-probes group" 0 '^ok   spinel pin: support-probes$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a support with no probe fails the support-probes group" 1 '^fail: the line of Array#join names no probe$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_noprobe" "$here/spinel_pin_test.sh"
+expect "spinel pin: a support with no line fails the support-probes group" 1 '^fail: ## Support probes at the pin has no line for the support: Integer.sqrt$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_missing" "$here/spinel_pin_test.sh"
+
 # The timing group: the compile-time note gives the new pin's seconds beside
 # the old pin's, measured in the same tree.
 mkdir -p "$work/spinel_timing_ok/docs" "$work/spinel_timing_bare/docs"

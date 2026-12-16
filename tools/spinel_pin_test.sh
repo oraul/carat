@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds support-probes bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -704,6 +704,48 @@ group_workarounds() {
   done
 }
 
+# group_support_probes: the design of the change (spinel-bump-three) holds,
+# under "## Support probes at the pin", the pin in full and one line for each
+# support the request names, which says it is confirmed, missing, or wrong at
+# the pin and names the probe and what it printed.
+group_support_probes() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## Support probes at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## Support probes at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## Support probes at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for key in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' \
+             'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?'; do
+    line=$(printf '%s\n' "$sec" | grep -F -- "- \`$key\`" | head -1)
+    case $line in
+      "") echo "fail: ## Support probes at the pin has no line for the support: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *confirmed*|*missing*|*wrong*) ;;
+      *) echo "fail: the line of $key says neither confirmed, missing, nor wrong"; fail=1 ;;
+    esac
+    case $line in
+      *"The probe"*|*"The probe:"*) ;;
+      *) echo "fail: the line of $key names no probe"; fail=1 ;;
+    esac
+    case $line in
+      *printed*) ;;
+      *) echo "fail: the line of $key says nothing of what the probe printed"; fail=1 ;;
+    esac
+  done
+}
+
 # group_bench_signatures: make bench-budget compiles the key benchmark with
 # its own terminal double, which overrides the port's methods, and prints
 # no Spinel warning: every override declares the one return signature the
@@ -1146,7 +1188,7 @@ group_upstream_pin() {
   done
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds support-probes bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -1170,6 +1212,7 @@ for g in $groups; do
     recorded-pins) group_recorded_pins ;;
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
+    support-probes) group_support_probes ;;
     bench-signatures) group_bench_signatures ;;
     bench-cc) group_bench_cc ;;
     pr-text) group_pr_text ;;
