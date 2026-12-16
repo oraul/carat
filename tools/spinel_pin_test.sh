@@ -3,11 +3,11 @@
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
 # groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
-# upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
+# upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
 # fail when the entry is missing, or when the ratio they measure is outside the band the
-# entry records at d6d4a5f0, which is how a Spinel that fixed the cost, or made it worse, shows
+# entry records at the pin (22c7b3d3, in its Probe and Site bullets), which is how a Spinel that fixed the cost, or made it worse, shows
 # at a bump; UPSTREAM_DEFERRED names another list, for the tools tests.
 # Run from the repository root.
 set -u
@@ -807,9 +807,9 @@ up_band() {
     return 1
   fi
   nums=$(printf '%s\n' "$text" | grep -E '^- Probe: ' | head -n 1 |
-    sed -n 's/.*ratio \([0-9][0-9.]*\) at d6d4a5f0 (band \([0-9][0-9.]*\) to \([0-9][0-9.]*\)).*/\1 \2 \3/p')
+    sed -n "s/.*ratio \([0-9][0-9.]*\) at $NEW_SHORT (band \([0-9][0-9.]*\) to \([0-9][0-9.]*\)).*/\1 \2 \3/p")
   if [ -z "$nums" ]; then
-    echo "fail: the entry ($1) has no Probe bullet with its ratio at d6d4a5f0 and its band"
+    echo "fail: the entry ($1) has no Probe bullet with its ratio at $NEW_SHORT and its band"
     fail=1
     return 1
   fi
@@ -849,7 +849,7 @@ up_ratio() {
 # up_judge CODE GROUP RATIO WHAT: fail unless the ratio is in the entry's band.
 up_judge() {
   if ! awk -v r="$3" -v lo="$UP_LOW" -v hi="$UP_HIGH" 'BEGIN { exit !(r != "" && r + 0 >= lo + 0 && r + 0 <= hi + 0) }'; then
-    echo "fail: $2 measured $3 ($4), outside the band $UP_LOW to $UP_HIGH the entry ($1) records at d6d4a5f0 (ratio $UP_RATIO): Spinel changed the cost it describes, a fix or a regression; measure the reproducer again and update the entry"
+    echo "fail: $2 measured $3 ($4), outside the band $UP_LOW to $UP_HIGH the entry ($1) records at $NEW_SHORT (ratio $UP_RATIO): Spinel changed the cost it describes, a fix or a regression; measure the reproducer again and update the entry"
     fail=1
   fi
 }
@@ -909,12 +909,12 @@ group_upstream_regression() {
 }
 
 # up_sites CODE: each Site bullet of the entry names a file and a line of Spinel's
-# sources at d6d4a5f0 and the text that line holds there, which the checkout at
+# sources at the pin and the text that line holds there, which the checkout at
 # the pin (SPINEL_SRC, default tmp/.spinel) must still show, so a request never
 # cites a line a bump moved.
 up_sites() {
   src=${SPINEL_SRC:-tmp/.spinel}
-  sites=$(up_entry "$1" | sed -n 's/^- Site: \(src\/[a-z_]*[.]c\):\([0-9][0-9]*\) at d6d4a5f0 holds `\([^`]*\)`.*/\1 \2 \3/p')
+  sites=$(up_entry "$1" | sed -n "s/^- Site: \(src\/[a-z_]*[.]c\):\([0-9][0-9]*\) at $NEW_SHORT holds \`\([^\`]*\)\`.*/\1 \2 \3/p")
   if [ -z "$sites" ]; then
     echo "fail: the entry ($1) has no Site bullet"
     fail=1
@@ -1106,7 +1106,42 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+# group_upstream_pin: each entry of the deferred list that the upstream groups
+# run (U1, U2, S1 to S5) was measured again at the new pin and says so, with no
+# toolchain: its Probe bullet gives a ratio at the pin that lies inside the band
+# beside it, it has a "Figures at 22c7b3d3" bullet that gives seconds, and each
+# Site bullet gives the line the pin holds, then the lines of d6d4a5f0 and of
+# 3f2edb3f it held before (the groups above read the first, from the checkout).
+group_upstream_pin() {
+  for code in U1 U2 S1 S2 S3 S4 S5; do
+    text=$(up_entry "$code")
+    up_band "$code" || continue
+    if ! awk -v r="$UP_RATIO" -v lo="$UP_LOW" -v hi="$UP_HIGH" 'BEGIN { exit !(lo + 0 <= r + 0 && r + 0 <= hi + 0) }'; then
+      echo "fail: the entry ($code) gives the ratio $UP_RATIO outside its band $UP_LOW to $UP_HIGH"
+      fail=1
+    fi
+    fig=$(printf '%s\n' "$text" | sed -n "s/^- Figures at $NEW_SHORT: //p" | head -n 1)
+    case $fig in
+      "") echo "fail: the entry ($code) has no Figures at $NEW_SHORT bullet"; fail=1 ;;
+      *[0-9]' s'*|*[0-9]' ms'*) ;;
+      *) echo "fail: the entry ($code) says no seconds in its Figures at $NEW_SHORT bullet"; fail=1 ;;
+    esac
+    case $code in
+      S*)
+        sites=$(printf '%s\n' "$text" | grep -E '^- Site: ')
+        bad=$(printf '%s\n' "$sites" | grep -v -E "^- Site: src/[a-z_]+[.]c:[0-9]+ at $NEW_SHORT holds \`[^\`]+\`, at $OLD_SHORT src/[a-z_]+[.]c:[0-9]+, at 3f2edb3f src/[a-z_]+[.]c:[0-9]+: .{10,}" | head -n 1)
+        if [ -z "$sites" ]; then
+          echo "fail: the entry ($code) has no Site bullet"
+          fail=1
+        elif [ -n "$bad" ]; then
+          echo "fail: a Site bullet of the entry ($code) does not read: FILE:LINE at $NEW_SHORT holds \`TEXT\`, at $OLD_SHORT FILE:LINE, at 3f2edb3f FILE:LINE: WHAT: $bad"
+          fail=1
+        fi ;;
+    esac
+  done
+}
+
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -1142,6 +1177,7 @@ for g in $groups; do
     upstream-miscompile) group_upstream_miscompile ;;
     upstream-seeds) group_upstream_seeds ;;
     upstream-reachable) group_upstream_reachable ;;
+    upstream-pin) group_upstream_pin ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
