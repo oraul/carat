@@ -18,5 +18,5 @@
 
 ## 4. Review round 1.1
 
-- [ ] 4.1 The new load_budget rows break the sorted order of the file (finding: The new load_budget rows break the sorted order of the file) [review] (test: sh tools/grep_speed_test.sh budget-order)
-- [ ] 4.2 The usage comment lists the groups paste-scenario and paste-after twice (finding: The usage comment lists the groups paste-scenario and paste-after twice) [review] (test: sh tools/grep_speed_test.sh usage-groups)
+- [x] 4.1 The new load_budget rows break the sorted order of the file (finding: The new load_budget rows break the sorted order of the file) [review] (test: sh tools/grep_speed_test.sh budget-order)
+- [x] 4.2 The usage comment lists the groups paste-scenario and paste-after twice (finding: The usage comment lists the groups paste-scenario and paste-after twice) [review] (test: sh tools/grep_speed_test.sh usage-groups)
