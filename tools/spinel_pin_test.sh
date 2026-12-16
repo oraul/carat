@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -442,6 +442,42 @@ group_poly_slice() {
     echo "fail: ## The two-argument slices at the pin has no line '- Verdict: none is left' or '- Typed: FILE:LINE ...'"
     fail=1
   fi
+}
+
+# group_baseline: the design records, under "## The build-time baseline", the
+# table of tools/build_baseline.sh at the old pin and at the new pin (the pin
+# short in the first column): for each pin one row for the editor test and one
+# for the runner, each cold and with a warm cache, whose wall seconds, phase
+# figures, bytes of C, and widened count are numbers.
+group_baseline() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The build-time baseline')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The build-time baseline"
+    fail=1
+    return
+  fi
+  for pin in "$OLD_SHORT" "$NEW_SHORT"; do
+    for compile in test runner; do
+      for cache in cold warm; do
+        row=$(printf '%s\n' "$sec" | grep -E "^[|] $pin [|] $compile [|] $cache [|]" | head -1)
+        if [ -z "$row" ]; then
+          echo "fail: ## The build-time baseline has no row of $pin, $compile, $cache"
+          fail=1
+        elif printf '%s\n' "$row" | awk -F'|' '{ for (i = 5; i <= 14; i++) { v = $i; gsub(/ /, "", v); if (v !~ /^[0-9][0-9.]*$/) exit 1 } }'; then
+          :
+        else
+          echo "fail: the row of $pin, $compile, $cache holds a figure that is no number"
+          fail=1
+        fi
+      done
+    done
+  done
 }
 
 # group_sprint_tags: the change's tasks.md tags each task of section N with
@@ -905,7 +941,7 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -924,6 +960,7 @@ for g in $groups; do
     pin-cites) group_pin_cites ;;
     concurrency) group_concurrency ;;
     poly-slice) group_poly_slice ;;
+    baseline) group_baseline ;;
     sprint-tags) group_sprint_tags ;;
     workarounds) group_workarounds ;;
     bench-signatures) group_bench_signatures ;;
