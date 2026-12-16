@@ -41,7 +41,7 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 ## 11. The workarounds
 
 - [ ] 11.1 Judge every workaround the notes name at the new pin with a probe and list each removal and each kept workaround in this change's design [sprint 3] (test: sh tools/spinel_pin_test.sh workarounds)
-- [ ] 11.2 Drop Position.sure and its calls (TextObjects.pair and Motions.add_start), whose pitfall is gone at the new pin, and refuse it in lint [sprint 3] (test: make test-one T=test/lint_class_methods.rb)
+- [x] 11.2 Drop Position.sure and its calls (TextObjects.pair and Motions.add_start), whose pitfall is gone at the new pin, and refuse it in lint [sprint 3] (test: make test-one T=test/lint_class_methods.rb)
 - [ ] 11.3 Fill the array of ListTree#walk and ListTree#visit in place, whose empty-array pitfall is gone for them at the new pin [sprint 3] (test: make test-one T=test/use_cases_plugin_files.rb)
 
 ## 12. The new Spinel support
