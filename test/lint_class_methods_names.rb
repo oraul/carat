@@ -9,12 +9,12 @@ require_relative "lint"
 # removed helper, never a name that only ends in Position: the match starts
 # at a character that is no part of an identifier (docs/spinel-notes.md).
 module LintClassMethodsNamesTest
-  # The problem LintTest finds in a line, "" when none. A typed helper: a
-  # table value is untyped, and an untyped argument widens the library
-  # method it reaches for every test (docs/spinel-notes.md).
-  #: (untyped) -> String # a table value is mixed
+  # The problem LintTest finds in a line, "" when none. A typed helper: the
+  # block converts the table value before the call, so no untyped argument
+  # widens the library method it reaches (docs/spinel-notes.md).
+  #: (String) -> String
   def self.problem(line)
-    LintTest.class_method_problem(line.to_s)
+    LintTest.class_method_problem(line)
   end
 
   #: () -> void
@@ -33,7 +33,7 @@ module LintClassMethodsNamesTest
       ["a call of Position.sure after another name", "x = CursorPosition.sure(a) + Position.sure(b)", sure],
       ["a call of Position.sure at the line start", "Position.sure(a)", sure]
     ]) do |line|
-      problem(line)
+      problem(line.to_s)
     end
 
     t.finish
