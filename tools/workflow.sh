@@ -305,8 +305,12 @@ tdd() {
   fi
   # prove_gone ID COMMAND: the proof of a gone task, its line on the output.
   prove_gone() {
+    gfile="$MEMO/$(sha256 "$(git rev-parse HEAD)
+$2")"
+    if [ -f "$gfile" ] && [ "$(cat "$gfile")" = 1 ]; then echo "confirmed $1 (gone)"; return 0; fi
     (PATH="$(pwd -P)/tools/noruby:$(pwd -P)/tmp/.toolchain/bin:$PATH" sh -c "$2") < /dev/null > /dev/null 2>&1
     gone_status=$?
+    mkdir -p "$MEMO" && gtmp=$(mktemp "$gfile.XXXXXX") && echo "$gone_status" > "$gtmp" && mv "$gtmp" "$gfile"
     case $gone_status in
       1) echo "confirmed $1 (gone)"; return 0 ;;
       0) echo "refused $1: its search still finds the code" ;;
