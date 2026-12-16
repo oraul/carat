@@ -248,17 +248,22 @@ module Carat
         @open_listeners[i]
       end
 
-      # Keeps the open requests at the indexes, forgetting the others.
+      # Keeps the open requests at the indexes, which rise, forgetting the
+      # others. The lists are packed in place, the listeners read through
+      # open_at: a store of an element read straight from the same pinned
+      # array (docs/spinel-notes.md) leaves the array boxed.
       #: (Array[Integer]) -> void
       def keep(indexes)
-        ids = []
-        listeners = []
+        at = 0
         indexes.each do |i|
-          ids << @open_ids[i]
-          listeners << @open_listeners[i]
+          @open_ids[at] = @open_ids[i]
+          @open_listeners[at] = open_at(i)
+          at += 1
         end
-        @open_ids = ids
-        @open_listeners = listeners
+        while @open_ids.length > at
+          @open_ids.pop
+          @open_listeners.pop
+        end
         nil
       end
 
