@@ -238,6 +238,27 @@ Each support the request names, confirmed at 22c7b3d31bb98d5a77fa637f91d336e5911
 - `Integer.sqrt`: confirmed. The probe printed `4` for 17 and `1000` for 1000000.
 - `const_defined?`: confirmed. The probe, a module `Reader` that asks `self.class.const_defined?(:MAX)` and reads `const_get(:MAX)` for a class including a module `Limits` and for one that does not, printed `7`, `0`, `true`, `false`.
 
+## Adoption judgments at the pin
+
+Each place the plan lists, and each hand-written loop a search of `carat/` found for the other supports, read at 22c7b3d31bb98d5a77fa637f91d336e591135688 (the pin) against the supports confirmed above: adopted or left, with its reason. One place is adopted. The plan asks for a row that fails before each rewrite, and a rewrite that keeps the answers has no table row that can fail first (the joins print what the loops print, and a union keeps the order the loops keep), so the row is the group `adopt-places` of `tools/spinel_pin_test.sh`, which fails while the hand-written form of the adopted place stands, the one the plan names for this case; every existing row of the place stays as it is. No adoption raises the allocations of a benchmark scenario past ALLOC_BUDGET or SCENARIO_BUDGETS, adds a Spinel warning, or costs the runner's analysis a round past ANALYSIS_ROUNDS; a place that would is not made.
+
+- `Keymap#group_key`: adopted, because `codes.join(" ")` is the one place where the support is plainly simpler (one line for a loop of seven), it keeps the answer (the decimal codes joined by a space, whose rows are the keymap's group names and the key hints), and it runs once per binding of a group or once per prefix a hint asks for, never per cell. The row that failed first: the group `adopt-places`, red while the loop stood.
+- `BufferList#restore_recent`: left, because the loop stops at `RECENT_LIMIT` and normalizes each path before the test, so an array union would build the whole result and then cut it, and reads no simpler.
+- `BufferWords`: left, because the single deduplicating append runs once per word of a buffer, and `words | [word]` builds an array for each, more allocations for the same one line.
+- `JsonRpcLanguageGateway`: left, because each of `saved` and the published list is one `<<` guarded by `include?`, which a union does not shorten and allocates a new array to do it.
+- `ListTree`: left, because the ignore filter of `walk` stops at the file limit, so a difference would filter every name of a directory the limit never reaches, on the finder's key path whose allocations are budgeted.
+- `Explorer::Tree#visible`: left, because the test also reads the hidden-file flag per name, so a difference covers half of it and the loop stays.
+- `VimPattern.escape`: left, because a `gsub` with a hash needs nine entries for the nine escaped bytes, which is no shorter than the one line of the test, and builds a match and a hash per search key.
+- `Json#write_escape`: left, because it already uses `format` for the control bytes and the other branches are single appends of a literal, which a hash does not shorten.
+- `FileUri.uri_of`: left, because it already uses `format("%%%02X", b)` and the loop is the byte test, not an escape the support replaces.
+- `LinePainter#hex_digit`: left, because it answers a code point for `put_code`, and `format("%x", value)` builds a string for a painter that runs per cell, then needs `getbyte(0)`.
+- `GlobalCommand#listed`: left, because it joins the lines of the marked rows read from the buffer by index, so a join needs the array of those lines built first, on a command that carries an undo transaction.
+- `PrintCommandHandler`: left, because it appends the lines of a range read from the buffer by index, with the separator before each line after the first of the range, which a join needs an array of those lines for.
+- `flatten!`, `compact`, and `transpose`: none found, because a search of `carat/` for a loop that flattens nested arrays, drops nils, or turns rows into columns finds none; `test/lint.rb` keeps `compact!` and `flatten!` in `LINES_MUTATORS` since the buffer's lines are never mutated in place.
+- `Integer.sqrt`: none found, because no code of `carat/` takes a square root by hand.
+- `const_defined?`: none found, because no module of `carat/` names a constant of a mixin through a splice.
+- The notes and the conventions: unchanged, because none contradicts a supported method (`docs/spinel-notes.md` names no method of this list as unsupported).
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
