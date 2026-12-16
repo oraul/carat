@@ -1,0 +1,120 @@
+#!/bin/sh
+# Tests the change verify-speed (the later ranks of the bottleneck council):
+# the figures its design records, the CI job of its own for the tools tests,
+# the memo of the tdd proof's gone verdicts, and the cache prune by hand. The
+# rows of the workflow itself (deliver.js, tools/workflow.sh) are groups of
+# tools/workflow_test.sh.
+# Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
+# groups: overlap-design
+# Run from anywhere: it finds the repository from its own path.
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/.." && pwd)
+fail=0
+work=$(mktemp -d "${TMPDIR:-/tmp}/carat-verify-speed-test.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# same NAME WANT GOT: report a difference between two texts.
+same() {
+  if [ "$2" != "$3" ]; then
+    echo "fail: $1"
+    printf 'wanted: %s\n' "$2"
+    printf 'got:    %s\n' "$3"
+    fail=1
+  fi
+}
+
+# matches NAME PATTERN TEXT: report a TEXT with no line matching PATTERN.
+matches() {
+  if ! printf '%s\n' "$3" | grep -q -E -e "$2"; then
+    echo "fail: $1"
+    printf 'wanted a line matching: %s\n' "$2"
+    printf 'got:\n%s\n' "$3"
+    fail=1
+  fi
+}
+
+# design_file: the design.md of the change verify-speed, open or archived.
+design_file() {
+  for d in "$root/openspec/changes/verify-speed" "$root"/openspec/changes/archive/????-??-??-verify-speed; do
+    [ -f "$d/design.md" ] && { printf '%s' "$d/design.md"; return; }
+  done
+}
+
+# section FILE HEADING: the lines of the section "## HEADING" of FILE.
+section() {
+  awk -v h="## $2" '$0 == h { on = 1; next } /^## / { on = 0 } on' "$1"
+}
+
+# group_overlap_design: the design records, at the pin, three runs each of a
+# verify pass with the tdd proof overlapping the compile stages and without
+# it, with the machine's load, the seconds, the analysis ratios against their
+# bounds, and the ratios of the seven upstream probes, and its verdict is the
+# one its own rule gives from those figures: the proof overlaps only when no
+# ratio moved toward its bound, none varied more, and no warning fired that
+# the serial runs did not fire.
+group_overlap_design() {
+  d=$(design_file)
+  [ -n "$d" ] || { same "the design of the change is found" yes no; return; }
+  sec=$(section "$d" "Overlap figures")
+  lines() { printf '%s\n' "$sec" | grep -c -E "$1"; }
+  same "the figures name the pin and the machine" 1 "$(lines '^- pin: Spinel d6d4a5f0, four cores, [0-9]+ GB')"
+  same "the figures state the rule of the verdict" 1 "$(lines '^- rule: ')"
+  for layout in serial overlap; do
+    for n in 1 2 3; do
+      same "run $layout $n holds its load, its seconds, and its warnings" 1 "$(lines "^- run $layout $n: load [0-9]+[.][0-9]+, stages [0-9]+ s, proof [0-9]+ s, pass [0-9]+ s, warnings (none|fired)\$")"
+    done
+  done
+  for p in upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable; do
+    same "the probe $p has its band and three ratios of each layout" 1 "$(lines "^- probe $p: band [0-9.]+ to [0-9.]+, serial [0-9.]+ [0-9.]+ [0-9.]+, overlap [0-9.]+ [0-9.]+ [0-9.]+\$")"
+  done
+  same "the ratio of bin/carat.rb has its bound of 4.4 and three ratios of each layout" 1 "$(lines '^- ratio bin/carat[.]rb: bound 4[.]4, serial [0-9.]+ [0-9.]+ [0-9.]+, overlap [0-9.]+ [0-9.]+ [0-9.]+$')"
+  same "the ratio of the runner has its bound of 6.2 and three ratios of each layout" 1 "$(lines '^- ratio runner: bound 6[.]2, serial [0-9.]+ [0-9.]+ [0-9.]+, overlap [0-9.]+ [0-9.]+ [0-9.]+$')"
+  same "the figures give one verdict, keep or drop" 1 "$(lines '^- verdict: (keep|drop)$')"
+  # the verdict again from the figures: a series moves toward its bound when
+  # the worst margin of the overlap runs (the distance to the nearest edge of
+  # its band, or to its bound) falls short of the serial runs' by more than
+  # 5 percent of the band, varies more when its spread (largest minus
+  # smallest) exceeds the serial one by more than that, and a warning of the
+  # overlap runs counts when the serial runs fired none
+  series=$(printf '%s\n' "$sec" | sed -n \
+    -e 's/^- probe \([a-z-]*\): band \([0-9.]*\) to \([0-9.]*\), serial \([0-9. ]*\), overlap \([0-9. ]*\)$/\1 \2 \3 \4 , \5/p' \
+    -e 's/^- ratio bin\/carat[.]rb: bound \([0-9.]*\), serial \([0-9. ]*\), overlap \([0-9. ]*\)$/bin 0 \1 \2 , \3/p' \
+    -e 's/^- ratio runner: bound \([0-9.]*\), serial \([0-9. ]*\), overlap \([0-9. ]*\)$/runner 0 \1 \2 , \3/p')
+  warned=$(printf '%s\n' "$sec" | awk '/^- run serial [123]: / && /warnings fired/ { s++ } /^- run overlap [123]: / && /warnings fired/ { o++ } END { print (o > 0 && s == 0) ? "yes" : "no" }')
+  want=$(printf '%s\n' "$series" | awk -v warned="$warned" '
+    function margin(lo, hi, v,   x) { x = hi - v; if (lo > 0 && v - lo < x) x = v - lo; return x }
+    function worst(lo, hi, a, b, c,   m, x) {
+      m = margin(lo, hi, a); x = margin(lo, hi, b); if (x < m) m = x; x = margin(lo, hi, c); if (x < m) m = x
+      return m
+    }
+    function spread(a, b, c,   lo, hi) { lo = a; hi = a; if (b < lo) lo = b; if (c < lo) lo = c; if (b > hi) hi = b; if (c > hi) hi = c; return hi - lo }
+    NF == 10 {
+      lo = $2 + 0; hi = $3 + 0
+      width = (lo > 0) ? hi - lo : hi
+      tol = 0.05 * width
+      if (worst(lo, hi, $4 + 0, $5 + 0, $6 + 0) - worst(lo, hi, $8 + 0, $9 + 0, $10 + 0) > tol) drop = 1
+      if (spread($8 + 0, $9 + 0, $10 + 0) - spread($4 + 0, $5 + 0, $6 + 0) > tol) drop = 1
+      n++
+    }
+    END { if (warned == "yes") drop = 1; print (n == 9 && !drop) ? "keep" : "drop" }')
+  same "the series count nine (seven probes and two ratios)" 9 "$(printf '%s\n' "$series" | grep -c .)"
+  got=$(printf '%s\n' "$sec" | sed -n -e 's/^- verdict: \(keep\)$/\1/p' -e 's/^- verdict: \(drop\)$/\1/p')
+  same "the verdict is the one the rule gives from the figures" "$want" "$got"
+}
+
+groups=${*:-overlap-design}
+for g in $groups; do
+  case $g in
+    overlap-design) group_overlap_design ;;
+    *) echo "unknown group: $g"; exit 2 ;;
+  esac
+done
+
+if [ "$fail" -ne 0 ]; then
+  exit 1
+fi
+for g in $groups; do
+  echo "ok   verify speed: $g"
+done
