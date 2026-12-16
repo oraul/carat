@@ -404,7 +404,10 @@ flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   WG="$here/workflow_guard.sh" node - "$wf" "$1" "$2" <<'NODE'
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process')
-const [file, scenario, argsJson] = process.argv.slice(2)
+const [file, scenarioArg, argsJson] = process.argv.slice(2)
+// a scenario name ending in code runs the stage list of a code change (every compile stage and tools-test), the rest of the name being the scenario
+const codeStages = /code$/.test(scenarioArg)
+const scenario = scenarioArg.replace(/code$/, '')
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 // the title a settled scenario's reviewer reports, and the tasks.md it stands on
 const TITLE = 'Distinct settled finding title'
@@ -431,7 +434,7 @@ function settledTasks(sc) {
 }
 const labels = [], commands = [], merger = [], reviewers = [], findings = [], bodies = []
 const opens = /stuck$/.test(scenario) ? ['3 0', '3 0'] : ['2 0', '0 2']
-let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0, fellBack = 0, verifyFailed = 0, pushes = 0, gatesFailed = 0
+let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0, fellBack = 0, verifyFailed = 0, pushes = 0, gatesFailed = 0, buildFailed = 0
 // asked: the prompts of the contributor starts that fix a step of the ship
 const asked = []
 // contribPrompts, plannerPrompts: the prompts of every contributor and planner start
@@ -477,7 +480,7 @@ async function agent(prompt, opts) {
     // count (dropopen), or the first two (dropopentwice)
     if (label === 'runner: open' && (scenario === 'dropopen' || scenario === 'dropopentwice') && dropped < (scenario === 'dropopen' ? 1 : 2)) { dropped++; return { exit: 0, output: opens[0] } }
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
-    if (label === 'runner: stages') out = scenario === 'stagesbuild' ? 'build docs-lint gates' : 'docs-lint gates'
+    if (label === 'runner: stages') out = codeStages ? 'build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates' : scenario === 'stagesbuild' ? 'build docs-lint gates' : 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
     if (label === 'runner: reviewer clean' && /^dirty/.test(scenario)) return { exit: 0, output: 'run-exit=1' }
     if (label === 'runner: contributor clean' && scenario === 'contribdirty') return { exit: 0, output: 'run-exit=1' }
@@ -553,6 +556,8 @@ async function agent(prompt, opts) {
     // gatesfailtwice: twice, so the pass that runs it first fails again;
     // gatesfailconflict: once, and the first merge reports a conflict
     if (/^gatesfail/.test(scenario) && label === 'runner: gates wait 1' && gatesFailed++ < (scenario === 'gatesfailtwice' ? 2 : 1)) return { exit: 0, output: 'FAIL gates x\nrun-exit=1' }
+    // buildfail: the wait of build, the first stage of a code list, fails once
+    if (scenario === 'buildfail' && label === 'runner: build wait 1' && buildFailed++ < 1) return { exit: 0, output: 'FAIL build x\nrun-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint wait 1' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
     return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
   }
@@ -4600,7 +4605,7 @@ group_stage_flag_docs() {
 # The groups of the change verify-speed run by name, from the rows of
 # tools/tools_test.sh (the one that names them beside the row of this script's
 # default list), so the default run does not run them twice: verify-first
-# verify-first-docs.
+# verify-first-docs verify-proof-late.
 # The change verify-speed, rank 2 of the bottleneck council: verify runs the
 # stage that failed the last pass first, so a fix that fails again gets its
 # verdict before the stages it did not touch run, and the pass counts only
@@ -4624,6 +4629,23 @@ group_verify_first_docs() {
   expect "verify-first-docs: workflow.md says the next pass after a failed stage runs that stage first" 0 '^ok$' has "$w" 'the next pass after a failed stage runs that stage first'
   expect "verify-first-docs: workflow.md says the pass counts only when every stage passed at that one head" 0 '^ok$' has "$w" 'counts only when every stage of the list passed at that one head'
   expect "verify-first-docs: workflow.md says a stage that passed at an older head runs again" 0 '^ok$' has "$w" 'a stage that passed at an older head runs again'
+}
+
+# The change verify-speed, theme 2 (the group verify-proof-late, run by name
+# from a row of tools/tools_test.sh): the tdd proof overlapping the compile
+# stages was measured and dropped (the design of the change, Overlap figures),
+# so it runs after the last stage, and the report of a pass says so.
+group_verify_proof_late() {
+  a='{"change":"c","branch":"chore/c"}'
+  say='"the tdd proof runs after the last stage, its overlap with the compile stages having been measured and dropped"'
+  expect "verify-proof-late: the report of a pass says where the proof runs" 0 "\"report\":\\[.*$say" flow2 happy "$a"
+  expect "verify-proof-late: the report of a code change's pass says it too" 0 "\"report\":\\[.*$say" flow2 happycode "$a"
+  expect "verify-proof-late: a pass that fails in a stage says nothing of the proof, the next pass that reaches it says it once" 0 '^1$' flow2again "$say" buildfailcode "$a"
+  expect "verify-proof-late: the proof starts after the last stage of a code change, tools-test and gates before it" 0 '"runner: metrics wait 1","runner: tools-test start","runner: tools-test wait 1","runner: gates start","runner: gates wait 1","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happycode "$a"
+  expect "verify-proof-late: no proof starts before a stage of the code list" 0 '^0$' flow2count '"runner: tdd start".*"runner: (build|docs-lint|dev-build|test-build|test-run|bench-budget|metrics|tools-test|gates) start"' happycode "$a"
+  expect "verify-proof-late: the proof is started once and waited on once" 0 '^1$' flow2again '"runner: tdd start"' happycode "$a"
+  expect "verify-proof-late: a stage that fails ends the pass before the proof starts" 0 '"runner: build wait 1","contributor: verify fix 1","runner: head","runner: stages","runner: build start"' flow2 buildfailcode "$a"
+  expect "verify-proof-late: the run goes on to the merge" 0 '"merged: abc"' flow2 happycode "$a"
 }
 
 # One-time checks of a migration, run only by name (tdd proves their
