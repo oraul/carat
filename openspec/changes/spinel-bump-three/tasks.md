@@ -82,4 +82,4 @@ The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's h
 ## 15. Review round 2
 
 - [x] 15.1 Default run of spinel_pin_test.sh fails group pr-text against the archived spinel-bump-two pr.md: check only the groups that change's header listed, in a fixed list, with a row for the group in tools_test.sh (finding: Default run of spinel_pin_test.sh fails group pr-text against the archived spinel-bump-two pr.md) [review] (test: sh tools/spinel_pin_test.sh pr-text)
-- [ ] 15.2 The rbs_*_test.sh 'the Makefile names a pin' row now tests a constant: read the Makefile's pin into live as rbs_helpers_test.sh does and measure that (finding: The rbs_*_test.sh 'the Makefile names a pin' row now tests a constant) [review] (test: sh tools/spinel_pin_test.sh live-pin)
+- [x] 15.2 The rbs_*_test.sh 'the Makefile names a pin' row now tests a constant: read the Makefile's pin into live as rbs_helpers_test.sh does and measure that (finding: The rbs_*_test.sh 'the Makefile names a pin' row now tests a constant) [review] (test: sh tools/spinel_pin_test.sh live-pin)
