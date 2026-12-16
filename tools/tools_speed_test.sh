@@ -548,7 +548,8 @@ group_rows() {
 }
 
 
-# group_order: the timed probes of the pin test (upstream-*), which wait for
+# group_order: the timed probes of the pin test (the rows "the upstream-NAME
+# probe passes"), which wait for
 # every running job and then run alone, are the first rows of tools_test.sh,
 # before any job starts, so they never wait for a long one; the every-group row
 # of workflow_test.sh, the longest case, follows them at once. Without a
@@ -562,8 +563,11 @@ group_order() {
   chmod +x "$work/order_bin/spinel" "$work/order_bin/spin"
   tools_test TOOLS_TEST_LIST=1 PATH="$work/order_bin:$PATH"
   rows=$(printf '%s\n' "$out" | grep "$(printf '\t')")
-  same "the first seven rows are the timed probes" 7 "$(printf '%s\n' "$rows" | head -n 7 | grep -c 'upstream-')"
-  same "no timed probe comes after them" 7 "$(printf '%s\n' "$rows" | grep -c 'upstream-')"
+  # a probe row is named "the upstream-NAME probe passes"; the rows of the
+  # upstream-pin group name that group and are no timed probe
+  probe='the upstream-[a-z]* probe passes'
+  same "the first seven rows are the timed probes" 7 "$(printf '%s\n' "$rows" | head -n 7 | grep -c "$probe")"
+  same "no timed probe comes after them" 7 "$(printf '%s\n' "$rows" | grep -c "$probe")"
   same "the every-group row of workflow_test.sh is among the first fifteen" 1 "$(printf '%s\n' "$rows" | head -n 15 | grep -c 'workflow: tools/workflow_test.sh passes every group')"
 }
 
