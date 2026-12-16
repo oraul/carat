@@ -97,6 +97,7 @@ require_relative "../editor_slots_close"
 require_relative "../editor_tab_flows"
 require_relative "../editor_undo"
 require_relative "../lint_architecture"
+require_relative "../lint_class_methods_names"
 require_relative "../lint_headers"
 require_relative "../lint_records"
 require_relative "../plugins_container_requests_disable"
@@ -209,6 +210,7 @@ module RunnerShard1
     when "editor_tab_flows" then EditorTabFlowsTest.main
     when "editor_undo" then EditorUndoTest.main
     when "lint_architecture" then LintArchitectureTest.main
+    when "lint_class_methods_names" then LintClassMethodsNamesTest.main
     when "lint_headers" then LintHeadersTest.main
     when "lint_records" then LintRecordsTest.main
     when "plugins_container_requests_disable" then PluginsContainerRequestsDisableTest.main
