@@ -549,9 +549,15 @@ async function stageRun(s, h) {
 
 // verify: each check step the diff needs, then the proof of every done
 // task in one detached tdd run (it empties the confirmed file itself).
+// The stage that failed the last pass runs first at the new head, then every
+// other stage in the list's order: a fix that fails again gets its verdict
+// before the stages it did not touch run, and a pass counts only when every
+// stage of the list passed at its one head (the stage that passed first is
+// its run at that head, one that passed at an older head runs again).
 // Returns null on a pass, the failure for a contributor to fix, or
 // { stop } when a runner start missed, which no contributor can fix.
 let verifiedHead = null
+let failedStage = null
 async function verify() {
   const h = await head()
   if (!h) return 'the head could not be read as a commit id'
@@ -562,21 +568,31 @@ async function verify() {
   if (st.missed) return { stop: st.output }
   if (!st.ok) return st.output.trim() ? st.output : `the stages step failed with no output (exit ${st.exit === null ? 'none' : st.exit})`
   const steps = st.output.trim().split('\n').filter((l) => !/^run-exit=/.test(l)).join(' ').split(/\s+/).filter(Boolean)
-  for (const s of steps) {
+  const order = failedStage !== null && steps.includes(failedStage) ? [failedStage, ...steps.filter((x) => x !== failedStage)] : steps
+  for (const s of order) {
     if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
     const r = await stageRun(s, h)
     if (r.missed) return { stop: r.output }
-    if (!r.ok) return `${s} failed with exit ${r.exit === null ? 'none' : r.exit}: ${r.output.trim() ? r.output.slice(-3000) : 'no output, the head may have moved'}`
+    if (!r.ok) {
+      failedStage = s
+      return `${s} failed with exit ${r.exit === null ? 'none' : r.exit}: ${r.output.trim() ? r.output.slice(-3000) : 'no output, the head may have moved'}`
+    }
     // a stage that passed is flagged when its seconds reach the warning line: a
     // line of the report only, the stage is neither failed nor skipped
     const seconds = stageSeconds(r.output)
     if (seconds !== null && seconds >= STAGE_FLAG) say(`warning: ${s} took ${seconds} s, at or over the warning line of ${STAGE_FLAG} s`)
   }
+  failedStage = null
   if (plan) {
     const r = await run(at(h, `bad=0; for f in openspec/changes/*/plan.md; do c="\${f#openspec/changes/}"; ${TOOL} plan-check "\${c%/plan.md}" || bad=1; done; test "$bad" = 0`), 'runner: plan-check')
     if (r.missed) return { stop: r.output }
     return r.ok ? null : r.output.slice(-3000)
   }
+  // The proof runs after the last stage, never beside the compile stages:
+  // starting it with the first stage was measured at the pin and moved two
+  // timed upstream probes toward their bounds (the design of verify-speed,
+  // Overlap figures), so the report says where it runs.
+  say('the tdd proof runs after the last stage, its overlap with the compile stages having been measured and dropped')
   const t = await tddProof(h)
   if (t.missed) return { stop: t.output }
   if (!t.ok) {

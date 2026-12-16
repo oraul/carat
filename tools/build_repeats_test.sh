@@ -385,8 +385,8 @@ job_lines() {
 # group_ci_jobs: ci.yml runs make generators-check in a job of its own,
 # generators, and in no other; the job checks runs the rest of the full
 # checks; and spin, the required check, only joins them: it runs after both
-# whatever they say and fails unless both succeeded, so a failing generators
-# job still fails the check branch protection requires.
+# whatever they say and fails unless they and the job tools succeeded, so a
+# failing generators job still fails the check branch protection requires.
 group_ci_jobs() {
   ci="$repo/.github/workflows/ci.yml"
   same "ci.yml runs make generators-check once" 1 "$(grep -c '^        run: make generators-check' "$ci")"
@@ -399,10 +399,11 @@ group_ci_jobs() {
   same "the job generators does not run make test-build" 0 "$(job_lines "$ci" generators | grep -c '^        run: make test-build$')"
   same "the required check spin stays a job" 1 "$(grep -c '^  spin:$' "$ci")"
   spin=$(job_lines "$ci" spin)
-  same "spin runs after checks and generators" 1 "$(printf '%s\n' "$spin" | grep -c '^    needs: \[checks, generators\]$')"
+  same "spin runs after checks, generators, and tools" 1 "$(printf '%s\n' "$spin" | grep -c '^    needs: \[checks, generators, tools\]$')"
   same "spin runs whatever they say" 1 "$(printf '%s\n' "$spin" | grep -c '^    if: always()$')"
   same "spin fails unless checks succeeded" 1 "$(printf '%s\n' "$spin" | grep -c 'needs[.]checks[.]result')"
   same "spin fails unless generators succeeded" 1 "$(printf '%s\n' "$spin" | grep -c 'needs[.]generators[.]result')"
+  same "spin fails unless tools succeeded" 1 "$(printf '%s\n' "$spin" | grep -c 'needs[.]tools[.]result')"
   same "spin checks out and compiles nothing" 0 "$(printf '%s\n' "$spin" | grep -c 'actions/checkout\|run: make')"
 }
 
@@ -461,7 +462,7 @@ group_ci_docs() {
   same "the design says the compile cache is only read" 1 "$(printf '%s\n' "$sec" | grep -c '^- the cache: .*restore.\{20,\}')"
   same "the design says what is not measured here" 1 "$(printf '%s\n' "$sec" | grep -c '^- seconds: .*pull request.\{20,\}')"
   conv="$repo/docs/conventions.md"
-  same "conventions says the jobs checks and generators" 1 "$(grep -c 'the jobs `checks` and `generators`' "$conv")"
+  same "conventions says the jobs checks, generators, and tools" 1 "$(grep -c 'three jobs, `checks`, `generators`, and `tools`' "$conv")"
   same "conventions says spin joins them" 1 "$(grep -c 'the required job `spin`, which joins them' "$conv")"
   same "conventions says generators-check runs in the second job" 1 "$(grep -c 'make generators-check. | .*the job .generators. of CI' "$conv")"
   same "the Makefile says CI runs generators-check in a job of its own" 1 "$(grep -c 'CI runs it in the job generators beside the tests' "$repo/Makefile")"

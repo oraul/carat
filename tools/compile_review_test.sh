@@ -190,6 +190,8 @@ group_ci_spinel_source() {
     same "$wf: one step fetches the Spinel source" 1 "$(printf '%s\n' "$text" | grep -c -x -F -e "      - name: $name")"
     same "$wf: the step runs make spinel-source" 1 "$(printf '%s\n' "$step" | grep -c -x -F -e '        run: make spinel-source')"
     same "$wf: the step runs when the toolchain is installed and the tools tests run" 1 "$(printf '%s\n' "$step" | grep -c -x -F -e "        if: $gate")"
+    # CI's Tools step runs in the job tools, which fetches the source itself
+    if [ "$wf" = ci ]; then text=$(job_lines "$repo/.github/workflows/ci.yml" tools); fi
     fetch=$(line_of "$text" "$name")
     toolchain=$(line_of "$text" 'Restore the toolchain from cache')
     tools=$(line_of "$text" 'Tools')

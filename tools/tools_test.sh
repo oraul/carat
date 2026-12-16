@@ -249,6 +249,50 @@ if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
 fi
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[1-9][0-9]* passed$' sh "$here/workflow_test.sh"
+# The groups of the change verify-speed that run by name (the list of
+# tools/workflow_test.sh does not hold them, so none runs twice): the verify
+# order after a failed stage and its docs, and where the proof runs.
+expect "workflow: the verify-first groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-first verify-first-docs
+expect "workflow: the verify-proof-late groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-proof-late verify-proof-late-docs
+expect "workflow: the stages-generators group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators
+expect "workflow: the stages-generators-tools group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-tools
+expect "workflow: the stages-generators-kept group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-kept
+expect "workflow: the stages-generators-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-docs
+expect "workflow: the preflight-scan-refuse group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-refuse
+expect "workflow: the preflight-scan-clean group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-clean
+expect "workflow: the preflight-scan-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-docs
+expect "workflow: the gone-memo-hit group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-hit
+expect "workflow: the gone-memo-key group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-key
+expect "workflow: the gone-memo-refused group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-refused
+expect "workflow: the gone-memo-kinds group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-kinds
+expect "workflow: the gone-memo-dirty group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-dirty
+expect "workflow: the gone-memo-docs group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" gone-memo-docs
+# The change verify-speed (tools/verify_speed_test.sh): the figures of its design, the CI job of
+# the tools tests, the memo of gone verdicts, and the cache prune by hand.
+expect "verify speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/verify_speed_test.sh" nope
+expect "verify speed: the overlap-design group passes" 0 "^ok   verify speed: overlap-design$" sh "$here/verify_speed_test.sh" overlap-design
+expect "verify speed: the overlap-deferred group passes" 0 "^ok   verify speed: overlap-deferred$" sh "$here/verify_speed_test.sh" overlap-deferred
+expect "verify speed: the ci-tools-job group passes" 0 "^ok   verify speed: ci-tools-job$" sh "$here/verify_speed_test.sh" ci-tools-job
+expect "verify speed: the ci-tools-moved group passes" 0 "^ok   verify speed: ci-tools-moved$" sh "$here/verify_speed_test.sh" ci-tools-moved
+expect "verify speed: the ci-tools-spin group passes" 0 "^ok   verify speed: ci-tools-spin$" sh "$here/verify_speed_test.sh" ci-tools-spin
+expect "verify speed: the ci-tools-design group passes" 0 "^ok   verify speed: ci-tools-design$" sh "$here/verify_speed_test.sh" ci-tools-design
+expect "verify speed: the ci-tools-docs group passes" 0 "^ok   verify speed: ci-tools-docs$" sh "$here/verify_speed_test.sh" ci-tools-docs
+expect "verify speed: the generators-design group passes" 0 "^ok   verify speed: generators-design$" sh "$here/verify_speed_test.sh" generators-design
+expect "verify speed: the joint-design group passes" 0 "^ok   verify speed: joint-design$" sh "$here/verify_speed_test.sh" joint-design
+expect "verify speed: the gone-design group passes" 0 "^ok   verify speed: gone-design$" sh "$here/verify_speed_test.sh" gone-design
+expect "verify speed: the joint-target group passes" 0 "^ok   verify speed: joint-target$" sh "$here/verify_speed_test.sh" joint-target
+expect "verify speed: the prune-design group passes" 0 "^ok   verify speed: prune-design$" sh "$here/verify_speed_test.sh" prune-design
+expect "verify speed: the prune-age group passes" 0 "^ok   verify speed: prune-age$" sh "$here/verify_speed_test.sh" prune-age
+expect "verify speed: the prune-running group passes" 0 "^ok   verify speed: prune-running$" sh "$here/verify_speed_test.sh" prune-running
+expect "verify speed: the prune-noatime group passes" 0 "^ok   verify speed: prune-noatime$" sh "$here/verify_speed_test.sh" prune-noatime
+expect "verify speed: the prune-bounds group passes" 0 "^ok   verify speed: prune-bounds$" sh "$here/verify_speed_test.sh" prune-bounds
+expect "verify speed: the prune-warm group passes" 0 "^ok   verify speed: prune-warm$" sh "$here/verify_speed_test.sh" prune-warm
+expect "verify speed: the prune-by-hand group passes" 0 "^ok   verify speed: prune-by-hand$" sh "$here/verify_speed_test.sh" prune-by-hand
+expect "verify speed: the prune-docs group passes" 0 "^ok   verify speed: prune-docs$" sh "$here/verify_speed_test.sh" prune-docs
+expect "verify speed: the prune-failure group passes" 0 "^ok   verify speed: prune-failure$" sh "$here/verify_speed_test.sh" prune-failure
+expect "verify speed: the prune-comment group passes" 0 "^ok   verify speed: prune-comment$" sh "$here/verify_speed_test.sh" prune-comment
+expect "verify speed: the prune-stub-ends group passes" 0 "^ok   verify speed: prune-stub-ends$" sh "$here/verify_speed_test.sh" prune-stub-ends
+expect "verify speed: the pr-text group passes" 0 "^ok   verify speed: pr-text$" sh "$here/verify_speed_test.sh" pr-text
 
 scope() {
   EVENT=$1 REPO=owner/carat SHA=$(git rev-parse HEAD) sh "$here/ci_scope.sh"

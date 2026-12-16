@@ -47,7 +47,10 @@
 #       (SPINEL_REF, else the Makefile's), and a later run reads the
 #       verdict instead of running the pair again; a refusal is never
 #       stored. It runs at most 2 proofs at once, their lines printed in
-#       the order of the tasks.
+#       the order of the tasks. A gone verdict (a search that exits 1 at HEAD)
+#       is memoized the same way, under a kind of its own that no test
+#       verdict reads, and only a search that exits 1 is stored; a worktree
+#       with uncommitted changes neither reads nor writes it.
 #   sh tools/workflow.sh outcome CHANGE   reports each task of the change's
 #       plan.md (open, or archived with the change, which the Ship step
 #       runs after) "done N: TITLE" when every tasks.md line marked
@@ -72,7 +75,14 @@
 #       fetched), and prints "preflight STEP: ok": every step needs a
 #       clean worktree and the history back to BASE; contributor also the
 #       change's plan.md, which passes plan-check; push also a branch named
-#       type/kebab-case that is not main
+#       type/kebab-case that is not main; push also runs the pull request scan
+#       (tools/pr_scan.sh, the script of the job scan) on
+#       the title and body of the change's pr.md (the one the branch adds
+#       under openspec/changes/archive) and on
+#       the commits from BASE to HEAD and their added lines; it
+#       refuses with the scanner's hit lines and prints the scan's ok line
+#       when it passes; the text goes to the scanner through the
+#       environment and is never run
 #   sh tools/workflow.sh stages   prints the check steps the diff from BASE
 #       needs, in order: when it touches carat code (carat/, bin/, test/,
 #       bench/, config/, carat.rb, the Makefile, tools/spinel/,
@@ -80,7 +90,12 @@
 #       compatibility.md, codebase-map.md, architecture.md) "build" then every fast stage,
 #       tools-test included; otherwise only
 #       docs-lint and gates, with tools-test when a path the tools tests
-#       read changed (TOOLS_RE of tools/rules.sh, or .claude/). "build" is
+#       read changed (TOOLS_RE of tools/rules.sh, or .claude/). It also
+#       adds generators-check when the diff touches the generators or their
+#       check:
+#       tools/new.sh, tools/generators_check.sh, tools/spinel/gen_respond_to_tables.rb, docs/examples.md, or test/lint.rb,
+#       after test-run, or after docs-lint when the list has no test-run,
+#       and under no other path. "build" is
 #       make build; each other is make check-stage
 #   sh tools/workflow.sh wait SECONDS   sleeps 1 to 540 seconds in the
 #       foreground, the merger's bounded wait for CI
@@ -202,22 +217,26 @@ toolchain_key() {
   printf '%s %s\n' "$tk" "${pin:-none}"
 }
 
-# memo_path SHA COMMAND: the memo file of the pair.
+# memo_path SHA COMMAND [KIND]: the memo file of the pair. A KIND (gone, for
+# the verdict of a gone task's search) is part of the key, so verdicts of
+# another kind of the same commit and command are other files; a test pair has
+# no kind.
 memo_path() { printf '%s/%s\n' "$MEMO" "$(sha256 "$1
 $(normal "$2")
-$MEMO_TOOLCHAIN")"; }
+$MEMO_TOOLCHAIN${3:+
+$3}")"; }
 
-# recorded SHA COMMAND VERDICT: whether the memo holds VERDICT for the pair.
+# recorded SHA COMMAND VERDICT [KIND]: whether the memo holds VERDICT for the pair.
 recorded() {
-  rfile=$(memo_path "$1" "$2")
+  rfile=$(memo_path "$1" "$2" "${4:-}")
   [ -f "$rfile" ] && [ "$(cat "$rfile")" = "$3" ]
 }
 
-# record SHA COMMAND VERDICT: keeps VERDICT for the pair. The verdict is
+# record SHA COMMAND VERDICT [KIND]: keeps VERDICT for the pair. The verdict is
 # written to a temp file of its own (mktemp, not the pid, which the 2 proofs
 # at once share) and moved into place.
 record() {
-  rfile=$(memo_path "$1" "$2")
+  rfile=$(memo_path "$1" "$2" "${4:-}")
   mkdir -p "$MEMO" && rtmp=$(mktemp "$rfile.XXXXXX") && echo "$3" > "$rtmp" && mv "$rtmp" "$rfile"
 }
 
@@ -291,10 +310,18 @@ tdd() {
     echo "refused $only: no task line with a proof"
     return 1
   fi
+  # The search of a gone task runs in this worktree itself, so it reads more
+  # than the commit when the worktree holds a change git sees (a modified or
+  # an unknown file, the ignored ones left out), and its verdict is then
+  # neither read from the memo nor written to it. Read once, before any proof.
+  if [ -z "$(git status --porcelain 2> /dev/null)" ]; then gone_clean=1; else gone_clean=0; fi
   # prove_gone ID COMMAND: the proof of a gone task, its line on the output.
   prove_gone() {
+    gone_head=$(git rev-parse HEAD)
+    if [ "$gone_clean" = 1 ] && recorded "$gone_head" "$2" gone gone; then echo "confirmed $1 (gone)"; return 0; fi
     (PATH="$(pwd -P)/tools/noruby:$(pwd -P)/tmp/.toolchain/bin:$PATH" sh -c "$2") < /dev/null > /dev/null 2>&1
     gone_status=$?
+    if [ "$gone_status" -eq 1 ] && [ "$gone_clean" = 1 ]; then record "$gone_head" "$2" gone gone; fi
     case $gone_status in
       1) echo "confirmed $1 (gone)"; return 0 ;;
       0) echo "refused $1: its search still finds the code" ;;
@@ -540,6 +567,25 @@ preflight() {
     push)
       branch=$(git rev-parse --abbrev-ref HEAD)
       printf '%s\n' "$branch" | grep -q -E "$BRANCH_RE" || refuse "the branch $branch is not type/kebab-case"
+      # The scan CI runs after the push (tools/pr_scan.sh, here the copy
+      # beside this script, which the workflow takes from main) on the title
+      # and body of the change's pr.md, the one the branch adds under
+      # openspec/changes/archive, and on the commits from the base to HEAD
+      # and their added lines. The text goes to the scanner through the
+      # environment only and is never run.
+      prs=$(git diff --name-only "$base...HEAD" -- 'openspec/changes/archive/*/pr.md')
+      [ "$(printf '%s\n' "$prs" | grep -c .)" -le 1 ] || refuse "more than one pr.md on the branch: $(printf '%s' "$prs" | tr '\n' ' ')"
+      title=
+      body=
+      if [ -n "$prs" ] && [ -f "$prs" ]; then
+        title=$(sed -n 1p "$prs")
+        body=$(tail -n +3 "$prs")
+      fi
+      scan_out=$(PR_TITLE="$title" PR_BODY="$body" BASE_SHA=$(git rev-parse "$base^{commit}") HEAD_SHA=$(git rev-parse HEAD) sh "$here/pr_scan.sh" 2>&1)
+      scan_status=$?
+      [ "$scan_status" -eq 0 ] || refuse "the pull request scan found text CLAUDE.md forbids, or did not run (status $scan_status), so the push would fail the job scan:
+$scan_out"
+      printf '%s\n' "$scan_out"
       ;;
   esac
   echo "preflight $step: ok"
@@ -558,12 +604,27 @@ case "$cmd" in
   stages)
     paths=$(git diff --name-only "${BASE:-origin/main}...HEAD") || refuse "no diff from ${BASE:-origin/main}"
     . "$here/rules.sh"
-    if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map|architecture)\.md)$'; then
-      echo "build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates"
-    elif printf '%s\n' "$paths" | grep -q -E "$TOOLS_RE|^\\.claude/"; then
-      echo "docs-lint gates tools-test"
+    # The list the diff needs, without generators-check.
+    stage_list() {
+      if printf '%s\n' "$paths" | grep -q -E '^(carat/|bin/|test/|bench/|config/|tools/spinel/)|^(carat\.rb|Makefile|tools/metrics\.sh|docs/(actions|compatibility|codebase-map|architecture)\.md)$'; then
+        echo "build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates"
+      elif printf '%s\n' "$paths" | grep -q -E "$TOOLS_RE|^\\.claude/"; then
+        echo "docs-lint gates tools-test"
+      else
+        echo "docs-lint gates"
+      fi
+    }
+    # generators-check, which CI runs in the job generators and the local
+    # lists did not, joins when the diff touches what the generators or
+    # their check read: the generators and their check, the header
+    # generator, the page of the golden examples, and test/lint.rb, the lint
+    # rule the copy of the generators runs (the cause of both CI reds of
+    # rbs-tests). It follows test-run in the code list and docs-lint in the
+    # others, and is never added otherwise.
+    if printf '%s\n' "$paths" | grep -q -E '^(tools/(new|generators_check)\.sh|tools/spinel/gen_respond_to_tables\.rb|docs/examples\.md|test/lint\.rb)$'; then
+      stage_list | awk '{ out = ""; for (i = 1; i <= NF; i++) { out = out (i > 1 ? " " : "") $i; if ($i == "test-run" || ($i == "docs-lint" && $0 !~ /test-run/)) out = out " generators-check" } print out }'
     else
-      echo "docs-lint gates"
+      stage_list
     fi
     ;;
   wait)

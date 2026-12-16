@@ -1591,6 +1591,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands; docs/conventions.m
 - `Makefile`
 - `spin.toml`
 - `tools/analysis_budget.sh`
+- `tools/cache_prune.sh`
 - `tools/load_budget.sh`
 - `tools/job_pool.sh`
 - `tools/tools_scope.sh`
@@ -1761,6 +1762,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/untyped_reasons_test.sh`
 - `tools/up_to_date_test.sh`
 - `tools/upstream_requests_test.sh`
+- `tools/verify_speed_test.sh`
 - `tools/widen_origins_test.sh`
 - `tools/workflow_steps_test.sh`
 - `tools/workflow_test.sh`

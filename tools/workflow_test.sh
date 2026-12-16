@@ -404,7 +404,10 @@ flow2() {
   [ -f "$wf" ] || { echo "no workflow file $wf"; return 1; }
   WG="$here/workflow_guard.sh" node - "$wf" "$1" "$2" <<'NODE'
 const fs = require('fs'), os = require('os'), path = require('path'), cp = require('child_process')
-const [file, scenario, argsJson] = process.argv.slice(2)
+const [file, scenarioArg, argsJson] = process.argv.slice(2)
+// a scenario name ending in code runs the stage list of a code change (every compile stage and tools-test), the rest of the name being the scenario
+const codeStages = /code$/.test(scenarioArg)
+const scenario = scenarioArg.replace(/code$/, '')
 const src = fs.readFileSync(file, 'utf8').replace(/^export const meta/m, 'const meta')
 // the title a settled scenario's reviewer reports, and the tasks.md it stands on
 const TITLE = 'Distinct settled finding title'
@@ -431,7 +434,7 @@ function settledTasks(sc) {
 }
 const labels = [], commands = [], merger = [], reviewers = [], findings = [], bodies = []
 const opens = /stuck$/.test(scenario) ? ['3 0', '3 0'] : ['2 0', '0 2']
-let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0, fellBack = 0, verifyFailed = 0, pushes = 0
+let lastHead = null, headless = [], heads = 0, merges = 0, fixedLiar = false, lateSeen = false, mgFailed = false, dropped = 0, waits = 0, fellBack = 0, verifyFailed = 0, pushes = 0, gatesFailed = 0, buildFailed = 0
 // asked: the prompts of the contributor starts that fix a step of the ship
 const asked = []
 // contribPrompts, plannerPrompts: the prompts of every contributor and planner start
@@ -477,7 +480,7 @@ async function agent(prompt, opts) {
     // count (dropopen), or the first two (dropopentwice)
     if (label === 'runner: open' && (scenario === 'dropopen' || scenario === 'dropopentwice') && dropped < (scenario === 'dropopen' ? 1 : 2)) { dropped++; return { exit: 0, output: opens[0] } }
     if (label === 'runner: open') out = opens.length > 1 ? opens.shift() : opens[0]
-    if (label === 'runner: stages') out = scenario === 'stagesbuild' ? 'build docs-lint gates' : 'docs-lint gates'
+    if (label === 'runner: stages') out = codeStages ? 'build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates' : scenario === 'stagesbuild' ? 'build docs-lint gates' : 'docs-lint gates'
     if (label === 'runner: ids') out = '1.1'
     if (label === 'runner: reviewer clean' && /^dirty/.test(scenario)) return { exit: 0, output: 'run-exit=1' }
     if (label === 'runner: contributor clean' && scenario === 'contribdirty') return { exit: 0, output: 'run-exit=1' }
@@ -549,6 +552,12 @@ async function agent(prompt, opts) {
     // conflictverify, redverify: the first verify after the first merge
     // fails; conflictverifyfail, redverifyfail: every verify after it fails
     if (/^(conflict|red)verify/.test(scenario) && label === 'runner: docs-lint wait 1' && merges > 0 && (/fail$/.test(scenario) || verifyFailed++ === 0)) return { exit: 0, output: 'FAIL budgets\nrun-exit=1' }
+    // gatesfail: the wait of gates, the stage after docs-lint, fails once;
+    // gatesfailtwice: twice, so the pass that runs it first fails again;
+    // gatesfailconflict: once, and the first merge reports a conflict
+    if (/^gatesfail/.test(scenario) && label === 'runner: gates wait 1' && gatesFailed++ < (scenario === 'gatesfailtwice' ? 2 : 1)) return { exit: 0, output: 'FAIL gates x\nrun-exit=1' }
+    // buildfail: the wait of build, the first stage of a code list, fails once
+    if (scenario === 'buildfail' && label === 'runner: build wait 1' && buildFailed++ < 1) return { exit: 0, output: 'FAIL build x\nrun-exit=1' }
     if (scenario === 'liar' && label === 'runner: docs-lint wait 1' && !fixedLiar) { fixedLiar = true; return { exit: 0, output: 'FAIL budgets\nrun-exit=1' } }
     return { exit: code, output: /run-exit=/.test(cmd) ? `${out}\nrun-exit=${code}` : out }
   }
@@ -567,7 +576,7 @@ async function agent(prompt, opts) {
   if (/^contributor: findings /.test(label)) findings.push(prompt)
   if (opts.agentType === 'merger') {
     merger.push(prompt)
-    if ((scenario === 'conflict' || scenario === 'sidemerge' || scenario === 'mgfail' || /^conflict(verify|push|miss)/.test(scenario)) && merges++ === 0) return { status: 'conflict' }
+    if ((scenario === 'conflict' || scenario === 'gatesfailconflict' || scenario === 'sidemerge' || scenario === 'mgfail' || /^conflict(verify|push|miss)/.test(scenario)) && merges++ === 0) return { status: 'conflict' }
     if (/^redverify/.test(scenario) && merges++ === 0) return { status: 'red', problem: 'CI: tools-test failed' }
     return { status: 'merged', sha: 'abc' }
   }
@@ -4591,6 +4600,367 @@ group_stage_flag_docs() {
   expect "stage-flag-docs: workflow.md says a stage that passes at or over it is flagged by name with its seconds and the line" 0 '^ok$' has "$w" 'is flagged by name with its seconds and the line in the report'
   expect "stage-flag-docs: workflow.md says the flag never fails or skips a stage and never raises the ceiling" 0 '^ok$' has "$w" 'never fails or skips a stage and never raises the ceiling'
   expect "stage-flag-docs: workflow.md says each stage's seconds are recorded, a line per stage and head" 0 '^ok$' has "$w" 'build/workflow/CHANGE/stage-seconds.log`, a line per stage and head'
+}
+
+# The groups of the change verify-speed run by name, from the rows of
+# tools/tools_test.sh (the one that names them beside the row of this script's
+# default list), so the default run does not run them twice: verify-first
+# verify-first-docs verify-proof-late verify-proof-late-docs.
+# The change verify-speed, rank 2 of the bottleneck council: verify runs the
+# stage that failed the last pass first, so a fix that fails again gets its
+# verdict before the stages it did not touch run, and the pass counts only
+# when every stage of the list passed at its one head.
+group_verify_first() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "verify-first: after a pass whose stage gates failed, the next pass runs gates first at the new head, then docs-lint, then the proof" 0 '"runner: gates wait 1","contributor: verify fix 1","runner: head","runner: stages","runner: gates start","runner: gates wait 1","runner: docs-lint start","runner: docs-lint wait 1","runner: tdd start"' flow2 gatesfail "$a"
+  expect "verify-first: a stage that passed at an older head runs again in the next pass" 0 '^2$' flow2again '"runner: docs-lint start"' gatesfail "$a"
+  expect "verify-first: the stage that failed runs once in each of the two passes and the proof runs after the second" 0 '^2$' flow2again '"runner: gates start"' gatesfail "$a"
+  expect "verify-first: a first stage that failed still runs first, the order of the list kept" 0 '"runner: docs-lint wait 1","contributor: verify fix 1","runner: head","runner: stages","runner: docs-lint start","runner: docs-lint wait 1","runner: gates start"' flow2 liar "$a"
+  expect "verify-first: a stage that fails again at the new head ends the pass before the stages it did not touch run" 0 '"contributor: verify fix 1","runner: head","runner: stages","runner: gates start","runner: gates wait 1","contributor: verify fix 2","runner: head","runner: stages","runner: gates start","runner: gates wait 1","runner: docs-lint start"' flow2 gatesfailtwice "$a"
+  expect "verify-first: the stage that failed again is run first once more in the third pass" 0 '^3$' flow2again '"runner: gates start"' gatesfailtwice "$a"
+  expect "verify-first: a pass that failed in the proof runs the stages in the order of the list" 0 '"contributor: verify fix 1","runner: head","runner: stages","runner: docs-lint start","runner: docs-lint wait 1","runner: gates start"' flow2 tddrefuse "$a"
+  expect "verify-first: a verify after a pass that passed runs the stages in the order of the list again" 0 '^2$' flow2again '"runner: stages","runner: docs-lint start"' gatesfailconflict "$a"
+  expect "verify-first: the stage that failed ran first in the one pass after it only" 0 '^1$' flow2again '"runner: stages","runner: gates start"' gatesfailconflict "$a"
+  expect "verify-first: the run with a stage that failed once goes on to the merge" 0 '"merged: abc"' flow2 gatesfail "$a"
+}
+
+group_verify_first_docs() {
+  w="$root/docs/workflow.md"
+  expect "verify-first-docs: workflow.md says the next pass after a failed stage runs that stage first" 0 '^ok$' has "$w" 'the next pass after a failed stage runs that stage first'
+  expect "verify-first-docs: workflow.md says the pass counts only when every stage passed at that one head" 0 '^ok$' has "$w" 'counts only when every stage of the list passed at that one head'
+  expect "verify-first-docs: workflow.md says a stage that passed at an older head runs again" 0 '^ok$' has "$w" 'a stage that passed at an older head runs again'
+}
+
+# The change verify-speed, theme 2 (the groups verify-proof-late and
+# verify-proof-late-docs, run by name from a row of tools/tools_test.sh): the
+# tdd proof overlapping the compile stages was measured and dropped (the design
+# of the change, Overlap figures), so it runs after the last stage, and the
+# report of a pass says so.
+group_verify_proof_late() {
+  a='{"change":"c","branch":"chore/c"}'
+  say='"the tdd proof runs after the last stage, its overlap with the compile stages having been measured and dropped"'
+  expect "verify-proof-late: the report of a pass says where the proof runs" 0 "\"report\":\\[.*$say" flow2 happy "$a"
+  expect "verify-proof-late: the report of a code change's pass says it too" 0 "\"report\":\\[.*$say" flow2 happycode "$a"
+  expect "verify-proof-late: a pass that fails in a stage says nothing of the proof, the next pass that reaches it says it once" 0 '^1$' flow2again "$say" buildfailcode "$a"
+  expect "verify-proof-late: the proof starts after the last stage of a code change, tools-test and gates before it" 0 '"runner: metrics wait 1","runner: tools-test start","runner: tools-test wait 1","runner: gates start","runner: gates wait 1","runner: tdd start","runner: tdd wait 1","runner: outcome"' flow2 happycode "$a"
+  expect "verify-proof-late: no proof starts before a stage of the code list" 0 '^0$' flow2count '"runner: tdd start".*"runner: (build|docs-lint|dev-build|test-build|test-run|bench-budget|metrics|tools-test|gates) start"' happycode "$a"
+  expect "verify-proof-late: the proof is started once and waited on once" 0 '^1$' flow2again '"runner: tdd start"' happycode "$a"
+  expect "verify-proof-late: a stage that fails ends the pass before the proof starts" 0 '"runner: build wait 1","contributor: verify fix 1","runner: head","runner: stages","runner: build start"' flow2 buildfailcode "$a"
+  expect "verify-proof-late: the run goes on to the merge" 0 '"merged: abc"' flow2 happycode "$a"
+}
+
+group_verify_proof_late_docs() {
+  w="$root/docs/workflow.md"
+  expect "verify-proof-late-docs: workflow.md says the tdd proof runs after the last stage, never beside the compile stages" 0 '^ok$' has "$w" 'the tdd proof runs after the last stage, never beside the compile stages'
+  expect "verify-proof-late-docs: workflow.md says why, the measured probes" 0 '^ok$' has "$w" 'was measured at the pin and moved two timed upstream probes toward their bounds'
+  expect "verify-proof-late-docs: workflow.md says when it is measured again" 0 '^ok$' has "$w" 'the measurement is made again once the timed probes are scoped by path'
+}
+
+# The change verify-speed, theme 4 (the groups stages-generators,
+# stages-generators-tools, stages-generators-kept, and stages-generators-docs,
+# run by name from rows of tools/tools_test.sh): workflow.sh stages adds
+# generators-check, which CI runs and the local stages did not, when the diff
+# touches what the generators or their check read: tools/new.sh,
+# tools/generators_check.sh, tools/spinel/gen_respond_to_tables.rb,
+# docs/examples.md (the page of the golden examples the generators write
+# from), and test/lint.rb (the lint rule the copy of the generators runs, the
+# cause of both CI reds of rbs-tests), and under no other path; the groups
+# apply it list by list, the code list first.
+# stm FILE...: the stages of a change that touches the files FILE, in a
+# repository of its own.
+stm() {
+  rm -rf "$work/st" && mkdir -p "$work/st" && cd "$work/st" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base
+  for f in "$@"; do mkdir -p "$(dirname "$f")" && echo x > "$f"; done
+  commit_all "chore: touch $*"
+  BASE=base sh "$wsh" stages
+  status=$?
+  cd "$root"
+  return $status
+}
+
+group_stages_generators() {
+  code='^build docs-lint dev-build test-build test-run generators-check bench-budget metrics tools-test gates$'
+  expect "stages-generators: carat code and tools/new.sh run generators-check after test-run" 0 "$code" stm carat/x.rb tools/new.sh
+  expect "stages-generators: carat code and tools/generators_check.sh run it" 0 "$code" stm carat/x.rb tools/generators_check.sh
+  expect "stages-generators: tools/spinel/gen_respond_to_tables.rb alone runs it, a path of carat code" 0 "$code" stm tools/spinel/gen_respond_to_tables.rb
+  expect "stages-generators: carat code and docs/examples.md run it" 0 "$code" stm carat/x.rb docs/examples.md
+}
+
+# The lists of a diff with no carat code: the tools list (a tools path) and
+# the docs list (docs/examples.md alone) take generators-check too, after
+# docs-lint, before gates and tools-test.
+group_stages_generators_tools() {
+  tools='^docs-lint generators-check gates tools-test$'
+  expect "stages-generators-tools: tools/new.sh alone adds it to the tools list" 0 "$tools" stm tools/new.sh
+  expect "stages-generators-tools: tools/generators_check.sh alone adds it to the tools list" 0 "$tools" stm tools/generators_check.sh
+  expect "stages-generators-tools: tools/new.sh with another tools path adds it too" 0 "$tools" stm tools/new.sh tools/x.sh
+  expect "stages-generators-tools: docs/examples.md alone adds it to the docs list" 0 '^docs-lint generators-check gates$' stm docs/examples.md
+}
+
+# The paths: test/lint.rb, the lint rule the copy of the generators runs and
+# the cause of both CI reds of rbs-tests (the rule widened to test/ while
+# the test the generator writes had no signature; the second red was a
+# Spinel warning inside the rule itself), runs it too; no other path does,
+# and every stage of every list of before stays, in its place.
+# stm_plain FILE...: the stages of stm without generators-check.
+stm_plain() {
+  stm "$@" | sed 's/ generators-check//'
+}
+
+# stm_count FILE...: how many times generators-check is in the stages of stm.
+stm_count() {
+  stm "$@" | grep -o generators-check | wc -l | tr -d ' '
+}
+
+group_stages_generators_kept() {
+  code='build docs-lint dev-build test-build test-run bench-budget metrics tools-test gates'
+  expect "stages-generators-kept: test/lint.rb alone runs it, after test-run" 0 '^build docs-lint dev-build test-build test-run generators-check bench-budget metrics tools-test gates$' stm test/lint.rb
+  expect "stages-generators-kept: a test program other than the lint rule does not" 0 "^$code\$" stm test/x.rb
+  expect "stages-generators-kept: carat code does not" 0 "^$code\$" stm carat/x.rb
+  expect "stages-generators-kept: a Makefile change does not" 0 "^$code\$" stm Makefile
+  expect "stages-generators-kept: another path of tools/spinel does not" 0 "^$code\$" stm tools/spinel/other.rb
+  expect "stages-generators-kept: another tools path does not" 0 '^docs-lint gates tools-test$' stm tools/gates.sh
+  expect "stages-generators-kept: a workflow path does not" 0 '^docs-lint gates tools-test$' stm .claude/workflows/x.js
+  expect "stages-generators-kept: a documentation path does not" 0 '^docs-lint gates$' stm docs/notes.md
+  expect "stages-generators-kept: a name that only begins like a generator does not" 0 '^docs-lint gates tools-test$' stm tools/new.sh.bak tools/generators_check.sh.orig
+  expect "stages-generators-kept: every stage of the code list stays when it joins" 0 "^$code\$" stm_plain test/lint.rb
+  expect "stages-generators-kept: every stage of the tools list stays when it joins" 0 '^docs-lint gates tools-test$' stm_plain tools/new.sh
+  expect "stages-generators-kept: every stage of the docs list stays when it joins" 0 '^docs-lint gates$' stm_plain docs/examples.md
+  expect "stages-generators-kept: it appears once in a list when two paths ask for it" 0 '^1$' stm_count tools/new.sh tools/generators_check.sh test/lint.rb
+}
+
+# The change verify-speed, theme 5 (the groups preflight-scan-refuse,
+# preflight-scan-clean, and preflight-scan-docs, run by name from rows of
+# tools/tools_test.sh): preflight push runs the pull request scan CI runs
+# after the push (tools/pr_scan.sh, the copy beside workflow.sh, which the
+# workflow takes from main) on the title and body of the change's pr.md and
+# on the commits from BASE to HEAD and their added lines, so a text CLAUDE.md
+# forbids is caught before the push and not in the job scan.
+# pscan_repo DIR TITLE BODY: a repository on the branch chore/scan-work, with
+# the archived change c whose pr.md holds TITLE, a blank line, and BODY.
+pscan_repo() {
+  rm -rf "$1" && mkdir -p "$1" && (cd "$1" && git_q init -q && echo base > README && commit_all "chore: base" && git_q tag base && git_q checkout -q -b chore/scan-work)
+  mkdir -p "$1/openspec/changes/archive/2026-12-16-c"
+  printf '%s\n\n%s\n' "$2" "$3" > "$1/openspec/changes/archive/2026-12-16-c/pr.md"
+  (cd "$1" && commit_all "chore: add the pull request text")
+}
+pscan_push() { (cd "$1" && BASE=base sh "$wsh" preflight push); }
+# pscan_oks DIR: how many ok lines of the step the push preflight printed.
+pscan_oks() { pscan_push "$1" 2>&1 | grep -c '^preflight push: ok$'; true; }
+
+group_preflight_scan_refuse() {
+  pscan_repo "$work/pscan1" "feat: a change" "A line with owner@""host.test in it."
+  expect "preflight-scan-refuse: a body holding an email address refuses the push, the hit line shown" 1 'body:1: email: owner@''host.test' pscan_push "$work/pscan1"
+  expect "preflight-scan-refuse: the refusal names the scan" 1 '^refused: .*scan' pscan_push "$work/pscan1"
+  pscan_repo "$work/pscan2" "feat: see www"".host.test" "A clean line."
+  expect "preflight-scan-refuse: a title holding a link refuses it, the hit line shown" 1 'title:1: url: www''.host.test' pscan_push "$work/pscan2"
+  pscan_repo "$work/pscan3" "feat: a change" "A clean line."
+  (cd "$work/pscan3" && echo "write to owner@""host.test" > notes.txt && commit_all "chore: add notes")
+  expect "preflight-scan-refuse: a line added by a commit refuses it, the hit line shown" 1 'notes.txt:1: email: owner@''host.test' pscan_push "$work/pscan3"
+  pscan_repo "$work/pscan4" "feat: a change" "A clean line."
+  (cd "$work/pscan4" && echo clean > notes.txt && commit_all "chore: write to owner@""host.test")
+  expect "preflight-scan-refuse: a commit message holding an email address refuses it, the hit line shown" 1 'commit [0-9a-f]+:1: email: owner@''host.test' pscan_push "$work/pscan4"
+  expect "preflight-scan-refuse: a refused push never prints the ok line of the step" 0 '^0$' pscan_oks "$work/pscan4"
+}
+
+group_preflight_scan_clean() {
+  pscan_repo "$work/pscan5" "feat: a change" "Run \$(touch $work/pwned-sub) and \`touch $work/pwned-tick\` never."
+  expect "preflight-scan-clean: a clean change passes, with the scan's own line before the ok line" 0 '^ok   scan: the title, the body, 1 commit message[(]s[)], and their added lines$' pscan_push "$work/pscan5"
+  expect "preflight-scan-clean: a clean change ends with the ok line of the step" 0 '^preflight push: ok$' pscan_push "$work/pscan5"
+  expect "preflight-scan-clean: the text of the body is never run, a command substitution" 0 '^0$' sh -c "ls '$work' | grep -c '^pwned-sub\$'; true"
+  expect "preflight-scan-clean: the text of the body is never run, a backtick" 0 '^0$' sh -c "ls '$work' | grep -c '^pwned-tick\$'; true"
+  pscan_repo "$work/pscan6" "feat: a change" "A clean line."
+  (cd "$work/pscan6" && git rm -q -r openspec && commit_all "chore: drop the text")
+  expect "preflight-scan-clean: a branch with no pr.md still scans its commits and passes when they are clean" 0 '^ok   scan: ' pscan_push "$work/pscan6"
+}
+
+group_preflight_scan_docs() {
+  expect "preflight-scan-docs: the usage text says push runs the pull request scan" 0 '^ok$' has "$wsh" 'push also runs the pull request scan'
+  expect "preflight-scan-docs: the usage text says it reads the title and body of the change's pr.md" 0 '^ok$' has "$wsh" "the title and body of the change's pr.md"
+  expect "preflight-scan-docs: the usage text says it reads the commits from BASE to HEAD" 0 '^ok$' has "$wsh" 'the commits from BASE to HEAD'
+  expect "preflight-scan-docs: the usage text says it refuses with the scanner's hit lines" 0 '^ok$' has "$wsh" "refuses with the scanner's hit lines"
+  expect "preflight-scan-docs: workflow.md step 5 says preflight push runs the pull request scan" 0 '^ok$' has "$root/docs/workflow.md" '`sh tools/workflow.sh preflight push` checks the branch and runs the pull request scan'
+  expect "preflight-scan-docs: workflow.md says the text is never run" 0 '^ok$' has "$root/docs/workflow.md" 'the text goes to the scanner through the environment and is never run'
+}
+
+# The usage text of stages and docs/workflow.md steps 4 and 5 say that
+# generators-check joins the stages and under which paths.
+group_stages_generators_docs() {
+  w="$root/docs/workflow.md"
+  expect "stages-generators-docs: the usage text says stages adds generators-check" 0 '^ok$' has "$wsh" 'adds generators-check when the diff touches'
+  expect "stages-generators-docs: the usage text says where it stands, after test-run or docs-lint" 0 '^ok$' has "$wsh" 'after test-run, or after docs-lint when the list has no test-run'
+  expect "stages-generators-docs: the usage text names the paths" 0 '^ok$' has "$wsh" 'tools/new.sh, tools/generators_check.sh, tools/spinel/gen_respond_to_tables.rb, docs/examples.md, or test/lint.rb'
+  expect "stages-generators-docs: workflow.md step 4 says stages adds generators-check" 0 '^ok$' has "$w" 'and adds `generators-check`, which CI runs in the job `generators`'
+  expect "stages-generators-docs: workflow.md step 4 names the paths" 0 '^ok$' has "$w" 'when the diff touches `tools/new.sh`, `tools/generators_check.sh`, `tools/spinel/gen_respond_to_tables.rb`, `docs/examples.md`, or `test/lint.rb`'
+  expect "stages-generators-docs: workflow.md step 5 says the two reds are caught before the push" 0 '^ok$' has "$w" 'the jobs `generators` and `scan` no longer fail only after the push'
+}
+
+# The change verify-speed, theme 7 (the groups gone-memo-hit, gone-memo-key,
+# gone-memo-refused, gone-memo-kinds, gone-memo-dirty, and gone-memo-docs, run
+# by name from rows of tools/tools_test.sh): the tdd proof of a gone task
+# (a search that exits 1 at HEAD) keeps its verdict like a test pair's, so a
+# search that compiles runs once a commit, not once a proof.
+# gone_repo DIR COUNT TASKS...: a repository whose change c holds the task
+# lines TASKS (one an argument each) and whose search.sh appends a line to the
+# file COUNT and exits with its first argument, 1 without one; build/ and tmp/
+# are ignored as the project's are.
+gone_repo() {
+  gd=$1
+  gc=$2
+  shift 2
+  rm -rf "$gd" && mkdir -p "$gd" && cd "$gd" && git_q init -q && printf 'build/\ntmp/\n' > .gitignore && echo base > README && commit_all "chore: base" && git_q tag base
+  printf 'echo r >> "%s"\nexit "${1:-1}"\n' "$gc" > search.sh
+  mkdir -p openspec/changes/c
+  printf '# Tasks\n\n' > openspec/changes/c/tasks.md
+  for t in "$@"; do printf '%s\n' "$t" >> openspec/changes/c/tasks.md; done
+  commit_all "docs: tasks and search"
+  cd "$root"
+}
+# gone_tdd DIR [ID]: tdd of the change c in DIR, its state beside it.
+gone_tdd() { (cd "$1" && BASE=base WORKFLOW_STATE="$1-state" sh "$wsh" tdd c ${2:-}); }
+# gone_files DIR: the verdicts the memo of DIR holds.
+gone_files() { ls "$1/build/workflow/memo" 2> /dev/null | wc -l | tr -d ' '; }
+
+# A second tdd at the same HEAD runs the search no more and confirms the task
+# from the memo, which holds one verdict.
+gone_hit() {
+  gone_repo "$1" "$1.count" "- [x] 1.1 the code is gone (gone: sh search.sh)"
+  gone_tdd "$1" > "$1.out1" 2>&1
+  r1=$(memo_runs "$1.count")
+  gone_tdd "$1" > "$1.out2" 2>&1
+  printf 'runs1=%s runs2=%s files=%s %s %s\n' "$r1" "$(memo_runs "$1.count")" "$(gone_files "$1")" "$(cat "$1.out1")" "$(cat "$1.out2")"
+}
+
+group_gone_memo_hit() {
+  expect "gone-memo-hit: a second tdd at the same head runs the search no more, the memo holds one verdict, and both runs confirm" 0 '^runs1=1 runs2=1 files=1 confirmed 1\.1 \(gone\) confirmed 1\.1 \(gone\)$' gone_hit "$work/gone-hit"
+}
+
+# The key of a gone verdict holds the commit, the command (its spaces
+# squeezed), the compiler, and the pin: the runs counted after tdd of 1.1 (a
+# run), 1.1 again (none), 1.2 (the same command with its spaces apart: none),
+# 1.3 (another command: a run), a new commit (a run), a compiler of the
+# toolchain (a run), the same compiler (none), another compiler (a run), a pin
+# (a run), and the same pin (none).
+gone_key() {
+  d=$1
+  gone_repo "$d" "$d.count" "- [x] 1.1 gone (gone: sh search.sh)" "- [x] 1.2 gone, spaced (gone: sh  search.sh)" "- [x] 1.3 gone, another (gone: sh search.sh 1)"
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq=$(memo_runs "$d.count")
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  gone_tdd "$d" 1.2 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  gone_tdd "$d" 1.3 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  (cd "$d" && echo more >> README && commit_all "chore: touch README")
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  mkdir -p "$d/tmp/.toolchain/bin" && echo one > "$d/tmp/.toolchain/bin/spinel"
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  echo two > "$d/tmp/.toolchain/bin/spinel"
+  gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  SPINEL_REF=pin-a gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  SPINEL_REF=pin-a gone_tdd "$d" 1.1 > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")"
+  echo "runs: $seq"
+}
+
+group_gone_memo_key() {
+  expect "gone-memo-key: a new commit, another command, another compiler, and another pin run the search again, the same ones and a spacing read the memo" 0 '^runs: 1 1 1 2 3 4 4 5 6 6$' gone_key "$work/gone-key"
+}
+# A refused verdict is never stored: a search that still finds the code (exit
+# 0) and one that did not run cleanly (exit 2) run again at the second tdd,
+# are refused again, and leave the memo empty.
+gone_refused() {
+  d=$1
+  gone_repo "$d" "$d.count" "- [x] 1.1 found (gone: sh search.sh 0)" "- [x] 1.2 unclean (gone: sh search.sh 2)"
+  gone_tdd "$d" > "$d.out1" 2>&1
+  r1=$(memo_runs "$d.count")
+  gone_tdd "$d" > "$d.out2" 2>&1
+  printf 'runs1=%s runs2=%s files=%s %s\n' "$r1" "$(memo_runs "$d.count")" "$(gone_files "$d")" "$(tr '\n' ' ' < "$d.out2")"
+}
+
+group_gone_memo_refused() {
+  expect "gone-memo-refused: a search that finds the code and one that did not run cleanly run again, are refused again, and are never stored" 0 '^runs1=2 runs2=4 files=0 refused 1\.1: its search still finds the code refused 1\.2: its search did not run cleanly [(]exit 2[)] $' gone_refused "$work/gone-refused"
+}
+# A gone verdict and a test pair's verdict of the same commit and command
+# never read each other: the change d holds the gone task and the change c
+# the test task, both of the command sh chk.sh, which exits 1 under GONE_MODE
+# and, at the fix commit that is HEAD, passes without it. The runs counted
+# after tdd of d (a search: 1), of c (a red and a fix: 3), of d again (none),
+# and of c again (none) show each verdict kept beside the other.
+gone_kinds() {
+  d=$1
+  rm -rf "$d" && mkdir -p "$d" && cd "$d" && git_q init -q && printf 'build/\ntmp/\n' > .gitignore && echo base > README && commit_all "chore: base" && git_q tag base
+  mkdir -p openspec/changes/c openspec/changes/d
+  printf '# Tasks\n\n- [x] 1.1 a.txt (test: sh chk.sh)\n' > openspec/changes/c/tasks.md
+  printf '# Tasks\n\n- [x] 1.1 gone (gone: sh chk.sh)\n' > openspec/changes/d/tasks.md
+  commit_all "docs: tasks"
+  printf 'echo r >> "%s.count"\ntest -z "$GONE_MODE" && test -f a.txt\n' "$d" > chk.sh && commit_all "test(t1-1): require a.txt"
+  echo a > a.txt && commit_all "feat(t1-1): add a.txt"
+  cd "$root"
+  seq=""
+  for c in d c d c; do
+    if [ "$c" = d ]; then (cd "$d" && GONE_MODE=1 BASE=base WORKFLOW_STATE="$d-state-$c" sh "$wsh" tdd d) > /dev/null 2>&1
+    else (cd "$d" && BASE=base WORKFLOW_STATE="$d-state-$c" sh "$wsh" tdd c) > /dev/null 2>&1; fi
+    seq="$seq $(memo_runs "$d.count")"
+  done
+  echo "runs:$seq"
+}
+
+group_gone_memo_kinds() {
+  expect "gone-memo-kinds: a gone verdict and a test verdict of the same commit and command stay beside each other, neither read for the other" 0 '^runs: 1 3 3 3$' gone_kinds "$work/gone-kinds"
+}
+# A worktree with uncommitted changes, where the search reads more than the
+# commit, neither reads the memo nor writes it: a changed file (two runs, no
+# verdict), a clean tree (a run, a verdict), a changed file again and a file
+# git does not know (a run each, though the memo holds the verdict), and the
+# clean tree again (the memo read). The runs and the verdicts are counted after each.
+gone_dirty() {
+  d=$1
+  gone_repo "$d" "$d.count" "- [x] 1.1 gone (gone: sh search.sh)"
+  seq=""
+  echo edited >> "$d/README"
+  for step in 1 2; do
+    gone_tdd "$d" > /dev/null 2>&1
+    seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  done
+  (cd "$d" && git_q checkout -q README)
+  gone_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  echo edited >> "$d/README"
+  gone_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  (cd "$d" && git_q checkout -q README) && echo stray > "$d/stray.txt"
+  gone_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  rm -f "$d/stray.txt"
+  gone_tdd "$d" > /dev/null 2>&1
+  seq="$seq $(memo_runs "$d.count")/$(gone_files "$d")"
+  echo "runs/verdicts:$seq"
+}
+
+group_gone_memo_dirty() {
+  expect "gone-memo-dirty: a worktree with uncommitted changes neither reads nor writes the memo of gone verdicts" 0 '^runs/verdicts: 1/0 2/0 3/1 4/1 5/1 5/1$' gone_dirty "$work/gone-dirty"
+}
+# The usage text of tdd and docs/workflow.md say that the verdict of a gone
+# task is memoized, by what, and when it is not.
+group_gone_memo_docs() {
+  w="$root/docs/workflow.md"
+  hd() { sed -n '1,70p' "$wsh" | tr '\n#' '  ' | tr -s ' ' | grep -q -F -e "$1" && echo ok; }
+  expect "gone-memo-docs: the usage text says a gone verdict is memoized the same way" 0 '^ok$' hd "A gone verdict (a search that exits 1 at HEAD) is memoized the same way"
+  expect "gone-memo-docs: the usage text says it has a kind of its own" 0 '^ok$' hd "under a kind of its own that no test verdict reads"
+  expect "gone-memo-docs: the usage text says only an exit of 1 is stored" 0 '^ok$' hd "only a search that exits 1 is stored"
+  expect "gone-memo-docs: the usage text says a dirty worktree neither reads nor writes it" 0 '^ok$' hd "a worktree with uncommitted changes neither reads nor writes it"
+  expect "gone-memo-docs: workflow.md says the verdict of a gone task is memoized" 0 '^ok$' has "$w" "A gone task's verdict is memoized the same way"
+  expect "gone-memo-docs: workflow.md says it has a kind of its own" 0 '^ok$' has "$w" "under a kind of its own that no test verdict reads"
+  expect "gone-memo-docs: workflow.md says only an exit of 1 is stored" 0 '^ok$' has "$w" "only a search that exits 1 is stored"
+  expect "gone-memo-docs: workflow.md says a dirty worktree neither reads nor writes it" 0 '^ok$' has "$w" "a worktree with uncommitted changes neither reads nor writes it"
 }
 
 # One-time checks of a migration, run only by name (tdd proves their
