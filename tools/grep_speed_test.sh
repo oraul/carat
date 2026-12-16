@@ -132,7 +132,15 @@ group_budget_order() {
   same "the rows of tools/load_budget.txt are sorted by path" "" "$(printf '%s\n' "$rows" | LC_ALL=C sort -c 2>&1)"
 }
 
-groups=${*:-grep-before grep-after paste-scenario paste-after budget-order}
+# group_usage_groups: the usage comment of this script names each group once,
+# the same groups its case statement runs.
+group_usage_groups() {
+  listed=$(sed -n 's/^# groups: //p' "$here/grep_speed_test.sh" | tr ' ' '\n' | grep -v '^$')
+  cased=$(sed -n 's/^    \([a-z-]*\)) group_.*/\1/p' "$here/grep_speed_test.sh")
+  same "the usage comment names the groups of the case statement once each" "$cased" "$listed"
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
@@ -140,6 +148,7 @@ for g in $groups; do
     paste-scenario) group_paste_scenario ;;
     paste-after) group_paste_after ;;
     budget-order) group_budget_order ;;
+    usage-groups) group_usage_groups ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
