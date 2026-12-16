@@ -64,6 +64,8 @@ DEV_FLAGS   := -O $(TEST_OPT) --incremental
 # signature the code contradicts; the guard fails a build on either.
 RBS_FLAGS   := --warn-widen --strict-rbs
 export SPINEL_CACHE_DIR ?= $(CURDIR)/build/spinel-cache
+# The days make cache-prune keeps an object for since it was last read.
+CACHE_DAYS ?= 7
 # The development build of the editor (make dev-build): bin/carat.rb with
 # DEV_FLAGS into DEV_BIN, which CI's smoke test runs on pull requests in
 # place of the release build. On four cores its C compiled in 2.5 s cold
@@ -754,6 +756,10 @@ spec-validate:
 spec-update:
 	$(OPENSPEC) update
 
+# The prune of the compile cache (tools/cache_prune.sh), run by hand.
+cache-prune:
+	@sh tools/cache_prune.sh "$(SPINEL_CACHE_DIR)" "$(CACHE_DAYS)"
+
 # --------------------------------------------------------------------- help
 
 ## help: list the targets
@@ -763,4 +769,4 @@ help:
 	@echo
 	@echo "Variables: SPINEL_SRC=$(SPINEL_SRC)  SPINEL_REPO=$(SPINEL_REPO)  SPINEL_REF=$(SPINEL_REF)  PREFIX=$(PREFIX)  FILE=$(FILE)  T=$(T)  TEST_OPT=$(TEST_OPT)  SPINEL_CACHE_DIR=$(SPINEL_CACHE_DIR)  CARAT_BIN=$(CARAT_BIN)  TESTS=$(TESTS)  PARTS=\"$(PARTS)\"  ALLOC_BUDGET=$(ALLOC_BUDGET)  SCENARIO_BUDGETS=\"$(SCENARIO_BUDGETS)\"  SCENARIOS=\"$(SCENARIOS)\"  ANALYSIS_ROOTS=\"$(ANALYSIS_ROOTS)\"  ANALYSIS_ROUNDS=$(ANALYSIS_ROUNDS)  ANALYSIS_MS=$(ANALYSIS_MS)  ANALYSIS_RATIO=$(ANALYSIS_RATIO)  ANALYSIS_RATIO_RUNNER=$(ANALYSIS_RATIO_RUNNER)  BASELINE_EDIT=$(BASELINE_EDIT)  WIDEN_TOP=$(WIDEN_TOP)  BASE_METRICS=$(BASE_METRICS)  TIME_TOLERANCE=$(TIME_TOLERANCE)  S=$(S)  NAME=$(NAME)  GROUP=\"$(GROUP)\"  DIR=$(DIR)  ACTION=$(ACTION)  SPEC=\"$(SPEC)\""
 
-.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build dev-bench run install pack clean test test-build $(SHARD_TARGETS) test-run test-one test-timing lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
+.PHONY: toolchain spinel-source spinel-header toolchain-clean spinel-rev doctor no-cruby build dev-build dev-bench run install pack clean test test-build $(SHARD_TARGETS) test-run test-one test-timing lint snapshots diagnose diagnose-one bench bench-budget metrics metrics-compare analysis-budget build-baseline widen-origins profile types gen-config config-current generators-check cache-prune tools-test tools-test-changed tools-test-ci rbs-probes docs-lint gates stages check-stage check new-use-case new-action new-ex-command new-test new-plugin spec-list spec-validate spec-update help
