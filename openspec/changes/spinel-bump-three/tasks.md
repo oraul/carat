@@ -34,7 +34,7 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 
 - [x] 10.1 Recheck the dated facts of docs/spinel-notes.md at the new pin [sprint 2] (test: sh tools/spinel_pin_test.sh facts)
 - [x] 10.2 Recheck the open notes of docs/spinel-notes.md at the new pin, and name each pitfall that is gone with its workaround for theme 11 [sprint 2] (test: sh tools/spinel_pin_test.sh open-notes)
-- [ ] 10.3 Leave no note citing d6d4a5f0 as the pin [sprint 2] (test: sh tools/spinel_pin_test.sh pin-cites)
+- [x] 10.3 Leave no note citing d6d4a5f0 as the pin [sprint 2] (test: sh tools/spinel_pin_test.sh pin-cites)
 - [ ] 10.4 Confirm the concurrency facts of docs/architecture.md at the new pin and move the commit its lines name [sprint 2] (test: sh tools/spinel_pin_test.sh concurrency)
 - [ ] 10.5 Measure the upstream probes of docs/deferred.md (U1, U2, S1 to S5) again at the new pin: move each Site line to the line the new pin holds and each band to the ratio the probe measures [sprint 2] (test: sh tools/spinel_pin_test.sh upstream-pin)
 
