@@ -89,6 +89,7 @@ require_relative "../editor_leader"
 require_relative "../editor_modal_finder_empty"
 require_relative "../editor_normal"
 require_relative "../editor_palette_keys"
+require_relative "../editor_paste_cmdline"
 require_relative "../editor_plugins"
 require_relative "../editor_popup_blame"
 require_relative "../editor_registers"
@@ -202,6 +203,7 @@ module RunnerShard1
     when "editor_modal_finder_empty" then EditorModalFinderEmptyTest.main
     when "editor_normal" then EditorNormalTest.main
     when "editor_palette_keys" then EditorPaletteKeysTest.main
+    when "editor_paste_cmdline" then EditorPasteCmdlineTest.main
     when "editor_plugins" then EditorPluginsTest.main
     when "editor_popup_blame" then EditorPopupBlameTest.main
     when "editor_registers" then EditorRegistersTest.main

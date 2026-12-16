@@ -1405,6 +1405,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_float_wrap_menu.rb`
 - `test/editor_grep_memo.rb`
 - `test/editor_grep_memo_files.rb`
+- `test/editor_paste_cmdline.rb`
 
 ### Language service tests
 
