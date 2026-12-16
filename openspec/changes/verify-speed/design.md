@@ -253,3 +253,18 @@ Recorded by task 8.1, measured on 2026-12-16 on this machine (four cores, 15 GB)
 - reading: the cache here is young (the oldest object was last read 23 h before, none more than a day), so no N under a week would remove anything and the figures cannot show where a warm compile would turn cold; the units the two compiles hit had been read within 5 h of the compile, so one day is the whole age a hit has here and twice it is under a week; the 380 units test-build missed (the head's changes) were compiled by the shards in 17 to 24 s of C each, which is what a prune that is too tight costs a warm compile; Spinel prunes this cache itself, once a day at most, of the objects whose last refresh (SPINEL_CACHE_DAYS, 14 days) is older, so N stays under 14 and the target is the sweep a hand asks for when the disk fills before that; the plan's figures of 2026-12-15 (17 GB in 56,660 objects, 13 GB free, none read more than 3 days before) are those of the delivery machine, where the same rule gives 7
 
 The target is `make cache-prune`, N its variable `CACHE_DAYS` (default 7), the directory `SPINEL_CACHE_DIR`.
+
+## Prune figures
+
+Recorded by task 8.6, measured on 2026-12-16 on this machine (four cores, 15 GB), at Spinel d6d4a5f0 and main de2e10e7, with `make cache-prune` as built (CACHE_DAYS 7), on a copy of the shared cache outside the worktree. The order of the runs: every object of the copy set to 10 days since its last read (touch -a -m), then a warm make dev-build and a warm make test-build of this worktree against it (each started from no binary), then the prune, then the same two builds again; the units are those of Spinel's unit line, the four shards of the runner summed. The mount is relatime, so the cutoff the target printed was 8 days.
+
+- pin: Spinel d6d4a5f0, four cores, 15 GB
+- cache: a copy of the shared cache, every object set to 10 days since its last read, then read by a warm dev-build and a warm test-build, then pruned
+- before: 2695420 KiB in 9433 objects, free 26564364 KiB
+- before the prune: dev-build 80 of 80 units hit
+- before the prune: test-build 581 of 581 units hit
+- prune: N 7, removed 8788 objects
+- after: 184876 KiB in 645 objects, free 29073780 KiB
+- after the prune: dev-build 80 of 80 units hit
+- after the prune: test-build 581 of 581 units hit
+- reading: the two warm builds read 661 units in 645 objects (the shards share some), which the prune kept, and removed the other 8,788 objects, 2.4 GiB of the 2.6 GiB, that no compile of this head read in the 10 days; the builds after it missed no unit and took the same analysis seconds, since the analysis is no part of the cache; a unit a compile read within N days is never taken, since a hit sets the access time of its object to the time of the compile (Spinel calls utime, which sets it whatever the mount options say), so the prune only takes what the builds of the last N days did not read, and the test of the target shows the same on a program of four units
