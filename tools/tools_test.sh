@@ -2414,6 +2414,14 @@ printf '# Design\n\n## Other\n' > "$work/spinel_open_nodesign/openspec/changes/s
 expect "spinel pin: notes each rechecked, gone, or closed at the pin pass the open-notes group" 0 '^ok   spinel pin: open-notes$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_ok" "$here/spinel_pin_test.sh"
 expect "spinel pin: a closed note that says nothing measured fails the open-notes group" 1 "^fail: the closed note with 'the refusal at comparable.rb:134' does not say what was measured\$" sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_unmeasured" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design with no section of the open notes fails the open-notes group" 1 '^fail: .* holds no section ## The open notes at the pin$' sh -c 'cd "$1" && sh "$2" open-notes' _ "$work/spinel_open_nodesign" "$here/spinel_pin_test.sh"
+# A row of a table of figures whose first cell is the old pin stands, and a
+# line of text that cites the old pin beside a row still fails.
+mkdir -p "$work/spinel_cites_row/docs" "$work/spinel_cites_text/docs"
+printf -- '| d6d4a5f0 | before | one test | cold | 41 |\n- The pin is 22c7b3d3, not d6d4a5f0.\n' > "$work/spinel_cites_row/docs/spinel-notes.md"
+printf -- '| d6d4a5f0 | before | one test | cold | 41 |\n- The figures at d6d4a5f0 are the pin.\n' > "$work/spinel_cites_text/docs/spinel-notes.md"
+expect "spinel pin: a table row of figures at the old pin passes the pin-cites group" 0 '^ok   spinel pin: pin-cites$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_row" "$here/spinel_pin_test.sh"
+expect "spinel pin: a line of text citing the old pin beside a table row fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:2 cites d6d4a5f0 with no 22c7b3d3$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_text" "$here/spinel_pin_test.sh"
+
 # The poly-slice group: the design records, under ## The two-argument slices at
 # the pin, that no receiver is left to type at the pin, or each one typed.
 expect "spinel pin: a directory without the change's design fails the poly-slice group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
