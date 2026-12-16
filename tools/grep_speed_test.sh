@@ -4,7 +4,7 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups
+# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -140,7 +140,15 @@ group_usage_groups() {
   same "the usage comment names the groups of the case statement once each" "$cased" "$listed"
 }
 
-groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups}
+# group_rows_run: tools/tools_test.sh runs each group this script's case
+# statement knows, so no group stays out of make check.
+group_rows_run() {
+  for g in $(sed -n 's/^    \([a-z-]*\)) group_.*/\1/p' "$here/grep_speed_test.sh"); do
+    same "tools_test.sh runs the group $g" 1 "$(grep -c -F "sh \"\$here/grep_speed_test.sh\" $g" "$here/tools_test.sh")"
+  done
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
@@ -149,6 +157,7 @@ for g in $groups; do
     paste-after) group_paste_after ;;
     budget-order) group_budget_order ;;
     usage-groups) group_usage_groups ;;
+    rows-run) group_rows_run ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
