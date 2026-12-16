@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime
+#         prune-design prune-age prune-running prune-noatime prune-bounds
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -932,7 +932,93 @@ group_prune_noatime() {
   same "the same object read 7.5 days ago goes without relatime" "" "$(prune_left rel)"
   same "a mount with no atime option prints no day-grain line" 0 "$(printf '%s\n' "$out" | grep -c 'day-grained')"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime}
+
+# group_prune_bounds: the prune touches only the objects of the cache,
+# objects/XX/NAME.o as Spinel lays them: never the cache directory (empty or
+# not), its objects directory, or the directories of objects, and nothing
+# outside them (a file beside objects, deeper, behind a link, or hard linked
+# elsewhere); it refuses a directory that is no cache, the root, and an objects
+# directory that is a link.
+group_prune_bounds() {
+  prune_mounts
+  prune_stub bd
+  b="$work/bd"
+  mkdir -p "$b/outside" "$b/cache/objects/ab/deep" "$b/cache/objects/cd/dir.o"
+  prune_obj bd ab/old.o 40
+  prune_obj bd cd/old.o 40
+  prune_obj bd ab/keep.o 0
+  prune_obj bd ab/deep/inner.o 40
+  prune_obj bd cd/dir.o/inner.o 40
+  head -c 100 /dev/zero > "$b/cache/root.o"
+  head -c 100 /dev/zero > "$b/cache/objects/top.o"
+  head -c 100 /dev/zero > "$b/cache/objects/ab/notes.txt"
+  head -c 100 /dev/zero > "$b/outside/out.o"
+  head -c 100 /dev/zero > "$b/outside/linked.o"
+  ln "$b/outside/linked.o" "$b/cache/objects/cd/linked.o"
+  ln -s "$b/outside/out.o" "$b/cache/objects/ab/symlink.o"
+  mkdir -p "$b/outside/xx"
+  head -c 100 /dev/zero > "$b/outside/xx/behind.o"
+  ln -s "$b/outside/xx" "$b/cache/objects/ef"
+  for f in root.o objects/top.o objects/ab/notes.txt objects/cd/linked.o; do touch -a -d "@$(( $(date +%s) - 40 * 86400 ))" "$b/cache/$f"; done
+  touch -a -d "@$(( $(date +%s) - 40 * 86400 ))" "$b/outside/out.o" "$b/outside/xx/behind.o"
+  prune_run strict "$b/cache" 7
+  same "a prune of a cache with things beside its objects passes" 0 "$st"
+  matches "it counts only objects of the layout" '^cache-prune: before: [0-9]+ KiB in 4 objects, [0-9]+ KiB free$' "$out"
+  matches "it removes only those" '^cache-prune: removed 3 objects not read in 7 days$' "$out"
+  same "what is not an object of the layout stays, a name hard linked elsewhere goes" "./ab/deep/inner.o ./ab/keep.o ./ab/notes.txt ./cd/dir.o/inner.o ./top.o " "$(cd "$b/cache/objects" && find . -type f | sort | tr '\n' ' ')"
+  same "a file beside objects stays" 1 "$([ -f "$b/cache/root.o" ] && echo 1 || echo 0)"
+  same "what lies outside the cache stays" "./linked.o ./out.o ./xx/behind.o " "$(cd "$b/outside" && find . -type f | sort | tr '\n' ' ')"
+  same "the link to a file outside stays a link" 1 "$([ -L "$b/cache/objects/ab/symlink.o" ] && echo 1 || echo 0)"
+  same "the link to a directory outside stays" 1 "$([ -L "$b/cache/objects/ef" ] && echo 1 || echo 0)"
+  same "the directories of objects stay" "ab cd ef top.o " "$(cd "$b/cache/objects" && ls | tr '\n' ' ')"
+  # the directory itself stays when no object is left
+  prune_stub emp
+  prune_obj emp ab/old.o 40
+  prune_run strict "$work/emp/cache" 7
+  same "a prune that removes every object passes" 0 "$st"
+  same "the cache directory stays" 1 "$([ -d "$work/emp/cache" ] && echo 1 || echo 0)"
+  same "its objects directory stays" 1 "$([ -d "$work/emp/cache/objects" ] && echo 1 || echo 0)"
+  same "the directory of the object stays" 1 "$([ -d "$work/emp/cache/objects/ab" ] && echo 1 || echo 0)"
+  # a link to the cache is the cache
+  prune_stub lnk
+  prune_obj lnk ab/old.o 40
+  ln -s "$work/lnk/cache" "$work/lnk/link"
+  prune_run strict "$work/lnk/link" 7
+  same "a link to the cache prunes the cache" 0 "$st"
+  same "the cache behind the link lost its old object" "" "$(prune_left lnk)"
+  same "the link stays" 1 "$([ -L "$work/lnk/link" ] && echo 1 || echo 0)"
+  # what it refuses
+  prune_run strict "$work/none" 7
+  same "a directory that is not there is refused" 1 "$st"
+  matches "the refusal says it is no directory" '^cache-prune: refused: .* is no directory, nothing was removed$' "$out"
+  mkdir -p "$work/nocache/sub"
+  head -c 100 /dev/zero > "$work/nocache/sub/old.o"
+  touch -a -d "@$(( $(date +%s) - 40 * 86400 ))" "$work/nocache/sub/old.o"
+  prune_run strict "$work/nocache" 7
+  same "a directory with no objects directory is refused" 1 "$st"
+  matches "the refusal says it is no Spinel cache" '^cache-prune: refused: .* is no Spinel cache, it has no objects directory, nothing was removed$' "$out"
+  same "the file of a directory that is no cache stays" 1 "$([ -f "$work/nocache/sub/old.o" ] && echo 1 || echo 0)"
+  mkdir -p "$work/objlink/cache"
+  ln -s "$b/outside" "$work/objlink/cache/objects"
+  prune_run strict "$work/objlink/cache" 7
+  same "an objects directory that is a link is refused" 1 "$st"
+  matches "the refusal says the objects directory is a link" '^cache-prune: refused: .* has an objects directory that is a link, nothing was removed$' "$out"
+  # the root is refused before anything is looked for: find, xargs, and rm are
+  # stubs that only log (as are du and df, which would walk the machine), so no
+  # run of this row can touch it
+  mkdir -p "$work/stubbin"
+  for tool in find xargs rm du df; do
+    printf '#!/bin/sh\necho "$0" >> "%s/stub.log"\nexit 0\n' "$work" > "$work/stubbin/$tool"
+    chmod +x "$work/stubbin/$tool"
+  done
+  : > "$work/stub.log"
+  out=$(PATH="$work/stubbin:$PATH" CARAT_TOOLS_TEST=1 CACHE_PRUNE_MOUNTINFO="$work/mounts/strict" sh "$root/tools/cache_prune.sh" / 7 2>&1)
+  st=$?
+  same "the root is refused" 1 "$st"
+  matches "the refusal says it is the root" '^cache-prune: refused: / is the root of the machine, nothing was removed$' "$out"
+  same "the refusal of the root looked for no object and removed none" 0 "$(grep -c . "$work/stub.log")"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -950,6 +1036,7 @@ for g in $groups; do
     prune-age) group_prune_age ;;
     prune-running) group_prune_running ;;
     prune-noatime) group_prune_noatime ;;
+    prune-bounds) group_prune_bounds ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
