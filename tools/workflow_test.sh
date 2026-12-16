@@ -3618,11 +3618,16 @@ group_plan_deferred_move() {
   d="$root/docs/deferred.md"
   expect "plan-deferred-move: docs/deferred.md exists" 0 '^ok$' sh -c 'test -f "$1" && echo ok' _ "$d"
   expect "plan-deferred-move: the old list is gone" 0 '^ok$' sh -c 'test ! -e "$1" && echo ok' _ "$root/$old_deferred"
-  # The planner appends entries to the end, so the pins read the first 406 lines, the 30 entries the move carried.
-  expect "plan-deferred-move: its first 406 lines hold its 30 entries" 0 '^30$' sh -c 'head -n 406 "$1" | grep -c "^## "' _ "$d"
-  expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'head -n 406 "$1" | grep "^## " | md5sum | cut -d" " -f1' _ "$d"
-  expect "plan-deferred-move: its From lines are unchanged" 0 '^31a251d0f9cae6c2c35ffbd430b72a91$' sh -c 'head -n 406 "$1" | grep "^- From:" | md5sum | cut -d" " -f1' _ "$d"
-  expect "plan-deferred-move: it keeps its 406 lines and any the planner appended" 0 '^ok$' sh -c 'test "$(wc -l < "$1" | tr -d " ")" -ge 406 && echo ok' _ "$d"
+  # PIN is the line of the From line of the 30th entry (the row below says so):
+  # a line added inside the first 30 entries moves it, a line the planner
+  # appends after them does not.
+  pin=406
+  # The planner appends entries to the end, so the pins read the first PIN lines, the 30 entries the move carried, up to the From line of the 30th.
+  expect "plan-deferred-move: its first $pin lines hold its 30 entries" 0 '^30$' sh -c 'head -n "$2" "$1" | grep -c "^## "' _ "$d" "$pin"
+  expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'head -n "$2" "$1" | grep "^## " | md5sum | cut -d" " -f1' _ "$d" "$pin"
+  expect "plan-deferred-move: its From lines are unchanged" 0 '^31a251d0f9cae6c2c35ffbd430b72a91$' sh -c 'head -n "$2" "$1" | grep "^- From:" | md5sum | cut -d" " -f1' _ "$d" "$pin"
+  expect "plan-deferred-move: it keeps its $pin lines and any the planner appended" 0 '^ok$' sh -c 'test "$(wc -l < "$1" | tr -d " ")" -ge "$2" && echo ok' _ "$d" "$pin"
+  expect "plan-deferred-move: the pin is the line of the From line of the 30th entry" 0 '^ok$' sh -c 'test "$(grep -n "^- From:" "$1" | sed -n 30p | cut -d: -f1)" = "$2" && echo ok' _ "$d" "$pin"
   # A checkout cut short, as CI's of two commits is, holds no history of the move to follow, so it cannot say; a checkout with more is asked.
   expect "plan-deferred-move: its history follows the move" 0 '^ok$' deferred_history_ok "$root"
 }
