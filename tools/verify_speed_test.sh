@@ -181,8 +181,9 @@ Tools'
   same "the source of Spinel is fetched when the scope says the tools tests run" 1 "$(step_text "$ci" tools 'Fetch the Spinel source at the pin' | grep -c -x -F -e "        if: $gate && steps.scope.outputs.tools == 'true'")"
   same "the Tools step runs when the scope says the tools tests run" 1 "$(step_text "$ci" tools Tools | grep -c -x -F -e "        if: steps.scope.outputs.tools == 'true'")"
   same "the Tools step runs make tools-test" 1 "$(step_text "$ci" tools Tools | grep -c -x -F -e '        run: make tools-test')"
-  same "the job tools runs make tools-test once, and nothing else of make" 1 "$(printf '%s\n' "$tools" | grep -c -E '^        run: make ')"
-  same "the job tools runs the base's scope script, as checks does" 1 "$(step_text "$ci" tools Scope | grep -c -F -e 'base-tools/ci_scope.sh')"
+  same "the job tools runs make tools-test once" 1 "$(printf '%s\n' "$tools" | grep -c -x -F -e '        run: make tools-test')"
+  same "the job tools compiles no editor, test runner, or benchmark" 0 "$(printf '%s\n' "$tools" | grep -c -E '^        run: make (build|dev-build|test-build|test-run|bench-budget|metrics|generators-check)')"
+  same "the job tools reads the base's scope script, as checks does" 1 "$(step_text "$ci" tools Scope | grep -c -F -e 'git show HEAD^1:tools/ci_scope.sh')"
 }
 
 groups=${*:-overlap-design overlap-deferred ci-tools-job}

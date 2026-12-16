@@ -308,6 +308,75 @@ jobs:
         if: steps.scope.outputs.run == 'true'
         run: make generators-check CARAT_BIN=build/dev/carat
 
+  # make tools-test in a job of its own, beside checks and generators: the
+  # shell tools' tests run for minutes and need no compile of the editor, so
+  # they no longer hold the compiles of checks back. The setup is the one of
+  # checks that they need (the scope decision, the Spinel commit, the
+  # toolchain and its cold build without Ruby, the source of Spinel at the
+  # pin), each step under the if: it has there.
+  tools:
+    runs-on: ubuntu-latest
+    env:
+      # The optimization level of the development builds the tools tests
+      # compile with; the Makefile reads it.
+      TEST_OPT: "0"
+    steps:
+      - name: Check out carat
+        uses: actions/checkout@v4
+        with:
+          # The first parent too, which the scope step compares with.
+          fetch-depth: 2
+
+      # The base's scope decision, as in checks: tools/ci_scope.sh and the
+      # rules it sources are read from the merge commit's first parent.
+      - name: Scope
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/base-tools"
+          git show HEAD^1:tools/ci_scope.sh > "$RUNNER_TEMP/base-tools/ci_scope.sh"
+          git show HEAD^1:tools/rules.sh > "$RUNNER_TEMP/base-tools/rules.sh"
+          sh "$RUNNER_TEMP/base-tools/ci_scope.sh"
+
+      - name: Resolve the Spinel commit
+        id: spinel
+        if: steps.scope.outputs.run == 'true'
+        run: echo "rev=$(make -s spinel-rev)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the toolchain from cache
+        id: toolchain-cache
+        if: steps.scope.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: tmp/.toolchain
+          key: spinel-${{ runner.os }}-${{ steps.spinel.outputs.rev }}
+
+      # The refusing ruby is first on the PATH of every make target, so a
+      # cold toolchain build proves that it builds with no Ruby interpreter.
+      - name: Build and install the toolchain without Ruby
+        if: steps.scope.outputs.run == 'true' && steps.toolchain-cache.outputs.cache-hit != 'true'
+        run: make toolchain
+
+      # The cache holds tmp/.toolchain alone, so the upstream probes of the
+      # pin test (tools/spinel_pin_test.sh) read the lines of Spinel's
+      # sources they cite from the Makefile's own checkout of the pin.
+      - name: Fetch the Spinel source at the pin
+        if: steps.scope.outputs.run == 'true' && steps.scope.outputs.tools == 'true'
+        run: make spinel-source
+
+      # The shell tools behind CI and the workflow, tested in temporary
+      # repositories. Only when a changed file is one they read (tools=,
+      # TOOLS_RE in tools/rules.sh).
+      - name: Tools
+        if: steps.scope.outputs.tools == 'true'
+        run: make tools-test
+
   # The check branch protection requires: it runs after checks and
   # generators whatever they say (a job whose needs failed would be skipped,
   # and a skipped required check passes), and fails unless both succeeded,
