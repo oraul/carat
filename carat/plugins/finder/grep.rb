@@ -209,7 +209,7 @@ module Carat
           terms = split_terms(query)
           kept = kept_at(terms)
           if kept >= 0
-            take_back(kept)
+            take_back(kept, terms)
             rank
             return
           end
@@ -800,34 +800,36 @@ module Carat
           @past_scanned = scanned
         end
 
-        # Makes the kept state k the last search's, and drops it with every
-        # state above it. A search that narrowed went on past the first
-        # LINE_BUDGET lines, and a search from nothing for the same terms
-        # stops there, so the matches taken back are those of the first
-        # lines a search from nothing checks, their order and their number
-        # what it finds (the matches of a state are in line order, all of
-        # the lines it scanned), and the scanned count its own.
-        #: (Integer) -> void
-        def take_back(k)
+        # Makes the kept state k the last search's, its terms those given,
+        # which equal its own, and drops it with every state above it. A
+        # search that narrowed went on past the first LINE_BUDGET lines, and
+        # a search from nothing for the same terms stops there, so the
+        # matches taken back are those of the first lines a search from
+        # nothing checks, their order and their number what it finds (the
+        # matches of a state are in line order, all of the lines it
+        # scanned), and the scanned count cut to them. The matches are
+        # copied into one array and the kept lists cut in place, so a
+        # backspace makes the one array a search from nothing would.
+        #: (Integer, Array[String]) -> void
+        def take_back(k, terms)
           terms_from = k == 0 ? 0 : @past_term_ends[k - 1]
           found_from = k == 0 ? 0 : @past_found_ends[k - 1]
-          found = @past_found[found_from, @past_found_ends[k] - found_from].to_a
+          stop = @past_found_ends[k]
           scanned = @past_scanned[k]
           limit = LINE_BUDGET < @texts.length ? LINE_BUDGET : @texts.length
           if scanned > limit
-            n = 0
-            n += 1 while n < found.length && Matcher.index_of(found[n]) < limit
-            found = found[0, n].to_a
+            stop = found_from
+            stop += 1 while stop < @past_found_ends[k] && Matcher.index_of(@past_found[stop]) < limit
             scanned = limit
           end
-          @terms = @past_terms[terms_from, @past_term_ends[k] - terms_from].to_a
-          @found = found
+          @terms = terms
+          @found = @past_found[found_from, stop - found_from].to_a
           @scanned = scanned
-          @past_terms = @past_terms[0, terms_from].to_a
-          @past_found = @past_found[0, found_from].to_a
-          @past_term_ends = @past_term_ends[0, k].to_a
-          @past_found_ends = @past_found_ends[0, k].to_a
-          @past_scanned = @past_scanned[0, k].to_a
+          @past_terms.pop while @past_terms.length > terms_from
+          @past_found.pop while @past_found.length > found_from
+          @past_term_ends.pop while @past_term_ends.length > k
+          @past_found_ends.pop while @past_found_ends.length > k
+          @past_scanned.pop while @past_scanned.length > k
         end
 
         # Drops every kept state.

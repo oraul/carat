@@ -54,6 +54,29 @@ How the figures were taken:
 
 What this says: half of the keys of the scenario are backspaces, each rescanning 30,000 lines for results the key before computed. A memo of the last results turns those 40 scans of 100 keys into a restore and a rank, about 3.3 ms off each of them, while the 50 typed keys keep their scan (the line budget and its results are the search's own, and stay as they are).
 
+## Grep figures after
+
+Measured the same way as the figures before, on the tree with the memo (tasks 1.2 and 1.3), at the same pin, on the same machine, the benchmark pinned to one core.
+
+- pin: Spinel 22c7b3d3, four cores, 15 GB
+- ms per key: 2.23 2.28 2.10
+- allocations per key: 527.5
+- typed keys: handle 3.10 ms, render 0.47 ms, allocations 572
+- backspaces that search: handle 0.54 ms, render 0.46 ms, allocations 483
+- backspace to empty: handle 0.02 ms, render 0.37 ms
+- scan: 0.01 to 3.53 ms
+- rank: 0.02 to 0.12 ms
+- rows: 0.00 to 1.82 ms
+- render: 0.35 to 0.50 ms
+- budget: grep 528 in SCENARIO_BUDGETS, from 1100
+
+What this says:
+
+- A key of the scenario takes 2.2 ms against 3.5 ms (about 1.6 times as fast): the 40 backspaces that search take 1.0 ms with their render, 0.54 ms of handling, against 3.7 ms, and the 50 typed keys keep their scan of 3.1 ms, since the memo reuses results and the line budget of a narrowing is the search's own. The scan column of a backspace is the restore of a kept state, 0.01 to 0.03 ms (a copy of the matches of the first 30,000 lines), and what is left of its 0.54 ms is the rank (0.02 to 0.12 ms), the float and style updates, and the first build of the rows a screen shows for the first time.
+- The allocations per key are the same to the object, 527.5 and 29,334 bytes: a restore makes the one array of matches a search from nothing makes, takes the terms the query's split already made, and cuts the kept lists in place (a first version that sliced the kept lists afresh allocated 530.2 per key, and was changed for that). The budget is lowered to one above the figure, 528, as the finder's is one above its own; it was 1100, and no other scenario's budget changes.
+- The rows, their order, and the counts of every key are those of a search from nothing: the test of task 1.2 asserts it for typing, backspace, and a query typed again, within the line budget and past it, and the existing grep tests, among them the spec's scenario that a backspace starts the search again with the counts marked, pass as they were.
+- Not changed, and left for the user: a typed key still checks about 30,000 lines (the kept matches and new lines up to the budget), so the 50 typed keys of the scenario are the 3.1 ms; making a narrowing faster would change which lines a key checks, which the spec fixes (`Each key searches a bounded number of lines`).
+
 ## Theme 1: the memo of the grep search
 
 Grep keeps, besides the state of the last search (`@terms`, `@found`, `@scanned`), the states a narrowing replaced, up to PAST = 8 of them, held flat in five arrays of its own (the terms of every state one after the other and where each state's end, the matches the same way, and the scanned count of each), since Spinel pins no list of lists of integers. A state is copied once, when a narrowing replaces it, and copied once when it is taken back, a few microseconds against a scan of 30,000 lines.
