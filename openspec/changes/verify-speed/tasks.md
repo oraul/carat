@@ -37,7 +37,7 @@
 ## 6. dev-build and bench-budget in one target, if measured clean
 
 - [x] 6.1 design.md records at the pin three runs each of the two stages in turn and of the joint target, with the seconds, the analysis milliseconds, and the ratio of bin/carat.rb [sprint 4] (test: sh tools/verify_speed_test.sh joint-design)
-- [ ] 6.2 Either the joint target runs both compiles, fails on a failure or warning of either, and keeps dev-build's budget and ratio check, or the task goes whole to docs/deferred.md with its figures [sprint 4] (test: sh tools/verify_speed_test.sh joint-target)
+- [x] 6.2 Either the joint target runs both compiles, fails on a failure or warning of either, and keeps dev-build's budget and ratio check, or the task goes whole to docs/deferred.md with its figures [sprint 4] (test: sh tools/verify_speed_test.sh joint-target)
 
 ## 7. Gone verdicts memoized
 
