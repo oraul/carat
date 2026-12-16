@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age
+#         prune-design prune-age prune-running
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -787,7 +787,95 @@ group_prune_age() {
   out=$(CARAT_TOOLS_TEST=1 CACHE_PRUNE_MOUNTINFO="$work/mounts/strict" sh "$root/tools/cache_prune.sh" 2>&1)
   same "no argument is refused with status 2" 2 "$?"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age}
+
+# prune_proc NAME CACHE [VAR=VALUE...]: starts a process whose command name is
+# NAME (a copy of sleep under that name, which the prune reads from /proc as it
+# reads a spinel, a spin, or a C compiler) with the variables given, its pid in
+# proc_pid, and waits until the kernel shows the name. prune_stop ends it.
+proc_pid=
+prune_proc() {
+  pn=$1
+  shift
+  mkdir -p "$work/procbin"
+  cp "$(command -v sleep)" "$work/procbin/$pn"
+  env "$@" "$work/procbin/$pn" 30 &
+  proc_pid=$!
+  i=0
+  while [ "$(cat "/proc/$proc_pid/comm" 2> /dev/null)" != "$pn" ] && [ "$i" -lt 100 ]; do
+    sleep 0.05
+    i=$((i + 1))
+  done
+}
+prune_stop() {
+  [ -n "$proc_pid" ] && { kill "$proc_pid" 2> /dev/null; wait "$proc_pid" 2> /dev/null; }
+  proc_pid=
+}
+
+# group_prune_running: the prune removes nothing and says why while a spinel, a
+# spin, or a C compiler process uses the cache (by SPINEL_CACHE_DIR, or by the
+# directory Spinel falls back to), and goes on when the compile uses another
+# cache, when the process is no compile, or when it has ended.
+group_prune_running() {
+  prune_mounts
+  c="$work/run/cache"
+  for name in spinel spin gcc cc1 clang; do
+    prune_stub run
+    prune_obj run ab/old.o 40
+    prune_proc "$name" SPINEL_CACHE_DIR="$c"
+    prune_run strict "$c" 7
+    prune_stop
+    same "a $name process using the cache refuses the prune" 1 "$st"
+    matches "the refusal for $name says a compile is running and names it" "^cache-prune: refused: a compile is running that uses the cache [(]$name, pid [0-9]+[)], nothing was removed\$" "$out"
+    same "a prune refused for $name removed nothing" "./ab/old.o " "$(prune_left run)"
+    same "a prune refused for $name printed no removal" 0 "$(printf '%s\n' "$out" | grep -c '^cache-prune: removed')"
+  done
+  # through a symlink to the cache, and through the directory Spinel falls back to
+  prune_stub run
+  prune_obj run ab/old.o 40
+  ln -s "$c" "$work/run/link"
+  prune_proc spinel SPINEL_CACHE_DIR="$work/run/link"
+  prune_run strict "$c" 7
+  prune_stop
+  same "a compile that reaches the cache through a link refuses the prune" 1 "$st"
+  mkdir -p "$work/xdg"
+  rm -rf "$work/xdg/spinel"
+  ln -s "$c" "$work/xdg/spinel"
+  prune_proc spinel SPINEL_CACHE_DIR= XDG_CACHE_HOME="$work/xdg"
+  prune_run strict "$c" 7
+  prune_stop
+  same "a compile with no SPINEL_CACHE_DIR falls back to XDG_CACHE_HOME/spinel and refuses the prune" 1 "$st"
+  prune_proc spinel -u SPINEL_CACHE_DIR -u XDG_CACHE_HOME HOME="$work/home"
+  mkdir -p "$work/home/.cache"
+  rm -rf "$work/home/.cache/spinel"
+  ln -s "$c" "$work/home/.cache/spinel"
+  prune_run strict "$c" 7
+  prune_stop
+  same "a compile with neither variable falls back to HOME/.cache/spinel and refuses the prune" 1 "$st"
+  same "the refused prunes removed nothing" "./ab/old.o " "$(prune_left run)"
+  # what does not stop it
+  prune_stub other
+  prune_obj other ab/old.o 40
+  mkdir -p "$work/other/elsewhere"
+  prune_proc spinel SPINEL_CACHE_DIR="$work/other/elsewhere"
+  prune_run strict "$work/other/cache" 7
+  prune_stop
+  same "a compile that uses another cache does not stop the prune" 0 "$st"
+  same "the prune beside a compile of another cache removed the old object" "" "$(prune_left other)"
+  prune_stub other
+  prune_obj other ab/old.o 40
+  prune_proc sleeper SPINEL_CACHE_DIR="$work/other/cache"
+  prune_run strict "$work/other/cache" 7
+  prune_stop
+  same "a process that is no compile does not stop the prune" 0 "$st"
+  prune_stub other
+  prune_obj other ab/old.o 40
+  prune_proc spinel SPINEL_CACHE_DIR="$work/other/cache"
+  prune_stop
+  prune_run strict "$work/other/cache" 7
+  same "a compile that has ended does not stop the prune" 0 "$st"
+  same "the prune after the compile ended removed the old object" "" "$(prune_left other)"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -803,6 +891,7 @@ for g in $groups; do
     gone-design) group_gone_design ;;
     prune-design) group_prune_design ;;
     prune-age) group_prune_age ;;
+    prune-running) group_prune_running ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
