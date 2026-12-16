@@ -150,6 +150,10 @@ The counts of the slots of carat's own code that `--warn-widen` prints at 22c7b3
 - test/runner/shard_4.rb abstract-return 1
 - test/runner/shard_4.rb representation 0
 
+## The figures tests of the typing changes
+
+The seven tests of the typing changes (tools/rbs_adapters_test.sh, rbs_domain_test.sh, rbs_helpers_test.sh, rbs_plugins_test.sh, rbs_strict_test.sh, rbs_tests_test.sh, and rbs_use_cases_test.sh) checked the figures their designs and the notes record against the pin the Makefile names. Their designs hold rows at d6d4a5f0 and at 5d4a2888, the two pins the typing changes were measured at; the second was the candidate of the earlier run, so moving SPINEL_REF to 22c7b3d3 made 14 of their groups fail (the design names no row at 22c7b3d3, and the rows of the tree before the typing, which the groups also ask for at the pin, cannot be measured again: the trees are the history of main). A bump moves the Makefile's pin, not the pin a change's figures were measured at, so the tests name d6d4a5f0, the pin those designs, the notes, and docs/deferred.md record, and the Makefile's pin is read only where a test asks that the Makefile names one (the rbs_helpers_test row). No assertion is dropped or loosened: each group checks the same rows, notes, and entries as before. The group recorded-pins of tools/spinel_pin_test.sh holds the seven tests to it. The figures of this change at 22c7b3d3 are in the sections above (the build-time baseline, the escape rows, the gate).
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
