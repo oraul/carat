@@ -4763,6 +4763,17 @@ group_preflight_scan_refuse() {
   expect "preflight-scan-refuse: a refused push never prints the ok line of the step" 0 '^0$' pscan_oks "$work/pscan4"
 }
 
+group_preflight_scan_clean() {
+  pscan_repo "$work/pscan5" "feat: a change" "Run \$(touch $work/pwned-sub) and \`touch $work/pwned-tick\` never."
+  expect "preflight-scan-clean: a clean change passes, with the scan's own line before the ok line" 0 '^ok   scan: the title, the body, 1 commit message[(]s[)], and their added lines$' pscan_push "$work/pscan5"
+  expect "preflight-scan-clean: a clean change ends with the ok line of the step" 0 '^preflight push: ok$' pscan_push "$work/pscan5"
+  expect "preflight-scan-clean: the text of the body is never run, a command substitution" 0 '^0$' sh -c "ls '$work' | grep -c '^pwned-sub\$'; true"
+  expect "preflight-scan-clean: the text of the body is never run, a backtick" 0 '^0$' sh -c "ls '$work' | grep -c '^pwned-tick\$'; true"
+  pscan_repo "$work/pscan6" "feat: a change" "A clean line."
+  (cd "$work/pscan6" && git rm -q -r openspec && commit_all "chore: drop the text")
+  expect "preflight-scan-clean: a branch with no pr.md still scans its commits and passes when they are clean" 0 '^ok   scan: ' pscan_push "$work/pscan6"
+}
+
 # One-time checks of a migration, run only by name (tdd proves their
 # tasks so): they read files outside TOOLS_RE or pin content the planner
 # moves, so the default run never fails on them: plan-deferred-move plan-deferred-rules plan-deferred-comments plan-deferred-readers plan-delete-tests plan-delete-reads plan-citations plan-claude plan-workflow-doc plan-agents plan-map plan-readme plan-cases plan-ci-history plan-ci-base plan-pr-text plan-pr-review plan-ci-shallow plan-ci-tags plan-design-list plan-pr-citations plan-proposal-range plans-into-moved plans-into-proposals plans-into-mapped plans-into-archived plans-into-gone plans-into-oneshot plans-into-queue-feature plans-into-queue-pin plans-into-queue-backlog plans-into-deferred plans-into-sweeps plans-into-rewrite plans-into-groups plans-into-rows plans-into-ci plans-into-ci-merge plan-readers-counts tidy3 v1-records refs v1-design round15 config-yaml max-reviews-readme.

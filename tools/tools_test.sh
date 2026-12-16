@@ -258,6 +258,7 @@ expect "workflow: the stages-generators group passes" 0 '^[0-9]+/[0-9]+ passed$'
 expect "workflow: the stages-generators-tools group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-tools
 expect "workflow: the stages-generators-kept group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-kept
 expect "workflow: the preflight-scan-refuse group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-refuse
+expect "workflow: the preflight-scan-clean group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" preflight-scan-clean
 # The change verify-speed (tools/verify_speed_test.sh): the figures of its design, the CI job of
 # the tools tests, the memo of gone verdicts, and the cache prune by hand.
 expect "verify speed: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/verify_speed_test.sh" nope
