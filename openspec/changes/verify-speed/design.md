@@ -237,3 +237,19 @@ Recorded by task 7.6, measured on 2026-12-16 on this machine (four cores, 15 GB)
 - reading: before the memo every tdd run of a change whose gone search compiles paid 89 to 95 s for that task; with the memo it pays it once a commit, and a second proof at the same head reads the verdict in 24 ms, almost all of which is the hash of the installed spinel, read once for a whole run; a fix commit, another compiler, another pin, or a worktree with uncommitted changes runs it again, as the rules of theme 7 say
 
 The compile is the cost: the 93 s of the search are the whole of the proof of this task, and the memo takes them off every proof after the first at a head.
+
+## Cache figures
+
+Recorded by task 8.1, measured on 2026-12-16 on this machine (four cores, 15 GB), at Spinel d6d4a5f0 and main de2e10e7. The cache is the shared one of the deliveries (build/spinel-cache), read only for its figures; the hits are those of a make dev-build and a make test-build of this worktree run against a copy of it outside the worktree (cp -a keeps the access and modification times), each started from no binary, and an object a compile hit is the one whose modification time Spinel refreshed (a hit calls utime on the object), its age the access time before the compile to that refresh.
+
+- pin: Spinel d6d4a5f0, four cores, 15 GB
+- cache: 2602908 KiB (du -sk) in 9053 objects, free 29082192 KiB (df -Pk), mounted relatime
+- ages: older than 1 h 9053, 6 h 7589, 12 h 5371, 18 h 1040, 24 h 0, 48 h 0
+- hits: dev-build 80 of 80 units, the oldest last read 4400 s before
+- hits: test-build 201 of 581 units, the oldest last read 18265 s before
+- oldest hit: 18265 s, 1 day
+- rule: N is the larger of 7 and twice the oldest hit age in whole days, and under 14
+- N: 7
+- reading: the cache here is young (the oldest object was last read 23 h before, none more than a day), so no N under a week would remove anything and the figures cannot show where a warm compile would turn cold; the units the two compiles hit had been read within 5 h of the compile, so one day is the whole age a hit has here and twice it is under a week; the 380 units test-build missed (the head's changes) were compiled by the shards in 17 to 24 s of C each, which is what a prune that is too tight costs a warm compile; Spinel prunes this cache itself, once a day at most, of the objects whose last refresh (SPINEL_CACHE_DAYS, 14 days) is older, so N stays under 14 and the target is the sweep a hand asks for when the disk fills before that; the plan's figures of 2026-12-15 (17 GB in 56,660 objects, 13 GB free, none read more than 3 days before) are those of the delivery machine, where the same rule gives 7
+
+The target is `make cache-prune`, N its variable `CACHE_DAYS` (default 7), the directory `SPINEL_CACHE_DIR`.
