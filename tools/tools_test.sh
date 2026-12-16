@@ -2261,7 +2261,7 @@ expect "spinel pin: a directory without the architecture fails the concurrency g
 
 expect "spinel pin: a directory without the change's tasks fails the sprint-tags group" 1 '^fail: no tasks[.]md for the change bump-spinel$' sh -c 'cd "$1" && sh "$2" sprint-tags' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
-expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-two$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
 # The gate group: the design of the change records, under ## The gate, the
 # analysis budget, the metrics comparison, and the seconds of every verify

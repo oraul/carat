@@ -667,23 +667,28 @@ group_sprint_tags() {
   fi
 }
 
-# group_workarounds: the design of the change lists, under "## Workaround
-# judgments", one line for each workaround the notes name, which says it was
-# removed or kept at the new pin and names the probe that judged it, and the
-# placeholder the proposal left there is gone.
+# group_workarounds: the design of the change (spinel-bump-three) lists, under
+# "## Workaround judgments", one line for each workaround the notes name, which
+# says it was removed or kept at the new pin and names the probe that judged
+# it, and the placeholder the proposal left there is gone.
 group_workarounds() {
-  design=$(ls openspec/changes/spinel-bump-two/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-two/design.md 2> /dev/null | head -1)
+  design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-two"
+    echo "fail: no design.md for the change spinel-bump-three"
     fail=1
     return
   fi
-  judged=$(awk 'index($0, "## Workaround judgments") == 1 { on = 1; next } /^#/ { on = 0 } on' "$design")
+  judged=$(design_section "## Workaround judgments")
   case $judged in
-    *"Filled in by task 3.1"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
+    "") echo "fail: $design holds no section: Workaround judgments"; fail=1; return ;;
+  esac
+  case $judged in
+    *"Filled in by task"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
   esac
   for key in 'Mode.visual_kind' 'KeyNotation' 'Config#merge_runs' 'HandleKey' 'Utf8.boundary' \
-             'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE'; do
+             'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE' \
+             'Utf8.lower' 'CompletionPort' 'AsyncPort#submit' 'ListTree#listing' \
+             'ListTree#walk' 'SmokeEditorTest.plain_run' 'LineSplice' 'FakeContainers#keep'; do
     line=$(printf '%s\n' "$judged" | grep -F -- "$key" | head -1)
     case $line in
       "") echo "fail: $design judges no workaround named: $key"; fail=1; continue ;;
