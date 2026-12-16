@@ -53,7 +53,7 @@
 
 - [x] 8.1 design.md records the size, object count, free space, and access ages of the cache, and the N chosen from them [sprint 6] (test: sh tools/verify_speed_test.sh prune-design)
 - [x] 8.2 make cache-prune removes the objects older than N days by access time and keeps the newer [sprint 6] (test: sh tools/verify_speed_test.sh prune-age)
-- [ ] 8.3 It prunes nothing and says why while a compile runs [sprint 6] (test: sh tools/verify_speed_test.sh prune-running)
+- [x] 8.3 It prunes nothing and says why while a compile runs [sprint 6] (test: sh tools/verify_speed_test.sh prune-running)
 - [ ] 8.4 It refuses on a mount with noatime and reads relatime as day-grained [sprint 6] (test: sh tools/verify_speed_test.sh prune-noatime)
 - [ ] 8.5 It never removes the cache directory or anything outside it [sprint 6] (test: sh tools/verify_speed_test.sh prune-bounds)
 - [ ] 8.6 After a prune at N, a warm dev-build and test-build miss no unit they hit before [sprint 6] (test: sh tools/verify_speed_test.sh prune-warm)
