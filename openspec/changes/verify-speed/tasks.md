@@ -56,6 +56,6 @@
 - [x] 8.3 It prunes nothing and says why while a compile runs [sprint 6] (test: sh tools/verify_speed_test.sh prune-running)
 - [x] 8.4 It refuses on a mount with noatime and reads relatime as day-grained [sprint 6] (test: sh tools/verify_speed_test.sh prune-noatime)
 - [x] 8.5 It never removes the cache directory or anything outside it [sprint 6] (test: sh tools/verify_speed_test.sh prune-bounds)
-- [ ] 8.6 After a prune at N, a warm dev-build and test-build miss no unit they hit before [sprint 6] (test: sh tools/verify_speed_test.sh prune-warm)
+- [x] 8.6 After a prune at N, a warm dev-build and test-build miss no unit they hit before [sprint 6] (test: sh tools/verify_speed_test.sh prune-warm)
 - [ ] 8.7 Neither Prepare nor any step of deliver.js or workflow.sh calls the prune, it runs only by hand [sprint 6] (test: sh tools/verify_speed_test.sh prune-by-hand)
 - [ ] 8.8 docs/conventions.md's table and make help name cache-prune and say it is by hand [sprint 6] (test: sh tools/verify_speed_test.sh prune-docs)
