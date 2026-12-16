@@ -93,5 +93,5 @@ The commits of the earlier run (the scopes t1-1 to t5-5) stay in this branch's h
 
 ## 17. Verify fixes
 
-- [ ] 17.1 Make the plans-into-deferred group follow the plan of spinel-bump-three to its archive path: the entry cites exactly one of the open and the dated archive path, and that file exists (test: sh tools/workflow_test.sh plans-into-deferred)
+- [x] 17.1 Make the plans-into-deferred group follow the plan of spinel-bump-three to its archive path: the entry cites exactly one of the open and the dated archive path, and that file exists (test: sh tools/workflow_test.sh plans-into-deferred)
 - [ ] 17.2 Count only the exact probe rows in the group order check of tools_speed_test.sh, so the rows of the upstream-pin group are no timed probe, with a stub toolchain on its PATH (test: sh tools/tools_speed_test.sh order)
