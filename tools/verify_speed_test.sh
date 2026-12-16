@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment pr-text
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1196,7 +1196,29 @@ group_prune_comment() {
   matches "the comment above prune_proc says the stub is a script" 'a script' "$doc"
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment}
+# The pull request text says what the tasks say: its Testing section counts
+# the tasks of tasks.md and names the last one, and names every review task by
+# its ID, so a review task added after the text was written is not missing.
+group_pr_text() {
+  pr=""
+  tasks=""
+  for d in "$root/openspec/changes/verify-speed" "$root"/openspec/changes/archive/????-??-??-verify-speed; do
+    [ -f "$d/pr.md" ] && { pr=$d/pr.md; tasks=$d/tasks.md; break; }
+  done
+  same "the pull request text is found" yes "$([ -n "$pr" ] && echo yes || echo no)"
+  [ -n "$pr" ] || return
+  ids=$(sed -n 's/^- \[.\] \([0-9][0-9]*\.[0-9][0-9]*\) .*/\1/p' "$tasks")
+  count=$(printf '%s\n' "$ids" | wc -l | tr -d ' ')
+  first=$(printf '%s\n' "$ids" | sed -n '1p')
+  last=$(printf '%s\n' "$ids" | sed -n '$p')
+  testing=$(section "$pr" Testing)
+  matches "the Testing section counts $count tasks from $first to $last" "$count tasks from $first to $last" "$testing"
+  for r in $(sed -n 's/^- \[.\] \([0-9][0-9]*\.[0-9][0-9]*\) .*\[review\].*/\1/p' "$tasks"); do
+    matches "the Testing section names the review task $r" "task $r( |,|;|\\.|\$)" "$testing"
+  done
+}
+
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment pr-text}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1220,6 +1242,7 @@ for g in $groups; do
     prune-docs) group_prune_docs ;;
     prune-failure) group_prune_failure ;;
     prune-comment) group_prune_comment ;;
+    pr-text) group_pr_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
