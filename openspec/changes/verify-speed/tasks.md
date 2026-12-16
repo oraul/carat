@@ -41,7 +41,7 @@
 
 ## 7. Gone verdicts memoized
 
-- [ ] 7.1 A second tdd run at the same head with the same gone task runs its search no more [sprint 5] (test: sh tools/workflow_test.sh gone-memo-hit)
+- [x] 7.1 A second tdd run at the same head with the same gone task runs its search no more [sprint 5] (test: sh tools/workflow_test.sh gone-memo-hit)
 - [ ] 7.2 A new commit, another command, another sha256 of the spinel binary, or another pin runs the search again [sprint 5] (test: sh tools/workflow_test.sh gone-memo-key)
 - [ ] 7.3 A refused gone verdict is never stored [sprint 5] (test: sh tools/workflow_test.sh gone-memo-refused)
 - [ ] 7.4 A gone verdict and a test verdict of the same commit and command never read each other [sprint 5] (test: sh tools/workflow_test.sh gone-memo-kinds)
