@@ -31,7 +31,7 @@
 ## 5. The text scan of the push preflight
 
 - [x] 5.1 preflight push runs main's pr_scan.sh on the title and body of pr.md and the commits from BASE to HEAD and refuses with the scanner's hit lines [sprint 3] (test: sh tools/workflow_test.sh preflight-scan-refuse)
-- [ ] 5.2 preflight push passes a clean change and never runs the text it scans [sprint 3] (test: sh tools/workflow_test.sh preflight-scan-clean)
+- [x] 5.2 preflight push passes a clean change and never runs the text it scans [sprint 3] (test: sh tools/workflow_test.sh preflight-scan-clean)
 - [ ] 5.3 The usage text of preflight and docs/workflow.md step 5 say it [sprint 3] (test: sh tools/workflow_test.sh preflight-scan-docs)
 
 ## 6. dev-build and bench-budget in one target, if measured clean
