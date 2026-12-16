@@ -307,13 +307,18 @@ tdd() {
     echo "refused $only: no task line with a proof"
     return 1
   fi
+  # The search of a gone task runs in this worktree itself, so it reads more
+  # than the commit when the worktree holds a change git sees (a modified or
+  # an unknown file, the ignored ones left out), and its verdict is then
+  # neither read from the memo nor written to it. Read once, before any proof.
+  if [ -z "$(git status --porcelain 2> /dev/null)" ]; then gone_clean=1; else gone_clean=0; fi
   # prove_gone ID COMMAND: the proof of a gone task, its line on the output.
   prove_gone() {
     gone_head=$(git rev-parse HEAD)
-    if recorded "$gone_head" "$2" gone gone; then echo "confirmed $1 (gone)"; return 0; fi
+    if [ "$gone_clean" = 1 ] && recorded "$gone_head" "$2" gone gone; then echo "confirmed $1 (gone)"; return 0; fi
     (PATH="$(pwd -P)/tools/noruby:$(pwd -P)/tmp/.toolchain/bin:$PATH" sh -c "$2") < /dev/null > /dev/null 2>&1
     gone_status=$?
-    if [ "$gone_status" -eq 1 ]; then record "$gone_head" "$2" gone gone; fi
+    if [ "$gone_status" -eq 1 ] && [ "$gone_clean" = 1 ]; then record "$gone_head" "$2" gone gone; fi
     case $gone_status in
       1) echo "confirmed $1 (gone)"; return 0 ;;
       0) echo "refused $1: its search still finds the code" ;;
