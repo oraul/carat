@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1122,7 +1122,28 @@ group_prune_by_hand() {
   wf=$(grep -c -E 'No step of the workflow prunes the compile cache: `make cache-prune` runs only when the user asks for it, by hand[.]' "$root/docs/workflow.md")
   same "docs/workflow.md says no step prunes the cache and the user asks for it" 1 "$wf"
 }
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand}
+
+# group_prune_docs: make help lists cache-prune and says it is run by hand, and
+# the command table of docs/conventions.md has its row: the days (CACHE_DAYS),
+# the access time, what makes it refuse, that it never removes the directory,
+# that it is by hand, and that no step of the workflow runs it.
+group_prune_docs() {
+  help=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory -C "$root" help 2> /dev/null | grep -E '^  cache-prune[[:space:]]')
+  same "make help lists cache-prune" 1 "$(printf '%s\n' "$help" | grep -c .)"
+  for want in 'by hand' 'CACHE_DAYS' 'access time' 'noatime' 'SPINEL_CACHE_DIR'; do
+    same "the help line says $want" 1 "$([ "$(printf '%s\n' "$help" | grep -c -F -e "$want")" -ge 1 ] && echo 1 || echo 0)"
+  done
+  row=$(grep -F -e '| `make cache-prune` |' "$root/docs/conventions.md")
+  same "docs/conventions.md has a row for make cache-prune" 1 "$(printf '%s\n' "$row" | grep -c .)"
+  for want in 'by hand' 'CACHE_DAYS' 'access time' 'noatime' 'relatime' 'while a compile' 'never removes the cache directory' 'no step of the workflow' 'tools/cache_prune.sh' 'before and after'; do
+    same "the row says $want" 1 "$([ "$(printf '%s\n' "$row" | grep -c -F -e "$want")" -ge 1 ] && echo 1 || echo 0)"
+  done
+  d=$(design_file)
+  nn=$(section "$d" "Cache figures" | sed -n 's/^- N: \([0-9]*\)$/\1/p')
+  same "the row names the default N of the design" 1 "$([ "$(printf '%s\n' "$row" | grep -c -F -e "default $nn")" -ge 1 ] && echo 1 || echo 0)"
+  same "the variable of the help line is listed" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory -C "$root" help 2> /dev/null | grep -c -F -e "CACHE_DAYS=$nn")"
+}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1143,6 +1164,7 @@ for g in $groups; do
     prune-bounds) group_prune_bounds ;;
     prune-warm) group_prune_warm ;;
     prune-by-hand) group_prune_by_hand ;;
+    prune-docs) group_prune_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
