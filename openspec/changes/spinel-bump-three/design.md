@@ -72,6 +72,25 @@ At 22c7b3d31bb98d5a77fa637f91d336e591135688, with the toolchain of this worktree
 
 - Verdict: none is left, since the alias of the message history was the only way in; no receiver of a two-argument slice needed a type beyond what main already typed (ManifestCheck.check_actions).
 
+## The build-time baseline
+
+The baseline of the build-time sprint (task 9.3), taken with `make build-baseline` (tools/build_baseline.sh) from the head after task 9.4, once per pin, in a copy of this worktree's tree under build/baseline, on four cores with nothing else running (the pins one after the other), the test `test/editor_motions.rb` and the runner `test/runner/run_all.rb`, each cold (an empty cache directory of its own), warm (the same directory again), and after a one-line edit of carat/domain/buffer.rb, with `-O 0 --incremental --warn-widen --strict-rbs` as make test-one and make test-build compile. The old pin's toolchain was the shared one of the main checkout (read only, through PREFIX) and the new pin's is this worktree's. The columns are wall seconds, then the milliseconds of Spinel's phases (frontend, the sum of the an_ phases, the analysis phase itself, an_cls_facts, an_fixpoint, codegen_program, cc_compile), the bytes of the C, the slots `--warn-widen` printed, and the peak memory of the compile in megabytes. The compile column reads `test` where the tool prints `one test`. At the new pin the test's C is 3.8 MB smaller (16.3 against 20.1 MB) and the slots widened fall from 1224 to 117 for the test and from 2279 to 697 for the runner, while the wall and the analysis seconds stay within noise of d6d4a5f0's (the runner cold 111 s against 117 s).
+
+| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened | peak MB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| d6d4a5f0 | test | cold | 38 | 285 | 17146 | 26227 | 7270 | 9231 | 29309 | 6514 | 20132241 | 1224 | 669 |
+| d6d4a5f0 | test | warm | 35 | 298 | 18765 | 28192 | 7546 | 9680 | 32204 | 0 | 20132241 | 1224 | 669 |
+| d6d4a5f0 | test | edit | 34 | 278 | 18302 | 28456 | 8022 | 10445 | 31957 | 662 | 20132242 | 1224 | 670 |
+| d6d4a5f0 | runner | cold | 117 | 682 | 45509 | 77349 | 16728 | 32703 | 89508 | 20419 | 65611537 | 2279 | 1475 |
+| d6d4a5f0 | runner | warm | 95 | 645 | 43771 | 74211 | 15576 | 31111 | 86499 | 0 | 65611537 | 2279 | 1476 |
+| d6d4a5f0 | runner | edit | 99 | 646 | 46470 | 77158 | 16027 | 31514 | 90000 | 434 | 65611538 | 2279 | 1477 |
+| 22c7b3d3 | test | cold | 38 | 313 | 16777 | 27561 | 6342 | 11073 | 29477 | 5720 | 16317163 | 117 | 658 |
+| 22c7b3d3 | test | warm | 31 | 319 | 16242 | 27106 | 6413 | 11173 | 29052 | 0 | 16317163 | 117 | 658 |
+| 22c7b3d3 | test | edit | 32 | 298 | 17649 | 27664 | 7381 | 10257 | 29605 | 537 | 16317164 | 117 | 660 |
+| 22c7b3d3 | runner | cold | 111 | 699 | 43580 | 77046 | 15066 | 34621 | 85799 | 18469 | 65298478 | 697 | 1507 |
+| 22c7b3d3 | runner | warm | 95 | 681 | 42775 | 77441 | 13861 | 35498 | 87131 | 0 | 65298478 | 697 | 1507 |
+| 22c7b3d3 | runner | edit | 91 | 691 | 42371 | 74555 | 15493 | 33053 | 83038 | 446 | 65298479 | 697 | 1487 |
+
 ## Earlier run at 5d4a2888 (superseded)
 
 The tasks of the earlier run, kept as a record with their old IDs (their commits carry the scopes t1-1 to t5-5). Each was ticked then; the merge of main put its result back to main's, so each is delivered anew under the number after the arrow, or, for a review finding, left to a new review round.
