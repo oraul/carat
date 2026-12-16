@@ -3,7 +3,7 @@
 ## 1. Verify runs the stage that failed first
 
 - [x] 1.1 After a pass whose stage failed, the next pass runs that stage first at the new head, then every other stage, and counts only when every stage passed at that one head [sprint 1] (test: sh tools/workflow_test.sh verify-first)
-- [ ] 1.2 docs/workflow.md step 4 says the order of the pass after a failed stage [sprint 1] (test: sh tools/workflow_test.sh verify-first-docs)
+- [x] 1.2 docs/workflow.md step 4 says the order of the pass after a failed stage [sprint 1] (test: sh tools/workflow_test.sh verify-first-docs)
 
 ## 2. The tdd proof overlapping the compile stages, measured
 
