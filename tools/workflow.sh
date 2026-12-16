@@ -214,22 +214,26 @@ toolchain_key() {
   printf '%s %s\n' "$tk" "${pin:-none}"
 }
 
-# memo_path SHA COMMAND: the memo file of the pair.
+# memo_path SHA COMMAND [KIND]: the memo file of the pair. A KIND (gone, for
+# the verdict of a gone task's search) is part of the key, so verdicts of
+# another kind of the same commit and command are other files; a test pair has
+# no kind.
 memo_path() { printf '%s/%s\n' "$MEMO" "$(sha256 "$1
 $(normal "$2")
-$MEMO_TOOLCHAIN")"; }
+$MEMO_TOOLCHAIN${3:+
+$3}")"; }
 
-# recorded SHA COMMAND VERDICT: whether the memo holds VERDICT for the pair.
+# recorded SHA COMMAND VERDICT [KIND]: whether the memo holds VERDICT for the pair.
 recorded() {
-  rfile=$(memo_path "$1" "$2")
+  rfile=$(memo_path "$1" "$2" "${4:-}")
   [ -f "$rfile" ] && [ "$(cat "$rfile")" = "$3" ]
 }
 
-# record SHA COMMAND VERDICT: keeps VERDICT for the pair. The verdict is
+# record SHA COMMAND VERDICT [KIND]: keeps VERDICT for the pair. The verdict is
 # written to a temp file of its own (mktemp, not the pid, which the 2 proofs
 # at once share) and moved into place.
 record() {
-  rfile=$(memo_path "$1" "$2")
+  rfile=$(memo_path "$1" "$2" "${4:-}")
   mkdir -p "$MEMO" && rtmp=$(mktemp "$rfile.XXXXXX") && echo "$3" > "$rtmp" && mv "$rtmp" "$rfile"
 }
 
@@ -306,10 +310,10 @@ tdd() {
   # prove_gone ID COMMAND: the proof of a gone task, its line on the output.
   prove_gone() {
     gone_head=$(git rev-parse HEAD)
-    if recorded "$gone_head" "$2" 1; then echo "confirmed $1 (gone)"; return 0; fi
+    if recorded "$gone_head" "$2" gone gone; then echo "confirmed $1 (gone)"; return 0; fi
     (PATH="$(pwd -P)/tools/noruby:$(pwd -P)/tmp/.toolchain/bin:$PATH" sh -c "$2") < /dev/null > /dev/null 2>&1
     gone_status=$?
-    if [ "$gone_status" -eq 1 ]; then record "$gone_head" "$2" 1; fi
+    if [ "$gone_status" -eq 1 ]; then record "$gone_head" "$2" gone gone; fi
     case $gone_status in
       1) echo "confirmed $1 (gone)"; return 0 ;;
       0) echo "refused $1: its search still finds the code" ;;
