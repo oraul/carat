@@ -8,7 +8,7 @@ A delivery takes about 8 h, and a verify pass 13 to 15 min. The bottleneck counc
 
 The plan is `openspec/changes/verify-speed/plan.md`, 6 tasks, delivered on branch chore/verify-speed after make-test-workflow and rbs-escapes, and before the gated Spinel bump:
 
-- verify runs a failed stage first and starts the tdd proof when it starts;
+- verify runs a failed stage first; starting the tdd proof when it starts was measured and dropped (the proof stays after the last stage);
 - Tools runs as a CI job of its own;
 - generators-check and the pull request text scan run before the push;
 - dev-build and bench-budget share one make -j target, only if measured clean;
