@@ -1,28 +1,33 @@
 # Tasks
 
-The tasks of this change are numbered from theme 7, since the scopes t1-1 to t5-5 belong to the commits of the earlier run at 5d4a2888, which stay in this branch's history; its tasks are kept as a record in design.md (Earlier run at 5d4a2888 (superseded)). The merge of main put every file that run touched back to main's, with SPINEL_REF at d6d4a5f0, so each task below is delivered anew at the newest commit. The themes run in the order of the plan: the gate and the pin, the alias the pin miscompiles (plan task 5, right after the pin moves and before the make check of the next theme), what the pin breaks and its figures, the notes, the workarounds, the new support.
+The tasks of this change are numbered from theme 7, since the scopes t1-1 to t5-5 belong to the commits of the earlier run at 5d4a2888, which stay in this branch's history; its tasks are kept as a record in design.md (Earlier run at 5d4a2888 (superseded)). The merge of main put every file that run touched back to main's, with SPINEL_REF at d6d4a5f0, so each task below is delivered anew at the newest commit. The themes run in the order of the plan: the gate and the pin, the alias and the cycle the pin miscompiles (plan task 5, right after the pin moves and before the make check of the next theme), what else the pin breaks and its figures, the notes, the workarounds, the new support. A task is listed in the order it is delivered, which is not always the order of its number (8.3 comes before 8.2).
 
 ## 7. The gate and the pin
 
-SPINEL_REF stays at d6d4a5f0 until 7.1 holds; 7.1 is measured in a scratch tree at the newest commit.
+SPINEL_REF stays at d6d4a5f0 until 7.1 holds; 7.1 is measured in a scratch tree at the newest commit, with the carat fixes of themes 8 and 9 that the pin needs to compile.
 
 - [ ] 7.1 Gate the bump: make analysis-budget and make metrics-compare pass at the newest commit with their bounds as they stand, and every verify step takes 600 s or less, the figures in this design; else SPINEL_REF stays at d6d4a5f0, docs/deferred.md gets the regression entry with its per-pass table at both pins and the bisect's first bad commit, and the run stops to ask the user [sprint 1] (test: sh tools/spinel_pin_test.sh gate)
 - [ ] 7.2 Confirm at delivery the newest commit of Spinel's default branch with the remote listing and record it in full in this design, never 5d4a2888 [sprint 1] (test: sh tools/spinel_pin_test.sh newest)
 - [ ] 7.3 Pin SPINEL_REF at the newest commit of Spinel's default branch that 7.2 records, only after 7.1 holds, and move the pin test and its tools_test rows to the new and old pins [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
 - [ ] 7.4 Confirm at the new pin that Spinel's header generator is unchanged, so make spinel-header leaves the vendored header as it is, and say so in the comment of the ported generator; a changed generator is ported in this change [sprint 1] (test: sh tools/spinel_pin_test.sh header)
+- [ ] 7.5 Type the name lists of the ported header generator so that it compiles with --strict-rbs at the new pin, which refuses its empty array literals as Array[untyped], and regenerates the vendored header with no diff [sprint 1] (test: sh tools/spinel_pin_test.sh generator)
 
-## 8. The alias the new pin miscompiles
+## 8. The miscompiles the new pin brings
 
-Plan task 5, delivered right after the pin moves, before the make check of theme 9.
+Plan task 5, delivered right after the pin moves, before the make check of theme 9, with the cycle that fails the same compile: the shard compile fails on both, so the cycle (8.3) is fixed before the alias (8.2), each with the test that turns green by it alone.
 
-- [ ] 8.1 Record in this design the cc failure at the new pin: make test-build fails in the C compiler on sp_MessageHistory_initialize_entry1 (the generated C assigning sp_int to sp_StrArray*, -Werror=int-conversion, seen at 3f2edb3f), with the failing line; or, if the pin no longer miscompiles the alias, say so and name the pin [sprint 5] (test: sh tools/spinel_pin_test.sh alias-cc)
-- [ ] 8.2 Drop the alias H = D::MessageHistory at test/domain_messages.rb:9 and write D::MessageHistory, its assertions and snapshot unchanged, red as the cc failure of 8.1, or by a red commit that keeps every row passing when the pin does not miscompile it, the design saying so [sprint 5] (test: make test-one T=test/domain_messages.rb)
+- [ ] 8.1 Record in this design the cc failures at the new pin: make test-build fails in the C compiler on sp_Walker_initialize_entry (an sp_oint assigned to an sp_int member) and on sp_MessageHistory_initialize_entry1 (the generated C assigning sp_int to sp_StrArray*, -Werror=int-conversion, seen at 3f2edb3f), with the failing lines; or, if the pin no longer miscompiles them, say so and name the pin [sprint 5] (test: sh tools/spinel_pin_test.sh alias-cc)
+- [ ] 8.3 Break the require cycle of Walker and Motions by requiring Motions after the class Walker, so that Spinel makes no versioned initializer entry for Walker, whose Struct version-0 initializer fails the C compile of the editor and of every shard at the new pin [sprint 1] (test: make dev-build)
+- [ ] 8.2 Drop the alias H = D::MessageHistory at test/domain_messages.rb:9 and write D::MessageHistory, its assertions and snapshot unchanged, red as the cc failure of 8.1 in the shard compile that holds the test (a single compile of the test does not miscompile it at the new pin: the design says so), or by a red commit that keeps every row passing when the pin does not miscompile it [sprint 5] (test: make test-build-shard-1)
 
-## 9. What the pin breaks and its figures
+## 9. What else the pin breaks and its figures
 
-- [ ] 9.1 Type the receivers of two-argument slices that the new commit's compile of the runner still fails on (main typed ManifestCheck.check_actions already), since the new Spinel turns a slice of an untyped value into the new of every record with an initialize, whose versioned entry stores an integer into a pinned array [sprint 1] (test: sh tools/spinel_pin_test.sh poly-slice)
+- [ ] 9.1 Type the receivers of two-argument slices that the new commit's compile of the runner still fails on (main typed ManifestCheck.check_actions already), since the new Spinel turns a slice of an untyped value into the new of every record with an initialize, whose versioned entry stores an integer into a pinned array; or say in the design that none is left once the alias is gone [sprint 1] (test: sh tools/spinel_pin_test.sh poly-slice)
 - [ ] 9.2 Record the test-build and diagnose seconds at the new pin beside d6d4a5f0's in the compile-time note of docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
 - [ ] 9.3 Record the SP_TIMING phase figures and the size of the generated C at d6d4a5f0 and at the new pin, for one editor test and for the runner, cold and with a warm cache, as the baseline of the build-time sprint [sprint 1] (test: sh tools/spinel_pin_test.sh baseline)
+- [ ] 9.4 Make a compile of one editor test refuse nothing at the new pin: the call of the private submit_job (PluginTasks, GitRequests) hands AsyncPort#submit one subclass of its signed base, which the new Spinel takes for the slot's type and --strict-rbs refuses as a dropped pin in test/editor_key_hints.rb and test/editor_motions.rb [sprint 1] (test: make test-one T=test/editor_key_hints.rb)
+- [ ] 9.5 Keep the pinned Array[ContainerListener] of FakeContainers unboxed in a compile of test/domain_reading_diagram.rb, whose warning the new Spinel prints [sprint 1] (test: make test-one T=test/domain_reading_diagram.rb)
+- [ ] 9.6 Lower the rows of tools/escape_budget.txt to the figures at the new pin, which widens far fewer slots (116 slots in the compile of bin/carat.rb against 1090 at d6d4a5f0), so the ratchet holds at what the new pin measures [sprint 1] (test: sh tools/spinel_pin_test.sh escape-rows)
 
 ## 10. The notes and the concurrency facts
 
@@ -30,6 +35,7 @@ Plan task 5, delivered right after the pin moves, before the make check of theme
 - [ ] 10.2 Recheck the open notes of docs/spinel-notes.md at the new pin, and name each pitfall that is gone with its workaround for theme 11 [sprint 2] (test: sh tools/spinel_pin_test.sh open-notes)
 - [ ] 10.3 Leave no note citing d6d4a5f0 as the pin [sprint 2] (test: sh tools/spinel_pin_test.sh pin-cites)
 - [ ] 10.4 Confirm the concurrency facts of docs/architecture.md at the new pin and move the commit its lines name [sprint 2] (test: sh tools/spinel_pin_test.sh concurrency)
+- [ ] 10.5 Measure the upstream probes of docs/deferred.md (U1, U2, S1 to S5) again at the new pin: move each Site line to the line the new pin holds and each band to the ratio the probe measures [sprint 2] (test: sh tools/spinel_pin_test.sh upstream-pin)
 
 ## 11. The workarounds
 
