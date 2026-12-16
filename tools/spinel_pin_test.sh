@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header gate newest rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -60,6 +60,46 @@ change_design() {
 # line that starts with HEADING up to the next heading of any level.
 design_section() {
   awk -v h="$1" 'index($0, h) == 1 { on = 1; next } /^#/ { on = 0 } on' "$(change_design)" 2> /dev/null
+}
+
+# group_generator: the ported header generator compiles with --strict-rbs and
+# the warning guard's flags with the toolchain of PREFIX (default
+# tmp/.toolchain), with no warning, and run on the Spinel checkout (SPINEL_SRC,
+# default tmp/.spinel) it writes the vendored header, byte for byte: Spinel
+# refuses an empty array literal it takes for Array[untyped], where the
+# generator's name lists are typed Array[String].
+group_generator() {
+  gen=tools/spinel/gen_respond_to_tables.rb
+  if [ ! -f "$gen" ]; then
+    echo "fail: $gen is missing"
+    fail=1
+    return
+  fi
+  root=$(pwd)
+  src=${SPINEL_SRC:-tmp/.spinel}
+  PATH="${PREFIX:-$root/tmp/.toolchain}/bin:$PATH"
+  if ! spinel "$gen" --warn-widen --strict-rbs -o "$upwork/gen_respond_to_tables" > "$upwork/gen.log" 2>&1; then
+    echo "fail: $gen did not compile with --strict-rbs"
+    grep -E '(warning|--strict-rbs)' "$upwork/gen.log" | head -5 | sed 's/^/  | /'
+    fail=1
+    return
+  fi
+  if grep -q -E '(warning|--strict-rbs)' "$upwork/gen.log"; then
+    echo "fail: $gen compiled with a warning"
+    grep -E '(warning|--strict-rbs)' "$upwork/gen.log" | head -5 | sed 's/^/  | /'
+    fail=1
+    return
+  fi
+  if ! "$upwork/gen_respond_to_tables" "$src" > "$upwork/header.h" 2> "$upwork/gen.err"; then
+    echo "fail: the generator failed on $src"
+    head -3 "$upwork/gen.err" | sed 's/^/  | /'
+    fail=1
+    return
+  fi
+  if ! cmp -s "$upwork/header.h" tools/spinel/spinel_rt_responds_generated.h; then
+    echo "fail: the generator writes a header that differs from tools/spinel/spinel_rt_responds_generated.h"
+    fail=1
+  fi
 }
 
 # group_gate: the design records, under "## The gate", the gate of the
@@ -789,7 +829,7 @@ group_upstream_reachable() {
   up_judge S5 upstream-reachable "$(up_ratio "$large" "$small")" "the analysis of 450 unreached classes, $large ms, over that of 150, $small ms"
 }
 
-groups=${*:-pin header gate newest rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
+groups=${*:-pin header generator gate newest rounds timing facts open-notes pin-cites concurrency sprint-tags workarounds bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -797,6 +837,7 @@ for g in $groups; do
   case $g in
     pin) group_pin ;;
     header) group_header ;;
+    generator) group_generator ;;
     gate) group_gate ;;
     newest) group_newest ;;
     rounds) group_rounds ;;

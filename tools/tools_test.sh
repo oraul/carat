@@ -2267,6 +2267,7 @@ expect "spinel pin: a directory without the change's design fails the workaround
 # analysis budget, the metrics comparison, and the seconds of every verify
 # step at one commit, and a verdict; SPINEL_REF may leave the old pin only
 # when the verdict says the gate holds.
+expect "spinel pin: a directory without the generator fails the generator group" 1 '^fail: tools/spinel/gen_respond_to_tables[.]rb is missing$' sh -c 'cd "$1" && sh "$2" generator' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a directory without the change's design fails the gate group" 1 '^fail: no design[.]md for the change spinel-bump-three$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 gate_commit=0123456789abcdef0123456789abcdef01234567
 gate_design() {
