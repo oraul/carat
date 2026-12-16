@@ -299,7 +299,9 @@ note_line() {
 group_facts() {
   for key in 'Symbol#to_s` allocates' '`String#inspect` and `#dump`' \
              '`Process.wait` of a child inside a `Fiber`' '`private_constant` compiled' \
-             '`File.file?` answers true for a FIFO' 'Only UTF-8 and binary encodings exist'; do
+             '`File.file?` answers true for a FIFO' 'Only UTF-8 and binary encodings exist' \
+             'its bundled `tmpdir` package' 'Sockets compile and run nonblocking' \
+             'Threads run in parallel with no global lock' 'Spinel drops a method whose name nothing in the program holds'; do
     line=$(note_line "$key")
     case $line in
       "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1 ;;
@@ -323,6 +325,46 @@ group_facts() {
     "") ;;
     *) echo "fail: the encodings note does not say that capitalize raises on an illegal byte too"; fail=1 ;;
   esac
+  # The FIFO note holds the two facts that changed: a File.open that asks for
+  # O_NONBLOCK answers at once as open(2) does, and an open File's stat is the
+  # descriptor's (fstat), not the path's.
+  line=$(note_line '`File.file?` answers true for a FIFO')
+  case $line in
+    *'whatever `O_NONBLOCK` asked'*) echo "fail: the FIFO note still says File.open of a FIFO waits whatever O_NONBLOCK asked"; fail=1 ;;
+  esac
+  case $line in
+    *'A `File::Stat` holds its path, not the answer'*) echo "fail: the FIFO note still says a File::Stat holds its path, not the answer"; fail=1 ;;
+  esac
+  case $line in
+    "") ;;
+    *'answers at once'*'fstat'*) ;;
+    *) echo "fail: the FIFO note does not say that File.open with O_NONBLOCK answers at once and that File#stat is the descriptor's fstat"; fail=1 ;;
+  esac
+  # The design records the probe of each fact and what it printed at the pin.
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-three"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The dated facts at the pin')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The dated facts at the pin"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
+    echo "fail: ## The dated facts at the pin does not name the pin $NEW in full"
+    fail=1
+  fi
+  for label in open3 Symbol#to_s String#inspect Process.wait private_constant File.file? encodings sockets threads dropped-methods; do
+    row=$(printf '%s\n' "$sec" | grep -F -- "- $label: " | head -1)
+    case $row in
+      "") echo "fail: ## The dated facts at the pin has no line '- $label: ...'"; fail=1 ;;
+      *printed*) ;;
+      *) echo "fail: the line '- $label: ...' does not say what the probe printed"; fail=1 ;;
+    esac
+  done
 }
 
 # group_open_notes: each open note of docs/spinel-notes.md says it was
