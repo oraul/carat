@@ -374,7 +374,8 @@ ratchet_run() {
 # group_ratchet: the run mode of the guard holds the counts of the classes
 # of carat's own code per root, in tools/escape_budget.txt, once each, and
 # fails a compile over them with the root, the class, the counts, and the
-# slots; the real file holds the counts the design records after task 3.
+# slots; the real file holds no count above the ones the design records
+# after task 3.
 group_ratchet() {
   held="bin/carat.rb untraced-whole 1
 bin/carat.rb untraced-pins 1
@@ -431,7 +432,9 @@ bin/carat.rb representation 1"
   matches "its summary line is kept" '^lbl: Spinel printed 1 warning\(s\) that fail a build' "$(cat "$rt/out")"
 
   # the real file: nine classes of carat's own code for each of six roots,
-  # the counts the design records after task 3, each defined once
+  # each defined once, none above the count the design records after task 3
+  # (the bump of Spinel lowered them: the group escape-rows of
+  # tools/spinel_pin_test.sh holds the file to the figures at the pin)
   budget=tools/escape_budget.txt
   if [ ! -f "$budget" ]; then echo "fail: $budget does not exist"; fail=1; return; fi
   design=$(change_file design.md)
@@ -442,7 +445,9 @@ bin/carat.rb representation 1"
       same "the row of $c at $root is there once" 1 "$(grep -c -x "$root $c [0-9][0-9]*" "$budget")"
       held_n=$(grep -x "$root $c [0-9][0-9]*" "$budget" | awk '{ print $3 }')
       after_n=$(printf '%s\n' "$one" | grep "^| $c | " | awk -F'|' '{ gsub(/ /, "", $5); print $5 }')
-      same "the held count of $c at $root is the one measured after task 3" "$after_n" "$held_n"
+      under=0
+      [ "$held_n" -le "$after_n" ] && under=1
+      same "the held count of $c at $root is at most the one measured after task 3: the ratchet is only lowered" 1 "$under"
     done
   done
   same "no class of Spinel's own or of the toolchain is held" 0 "$(grep -v '^#' "$budget" | grep -c -E ' (splat|construction|no-form|declared|toolchain) ')"
