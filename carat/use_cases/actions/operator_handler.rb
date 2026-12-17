@@ -19,6 +19,7 @@ module Carat
     # acts on the selection at once, through the selection use case of
     # its operation.
     class OperatorHandler < ActionHandler
+      # @rbs @recase_selection: RecaseSelection
       # @rbs @operate: Operate
       # @rbs @delete_selection: DeleteSelection
       # @rbs @yank_selection: YankSelection
@@ -27,8 +28,6 @@ module Carat
       # @rbs @recase_selection: RecaseSelection
       # @rbs @comment_selection: CommentSelection
       # @rbs @variant: Symbol
-
-      attr_reader :recase_selection #: RecaseSelection
 
       #: (operate: Operate, delete_selection: DeleteSelection, yank_selection: YankSelection, change_selection: ChangeSelection, shift_selection: ShiftSelection, recase_selection: RecaseSelection, comment_selection: CommentSelection, variant: Symbol) -> void
       def initialize(operate:, delete_selection:, yank_selection:, change_selection:, shift_selection:, recase_selection:, comment_selection:, variant:)

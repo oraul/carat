@@ -11,7 +11,7 @@ module Carat
       PREFIX = "plugin."
       private_constant :PREFIX
 
-      attr_reader :plugins #: PluginHost
+      # @rbs @plugins: PluginHost
 
       #: (plugins: PluginHost) -> void
       def initialize(plugins:)

@@ -14,8 +14,7 @@ module Carat
     # modified buffer and quit as :wqa does, through the use cases the ex
     # commands run, so the messages and refusals are theirs.
     class FileHandler < ActionHandler
-      attr_reader :write_quit_all #: WriteQuitAll
-
+      # @rbs @write_quit_all: WriteQuitAll
       # @rbs @save_file: SaveFile
       # @rbs @quit_all: QuitAll
       # @rbs @variant: Symbol
