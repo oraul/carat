@@ -47,7 +47,7 @@ module AdaptersTaskFailureNoticeTest
     t.assert_equal([shown + 1, kept + 1], [notices.count, history.count], "another failure of that task raises none before the tasks are opened")
 
     # Scenario: Opening the tasks lets the next failure through, never the same text.
-    controller.tasks_opened
+    notices.reopen_failures
     h.tasks.fail_with("Format buffer failed: no formatter")
     controller.pump(state)
     t.assert_equal([shown + 1, kept + 1], [notices.count, history.count], "the text just told is never told twice")
@@ -56,7 +56,7 @@ module AdaptersTaskFailureNoticeTest
     t.assert_equal([shown + 2, "A background task failed: disk full", error, kept + 2], [notices.count, notices.text_at(shown + 1), notices.level_at(shown + 1), history.count], "a failure with another text is told once the tasks were opened")
 
     # Scenario: The notification text carries no control character.
-    controller.tasks_opened
+    notices.reopen_failures
     h.tasks.fail_with("Odd\e]0;t\a failed: a\tb")
     controller.pump(state)
     t.assert_equal([shown + 3, "Odd]0;t failed: a b"], [notices.count, notices.text_at(shown + 2)], "the text is cleaned of control characters before it is shown")

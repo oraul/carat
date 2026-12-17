@@ -41,7 +41,7 @@ module AdaptersTaskFailurePertaskTest
     t.assert_equal(shown + 2, notices.count, "a second failure of a task already told raises none")
 
     # Scenario: Opening the tasks lets that task be told again.
-    controller.tasks_opened
+    notices.reopen_failures
     h.tasks.fail_with("Format buffer failed: timed out")
     controller.pump(state)
     t.assert_equal([shown + 3, "Format buffer failed: timed out"], [notices.count, notices.text_at(shown + 2)], "a task is told again once the tasks were opened")

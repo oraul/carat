@@ -126,13 +126,6 @@ module Carat
         changed || told
       end
 
-      # The tasks were opened (:tasks): the next failure is told again.
-      #: () -> void
-      def tasks_opened
-        @notices.reopen_failures
-        nil
-      end
-
       #: () -> KeyDecoder
       def decoder
         @decoder
