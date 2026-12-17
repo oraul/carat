@@ -70,4 +70,4 @@
 
 ## 14. Review round 3.1
 
-- [ ] 14.1 least returns 1 million when every try is spoiled, so the allocation check passes with no measurement (finding: least returns 1 million when every try is spoiled, so the allocation check passes with no measurement) [review] (test: make test-one T=test/editor_palette_filter_least.rb)
+- [x] 14.1 least returns 1 million when every try is spoiled, so the allocation check passes with no measurement (finding: least returns 1 million when every try is spoiled, so the allocation check passes with no measurement) [review] (test: make test-one T=test/editor_palette_filter_least.rb)

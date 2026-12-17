@@ -16,6 +16,7 @@ require_relative "../carat/testing"
 #
 # Scenario: The filter reads the names kept without their colons.
 # Scenario: A key typed into the filter makes no string per command.
+# Scenario: A run that a collection spoiled throughout fails, not passes.
 module EditorPaletteFilterAllocsTest
   COMMANDS = 300
 
@@ -47,18 +48,27 @@ module EditorPaletteFilterAllocsTest
     cycle == GC.stat("cycle") ? after - before : -1
   end
 
-  # The least cost of a few tries that no collection spoiled, 1 million
-  # when all were.
-  #: (Integer) -> Integer
-  def self.least(count)
-    least = 1_000_000
-    try = 0
-    while try < 5
-      cost = cost(count)
-      least = cost if cost >= 0 && cost < least
-      try += 1
+  # The least of the costs that no collection spoiled (those are -1), -1
+  # when all were: a figure of nothing measured is never a small number.
+  #: (Array[Integer]) -> Integer
+  def self.least_of(costs)
+    least = -1
+    costs.each do |cost|
+      least = cost if cost >= 0 && (least < 0 || cost < least)
     end
     least
+  end
+
+  # The least cost of a few tries, -1 when a collection spoiled them all.
+  #: (Integer) -> Integer
+  def self.least(count)
+    costs = []
+    try = 0
+    while try < 5
+      costs << cost(count)
+      try += 1
+    end
+    least_of(costs)
   end
 
   #: () -> void
@@ -72,8 +82,10 @@ module EditorPaletteFilterAllocsTest
     t.assert_equal(":cmd7", palette.names[palette.selected_entry], "a typed command name finds the ex command whose name starts so, its colon not part of the match")
 
     # Scenario: A key typed into the filter makes no string per command.
-    extra = least(COMMANDS) - least(0)
-    t.assert_equal(true, extra < 2000, "300 added commands add under 2000 bytes to a key of the filter")
+    with = least(COMMANDS)
+    without = least(0)
+    t.assert_equal(true, with >= 0 && without >= 0, "a try of each figure ran with no collection, so something was measured")
+    t.assert_equal(true, with - without < 2000, "300 added commands add under 2000 bytes to a key of the filter")
 
     t.finish
   end
