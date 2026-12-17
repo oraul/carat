@@ -1556,6 +1556,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/drivers_fiber_runner_slowest.rb`
 - `test/drivers_fiber_runner_report.rb`
 - `test/drivers_fiber_runner_span.rb`
+- `test/drivers_fiber_runner_span_ms.rb`
 - `test/drivers_socket_channel_full.rb`
 
 ### Lint smoke and runner

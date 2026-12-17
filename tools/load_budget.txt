@@ -110,6 +110,7 @@ test/drivers_fiber_runner_failures.rb 480
 test/drivers_fiber_runner_report.rb 480
 test/drivers_fiber_runner_slowest.rb 480
 test/drivers_fiber_runner_span.rb 480
+test/drivers_fiber_runner_span_ms.rb 480
 test/drivers_fiber_runner_told.rb 480
 test/drivers_fiber_runner_writable.rb 480
 test/drivers_socket_channel_full.rb 480
