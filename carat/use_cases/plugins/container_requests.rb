@@ -97,9 +97,9 @@ module Carat
           shown = @windows.scratch_window(name, running.buffer.title).window
           if shown > 0
             @windows.focus_window(name, shown)
-            return PluginApi::LogsResponse.success(running.job_id, running.buffer.id)
+            return running.logs_response
           end
-          @tasks.cancel(running.job_id)
+          running.cancel_on(@tasks)
           running.stop
         end
         return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
@@ -163,7 +163,7 @@ module Carat
         while i < @views.length
           view = @views[i]
           if !view.done? && view.owned_by?(owner)
-            @tasks.cancel(view.job_id)
+            view.cancel_on(@tasks)
             view.stop
           end
           i += 1
@@ -237,7 +237,7 @@ module Carat
         i = 0
         while i < @views.length
           view = @views[i]
-          return view if view.job_id == id && !view.done? && view.owned_by?(name)
+          return view if view.runs?(id, name)
           i += 1
         end
         nil

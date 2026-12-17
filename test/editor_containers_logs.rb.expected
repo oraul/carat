@@ -30,4 +30,8 @@ ok   a follow after the close starts a new job in a new buffer
 ok   cancel_task of the follow's task id cancels the port's task and the buffer gains no more lines
 ok   the id is refused the second time
 ok   a cancelled logs job has its child ended and tells its listener nothing
-editor_containers_logs: 32 passed, 0 failed
+ok   a view runs the job of its own id for its own plugin alone
+ok   a view answers the job's id and its buffer's
+ok   a view cancels its job on the port under its id
+ok   a view that stopped runs no job
+editor_containers_logs: 36 passed, 0 failed
