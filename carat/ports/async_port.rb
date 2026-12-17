@@ -13,6 +13,10 @@ module Carat
     # because the compiler applies only the parameter types of a method a
     # subclass overrides.
     class AsyncPort
+      # What take_failure answers when no task failed: one frozen String, so
+      # a key allocates nothing for it.
+      NO_FAILURE = "".freeze
+
       # Queues the task and returns its id, a positive number. It runs at the
       # next ticks; its result is applied by a tick, never from another
       # thread.
@@ -104,6 +108,17 @@ module Carat
       #: () -> bool
       def take_applied
         raise NotImplementedError, "AsyncPort#take_applied"
+      end
+
+      # Returns the first failure of a task since the last call as one line
+      # of text, "<label> failed: <first line of the reason>" ("A background
+      # task failed: ..." for a task with no label), cut at a limit of
+      # bytes, and forgets it, so the loop can raise one notification; the
+      # caller cleans it with ControlText. NO_FAILURE ("") when none failed.
+      # A failure that comes while one waits to be taken is not kept.
+      #: () -> String
+      def take_failure
+        raise NotImplementedError, "AsyncPort#take_failure"
       end
 
       # Returns the seconds the longest step of the last tick ran without

@@ -17,6 +17,8 @@ module Carat
       # The seconds one step of a task may run without parking before the
       # tick reports it; the main loop's key waits are far shorter.
       OVERRUN_SECONDS = 0.05
+      # The most bytes of a failure's text.
+      FAILURE_LIMIT = 200
 
       # @rbs @clock: Ports::ClockPort
       # @rbs @tasks: Array[FiberTask]
@@ -28,6 +30,7 @@ module Carat
       # @rbs @applied: bool
       # @rbs @overrun: Float
       # @rbs @overruns: Integer
+      # @rbs @failure: String
 
       # How many tasks ended by raising.
       attr_reader :failures #: Integer
@@ -46,6 +49,7 @@ module Carat
         @applied = false
         @overrun = 0.0
         @overruns = 0
+        @failure = Ports::AsyncPort::NO_FAILURE
       end
 
       # Starts the block as a task, run from the next tick, and returns its
@@ -58,8 +62,9 @@ module Carat
         fiber = Fiber.new do
           begin
             block.call
-          rescue StandardError, ScriptError, SystemStackError
+          rescue StandardError, ScriptError, SystemStackError => e
             @failures += 1
+            note_failure(task_label(@at), e.message)
           end
         end
         @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0, job: nil, result: "", finished: false, started: false, since: @clock.now)
@@ -75,8 +80,8 @@ module Carat
         id = spawn do
           begin
             finish(job.run.to_s)
-          rescue StandardError, ScriptError, SystemStackError
-            ended_by_raise(job)
+          rescue StandardError, ScriptError, SystemStackError => e
+            ended_by_raise(job, e.message)
           end
         end
         @tasks[@tasks.length - 1].job = job
@@ -107,6 +112,13 @@ module Carat
       #: () -> Float
       def overrun
         @overrun
+      end
+
+      #: () -> String
+      def take_failure
+        text = @failure
+        @failure = Ports::AsyncPort::NO_FAILURE
+        text
       end
 
       #: () -> bool
@@ -253,9 +265,10 @@ module Carat
       # empty result; unless it cancelled itself first, its job abandons what
       # it holds and learns it crashed, neither of them able to keep the
       # other, or the result, from happening.
-      #: (Domain::AsyncTask) -> void
-      def ended_by_raise(job)
+      #: (Domain::AsyncTask, String) -> void
+      def ended_by_raise(job, reason)
         @failures += 1
+        note_failure(job.label, reason)
         finish("")
         return if @tasks[@at].cancelled?
         begin
@@ -268,6 +281,31 @@ module Carat
         rescue StandardError, ScriptError, SystemStackError
           @failures += 1
         end
+        nil
+      end
+
+      # The label of the job of the task at the index, "" for a block.
+      #: (Integer) -> String
+      def task_label(at)
+        job = @tasks[at].job
+        return "" if job.nil?
+        job.label
+      end
+
+      # Keeps the text of a failure for take_failure unless one is waiting:
+      # the first line of the reason after the label, cut at FAILURE_LIMIT
+      # bytes. The runner loads under the narrow budgets of tools/load_budget.txt,
+      # so the consumer cleans the text with ControlText.
+      #: (String, String) -> void
+      def note_failure(label, reason)
+        return unless @failure.empty?
+        first = reason
+        stop = reason.index("\n")
+        first = reason[0, stop].to_s unless stop.nil?
+        head = label.empty? ? "A background task" : label
+        text = "#{head} failed: #{first}"
+        text = text.byteslice(0, FAILURE_LIMIT).to_s if text.bytesize > FAILURE_LIMIT
+        @failure = text
         nil
       end
 
@@ -294,9 +332,10 @@ module Carat
           begin
             job.apply(task.result)
             @applied = true if job.redraw?
-          rescue StandardError, ScriptError, SystemStackError
+          rescue StandardError, ScriptError, SystemStackError => e
             @failures += 1
             @applied = true
+            note_failure(job.label, e.message)
           end
         end
       end

@@ -159,6 +159,12 @@ module Carat
         taken
       end
 
+      # "": the double runs no task that fails.
+      #: () -> String
+      def take_failure
+        Ports::AsyncPort::NO_FAILURE
+      end
+
       #: () -> Float
       def overrun
         0.0
