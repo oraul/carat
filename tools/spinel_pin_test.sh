@@ -53,7 +53,7 @@ group_header() {
 
 # change_design: the design of this change, open or archived.
 change_design() {
-  ls openspec/changes/spinel-bump-three/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/design.md 2> /dev/null | head -1
+  ls openspec/changes/spinel-bump-four/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-four/design.md 2> /dev/null | head -1
 }
 
 # design_section HEADING: the lines of the change's design from the heading
@@ -111,7 +111,7 @@ group_generator() {
 group_gate() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -157,8 +157,8 @@ group_gate() {
         echo "fail: the gate failed, so SPINEL_REF stays at $old_full, not $pinned"
         fail=1
       fi
-      if ! grep -q -F 'the gate of spinel-bump-three failed' docs/deferred.md 2> /dev/null; then
-        echo "fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-three failed"
+      if ! grep -q -F 'the gate of spinel-bump-four failed' docs/deferred.md 2> /dev/null; then
+        echo "fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-four failed"
         fail=1
       fi ;;
     *) echo "fail: ## The gate has no line '- Verdict: the gate holds at COMMIT' or '- Verdict: the gate fails at COMMIT'"; fail=1 ;;
@@ -173,12 +173,12 @@ group_gate() {
 # delivery pins as "- Pinned: COMMIT (...), found with git ls-remote ...": the
 # newest commit of Spinel's default branch when the delivery measured the gate,
 # in full, never the commit of an earlier run (5d4a2888) nor the old pin
-# (d6d4a5f0); when a Spinel checkout is there (SPINEL_SRC, default tmp/.spinel)
+# (22c7b3d3, and d6d4a5f0 before it); when a Spinel checkout is there (SPINEL_SRC, default tmp/.spinel)
 # it holds that commit.
 group_newest() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -199,7 +199,7 @@ group_newest() {
     *"git ls-remote"*) ;;
     *) echo "fail: the pinned line does not say it was found with git ls-remote"; fail=1 ;;
   esac
-  for banned in 5d4a28885c4a22bf633db91e758fa282afafa9c6 d6d4a5f06dde0e9d452227096c5278f04d82596a; do
+  for banned in 5d4a28885c4a22bf633db91e758fa282afafa9c6 d6d4a5f06dde0e9d452227096c5278f04d82596a 22c7b3d31bb98d5a77fa637f91d336e591135688; do
     if [ "$commit" = "$banned" ]; then
       echo "fail: the design pins $commit, the commit of an earlier run or the old pin, not the newest"
       fail=1
@@ -222,7 +222,7 @@ group_newest() {
 group_alias_cc() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -343,7 +343,7 @@ group_facts() {
   # The design records the probe of each fact and what it printed at the pin.
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -404,7 +404,7 @@ group_open_notes() {
   # The design records the verdict of each note and the probe behind it.
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -496,7 +496,7 @@ group_concurrency() {
   # The design records the source each fact was confirmed against at the pin.
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -529,7 +529,7 @@ group_concurrency() {
 group_poly_slice() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -557,7 +557,7 @@ group_poly_slice() {
 group_baseline() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -593,7 +593,7 @@ group_baseline() {
 group_escape_rows() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -696,14 +696,14 @@ group_sprint_tags() {
   fi
 }
 
-# group_workarounds: the design of the change (spinel-bump-three) lists, under
+# group_workarounds: the design of the change (spinel-bump-four) lists, under
 # "## Workaround judgments", one line for each workaround the notes name, which
 # says it was removed or kept at the new pin and names the probe that judged
 # it, and the placeholder the proposal left there is gone.
 group_workarounds() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -733,14 +733,14 @@ group_workarounds() {
   done
 }
 
-# group_support_probes: the design of the change (spinel-bump-three) holds,
+# group_support_probes: the design of the change (spinel-bump-four) holds,
 # under "## Support probes at the pin", the pin in full and one line for each
 # support the request names, which says it is confirmed, missing, or wrong at
 # the pin and names the probe and what it printed.
 group_support_probes() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -775,7 +775,7 @@ group_support_probes() {
   done
 }
 
-# group_adopt_places: the design of the change (spinel-bump-three) holds,
+# group_adopt_places: the design of the change (spinel-bump-four) holds,
 # under "## Adoption judgments at the pin", the pin in full and one line for
 # each place the support could replace and each support with no place, which
 # says it is adopted, left, or none found, with its reason; the place the
@@ -785,7 +785,7 @@ group_support_probes() {
 group_adopt_places() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
