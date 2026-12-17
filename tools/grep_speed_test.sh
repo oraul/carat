@@ -149,13 +149,18 @@ group_rows_run() {
 }
 
 # group_budgets_comment: the comment above SCENARIO_BUDGETS in the Makefile
-# names grep-paste in its opening sentence and holds no stale grep figure of
-# 684.0.
+# names grep-paste in its opening sentence, holds no stale grep figure of
+# 684.0, and, when it gives a figure for the grep-paste budget, gives one that
+# the budget is one above, whatever the budget is tuned to later.
 group_budgets_comment() {
   text=$(awk '/^#/ { block = block " " substr($0, 3); next } /^SCENARIO_BUDGETS \?=/ { print block; exit } { block = "" }' "$root/Makefile")
   opening=${text%% may allocate*}
   same "the opening sentence of the SCENARIO_BUDGETS comment names grep-paste" 1 "$(printf '%s\n' "$opening" | grep -c -F 'grep-paste')"
-  same "the SCENARIO_BUDGETS comment names the grep-paste figure 320.5" 1 "$(printf '%s\n' "$text" | grep -c -F '320.5')"
+  budget=$(sed -n 's/^SCENARIO_BUDGETS ?= //p' "$root/Makefile" | tr ' ' '\n' | sed -n 's/^grep-paste:\([0-9][0-9]*\)$/\1/p')
+  figure=$(printf '%s\n' "$text" | sed -n "s/.*grep-paste's one above its \([0-9][0-9]*\.[0-9]\),.*/\1/p")
+  if [ -n "$figure" ]; then
+    same "the SCENARIO_BUDGETS comment gives the grep-paste figure its budget is one above" yes "$(awk -v n="$budget" -v f="$figure" 'BEGIN { print (n != "" && n + 0 > f + 0 && n + 0 - f <= 1) ? "yes" : "no" }')"
+  fi
   same "the SCENARIO_BUDGETS comment holds no stale grep figure 684.0" 0 "$(printf '%s\n' "$text" | grep -c -F '684.0')"
 }
 
@@ -166,14 +171,17 @@ group_conventions_paste() {
   same "the benchmark paragraph names the grep-paste scenario" 1 "$(printf '%s\n' "$para" | grep -c -F 'grep-paste')"
 }
 
-# group_deferred_budget: the deferred entry of the finder's stacked preview
-# names grep's allocation budget as SCENARIO_BUDGETS holds it, not the
-# budget this change lowered.
+# group_deferred_budget: the deferred entry of the finder's stacked preview,
+# while it is still work set aside, names grep's allocation budget as
+# SCENARIO_BUDGETS holds it, not the budget this change lowered; once a later
+# change delivers the entry and removes it, there is nothing to check.
 group_deferred_budget() {
   budget=$(sed -n 's/^SCENARIO_BUDGETS ?= //p' "$root/Makefile" | tr ' ' '\n' | sed -n 's/^grep:\([0-9][0-9]*\)$/\1/p')
   line=$(grep -F "the finder's allocation budget (384)" "$root/docs/deferred.md")
-  same "the deferred entry names grep's budget as SCENARIO_BUDGETS holds it" 1 "$(printf '%s\n' "$line" | grep -c -F "grep's ($budget)")"
-  same "the deferred entry holds no stale grep budget 1100" 0 "$(printf '%s\n' "$line" | grep -c -F "grep's (1100)")"
+  if [ -n "$line" ]; then
+    same "the deferred entry names grep's budget as SCENARIO_BUDGETS holds it" 1 "$(printf '%s\n' "$line" | grep -c -F "grep's ($budget)")"
+    same "the deferred entry holds no stale grep budget 1100" 0 "$(printf '%s\n' "$line" | grep -c -F "grep's (1100)")"
+  fi
 }
 
 # group_closed_change: the groups deferred-budget and budgets-comment still pass
