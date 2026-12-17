@@ -53,4 +53,4 @@
 
 ## 10. Review round 1.2
 
-- [ ] 10.1 InputController#tasks_opened is called only by tests (finding: InputController#tasks_opened is called only by tests) [review] (test: sh tools/deferred_test.sh controller-tasks-opened)
+- [x] 10.1 InputController#tasks_opened is called only by tests (finding: InputController#tasks_opened is called only by tests) [review] (test: sh tools/deferred_test.sh controller-tasks-opened)
