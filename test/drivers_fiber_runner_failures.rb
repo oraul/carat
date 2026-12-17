@@ -34,6 +34,7 @@ module DriversFiberRunnerFailuresTest
 
     #: (String) -> void
     def apply(result)
+      nil
     end
 
     #: () -> String

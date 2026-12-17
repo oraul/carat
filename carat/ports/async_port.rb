@@ -135,8 +135,9 @@ module Carat
       end
 
       # Forgets the failures and the slowest step of the report, as :tasks
-      # clear asks; the tasks that run stay.
-      #: () -> void
+      # clear asks, and answers whether it forgot any; the tasks that run
+      # stay.
+      #: () -> bool
       def clear_report
         raise NotImplementedError, "AsyncPort#clear_report"
       end

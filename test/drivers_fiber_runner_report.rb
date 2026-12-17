@@ -38,6 +38,7 @@ module DriversFiberRunnerReportTest
 
     #: (String) -> void
     def apply(result)
+      nil
     end
 
     #: () -> String
@@ -67,6 +68,7 @@ module DriversFiberRunnerReportTest
 
     #: (String) -> void
     def apply(result)
+      nil
     end
 
     #: () -> String
@@ -96,6 +98,7 @@ module DriversFiberRunnerReportTest
 
     #: (String) -> void
     def apply(result)
+      nil
     end
 
     #: () -> String

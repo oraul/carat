@@ -200,12 +200,14 @@ module Carat
         @report
       end
 
-      # Forgets the text a test set and counts the call.
-      #: () -> void
+      # Forgets the text a test set and counts the call, answering whether
+      # there was a text.
+      #: () -> bool
       def clear_report
+        had = !@report.empty?
         @report = ""
         @cleared += 1
-        nil
+        had
       end
 
       #: () -> Float

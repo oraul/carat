@@ -32,6 +32,7 @@ module DriversFiberRunnerToldTest
 
     #: (String) -> void
     def apply(result)
+      nil
     end
 
     #: () -> String
@@ -49,19 +50,23 @@ module DriversFiberRunnerToldTest
   class Mute < Carat::Domain::ContainerListener
     # @rbs container: Carat::Domain::Container
     def found(container)
+      nil
     end
 
     # @rbs failure: String
     def done(failure)
+      nil
     end
 
     # @rbs text: String
     def line(text)
+      nil
     end
 
     # @rbs status: Integer
     # @rbs failure: String
     def ended(status, failure)
+      nil
     end
   end
 

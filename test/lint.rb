@@ -389,6 +389,7 @@ module LintTest
     "pump" => "reads and handles the keys that are ready",
     "turn" => "one turn of the input controller before its failure notice, answering whether the state may have changed",
     "tell_failure" => "raises the notification of a failed task, answering whether it raised one",
+    "clear_report" => "forgets the failures and the slowest step of the report, answering whether there were any",
     "crashed" => "tells a task its run raised, answering whether its owner now tells the user",
     "show" => "shows a language server on the bar, answering whether the slot changed",
     "hold" => "shows a language server waiting for :LspStart on the bar, answering whether the slot changed",

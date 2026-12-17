@@ -179,16 +179,17 @@ module Carat
         rows(kinds, labels, spans, details)
       end
 
-      # Forgets the failures and the slowest step of the report, and the
-      # failure text that waits to be taken.
-      #: () -> void
+      # Forgets the failures and the slowest step of the report, and answers
+      # whether there were any.
+      #: () -> bool
       def clear_report
+        had = !@failed_labels.empty? || @slowest > 0.0
         @failed_labels.clear
         @failed_reasons.clear
         @failed_at.clear
         @slowest = 0.0
         @slowest_label = ""
-        nil
+        had
       end
 
       # The seconds of the slowest step of the session, one that ran past

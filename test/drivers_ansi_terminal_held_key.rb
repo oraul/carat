@@ -24,13 +24,13 @@ module DriversAnsiTerminalHeldKeyTest
 
   # A terminal over a manual clock, reading the pipe, with its reply awaited
   # and the start of an answer, written to the pipe, held.
-  #: (Array[IO]) -> Carat::Drivers::AnsiTerminal
-  def self.holding(keys)
+  #: (IO, IO) -> Carat::Drivers::AnsiTerminal
+  def self.holding(input, sender)
     screen = IO.pipe
-    term = Carat::Drivers::AnsiTerminal.new(input: keys[0], output: screen[1], clock: Carat::Doubles::ManualClock.new)
+    term = Carat::Drivers::AnsiTerminal.new(input: input, output: screen[1], clock: Carat::Doubles::ManualClock.new)
     term.enter
-    keys[1].write("\e]11;rgb:ff")
-    keys[1].flush
+    sender.write("\e]11;rgb:ff")
+    sender.flush
     read(term)
     term
   end
@@ -48,37 +48,37 @@ module DriversAnsiTerminalHeldKeyTest
     t = Carat::Testing.new("drivers_ansi_terminal_held_key")
 
     # A key typed while the start is held is read at once, with no wait.
-    pipes = IO.pipe
-    term = holding(pipes)
-    t.assert_equal("j", send_and_read(term, pipes[1], "j"), "a key typed while the start is held reaches the editor at once")
+    reader, writer = IO.pipe
+    term = holding(reader, writer)
+    t.assert_equal("j", send_and_read(term, writer, "j"), "a key typed while the start is held reaches the editor at once")
     t.assert_equal("", term.background, "the start is ended as cut short, the background unknown")
-    t.assert_equal("k", send_and_read(term, pipes[1], "k"), "the next key is a key, the answer no longer awaited")
+    t.assert_equal("k", send_and_read(term, writer, "k"), "the next key is a key, the answer no longer awaited")
 
     # The held start is not joined to the key: the rest of it is keys too.
-    pipes = IO.pipe
-    term = holding(pipes)
-    t.assert_equal("jff/ffff", send_and_read(term, pipes[1], "jff/ffff"), "a key and the bytes after it are the read's keys")
+    reader, writer = IO.pipe
+    term = holding(reader, writer)
+    t.assert_equal("jff/ffff", send_and_read(term, writer, "jff/ffff"), "a key and the bytes after it are the read's keys")
 
     # Any printable byte outside the answer's characters ends it.
-    pipes = IO.pipe
-    term = holding(pipes)
-    t.assert_equal("x", send_and_read(term, pipes[1], "x"), "a key outside the answer's characters is read at once")
+    reader, writer = IO.pipe
+    term = holding(reader, writer)
+    t.assert_equal("x", send_and_read(term, writer, "x"), "a key outside the answer's characters is read at once")
 
     # A control key ends the start too.
-    pipes = IO.pipe
-    term = holding(pipes)
-    t.assert_equal("\r", send_and_read(term, pipes[1], "\r"), "a control key typed while the start is held reaches the editor at once")
+    reader, writer = IO.pipe
+    term = holding(reader, writer)
+    t.assert_equal("\r", send_and_read(term, writer, "\r"), "a control key typed while the start is held reaches the editor at once")
 
     # The residual: a key that is one of the answer's own characters joins it.
-    pipes = IO.pipe
-    term = holding(pipes)
-    t.assert_equal("nil", send_and_read(term, pipes[1], "a"), "a key that is an answer character joins the held start")
-    t.assert_equal("j", send_and_read(term, pipes[1], "j"), "the next byte outside the answer ends it, and is read at once")
+    reader, writer = IO.pipe
+    term = holding(reader, writer)
+    t.assert_equal("nil", send_and_read(term, writer, "a"), "a key that is an answer character joins the held start")
+    t.assert_equal("j", send_and_read(term, writer, "j"), "the next byte outside the answer ends it, and is read at once")
 
     # An answer is still taken whole.
-    pipes = IO.pipe
-    term = holding(pipes)
-    t.assert_equal(["nil", "light"], [send_and_read(term, pipes[1], "ff/ffff/ffff\e\\"), term.background], "the rest of an answer completes it and arrives as no key")
+    reader, writer = IO.pipe
+    term = holding(reader, writer)
+    t.assert_equal(["nil", "light"], [send_and_read(term, writer, "ff/ffff/ffff\e\\"), term.background], "the rest of an answer completes it and arrives as no key")
 
     t.finish
   end

@@ -54,7 +54,7 @@ test/runner/shard_3.rb synth-return 0
 test/runner/shard_3.rb skip-return 0
 test/runner/shard_3.rb abstract-return 1
 test/runner/shard_3.rb representation 0
-test/runner/shard_4.rb untraced-whole 101
+test/runner/shard_4.rb untraced-whole 100
 test/runner/shard_4.rb untraced-pins 5
 test/runner/shard_4.rb untraced-skip 1
 test/runner/shard_4.rb untraced-other 0
