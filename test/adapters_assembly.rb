@@ -212,7 +212,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.arrange_view, [["handle_key", a.handle_key.arrange_view]]), "the arrange view use case")
     t.assert_equal([], strangers(a.syntax, [["highlight_view", a.highlight_view.syntax], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
     t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", a.show_completion.show_docs.format_docs], ["format_reading", a.format_reading.format_docs]]), "the one documentation formatter")
-    t.assert_equal([], strangers(a.registry, [["plugin_syntax", a.syntax.registry]]), "the plugin registry, in the tokenizer part")
+    t.assert_equal([], strangers(a.registry, [["plugin_syntax", w.held("syntax", "registry")]]), "the plugin registry, in the tokenizer part")
 
     # The plugin host holds the parts the assembly builds for it, one
     # instance each, and the parts that share them hold the same ones.
