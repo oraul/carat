@@ -154,8 +154,12 @@ module UseCasesPluginsTest
     split_window = Carat::UseCases::SplitWindow.new(open_file: open_file, buffers: buffers, tabs: tabs)
     open_side_window = Carat::UseCases::OpenSideWindow.new(buffers: buffers, tabs: tabs)
     open_tab = Carat::UseCases::OpenTab.new(open_file: open_file, buffers: buffers, tabs: tabs)
+    resolve_inside = Carat::UseCases::ResolveInside.new(files: files)
+    make_path = Carat::UseCases::MakePath.new(files: files, probe_path: probe_path, resolve_inside: resolve_inside)
+    rename_path = Carat::UseCases::RenamePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
+    delete_path = Carat::UseCases::DeletePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
     async = Carat::Doubles::ManualAsync.new
-    host = Carat::UseCases::PluginHost.new(state: state, buffers: buffers, tabs: tabs, input: Carat::Domain::InputState.new, plugin_ui: Carat::Domain::PluginUi.new, files: files, processes: processes, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, split_window: split_window, open_side_window: open_side_window, open_float: Carat::UseCases::OpenFloat.new(tabs: tabs), close_float: Carat::UseCases::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: keymap, leader: " ", runner: ex)
+    host = Carat::UseCases::PluginHost.new(state: state, buffers: buffers, tabs: tabs, input: Carat::Domain::InputState.new, plugin_ui: Carat::Domain::PluginUi.new, files: files, processes: processes, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, split_window: split_window, open_side_window: open_side_window, open_float: Carat::UseCases::OpenFloat.new(tabs: tabs), close_float: Carat::UseCases::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: keymap, leader: " ", runner: ex)
     save_file = Carat::UseCases::SaveFile.new(files: files, plugins: host, services: Carat::Doubles::FakeLanguageServices.new)
     save_all = Carat::UseCases::SaveAll.new(save_file: save_file, buffers: buffers)
     quit = Carat::UseCases::Quit.new(buffers: buffers, tabs: tabs)

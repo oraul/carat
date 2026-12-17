@@ -15,7 +15,6 @@ require_relative "../../ports/async_port"
 require_relative "../outcome"
 require_relative "../files/open_file"
 require_relative "../files/probe_path"
-require_relative "../files/resolve_inside"
 require_relative "../files/make_path"
 require_relative "../files/rename_path"
 require_relative "../files/delete_path"
@@ -78,19 +77,18 @@ module Carat
       # @rbs @drawn: bool
       # @rbs @woken: bool
 
-      # The records, the window use cases, the path probe, and the runner
-      # are the editor's own, built once by the assembly; the registry, the
-      # router, the events, the other path use cases, and the request
-      # families are the host's parts and built here from them.
-      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, input: Domain::InputState, plugin_ui: Domain::PluginUi, files: Ports::FilePort, processes: Ports::ProcessPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, open_file: OpenFile, probe_path: ProbePath, split_window: SplitWindow, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, open_tab: OpenTab, keymap: Domain::Keymap, leader: String, runner: CommandRunner) -> void
-      def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, tasks:, containers:, open_file:, probe_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, leader:, runner:)
+      # The records, the window use cases, the path use cases, and the
+      # runner are the editor's own, built once by the assembly; the
+      # registry, the router, the events, and the request families are the
+      # host's parts and built here from them.
+      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, input: Domain::InputState, plugin_ui: Domain::PluginUi, files: Ports::FilePort, processes: Ports::ProcessPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, open_file: OpenFile, probe_path: ProbePath, make_path: MakePath, rename_path: RenamePath, delete_path: DeletePath, split_window: SplitWindow, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, open_tab: OpenTab, keymap: Domain::Keymap, leader: String, runner: CommandRunner) -> void
+      def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, tasks:, containers:, open_file:, probe_path:, make_path:, rename_path:, delete_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, leader:, runner:)
         @state = state
         @plugin_ui = plugin_ui
         @probe_path = probe_path
-        resolve_inside = ResolveInside.new(files: files)
-        @make_path = MakePath.new(files: files, probe_path: @probe_path, resolve_inside: resolve_inside)
-        @rename_path = RenamePath.new(files: files, buffers: buffers, probe_path: @probe_path, resolve_inside: resolve_inside)
-        @delete_path = DeletePath.new(files: files, buffers: buffers, probe_path: @probe_path, resolve_inside: resolve_inside)
+        @make_path = make_path
+        @rename_path = rename_path
+        @delete_path = delete_path
         running = PluginTasks.new(port: tasks)
         @registry = PluginRegistry.new(state: state, buffers: buffers, tabs: tabs, plugin_ui: plugin_ui, keymap: keymap, leader: leader, running: running)
         @router = PluginRouter.new(state: state, registry: @registry, plugin_ui: plugin_ui)

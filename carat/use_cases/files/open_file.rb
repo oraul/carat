@@ -31,9 +31,9 @@ module Carat
     # new buffer carries (Buffer#opened_in) and the base BufferList keeps
     # the paths of a buffer that carries none absolute against.
     class OpenFile
-      attr_reader :files #: Ports::FilePort
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :probe_path #: ProbePath
+      # @rbs @files: Ports::FilePort
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @probe_path: ProbePath
 
       #: (files: Ports::FilePort, buffers: Domain::BufferList, probe_path: ProbePath) -> void
       def initialize(files:, buffers:, probe_path:)

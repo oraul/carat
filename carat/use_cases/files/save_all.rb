@@ -12,8 +12,8 @@ module Carat
     # written, as Neovim's do_wqall goes on after an error. A scratch
     # buffer is skipped.
     class SaveAll
-      attr_reader :save_file #: SaveFile
-      attr_reader :buffers #: Domain::BufferList
+      # @rbs @save_file: SaveFile
+      # @rbs @buffers: Domain::BufferList
 
       #: (save_file: SaveFile, buffers: Domain::BufferList) -> void
       def initialize(save_file:, buffers:)

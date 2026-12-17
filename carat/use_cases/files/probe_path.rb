@@ -8,7 +8,7 @@ module Carat
     # cases ask the port about a path, for the file operations and the
     # plugins' stat request.
     class ProbePath
-      attr_reader :files #: Ports::FilePort
+      # @rbs @files: Ports::FilePort
 
       #: (files: Ports::FilePort) -> void
       def initialize(files:)

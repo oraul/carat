@@ -151,6 +151,9 @@ require_relative "../use_cases/docs/show_hover"
 require_relative "../use_cases/docs/follow_hover"
 require_relative "../use_cases/docs/pin_hover"
 require_relative "../use_cases/files/resolve_inside"
+require_relative "../use_cases/files/make_path"
+require_relative "../use_cases/files/rename_path"
+require_relative "../use_cases/files/delete_path"
 require_relative "../use_cases/definitions/request_definition"
 require_relative "../use_cases/definitions/open_definition_float"
 require_relative "../use_cases/definitions/visit_target"
@@ -457,7 +460,11 @@ module Carat
         @put_over_selection = UseCases::PutOverSelection.new(registers: @registers, replace_selection: @replace_selection)
         @recase_selection = UseCases::RecaseSelection.new
         @probe_path = UseCases::ProbePath.new(files: files)
+        @wiring.record("probe_path", "files", files)
         @open_file = UseCases::OpenFile.new(files: files, buffers: @buffers, probe_path: @probe_path)
+        @wiring.record("open_file", "files", files)
+        @wiring.record("open_file", "buffers", @buffers)
+        @wiring.record("open_file", "probe_path", @probe_path)
         @close_window = UseCases::CloseWindow.new(buffers: @buffers, tabs: @tabs)
         @wiring.record("close_window", "buffers", @buffers)
         @wiring.record("close_window", "tabs", @tabs)
@@ -508,18 +515,44 @@ module Carat
         @wiring.record("delete_buffer", "buffers", @buffers)
         @wiring.record("delete_buffer", "tabs", @tabs)
         @quit = UseCases::Quit.new(buffers: @buffers, tabs: @tabs)
+        @wiring.record("quit", "buffers", @buffers)
+        @wiring.record("quit", "tabs", @tabs)
         @quit_all = UseCases::QuitAll.new(buffers: @buffers)
+        @wiring.record("quit_all", "buffers", @buffers)
         focus_window = UseCases::FocusWindow.new
         scroll_window = UseCases::ScrollWindow.new
-        @plugins = UseCases::PluginHost.new(state: @state, buffers: @buffers, tabs: @tabs, input: @input, plugin_ui: @plugin_ui, files: files, processes: processes, tasks: tasks, containers: containers, open_file: @open_file, probe_path: @probe_path, split_window: @split_window, open_side_window: @open_side_window, open_float: @open_float, close_float: @close_float, open_tab: @open_tab, keymap: @keymap, leader: leader, runner: @runner)
+        @resolve_inside = UseCases::ResolveInside.new(files: files)
+        @wiring.record("resolve_inside", "files", files)
+        @make_path = UseCases::MakePath.new(files: files, probe_path: @probe_path, resolve_inside: @resolve_inside)
+        @wiring.record("make_path", "files", files)
+        @wiring.record("make_path", "probe_path", @probe_path)
+        @wiring.record("make_path", "resolve_inside", @resolve_inside)
+        @rename_path = UseCases::RenamePath.new(files: files, buffers: @buffers, probe_path: @probe_path, resolve_inside: @resolve_inside)
+        @wiring.record("rename_path", "files", files)
+        @wiring.record("rename_path", "buffers", @buffers)
+        @wiring.record("rename_path", "probe_path", @probe_path)
+        @wiring.record("rename_path", "resolve_inside", @resolve_inside)
+        @delete_path = UseCases::DeletePath.new(files: files, buffers: @buffers, probe_path: @probe_path, resolve_inside: @resolve_inside)
+        @wiring.record("delete_path", "files", files)
+        @wiring.record("delete_path", "buffers", @buffers)
+        @wiring.record("delete_path", "probe_path", @probe_path)
+        @wiring.record("delete_path", "resolve_inside", @resolve_inside)
+        @plugins = UseCases::PluginHost.new(state: @state, buffers: @buffers, tabs: @tabs, input: @input, plugin_ui: @plugin_ui, files: files, processes: processes, tasks: tasks, containers: containers, open_file: @open_file, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, split_window: @split_window, open_side_window: @open_side_window, open_float: @open_float, close_float: @close_float, open_tab: @open_tab, keymap: @keymap, leader: leader, runner: @runner)
         i = 0
         while i < plugin_list.length
           @plugins.register(plugin_list[i])
           i += 1
         end
         @save_file = UseCases::SaveFile.new(files: files, plugins: @plugins, services: @services)
+        @wiring.record("save_file", "files", files)
+        @wiring.record("save_file", "plugins", @plugins)
+        @wiring.record("save_file", "services", @services)
         @save_all = UseCases::SaveAll.new(save_file: @save_file, buffers: @buffers)
+        @wiring.record("save_all", "save_file", @save_file)
+        @wiring.record("save_all", "buffers", @buffers)
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
+        @wiring.record("write_quit_all", "save_all", @save_all)
+        @wiring.record("write_quit_all", "quit_all", @quit_all)
         @highlight_view = UseCases::HighlightView.new(syntax: @plugins.syntax)
         @format_docs = UseCases::FormatDocs.new(syntax: @plugins.syntax)
         @reading_keymap = Domain::Keymap.new
@@ -532,7 +565,6 @@ module Carat
         @show_completion = UseCases::ShowCompletion.new(menu: @completion_menu, source: completions, open_popup: open_popup, close_completion: close_completion, show_docs: show_docs)
         @complete_word = UseCases::CompleteWord.new(menu: @completion_menu, buffers: @buffers, open_popup: open_popup, close_completion: close_completion)
         @show_hover = UseCases::ShowHover.new(hover: @hover, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
-        @resolve_inside = UseCases::ResolveInside.new(files: files)
         @request_definition = UseCases::RequestDefinition.new(definition: @definition)
         @open_definition_float = UseCases::OpenDefinitionFloat.new(open_float: @open_float)
         @visit_target = UseCases::VisitTarget.new(definition: @definition, buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, open_definition_float: @open_definition_float)
