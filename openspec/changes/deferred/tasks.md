@@ -34,8 +34,8 @@
 - [x] 6.2 AsyncPort#report answers the listing of failures, running tasks, and slowest step on demand, the idle work never listed [sprint 6] (test: make test-one T=test/drivers_fiber_runner_report.rb)
 - [x] 6.3 :tasks and :tasks clear show the report as a listing and are wired in the assembly [sprint 6] (test: make test-one T=test/use_cases_ex_tasks.rb)
 - [x] 6.4 docs/design.md, docs/architecture.md, and docs/compatibility.md state the background tasks rule, the port rows, and the :tasks row [sprint 6] (test: sh tools/deferred_test.sh tasks-docs)
-- [ ] 6.5 :tasks is a variant of MessagesCommandHandler and no file of its own, held in the assembly's ledger under that handler [sprint 6] (test: make test-one T=test/adapters_assembly.rb)
+- [x] 6.5 :tasks is a variant of MessagesCommandHandler and no file of its own, held in the assembly's ledger under that handler [sprint 6] (test: make test-one T=test/adapters_assembly.rb)
 
 ## 7. The archived proposal (sprint task 7)
 
-- [ ] 7.1 The archived workflow-fixes proposal states the final rules [sprint 7] (test: sh tools/workflow_test.sh deferred-fixes-proposal)
+- [x] 7.1 The archived workflow-fixes proposal states the final rules [sprint 7] (test: sh tools/workflow_test.sh deferred-fixes-proposal)
