@@ -18,3 +18,8 @@ The plan (`plan.md`, sprint 20261217T162657Z) has five tasks: the pin and its fi
 
 - The gate judges the new pin: a verify step over 600 s, or an analysis ratio past its bound, fails it and stops the run.
 - The new pin may widen slots the last one did not, as it does for the two Spill doubles below; each failure the first runs show is a task with its own red row, and a failure a later run shows is added by the update step.
+
+## The pin
+
+- Pinned: 26bc71e318914867f966ed1af0d9c94d7526c007 (Take chain on a local an empty literal and nil reach, 2026-12-17 14:08 UTC), found with git ls-remote on Spinel's default branch (master) at 16:37 UTC and again at 17:06 UTC, where it was the head both times; `make toolchain SPINEL_REF=...` of this worktree built it (12 minutes on four cores), and the gate below is measured at it. It is neither 22c7b3d3, the pin before it, nor an older commit, and it is no fork.
+- The old pin is 22c7b31bb98d5a77fa637f91d336e591135688 (Merge PR #15663, 2026-12-16 09:30 UTC), whose toolchain is the shared one of the main checkout, read only.
