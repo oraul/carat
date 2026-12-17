@@ -22,8 +22,7 @@ module Carat
     # unsaved buffer refuses it either way. A scratch buffer is never
     # unsaved work, to :e and :x as to the rest.
     class FileCommandHandler < ExHandler
-      attr_reader :write_quit_all #: WriteQuitAll
-
+      # @rbs @write_quit_all: WriteQuitAll
       # @rbs @save_file: SaveFile
       # @rbs @save_all: SaveAll
       # @rbs @quit: Quit

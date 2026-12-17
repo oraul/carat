@@ -10,7 +10,7 @@ module Carat
     # highlighted, until the next search, "n", or :set hlsearch shows
     # them again; the pattern stays for "n". No message.
     class NohlsearchCommandHandler < ExHandler
-      attr_reader :last_search #: Domain::LastSearch
+      # @rbs @last_search: Domain::LastSearch
 
       #: (spec: String, last_search: Domain::LastSearch) -> void
       def initialize(spec:, last_search:)
