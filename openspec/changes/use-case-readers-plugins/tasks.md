@@ -21,4 +21,4 @@
 
 ## 4. The directory (sprint task 10)
 
-- [ ] 4.1 The plugins directory has no reader and every holder it keeps is checked with held [sprint 10] (test: make test-one T=test/editor_containers_port.rb)
+- [x] 4.1 The plugins directory has no reader and every holder it keeps is checked with held [sprint 10] (test: make test-one T=test/editor_containers_port.rb)
