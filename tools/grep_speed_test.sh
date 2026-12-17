@@ -190,19 +190,24 @@ group_deferred_budget() {
 
 # group_closed_change: the groups deferred-budget and budgets-comment still pass
 # once the change is closed: the deferred entry delivered and gone, and the
-# grep-paste budget retuned with its comment. They run on a copy of the
-# Makefile and docs/deferred.md, outside the worktree.
+# grep-paste budget retuned with its comment, twenty below what the Makefile
+# holds. They run on a copy of the Makefile and docs/deferred.md, outside the
+# worktree.
 group_closed_change() {
   scratch=$(mktemp -d)
+  cleanup="$cleanup $scratch"
   mkdir -p "$scratch/docs"
   grep -v -F "the finder's allocation budget (384)" "$root/docs/deferred.md" > "$scratch/docs/deferred.md"
-  sed -e 's/grep-paste:321/grep-paste:301/' -e 's/its 320\.5/its 300.5/' "$root/Makefile" > "$scratch/Makefile"
+  budget=$(sed -n 's/^SCENARIO_BUDGETS ?= //p' "$root/Makefile" | tr ' ' '\n' | sed -n 's/^grep-paste:\([0-9][0-9]*\)$/\1/p')
+  figure=$(awk '/^#/ { block = block " " substr($0, 3); next } /^SCENARIO_BUDGETS \?=/ { print block; exit } { block = "" }' "$root/Makefile" | sed -n "s/.*grep-paste's one above its \([0-9][0-9]*\.[0-9]\),.*/\1/p")
+  down=$(awk -v n="$budget" 'BEGIN { print n - 20 }')
+  downfigure=$(awk -v f="$figure" 'BEGIN { printf "%.1f", f - 20 }')
+  sed -e "s/grep-paste:$budget/grep-paste:$down/" -e "s/its $figure/its $downfigure/" "$root/Makefile" > "$scratch/Makefile"
   same "the copy holds no deferred entry of the finder's stacked preview" 0 "$(grep -c -F "the finder's allocation budget (384)" "$scratch/docs/deferred.md")"
-  same "the copy holds the retuned grep-paste budget" 1 "$(grep -c -F 'its 300.5' "$scratch/Makefile")"
+  same "the copy holds the retuned grep-paste budget" 1 "$(grep -c -F "its $downfigure" "$scratch/Makefile")"
   got=$(GREP_SPEED_ROOT=$scratch sh "$here/grep_speed_test.sh" deferred-budget budgets-comment 2>&1)
   same "the deferred-budget and budgets-comment groups pass on the closed change" "ok   grep speed: deferred-budget
 ok   grep speed: budgets-comment" "$got"
-  rm -rf "$scratch"
 }
 
 # group_retuned_budget: the closed-change group follows the grep-paste budget
