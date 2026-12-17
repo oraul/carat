@@ -5114,7 +5114,8 @@ group_deferred_merged_main() {
 }
 
 # settled_end TITLE...: the last line of SETTLED_AWK over a tasks.md that
-# holds one ticked [review] task, for the titles given.
+# holds one ticked [review] task, for the titles given in lowercase words, as
+# deliver.js gives them.
 settled_end() {
   printf '%s\n' '- [x] 8.1 Distinct settled finding title [review] (test: sh t)' > "$work/settled-end.md"
   hexes=$(for t in "$@"; do printf '%s' "$t" | od -An -tx1 | tr -d ' \n'; printf ' '; done)
@@ -5123,8 +5124,8 @@ settled_end() {
 
 group_deferred_settled_count() {
   a='{"change":"c","branch":"chore/c"}'
-  expect "deferred-settled-count: the end line of the awk program carries the count of the titles it printed as missing" 0 '^settled check end 2$' settled_end 'Distinct settled finding title' 'A title no task holds' 'Another title no task holds'
-  expect "deferred-settled-count: a program that found every title ends with a count of none" 0 '^settled check end 0$' settled_end 'Distinct settled finding title'
+  expect "deferred-settled-count: the end line of the awk program carries the count of the titles it printed as missing" 0 '^settled check end 2$' settled_end 'distinct settled finding title' 'a title no task holds' 'another title no task holds'
+  expect "deferred-settled-count: a program that found every title ends with a count of none" 0 '^settled check end 0$' settled_end 'distinct settled finding title'
   expect "deferred-settled-count: about 350 padded titles whose output passes 4000 characters stop on the real open finding" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Open finding that nobody settled' flow2 settledpad "$a"
   expect "deferred-settled-count: the archive is not reached for the padded list" 0 '^0$' flow2count '"contributor: archive"' settledpad "$a"
   expect "deferred-settled-count: a settled finding that one task closes still passes the check, with the count" 0 '^0$' flow2count '"stopped":' settled "$a"

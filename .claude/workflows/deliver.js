@@ -391,10 +391,12 @@ async function head() {
 // find as `missing N`, N the title's position in t and never its text, so a
 // title of any length leaves the runner's 4000-character output cap a short
 // verdict, then
-// a last line proving the program ran to its end, since a crash that printed
-// nothing must not read as every title found.
+// a last line proving the program ran to its end and counting the `missing`
+// lines it printed (`settled check end M`), since a crash that printed
+// nothing must not read as every title found, and a tail of the output that
+// cut early `missing` lines must not read as titles found.
 const hex = (x) => [...x].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('')
-const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s } function dec(h, s, i, x) { s = ""; x = "0123456789abcdef"; for (i = 1; i < length(h); i += 2) s = s sprintf("%c", (index(x, substr(h, i, 1)) - 1) * 16 + index(x, substr(h, i + 1, 1)) - 1); return s } function last(s, u, r, o, p) { r = 0; o = 0; while ((p = index(substr(s, o + 1), u)) > 0) { r = o + p; o = r } return r } BEGIN { n = split(t, w, " ") } /^- \[x\] [0-9]+\.[0-9]+ / { l = $0; sub(/^- \[x\] /, "", l); id = l; sub(/ .*/, "", id); sub(/^[0-9]+\.[0-9]+ /, "", l); p = 0; kind = ""; a = last(l, " (test: "); if (a > p) { p = a; kind = "test" } a = last(l, " (gone: "); if (a > p) { p = a; kind = "gone" } a = last(l, " (dup-of: "); if (a > p) { p = a; kind = "dup" } if (p == 0 || l !~ /\)$/) next; x = substr(l, p); l = substr(l, 1, p - 1); if (kind == "test") ok[id] = 1; if (kind == "dup") { sub(/^ \(dup-of: /, "", x); sub(/\)$/, "", x); dup[id] = x } if (!sub(/ \[review\]$/, "", l)) next; k = index(l, " (finding: "); y = ""; if (k) { y = substr(l, k + 11); sub(/\)$/, "", y); l = substr(l, 1, k - 1) } c++; tid[c] = id; t1[c] = norm(l); t2[c] = norm(y) } END { for (i = 1; i <= c; i++) { g = tid[i]; if (ok[g] || (g in dup && ok[dup[g]])) { f[t1[i]] = 1; if (t2[i] != "") f[t2[i]] = 1 } } for (i = 1; i <= n; i++) { s = dec(w[i]); if (!(s in f)) print "missing " i } print "settled check end" }`
+const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s } function dec(h, s, i, x) { s = ""; x = "0123456789abcdef"; for (i = 1; i < length(h); i += 2) s = s sprintf("%c", (index(x, substr(h, i, 1)) - 1) * 16 + index(x, substr(h, i + 1, 1)) - 1); return s } function last(s, u, r, o, p) { r = 0; o = 0; while ((p = index(substr(s, o + 1), u)) > 0) { r = o + p; o = r } return r } BEGIN { n = split(t, w, " ") } /^- \[x\] [0-9]+\.[0-9]+ / { l = $0; sub(/^- \[x\] /, "", l); id = l; sub(/ .*/, "", id); sub(/^[0-9]+\.[0-9]+ /, "", l); p = 0; kind = ""; a = last(l, " (test: "); if (a > p) { p = a; kind = "test" } a = last(l, " (gone: "); if (a > p) { p = a; kind = "gone" } a = last(l, " (dup-of: "); if (a > p) { p = a; kind = "dup" } if (p == 0 || l !~ /\)$/) next; x = substr(l, p); l = substr(l, 1, p - 1); if (kind == "test") ok[id] = 1; if (kind == "dup") { sub(/^ \(dup-of: /, "", x); sub(/\)$/, "", x); dup[id] = x } if (!sub(/ \[review\]$/, "", l)) next; k = index(l, " (finding: "); y = ""; if (k) { y = substr(l, k + 11); sub(/\)$/, "", y); l = substr(l, 1, k - 1) } c++; tid[c] = id; t1[c] = norm(l); t2[c] = norm(y) } END { for (i = 1; i <= c; i++) { g = tid[i]; if (ok[g] || (g in dup && ok[dup[g]])) { f[t1[i]] = 1; if (t2[i] != "") f[t2[i]] = 1 } } m = 0; for (i = 1; i <= n; i++) { s = dec(w[i]); if (!(s in f)) { print "missing " i; m++ } } print "settled check end " m }`
 
 let round = 0
 async function reviews(knownHead) {
@@ -443,7 +445,13 @@ async function reviews(knownHead) {
       if (long.length > 0) {
         const t = await run(`awk -v t='${long.map(hex).join(' ')}' '${SETTLED_AWK}' $(ls openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null) < /dev/null; true`, 'runner: settled')
         const lines = t.output.split('\n').map((l) => l.trim()).filter(Boolean)
-        missing = t.ok && lines.includes('settled check end') ? new Set(lines.filter((l) => /^missing [0-9]+$/.test(l)).map((l) => long[Number(l.slice(8)) - 1])) : new Set(long)
+        // the runner returns only the last 4000 characters of the output, so a
+        // list padded with many missing titles cuts the early `missing` lines
+        // while the end line stays: the end line carries the count M, and
+        // every title is missing unless exactly M `missing` lines were read
+        const end = lines.find((l) => /^settled check end [0-9]+$/.test(l))
+        const found = lines.filter((l) => /^missing [0-9]+$/.test(l))
+        missing = t.ok && end !== undefined && found.length === Number(end.slice(18)) ? new Set(found.map((l) => long[Number(l.slice(8)) - 1])) : new Set(long)
       }
       const bare = closed.filter((f, i) => titles[i].length < MIN_TITLE || (!trusted.has(titles[i]) && missing.has(titles[i])))
       if (bare.length > 0) return { why: `settled finding(s) with no ticked [review] task proved by a test and no title in args.decided: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
