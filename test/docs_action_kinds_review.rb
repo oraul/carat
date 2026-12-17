@@ -17,6 +17,14 @@ module DocsActionKindsReviewTest
     ""
   end
 
+  # The path of the change's design: its own directory while the change
+  # is open, the archive's once the contributor archived it.
+  #: (bool) -> String
+  def self.design_path(open)
+    return "openspec/changes/use-case-readers-commands/design.md" if open
+    "openspec/changes/archive/2026-12-17-use-case-readers-commands/design.md"
+  end
+
   # The kinds of the table's list, the last one (the
   # kind of any other action) left out.
   #: (String) -> Array[String]
@@ -42,7 +50,7 @@ module DocsActionKindsReviewTest
   def self.main
     t = Carat::Testing.new("docs_action_kinds_review")
     t.assert_equal(["openspec/changes/use-case-readers-commands/design.md", "openspec/changes/archive/2026-12-17-use-case-readers-commands/design.md"], [design_path(true), design_path(false)], "the design is read where the change lives, open or archived")
-    design = File.read("openspec/changes/use-case-readers-commands/design.md")
+    design = File.read(design_path(File.exist?(design_path(true))))
     line = line_with(design, "**ActionHandler (task 1.2).**")
     kinds = asked_kinds(File.read("carat/use_cases/actions/action_table.rb"))
 
