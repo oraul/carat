@@ -154,6 +154,10 @@ module UseCasesPluginFilesTest
 
     # Working directory and window ids.
     t.assert_equal("/w", host.working_directory.text, "the working directory is absolute")
+    # The host decides trust and the git requests read the working directory
+    # through the one file port the editor was given.
+    held = h.assembly.wiring
+    t.assert_equal([true, true], [held.held("plugins", "files").equal?(h.files), held.held("git_requests", "files").equal?(h.files)], "the plugin host and the git requests hold the editor's file port")
     t.assert_equal([0, 1], [host.scratch_window("list").window, host.editing_window.window], "no list is shown and the first window, id 1, edits a file")
     h.type(" fl")
     t.assert_equal([2, 1, 0], [host.scratch_window("list").window, host.editing_window.window, host.scratch_window("nope").window], "the list is window id 2 and the previously used window, id 1, edits")

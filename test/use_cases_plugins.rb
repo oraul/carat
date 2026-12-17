@@ -515,7 +515,7 @@ module UseCasesPluginsTest
     t.assert_equal([false, "a program runs only under a root of language.trusted_roots", 1], [ran.ok, ran.message, processes.captured.length], "run_program outside a trusted root starts nothing")
     requests.trusted = true
     # run_program before activation starts nothing
-    fresh = Carat::UseCases::FileRequests.new(files: requests.files, processes: processes, probe_path: rig.probe_path, make_path: rig.make_path, rename_path: rig.rename_path, delete_path: rig.delete_path, list_tree: Carat::UseCases::ListTree.new(files: requests.files))
+    fresh = Carat::UseCases::FileRequests.new(files: rig.files, processes: processes, probe_path: rig.probe_path, make_path: rig.make_path, rename_path: rig.rename_path, delete_path: rig.delete_path, list_tree: Carat::UseCases::ListTree.new(files: rig.files))
     t.assert_equal([false, 1], [fresh.run_program("probe", ["git", "status"]).ok, processes.captured.length], "run_program before activation starts nothing")
     ran = h.run_program(["svn", "info"])
     # run_program fails when the program cannot start
