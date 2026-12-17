@@ -5131,6 +5131,41 @@ group_deferred_settled_count() {
   expect "deferred-settled-count: a settled finding that one task closes still passes the check, with the count" 0 '^0$' flow2count '"stopped":' settled "$a"
 }
 
+# fixes_text WHICH: the archived workflow-fixes proposal's Out of scope
+# section (scope) or its task 2 bullet, the review gate's (gate).
+fixes_text() {
+  case $1 in
+    scope) sed -n '/^## Out of scope/,/^## Docs left unchanged/p' "$(proposal_file)" ;;
+    gate) grep -F -e '- The review gate counts as left' "$(proposal_file)" ;;
+  esac
+}
+
+# fixes_has WHICH WORD...: ok when that text holds every fixed string given,
+# each on a line that holds the first one.
+fixes_has() {
+  w=$1
+  shift
+  t=$(fixes_text "$w" | grep -F -e "$1") || return 0
+  for x in "$@"; do
+    printf '%s\n' "$t" | grep -q -F -e "$x" || return 0
+  done
+  echo ok
+}
+
+# fixes_lacks WHICH WORD: the lines of that text holding the fixed string.
+fixes_lacks() {
+  fixes_text "$1" | grep -F -e "$2"
+}
+
+group_deferred_fixes_proposal() {
+  expect "deferred-fixes-proposal: the Out of scope bullet excludes tools/gates.sh and tools/scan_text.sh" 0 '^ok$' fixes_has scope '- Any change to `tools/gates.sh` or `tools/scan_text.sh`'
+  expect "deferred-fixes-proposal: it no longer excludes tools/agent_guard.sh" 1 '^$' fixes_lacks scope 'or `tools/agent_guard.sh`: no gate'
+  expect "deferred-fixes-proposal: it notes that task 16.1's change to tools/agent_guard.sh only strengthens it" 0 '^ok$' fixes_has scope 'task 16.1' 'tools/agent_guard.sh' 'only strengthens'
+  expect "deferred-fixes-proposal: the task 2 bullet says a ticked [review] task with a test proof settles a finding" 0 '^ok$' fixes_has gate 'ticked `[review]` task with a test proof'
+  expect "deferred-fixes-proposal: it names a dup-of task and a title in args.decided" 0 '^ok$' fixes_has gate 'dup-of' 'args.decided'
+  expect "deferred-fixes-proposal: it no longer says a finding closed as a task with its reason" 1 '^$' fixes_lacks gate 'closed as a task with its reason'
+}
+
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still stage-ceiling stage-head stage-tdd-kept stage-docs stage-seconds stage-flag stage-flag-pass stage-flag-docs}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total

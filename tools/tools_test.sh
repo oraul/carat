@@ -256,10 +256,12 @@ expect "workflow: the verify-first groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$
 expect "workflow: the verify-proof-late groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-proof-late verify-proof-late-docs
 # The groups of the change deferred that run by name, as above: the runner's
 # git off the global configuration, a conflict on a main already merged, and
-# the count of the settled check's end line.
+# the count of the settled check's end line, and the archived workflow-fixes
+# proposal's final rules.
 expect "workflow: the deferred-git-config group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-git-config
 expect "workflow: the deferred-merged-main group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-merged-main
 expect "workflow: the deferred-settled-count group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-settled-count
+expect "workflow: the deferred-fixes-proposal group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-fixes-proposal
 expect "workflow: the stages-generators group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators
 expect "workflow: the stages-generators-tools group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-tools
 expect "workflow: the stages-generators-kept group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-kept
