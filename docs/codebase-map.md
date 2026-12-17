@@ -1489,7 +1489,7 @@ Belongs: tests of the drivers, the fiber and process runners, the program jobs, 
 
 Stays out: production code.
 
-Uses: Async and JSON, Containers plugin, Editor harness, Port doubles
+Uses: Async and JSON, Containers plugin, Device drivers, Editor harness, Port doubles
 
 Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 
