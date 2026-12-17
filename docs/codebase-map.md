@@ -1403,6 +1403,9 @@ Rules: docs/conventions.md Testing.
 - `test/editor_finder_page.rb`
 - `test/editor_finder_page_keys.rb`
 - `test/editor_float_wrap_menu.rb`
+- `test/editor_grep_memo.rb`
+- `test/editor_grep_memo_files.rb`
+- `test/editor_paste_cmdline.rb`
 
 ### Language service tests
 
@@ -1733,6 +1736,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/glass_warm_grid_test.sh`
 - `tools/glass_warm_plan_test.sh`
 - `tools/glass_warm_review_test.sh`
+- `tools/grep_speed_test.sh`
 - `tools/guard_lows_test.sh`
 - `tools/job_pool_test.sh`
 - `tools/narrow_loads_test.sh`

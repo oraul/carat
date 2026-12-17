@@ -1,0 +1,25 @@
+ok   a paste of three characters into the / prompt previews the search once
+ok   typing the same three characters previews the search after every key
+ok   the paste ends with the text, cursor, and highlight typing gives
+ok   and the preview stands on the first match
+ok   three keys in one read with no paste marks search after every key
+ok   and end as typing does
+ok   a paste in the middle of the line previews the search once
+ok   and puts the text at the cursor as typing does
+ok   the line is the text around the cursor
+ok   the cursor stands after the pasted text
+ok   a pasted tab, newline, and Escape are dropped and the command line stays open
+ok   the first read's text is put when the read ends
+ok   and the second read's goes on after it
+ok   the paste over two reads ends as typing does
+ok   an empty paste changes nothing and searches nothing
+ok   typing into a live prompt delivers each changed text
+ok   a paste into a live prompt delivers one change
+ok   and the prompt shows the pasted text
+ok   a paste in the middle of a live prompt's text delivers one change
+ok   a paste into the grep picker ends with the floats typing gives
+ok   and the picker searched the pasted text
+ok   the grep picker's prompt text and cursor are those of typing
+ok   a backspace after the paste gives what a backspace after typing gives
+ok   a paste into the file picker ends with the floats typing gives
+editor_paste_cmdline: 24 passed, 0 failed

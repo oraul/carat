@@ -187,14 +187,20 @@ module Carat
       private
 
       # The end of the pasted characters one read held: the text they
-      # gathered in normal mode is put once, so a paste is one undo step.
+      # gathered in normal mode is put once, so a paste is one undo step,
+      # and the text gathered in the command line is inserted once, so a
+      # paste is one search or one prompt update, not one per character.
       # With none gathered, one comparison.
       #: (Domain::EditorState) -> Symbol
       def end_paste(state)
         return :handled if @pasted.empty?
         text = @pasted
         @pasted = +""
-        @paste_text.call(state, text)
+        if state.mode == Domain::Mode::CMDLINE
+          @command_line.call(state, text)
+        else
+          @paste_text.call(state, text)
+        end
         follow(state)
         :handled
       end
@@ -204,10 +210,10 @@ module Carat
       # (the popup is closed first, and no <CR> binding applies), and in
       # the command line, where a newline is dropped so a paste never runs
       # the command; the completion popup is not asked for each character.
-      # In normal and the visual modes the character joins the text end_paste
-      # puts; no other mode does anything with it. Keys the keymap still
-      # waits on when the paste begins are resolved first, as timeoutlen
-      # would, so the text does not come before them.
+      # In the command line, normal, and the visual modes the character joins
+      # the text end_paste puts; no other mode does anything with it. Keys
+      # the keymap still waits on when the paste begins are resolved first,
+      # as timeoutlen would, so the text does not come before them.
       #: (Domain::EditorState, Integer) -> Symbol
       def paste(state, code)
         timeout(state) if @input.pending?
@@ -221,9 +227,8 @@ module Carat
             @insert_text.call(state, key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
           end
           follow(state)
-        elsif mode == Domain::Mode::CMDLINE && Domain::Key.printable?(key)
-          @command_line.call(state, Domain::Key.char(key))
-          follow(state)
+        elsif mode == Domain::Mode::CMDLINE
+          @pasted << Domain::Key.char(key) if Domain::Key.printable?(key)
         elsif mode == Domain::Mode::NORMAL || Domain::Mode.visual?(mode)
           @pasted << (key == Domain::Key::CR ? "\n" : key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
         end

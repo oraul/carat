@@ -83,6 +83,7 @@ require_relative "../editor_git_root_lines"
 require_relative "../editor_git_signs_tasks"
 require_relative "../editor_git_view_root"
 require_relative "../editor_grep_cut"
+require_relative "../editor_grep_memo"
 require_relative "../editor_grep_row_cache"
 require_relative "../editor_key_hints"
 require_relative "../editor_key_queue"
@@ -195,6 +196,7 @@ module RunnerShard3
     when "editor_git_signs_tasks" then EditorGitSignsTasksTest.main
     when "editor_git_view_root" then EditorGitViewRootTest.main
     when "editor_grep_cut" then EditorGrepCutTest.main
+    when "editor_grep_memo" then EditorGrepMemoTest.main
     when "editor_grep_row_cache" then EditorGrepRowCacheTest.main
     when "editor_key_hints" then EditorKeyHintsTest.main
     when "editor_key_queue" then EditorKeyQueueTest.main

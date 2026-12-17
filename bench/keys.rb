@@ -159,6 +159,7 @@ SCENARIOS = [
   ["palette", "e<BS>", 2_000, 1_000, "NG<F1>", "code", "none"],
   ["cmdline-tab", "<Tab><S-Tab>", 2_000, 1_000, "NG:e <Tab>", "code", "none"],
   ["grep", "count<BS><BS><BS><BS><BS>", 100, 1_000, " fg", "code", "grep"],
+  ["grep-paste", "paste:Report12<C-w>", 100, 1_000, " fg", "code", "grep"],
   ["reading", "j", 3_000, 3_000, " dr:set cursorline<CR>", "reading", "none"]
 ]
 FINDER_FILES = 10_000
@@ -246,10 +247,22 @@ def file_text(lines, kind)
   out.join("\n") + "\n"
 end
 
+# The bytes of a notation, one string a key. A notation that starts with
+# paste:TEXT first writes TEXT as one bracketed paste (the terminal's marks
+# round the whole text, which the codes of one key cannot do, since the
+# decoder's encode wraps each pasted code in marks of its own); TEXT runs to the
+# first < or the end, and the keys after it are the notation as usual.
 #: (String) -> Array[String]
 def encode(notation)
-  codes = Carat::Domain::KeyNotation.parse(notation, "").codes
   out = []
+  rest = notation
+  if notation.start_with?("paste:")
+    stop = 6
+    stop += 1 while stop < notation.length && notation[stop] != "<"
+    out << "\e[200~" + notation[6, stop - 6].to_s + "\e[201~"
+    rest = notation[stop, notation.length - stop].to_s
+  end
+  codes = Carat::Domain::KeyNotation.parse(rest, "").codes
   i = 0
   while i < codes.length
     out << Carat::Adapters::KeyDecoder.encode(codes[i])

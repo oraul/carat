@@ -37,6 +37,9 @@ module Carat
         READ_BUDGET = 16_777_216
         HIT_ROOM = 255
         LINE_BUDGET = 30_000
+        # The states a narrowing replaced that the search keeps, so a
+        # backspace takes the last few back.
+        PAST = 8
         SLICE_FILES = 32
         SLICE_BYTES = 1_048_576
         MAX_MATCHES = 8
@@ -61,6 +64,12 @@ module Carat
         # @rbs @texts: Array[String]
         # @rbs @found: Array[Integer]
         # @rbs @scanned: Integer
+        # @rbs @past_terms: Array[String]
+        # @rbs @past_term_ends: Array[Integer]
+        # @rbs @past_found: Array[Integer]
+        # @rbs @past_found_ends: Array[Integer]
+        # @rbs @past_scanned: Array[Integer]
+        # @rbs @checks: Integer
         # @rbs @hits: Array[Integer]
         # @rbs @terms: Array[String]
         # @rbs @capped: bool
@@ -86,6 +95,12 @@ module Carat
           @texts = Grep.no_strings
           @found = Grep.no_ints
           @scanned = 0
+          @past_terms = Grep.no_strings
+          @past_term_ends = Grep.no_ints
+          @past_found = Grep.no_ints
+          @past_found_ends = Grep.no_ints
+          @past_scanned = Grep.no_ints
+          @checks = 0
           @hits = Grep.no_ints
           @terms = Grep.no_strings
           @capped = false
@@ -102,9 +117,12 @@ module Carat
           @rows_digits = 0
         end
 
-        # Sets the files to read, paths relative to root, none read yet.
+        # Sets the files to read, paths relative to root, none read yet; the
+        # states a narrowing replaced, which a backspace takes back, are of the
+        # files as they were and are dropped.
         #: (String, Array[String]) -> void
         def start(root, paths)
+          forget
           @root = root
           @listed = paths
           @next_file = 0
@@ -113,10 +131,13 @@ module Carat
 
         # Stores the lines of a file read at the path, none of a binary file,
         # and at most MAX_LINES lines in all; load_slice adds each file it
-        # reads this way.
+        # reads this way. The states a narrowing replaced are dropped, since
+        # a file stored changes what they would find; one the store skips
+        # drops none.
         #: (String, Array[String]) -> void
         def add_file(path, lines)
           return if binary?(lines)
+          forget
           index = @files.length
           @files << path
           @starts << @texts.length
@@ -176,19 +197,38 @@ module Carat
         # since a search keeps no more) and continues where that search
         # stopped, with the budget the kept matches leave, so a key makes
         # at most twice LINE_BUDGET line checks; any other query starts at
-        # the first stored line.
+        # the first stored line. A search that narrows the last keeps the
+        # last one's terms, matches, and scanned count first, up to PAST of
+        # them, and a query whose terms are those of a kept one, as a
+        # backspace makes, takes the matches of the first LINE_BUDGET lines
+        # of that state back with no line checked, which is what the search
+        # from the first line would find, the states above it dropped; any
+        # other query drops them all.
         #: (String) -> void
         def search(query)
           terms = split_terms(query)
+          kept = kept_at(terms)
+          if kept >= 0
+            take_back(kept, terms)
+            rank
+            return
+          end
           narrow = narrows?(terms)
+          if narrow
+            keep_last unless same_terms?(@terms, terms)
+          else
+            forget
+          end
           @terms = terms
           found = Grep.no_ints
           i = 0
           stop = 0
+          rechecked = 0
           unless terms.empty?
             budget = LINE_BUDGET
             if narrow
               last = @found
+              rechecked = last.length
               k = 0
               while k < last.length
                 index = Matcher.index_of(last[k])
@@ -202,14 +242,24 @@ module Carat
             stop = i + budget
             stop = @texts.length if stop > @texts.length
           end
+          first = i
           while i < stop
             score = line_score(@texts[i])
             found << Matcher.key(score, @files[@file_of[i]].bytesize, i) if score >= 0
             i += 1
           end
+          @checks += rechecked + i - first
           @found = found
           @scanned = i
           rank
+        end
+
+        # The lines the searches of this index checked, the kept matches
+        # checked again and the lines scanned, which a test reads to say that
+        # a backspace checked none.
+        #: () -> Integer
+        def checks
+          @checks
         end
 
         # Whether no search has run, or the query held no term.
@@ -674,6 +724,123 @@ module Carat
         end
 
         private
+
+        # Whether two lists of terms are the same terms in the same order.
+        #: (Array[String], Array[String]) -> bool
+        def same_terms?(a, b)
+          return false if a.length != b.length
+          t = 0
+          while t < a.length
+            return false if a[t] != b[t]
+            t += 1
+          end
+          true
+        end
+
+        # The index of the kept state whose terms are these, the latest
+        # first; -1 when none, and for no terms.
+        #: (Array[String]) -> Integer
+        def kept_at(terms)
+          return -1 if terms.empty?
+          k = @past_scanned.length - 1
+          while k >= 0
+            return k if kept_terms?(k, terms)
+            k -= 1
+          end
+          -1
+        end
+
+        # Whether the kept state k holds these terms. The kept states are
+        # flat: the terms of every state one after the other, @past_term_ends
+        # holding where each state's end, and the matches the same way, so
+        # no list of lists is kept (Spinel pins none of integers).
+        #: (Integer, Array[String]) -> bool
+        def kept_terms?(k, terms)
+          first = k == 0 ? 0 : @past_term_ends[k - 1]
+          return false if @past_term_ends[k] - first != terms.length
+          t = 0
+          while t < terms.length
+            return false if @past_terms[first + t] != terms[t]
+            t += 1
+          end
+          true
+        end
+
+        # Keeps the last search's terms, matches, and scanned count before a
+        # narrowing replaces them, the oldest dropped at PAST.
+        #: () -> void
+        def keep_last
+          drop_oldest if @past_scanned.length >= PAST
+          @past_terms.concat(@terms)
+          @past_term_ends << @past_terms.length
+          @past_found.concat(@found)
+          @past_found_ends << @past_found.length
+          @past_scanned << @scanned
+        end
+
+        # Drops the oldest kept state, the others' ends moved down.
+        #: () -> void
+        def drop_oldest
+          terms_off = @past_term_ends[0]
+          found_off = @past_found_ends[0]
+          @past_terms = @past_terms[terms_off, @past_terms.length - terms_off].to_a
+          @past_found = @past_found[found_off, @past_found.length - found_off].to_a
+          ends = Grep.no_ints
+          found_ends = Grep.no_ints
+          scanned = Grep.no_ints
+          k = 1
+          while k < @past_scanned.length
+            ends << @past_term_ends[k] - terms_off
+            found_ends << @past_found_ends[k] - found_off
+            scanned << @past_scanned[k]
+            k += 1
+          end
+          @past_term_ends = ends
+          @past_found_ends = found_ends
+          @past_scanned = scanned
+        end
+
+        # Makes the kept state k the last search's, its terms those given,
+        # which equal its own, and drops it with every state above it. A
+        # search that narrowed went on past the first LINE_BUDGET lines, and
+        # a search from nothing for the same terms stops there, so the
+        # matches taken back are those of the first lines a search from
+        # nothing checks, their order and their number what it finds (the
+        # matches of a state are in line order, all of the lines it
+        # scanned), and the scanned count cut to them. The matches are
+        # copied into one array and the kept lists cut in place, so a
+        # backspace makes the one array a search from nothing would.
+        #: (Integer, Array[String]) -> void
+        def take_back(k, terms)
+          terms_from = k == 0 ? 0 : @past_term_ends[k - 1]
+          found_from = k == 0 ? 0 : @past_found_ends[k - 1]
+          stop = @past_found_ends[k]
+          scanned = @past_scanned[k]
+          limit = LINE_BUDGET < @texts.length ? LINE_BUDGET : @texts.length
+          if scanned > limit
+            stop = found_from
+            stop += 1 while stop < @past_found_ends[k] && Matcher.index_of(@past_found[stop]) < limit
+            scanned = limit
+          end
+          @terms = terms
+          @found = @past_found[found_from, stop - found_from].to_a
+          @scanned = scanned
+          @past_terms.pop while @past_terms.length > terms_from
+          @past_found.pop while @past_found.length > found_from
+          @past_term_ends.pop while @past_term_ends.length > k
+          @past_found_ends.pop while @past_found_ends.length > k
+          @past_scanned.pop while @past_scanned.length > k
+        end
+
+        # Drops every kept state.
+        #: () -> void
+        def forget
+          @past_terms.clear
+          @past_term_ends.clear
+          @past_found.clear
+          @past_found_ends.clear
+          @past_scanned.clear
+        end
 
         # Takes the widest shown path and the widest line number of the
         # rows, once for each search.
