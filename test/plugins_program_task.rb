@@ -174,9 +174,23 @@ module PluginsProgramTaskTest
   # what the read answered.
   #: (String) -> String
   def self.spilled(text)
+    read_spill(Spill.new(text))
+  end
+
+  # Whether the child of the read of the text was killed when it ended.
+  #: (String) -> bool
+  def self.killed_by(text)
+    spill = Spill.new(text)
+    read_spill(spill)
+    spill.killed.length == 1 && spill.killed[0]
+  end
+
+  # Reads through the real runner and the given Spill port.
+  #: (Spill) -> String
+  def self.read_spill(spill)
     clock = Carat::Doubles::ManualClock.new
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
-    read = Carat::UseCases::ProgramRead.new(processes: Spill.new(text), tasks: runner)
+    read = Carat::UseCases::ProgramRead.new(processes: spill, tasks: runner)
     job = Reading.new(read, ["git", "log"])
     runner.submit(as_task(job))
     i = 0
@@ -254,6 +268,7 @@ module PluginsProgramTaskTest
     cut = spilled(wide)
     t.assert_equal([65535, true], [cut.bytesize, cut.valid_encoding?], "a cut that would split a character stops before it")
     t.assert_equal("short\n", spilled("short\n"), "output under the limit is whole")
+    t.assert_equal([true, false], [killed_by(big), killed_by("short\n")], "a read cut at the limit ends its child as killed, a whole one does not")
 
     # The deadline on the real runner over a manual clock: a child that
     # stays silent is killed at 2 seconds, not before.
