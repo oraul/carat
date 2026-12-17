@@ -12,7 +12,9 @@
 #   It removes nothing, and says why, while a compile uses the cache: a spin,
 #   a spinel, or a C compiler process whose cache is DIR (SPINEL_CACHE_DIR,
 #   else XDG_CACHE_HOME/spinel, else HOME/.cache/spinel, as Spinel reads them),
-#   or one whose environment cannot be read, which may be. It refuses on a
+#   or one whose environment cannot be read, which may be, unless it has ended
+#   (a zombie, or gone); the read is tried once more after 0.1 s before the
+#   prune refuses. It refuses on a
 #   mount with noatime, whose access times say nothing, and when it cannot read
 #   the mount options (/proc/self/mountinfo, the mount point that holds DIR and
 #   is longest decides; CACHE_PRUNE_MOUNTINFO names another table, for the tools
