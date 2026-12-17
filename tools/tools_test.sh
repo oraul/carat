@@ -2638,11 +2638,11 @@ for kind in ok missing blank; do
   {
     printf '# Design\n\n## The build-time baseline\n\n'
     printf '| pin | compile | cache | wall s | frontend | an_* | analysis | an_cls_facts | an_fixpoint | codegen_program | cc_compile | C bytes | widened | peak MB |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n'
-    for pin in d6d4a5f0 22c7b3d3; do
+    for pin in 22c7b3d3 26bc71e3; do
       for compile in test runner; do
         for cache in cold warm; do
-          [ "$kind" = missing ] && [ "$pin" = 22c7b3d3 ] && [ "$compile" = runner ] && [ "$cache" = warm ] && continue
-          if [ "$kind" = blank ] && [ "$pin" = d6d4a5f0 ] && [ "$compile" = test ] && [ "$cache" = cold ]; then
+          [ "$kind" = missing ] && [ "$pin" = 26bc71e3 ] && [ "$compile" = runner ] && [ "$cache" = warm ] && continue
+          if [ "$kind" = blank ] && [ "$pin" = 22c7b3d3 ] && [ "$compile" = test ] && [ "$cache" = cold ]; then
             printf '| %s | %s | %s | 9 | 1 | 2 | 3 | 4 | 5 | 6 | ? | 1000 | 2 | 300 |\n' "$pin" "$compile" "$cache"
           else
             printf '| %s | %s | %s | 9 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 1000 | 2 | 300 |\n' "$pin" "$compile" "$cache"
@@ -2653,8 +2653,8 @@ for kind in ok missing blank; do
   } > "$work/spinel_base_$kind/openspec/changes/spinel-bump-four/design.md"
 done
 expect "spinel pin: a design with the eight rows passes the baseline group" 0 '^ok   spinel pin: baseline$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_base_ok" "$here/spinel_pin_test.sh"
-expect "spinel pin: a design with no warm row of the runner at the new pin fails the baseline group" 1 '^fail: ## The build-time baseline has no row of 22c7b3d3, runner, warm$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_base_missing" "$here/spinel_pin_test.sh"
-expect "spinel pin: a row holding a question mark fails the baseline group" 1 '^fail: the row of d6d4a5f0, test, cold holds a figure that is no number$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_base_blank" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no warm row of the runner at the new pin fails the baseline group" 1 '^fail: ## The build-time baseline has no row of 26bc71e3, runner, warm$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_base_missing" "$here/spinel_pin_test.sh"
+expect "spinel pin: a row holding a question mark fails the baseline group" 1 '^fail: the row of 22c7b3d3, test, cold holds a figure that is no number$' sh -c 'cd "$1" && sh "$2" baseline' _ "$work/spinel_base_blank" "$here/spinel_pin_test.sh"
 
 # The escape-rows group: the rows of tools/escape_budget.txt are the figures the
 # design records at the pin.
