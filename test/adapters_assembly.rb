@@ -170,7 +170,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.preview_search, [["recall_history", a.recall_history.preview_search], ["edit_command_line", a.edit_command_line.preview_search]]), "the search preview use case")
     t.assert_equal([], strangers(a.open_search_prompt, [["handle_key", a.handle_key.open_search_prompt]]), "the open search prompt use case")
     t.assert_equal([], strangers(a.find_match, [["jump_to_match", a.jump_to_match.find_match], ["operate", a.operate.find_match]]), "the find match use case")
-    t.assert_equal([], strangers(a.walk_history, [["undo_step", a.undo_step.walk_history], ["redo_step", a.redo_step.walk_history], ["undo_to_state", a.undo_to_state.walk_history], ["travel_history", a.travel_history.walk_history]]), "the undo history walk")
+    t.assert_equal([], strangers(a.walk_history, [["undo_step", w.held("undo_step", "walk_history")], ["redo_step", w.held("redo_step", "walk_history")], ["undo_to_state", w.held("undo_to_state", "walk_history")], ["travel_history", w.held("travel_history", "walk_history")]]), "the undo history walk")
     t.assert_equal([], strangers(a.save_file, [["save_all", w.held("save_all", "save_file")]]), "the save file use case")
     t.assert_equal([], strangers(a.save_all, [["write_quit_all", w.held("write_quit_all", "save_all")]]), "the save all use case, in write quit all")
     t.assert_equal([], strangers(a.quit_all, [["write_quit_all", w.held("write_quit_all", "quit_all")]]), "the quit all use case, in write quit all")
@@ -216,7 +216,7 @@ module AdaptersAssemblyTest
 
     # Each port is one instance too.
     t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["format_reading", a.format_reading.terminal]]), "the terminal port")
-    t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", a.dispatcher.clock], ["walk_history", a.walk_history.clock], ["list_undo", a.list_undo.clock], ["services", a.services.clock]]), "the clock port")
+    t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", a.dispatcher.clock], ["walk_history", w.held("walk_history", "clock")], ["list_undo", w.held("list_undo", "clock")], ["services", a.services.clock]]), "the clock port")
     t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", w.held("open_file", "files")], ["complete_command_line", a.complete_command_line.files], ["save_file", w.held("save_file", "files")], ["probe_path", w.held("probe_path", "files")], ["make_path", w.held("make_path", "files")],
       ["resolve_inside", w.held("resolve_inside", "files")], ["rename_path", w.held("rename_path", "files")], ["delete_path", w.held("delete_path", "files")], ["file_requests", host.file_requests.files],
       ["ui_requests", host.ui_requests.files], ["window_requests", host.window_requests.files]]), "the file port")
