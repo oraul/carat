@@ -123,7 +123,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(host, [
       ["save_file", a.save_file.plugins], ["cancel_command_line", a.cancel_command_line.plugins],
       ["execute_command_line", a.execute_command_line.plugins], ["handle_key", a.handle_key.plugins],
-      ["controller", a.controller.plugins]
+      ["controller", a.controller.plugins], ["plugin_action_handler", w.held("plugin_action_handler", "plugins")]
     ]), "the plugin host")
     action = a.actions.find("plugin.hello.greet")
     command = a.commands.find("Hello")
@@ -145,13 +145,13 @@ module AdaptersAssemblyTest
     repeat = a.actions.find("substitute.repeat")
     shared = []
     shared << "s" unless substitute.is_a?(Carat::UseCases::SubstituteCommandHandler) && substitute.substitute_lines.equal?(a.substitute_lines)
-    shared << "&" unless repeat.is_a?(Carat::UseCases::SubstituteHandler) && repeat.substitute_lines.equal?(a.substitute_lines)
+    shared << "&" unless repeat.is_a?(Carat::UseCases::SubstituteHandler) && w.held("substitute_handler", "substitute_lines").equal?(a.substitute_lines)
     t.assert_equal([], shared, "the substitute use case behind :s and &")
     recaser = a.actions.find("operator.swap_case")
     visual_recaser = a.actions.find("visual.toggle_case")
     recase_shared = []
-    recase_shared << "operator" unless recaser.is_a?(Carat::UseCases::OperatorHandler) && recaser.recase_selection.equal?(a.recase_selection)
-    recase_shared << "visual" unless visual_recaser.is_a?(Carat::UseCases::SelectionHandler) && visual_recaser.recase_selection.equal?(a.recase_selection)
+    recase_shared << "operator" unless recaser.is_a?(Carat::UseCases::OperatorHandler) && w.held("operator_handler", "recase_selection").equal?(a.recase_selection)
+    recase_shared << "visual" unless visual_recaser.is_a?(Carat::UseCases::SelectionHandler) && w.held("selection_handler", "recase_selection").equal?(a.recase_selection)
     t.assert_equal([], recase_shared, "the case operators and the visual case keys share the one RecaseSelection")
     global_handler = a.commands.find("g")
     vglobal = a.commands.find("v")

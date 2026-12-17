@@ -98,7 +98,7 @@ module EditorLeaderTest
     action = a.actions.find("quit.write_all")
     command = a.commands.find("wqa")
     shared = [false, false]
-    shared[0] = true if action.is_a?(Carat::UseCases::FileHandler) && action.write_quit_all.equal?(a.write_quit_all)
+    shared[0] = true if action.is_a?(Carat::UseCases::FileHandler) && a.wiring.held("file_handler", "write_quit_all").equal?(a.write_quit_all)
     shared[1] = true if command.is_a?(Carat::UseCases::FileCommandHandler) && command.write_quit_all.equal?(a.write_quit_all)
     t.assert_equal([true, true], shared, "write quit all: the leader action and :wqa hold the assembly's one use case")
     result = a.write_quit_all.call(h.state)
