@@ -9,7 +9,7 @@
 
 ## 2. The terminal's held reply (sprint task 3)
 
-- [ ] 2.1 AnsiTerminal takes a ClockPort and its held-reply tests advance a ManualClock in place of sleeping [sprint 3] (test: make test-one T=test/drivers_ansi_terminal_clock.rb)
+- [x] 2.1 AnsiTerminal takes a ClockPort and its held-reply tests advance a ManualClock in place of sleeping [sprint 3] (test: make test-one T=test/drivers_ansi_terminal_clock.rb)
 - [ ] 2.2 A key typed while the start of the terminal's reply is held reaches the editor at once [sprint 3] (test: make test-one T=test/drivers_ansi_terminal_held_key.rb)
 
 ## 3. The socket write (sprint task 4)
