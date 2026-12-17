@@ -4,11 +4,11 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget
+# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget closed-change
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
-root=$(cd "$here/.." && pwd)
+root=${GREP_SPEED_ROOT:-$(cd "$here/.." && pwd)}
 fail=0
 
 # same NAME WANT GOT: report a difference between two texts.
@@ -176,7 +176,24 @@ group_deferred_budget() {
   same "the deferred entry holds no stale grep budget 1100" 0 "$(printf '%s\n' "$line" | grep -c -F "grep's (1100)")"
 }
 
-groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget}
+# group_closed_change: the groups deferred-budget and budgets-comment still pass
+# once the change is closed: the deferred entry delivered and gone, and the
+# grep-paste budget retuned with its comment. They run on a copy of the
+# Makefile and docs/deferred.md, outside the worktree.
+group_closed_change() {
+  scratch=$(mktemp -d)
+  mkdir -p "$scratch/docs"
+  grep -v -F "the finder's allocation budget (384)" "$root/docs/deferred.md" > "$scratch/docs/deferred.md"
+  sed -e 's/grep-paste:321/grep-paste:301/' -e 's/its 320\.5/its 300.5/' "$root/Makefile" > "$scratch/Makefile"
+  same "the copy holds no deferred entry of the finder's stacked preview" 0 "$(grep -c -F "the finder's allocation budget (384)" "$scratch/docs/deferred.md")"
+  same "the copy holds the retuned grep-paste budget" 1 "$(grep -c -F 'its 300.5' "$scratch/Makefile")"
+  got=$(GREP_SPEED_ROOT=$scratch sh "$here/grep_speed_test.sh" deferred-budget budgets-comment 2>&1)
+  same "the deferred-budget and budgets-comment groups pass on the closed change" "ok   grep speed: deferred-budget
+ok   grep speed: budgets-comment" "$got"
+  rm -rf "$scratch"
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget closed-change}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
@@ -189,6 +206,7 @@ for g in $groups; do
     budgets-comment) group_budgets_comment ;;
     conventions-paste) group_conventions_paste ;;
     deferred-budget) group_deferred_budget ;;
+    closed-change) group_closed_change ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
