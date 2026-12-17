@@ -154,7 +154,7 @@ module Carat
         while i < @running.length
           answer = @running[i]
           if !answer.done? && answer.owned_by?(owner)
-            @tasks.cancel(answer.job_id)
+            answer.cancel_on(@tasks)
             answer.stop
           end
           i += 1
@@ -261,7 +261,7 @@ module Carat
         i = 0
         while i < @running.length
           answer = @running[i]
-          return answer if answer.job_id == id && !answer.done? && answer.owned_by?(name)
+          return answer if answer.runs?(id, name)
           i += 1
         end
         nil

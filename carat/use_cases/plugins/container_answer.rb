@@ -1,5 +1,6 @@
 require_relative "../../domain/container_listener"
 require_relative "../../domain/container"
+require_relative "../../ports/async_port"
 require_relative "plugin_router"
 require_relative "plugin_events"
 
@@ -23,9 +24,7 @@ module Carat
       # @rbs @failure: String
       # @rbs @armed: bool
       # @rbs @done: bool
-
-      # The id the port gave the request, set once it is submitted.
-      attr_reader :job_id #: Integer
+      # @rbs @job_id: Integer
 
       #: (router: PluginRouter, events: PluginEvents, owner: String) -> void
       def initialize(router:, events:, owner:)
@@ -63,6 +62,20 @@ module Carat
       #: (String) -> bool
       def owned_by?(name)
         @owner == name
+      end
+
+      # Whether the request is the one of the id that the plugin of that
+      # name made, and is still in flight.
+      #: (Integer, String) -> bool
+      def runs?(id, name)
+        !@done && @job_id == id && @owner == name
+      end
+
+      # Cancels the request's job on the port, under the id it was given.
+      #: (Ports::AsyncPort) -> void
+      def cancel_on(tasks)
+        tasks.cancel(@job_id)
+        nil
       end
 
       # The request was cancelled: it ends here and tells nothing.
