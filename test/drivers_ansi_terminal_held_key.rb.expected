@@ -1,0 +1,10 @@
+ok   a key typed while the start is held reaches the editor at once
+ok   the start is ended as cut short, the background unknown
+ok   the next key is a key, the answer no longer awaited
+ok   a key and the bytes after it are the read's keys
+ok   a key outside the answer's characters is read at once
+ok   a control key typed while the start is held reaches the editor at once
+ok   a key that is an answer character joins the held start
+ok   the next byte outside the answer ends it, and is read at once
+ok   the rest of an answer completes it and arrives as no key
+drivers_ansi_terminal_held_key: 9 passed, 0 failed
