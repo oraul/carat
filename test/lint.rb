@@ -2570,6 +2570,33 @@ module LintTest
       ledger_records("dispatcher", "        @wiring.record(\"dispatcher\", \"extra\", @a)\n        @wiring.record(\"other\", \"x\", @b)\n        @wiring.record(\"dispatcher\", \"clock\", @c)\n"),
       [passes?(built.strip, "actions", "@actions"), passes?(built.strip, "feed", "@feed"), passes?(built.strip, "clock", "@actions"), passes?(built.strip, "extra", "@actions")]
     ], "the shared holder rule takes a ledger record of the object the construction passes for its slot, read by the test, of a keyword the holder stores")
+    registered = "        UseCases::SubstituteHandler.register(@actions, substitute_lines: @substitute_lines)\n"
+    registered_record = "        @wiring.record(\"substitute_handler\", \"substitute_lines\", @substitute_lines)\n"
+    registered_text = "class S\n  def initialize(substitute_lines:)\n    @substitute_lines = substitute_lines\n"
+    lsp = "        UseCases::LspStartCommandHandler.register(@commands, @services)\n        @wiring.record(\"lsp_start_command_handler\", \"services\", @services)\n"
+    lsp_other = "        UseCases::LspStartCommandHandler.register(@commands, @services)\n        @wiring.record(\"lsp_start_command_handler\", \"services\", @other)\n"
+    both = "        UseCases::GlobalCommandHandler.register(@commands, global_command: @global_command)\n        @wiring.record(\"global_command_handler\", \"global_command\", @global_command)\n        @wiring.record(\"vglobal_command_handler\", \"global_command\", @global_command)\n"
+    t.assert_equal([
+      [],
+      ["substitute_handler has a ledger record of substitute_lines as @substitute_lines, which its register call does not pass"],
+      ["substitute_handler has a ledger record of substitute_lines, which it does not store as @substitute_lines = substitute_lines"],
+      ["substitute_handler has a ledger record of substitute_lines, which the assembly neither constructs nor registers"],
+      [],
+      ["lsp_start_command_handler has a ledger record of services as @other, which its register call does not pass"],
+      [],
+      ["substitute_handler", "lsp_start_command_handler"],
+      ["global_command_handler", "vglobal_command_handler"]
+    ], [
+      register_problems("substitute_handler", registered_text, registered + registered_record),
+      register_problems("substitute_handler", registered_text, "        UseCases::SubstituteHandler.register(@actions, substitute_lines: UseCases::SubstituteLines.new)\n" + registered_record),
+      register_problems("substitute_handler", "class S\n", registered + registered_record),
+      register_problems("substitute_handler", registered_text, registered_record),
+      register_problems("lsp_start_command_handler", "class L\n    @services = services\n", lsp),
+      register_problems("lsp_start_command_handler", "class L\n    @services = services\n", lsp_other),
+      register_problems("vglobal_command_handler", "class G\n    @global_command = global_command\n", both),
+      registered_holders("        @substitute_lines = X.new\n" + registered + registered_record + "        @wiring.record(\"substitute_lines\", \"files\", files)\n" + "        @substitute_lines2 = 1\n" + lsp),
+      registered_holders(both)
+    ], "the register rule takes a ledger record of the object the register call passes, stored by the handler, for the handlers a register function builds")
     readerless = "class F\n  # @rbs @open_float: OpenFloat\n  # @rbs @close_float: Integer\n  #: (open_float: OpenFloat, close_float: CloseFloat, depth: Integer) -> void\n  def initialize(open_float:, close_float:, depth:)\n"
     floats = ["OpenFloat", "CloseFloat"]
     wired = "        @follow = UseCases::FollowPalette.new(open_float: @open_float, close_float: @close_float, depth: 2)\n"
