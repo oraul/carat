@@ -95,8 +95,8 @@
 # local settings file of Claude Code (LOCAL_SETTINGS) nor its .claude
 # directory, written or real, and is not the merger's message file
 # build/workflow/NAME/message, written or real, nor build/workflow/NAME,
-# build/workflow, or the build of a worktree above it, nor tmp or tmp/.deliver-NAME
-# above those (message_file). A link
+# build/workflow, or the build of a worktree above it (message_file),
+# nor tmp or tmp/.deliver-NAME above those. A link
 # target whose parent step follows a missing directory is refused, since the
 # write resolves it lexically. After a cd to a worktree, or when the call
 # starts in a directory other than the project (the hook reports it), a
