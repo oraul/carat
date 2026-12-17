@@ -113,9 +113,9 @@ module DriversFiberRunnerNamesTest
 
     # The double lists what waits for a tick, at the time it was given.
     manual = Carat::Doubles::ManualAsync.new
-    manual.now = 4.0
+    manual.stamp_at(4.0)
     manual.submit(as_task(Waiting.new(manual, "plugin", "build")))
-    manual.now = 6.5
+    manual.stamp_at(6.5)
     gone = manual.submit(as_task(Waiting.new(manual, "editor", "idle work")))
     t.assert_equal(["1|plugin|build|4.0", "2|editor|idle work|6.5"], describe(manual.running), "the double lists its queued tasks")
     manual.cancel(gone)
