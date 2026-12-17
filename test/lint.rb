@@ -735,7 +735,7 @@ module LintTest
   # private: they read their collaborators as instance variables, and the
   # assembly test reads what they were handed in the wiring ledger. Each
   # part of the use-case surface change adds its area.
-  READERLESS_DIRS = ["carat/use_cases/discovery/", "carat/use_cases/windows/", "carat/use_cases/search/", "carat/use_cases/actions/", "carat/use_cases/buffers/", "carat/use_cases/ex/", "carat/use_cases/files/", "carat/use_cases/history/", "carat/use_cases/visual/", "carat/use_cases/plugins/plugin_host.rb", "carat/use_cases/plugins/plugin_syntax.rb", "carat/use_cases/plugins/file_requests.rb", "carat/use_cases/plugins/plugin_events.rb", "carat/use_cases/plugins/program_read.rb", "carat/use_cases/plugins/plugin_task.rb"]
+  READERLESS_DIRS = ["carat/use_cases/discovery/", "carat/use_cases/windows/", "carat/use_cases/search/", "carat/use_cases/actions/", "carat/use_cases/buffers/", "carat/use_cases/ex/", "carat/use_cases/files/", "carat/use_cases/history/", "carat/use_cases/visual/", "carat/use_cases/plugins/plugin_host.rb", "carat/use_cases/plugins/plugin_syntax.rb", "carat/use_cases/plugins/file_requests.rb", "carat/use_cases/plugins/plugin_events.rb", "carat/use_cases/plugins/program_read.rb", "carat/use_cases/plugins/plugin_task.rb", "carat/use_cases/plugins/commit_listener.rb"]
 
   # The attr_readers and attr_accessors of a use case of a readerless
   # directory, each as a problem, whether public or after private.
