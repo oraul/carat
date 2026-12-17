@@ -3,7 +3,7 @@
 # refuses of the directories above the merger's message file, and the lines of
 # the docs the change edits. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/deferred_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard-message-parents, guard-message-docs, guard-tmp-ancestor, tasks-docs, controller-tasks-opened
+# groups: guard-message-parents, guard-message-docs, guard-tmp-ancestor, tasks-docs, controller-tasks-opened, tasks-test-pertask
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -167,7 +167,17 @@ group_controller_tasks_opened() {
   check "controller-tasks-opened: the design says the handler calls reopen_failures" 0 '^ok$' has "$d" 'the handler calls `Notices#reopen_failures` itself'
 }
 
-groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs controller-tasks-opened}
+# The :tasks test tells each task once until :tasks is opened (Notices#admit_failure?):
+# its second failure before the opening belongs to the first task, so the
+# once-per-task rule is what it tests, and the failure after the opening
+# comes from that same task.
+group_tasks_test_pertask() {
+  t="$root/test/use_cases_ex_tasks.rb"
+  check "tasks-test-pertask: the second failure belongs to the first task" 0 '^ok$' has "$t" 'fail_with("Format buffer failed: disk full")'
+  check "tasks-test-pertask: no other task fails in the opening scenario" 0 '^ok$' lacks "$t" 'Index files failed'
+}
+
+groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs controller-tasks-opened tasks-test-pertask}
 for g in $groups; do
   case $g in
     guard-message-parents) group_guard_message_parents ;;
@@ -175,6 +185,7 @@ for g in $groups; do
     guard-tmp-ancestor) group_guard_tmp_ancestor ;;
     tasks-docs) group_tasks_docs ;;
     controller-tasks-opened) group_controller_tasks_opened ;;
+    tasks-test-pertask) group_tasks_test_pertask ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

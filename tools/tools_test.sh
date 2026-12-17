@@ -3651,6 +3651,7 @@ expect "deferred: the guard-message-docs group passes" 0 "^ok   deferred: guard-
 expect "deferred: the guard-tmp-ancestor group passes" 0 "^ok   deferred: guard-tmp-ancestor$" sh "$here/deferred_test.sh" guard-tmp-ancestor
 expect "deferred: the tasks-docs group passes" 0 "^ok   deferred: tasks-docs$" sh "$here/deferred_test.sh" tasks-docs
 expect "deferred: the controller-tasks-opened group passes" 0 "^ok   deferred: controller-tasks-opened$" sh "$here/deferred_test.sh" controller-tasks-opened
+expect "deferred: the tasks-test-pertask group passes" 0 "^ok   deferred: tasks-test-pertask$" sh "$here/deferred_test.sh" tasks-test-pertask
 
 settle_pool
 if [ -n "$only" ]; then
