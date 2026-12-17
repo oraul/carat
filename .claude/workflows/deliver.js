@@ -727,6 +727,13 @@ for (let ship = 1; ; ship++) {
     const mm = await run(`git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (mm.missed) return stop(`merge of main: ${mm.output}`)
     if (!mm.ok) {
+      // a merge with nothing to commit fails its commit, and the conflict
+      // the merger reported is none when origin/main is already part of the
+      // branch: asking a contributor to resolve it, or pushing the same head
+      // into the same conflict, would only loop to the ship limit
+      const merged = await run(at(conflictHead, 'git merge-base --is-ancestor origin/main HEAD'), 'runner: main merged')
+      if (merged.missed) return stop(`merge of main: ${merged.output}`)
+      if (merged.ok) return stop(`merge of main: origin/main is already merged into the branch, so the conflict the merger reported is none a merge of main can resolve; read its answer on the pull request: ${mm.output.slice(-1000)}`)
       const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge with the message "chore: merge main into the branch" and the trailer:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')
       if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
     }
