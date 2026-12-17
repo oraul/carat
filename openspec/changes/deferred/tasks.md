@@ -2,7 +2,7 @@
 
 ## 1. The backlog and the workflow (sprint tasks 1 and 2)
 
-- [ ] 1.1 No kept backlog entry has removed v1 code as its only location [sprint 1] (gone: grep -r -E "$(sed -n "s/^RETIRED_V1='\(.*\)'$/\1/p" tools/docs_lint.sh)" docs/backlog)
+- [x] 1.1 No kept backlog entry has removed v1 code as its only location [sprint 1] (gone: grep -r -E "$(sed -n "s/^RETIRED_V1='\(.*\)'$/\1/p" tools/docs_lint.sh)" docs/backlog)
 - [ ] 1.2 A hooks path or an insteadOf in a global or system configuration acts on none of the runner's git commands [sprint 2] (test: sh tools/workflow_test.sh deferred-git-config)
 - [ ] 1.3 A conflict reported while origin/main is already an ancestor of HEAD stops the run with that reason [sprint 2] (test: sh tools/workflow_test.sh deferred-merged-main)
 - [ ] 1.4 The settled check's end line carries the count of missing titles and a padded list stops on the real open finding [sprint 2] (test: sh tools/workflow_test.sh deferred-settled-count)
