@@ -5,4 +5,9 @@ ok   an unknown kind is refused
 ok   a sleep that is not a number of milliseconds is refused
 ok   a plugin holds at most 16 tasks
 ok   a plugin that raises when a result arrives is disabled
-plugins_tasks: 7 passed, 0 failed
+ok   a task is owned by the plugin that submitted it
+ok   a task matches its own id of its own plugin alone
+ok   a task cancels itself on the port under its id
+ok   a task reports its text to its plugin under its id
+ok   a task reports why it failed to its plugin under its id
+plugins_tasks: 12 passed, 0 failed

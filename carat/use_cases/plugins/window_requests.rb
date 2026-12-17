@@ -37,17 +37,14 @@ module Carat
     # OpenSideWindow, files through OpenFile, SplitWindow, and OpenTab. The plugin link has checked that
     # the plugin is enabled.
     class WindowRequests
-      attr_reader :state #: Domain::EditorState
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :tabs #: Domain::TabList
-      attr_reader :registry #: PluginRegistry
-      attr_reader :split_window #: SplitWindow
-      attr_reader :open_tab #: OpenTab
-      attr_reader :open_side_window #: OpenSideWindow
-      attr_reader :files #: Ports::FilePort
-
-      # open_file, open_float, and close_float are also the names of
-      # requests, so they have no reader.
+      # @rbs @state: Domain::EditorState
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @tabs: Domain::TabList
+      # @rbs @registry: PluginRegistry
+      # @rbs @split_window: SplitWindow
+      # @rbs @open_tab: OpenTab
+      # @rbs @open_side_window: OpenSideWindow
+      # @rbs @files: Ports::FilePort
       # @rbs @open_file: OpenFile
       # @rbs @open_float: OpenFloat
       # @rbs @close_float: CloseFloat

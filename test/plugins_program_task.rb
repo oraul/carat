@@ -134,8 +134,11 @@ module PluginsProgramTaskTest
     # @rbs @argv: Array[String]
     # @rbs @environment: Hash[String, String]
     # @rbs @answers: Array[String]
+    # @rbs @failure: String
 
     attr_reader :answers #: Array[String]
+    # Why the last read failed, "" before it ends and when it went well.
+    attr_reader :failure #: String
 
     #: (Carat::UseCases::ProgramRead, Array[String]) -> void
     def initialize(read, argv)
@@ -143,11 +146,14 @@ module PluginsProgramTaskTest
       @argv = argv
       @environment = {}
       @answers = []
+      @failure = ""
     end
 
     #: () -> String
     def run
-      @read.read(@argv, @environment)
+      answer = @read.read(@argv, @environment)
+      @failure = answer.failure
+      answer.text
     end
 
     #: (String) -> void
@@ -262,11 +268,11 @@ module PluginsProgramTaskTest
     runner.tick(0.0)
     clock.advance(1.9)
     runner.tick(0.0)
-    t.assert_equal([1, [], ""], [runner.running.length, processes.killed, read.failure], "a silent child is waited for until the deadline")
+    t.assert_equal([1, [], ""], [runner.running.length, processes.killed, job.failure], "a silent child is waited for until the deadline")
     clock.advance(0.2)
     runner.tick(0.0)
     runner.tick(0.0)
-    t.assert_equal([0, [true], "git ran past 2 seconds", [""]], [runner.running.length, processes.killed, read.failure, job.answers], "a silent child is killed at the deadline and the task ends")
+    t.assert_equal([0, [true], "git ran past 2 seconds", [""]], [runner.running.length, processes.killed, job.failure, job.answers], "a silent child is killed at the deadline and the task ends")
 
     t.finish
   end

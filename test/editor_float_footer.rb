@@ -37,7 +37,7 @@ module EditorFloatFooterTest
   #: (Carat::Doubles::EditorHarness, Integer, String) -> Integer
   def self.open(h, width, title)
     options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 2, width: width, border: true, title: title, z: 50, enter: false, wrap: false)
-    id = h.plugins.window_requests.open_float("test", options, ["one", "two"]).window
+    id = h.assembly.window_requests.open_float("test", options, ["one", "two"]).window
     h.redraw
     id
   end
@@ -45,7 +45,7 @@ module EditorFloatFooterTest
   # Gives the float the footer and draws a frame; answers the response.
   #: (Carat::Doubles::EditorHarness, Integer, String) -> Carat::PluginApi::Response
   def self.footer(h, id, text)
-    response = h.plugins.window_requests.set_float_footer("test", id, text)
+    response = h.assembly.window_requests.set_float_footer("test", id, text)
     h.redraw
     response
   end
@@ -63,7 +63,7 @@ module EditorFloatFooterTest
     t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::MESSAGE_DIM + D::Highlight::FLOAT_LAYER, D::Highlight::MESSAGE_DIM + D::Highlight::FLOAT_LAYER, D::Highlight::MESSAGE_DIM + D::Highlight::FLOAT_LAYER, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(5, 4), h.frame.hl_at(5, 5), h.frame.hl_at(5, 6), h.frame.hl_at(5, 14), h.frame.hl_at(5, 16)], "The footer and its blanks are drawn dim on the float, the corner and the edge in FloatBorder")
 
     # Scenario: A footer survives a refill and an empty one removes it.
-    h.plugins.window_requests.set_float_lines("test", id, ["three"], "doc")
+    h.assembly.window_requests.set_float_lines("test", id, ["three"], "doc")
     h.redraw
     t.assert_equal("╰ ^s split ────────────╯", cells(h, 5, 4, 24), "A footer survives a refill: set_float_lines keeps it")
     footer(h, id, "")
@@ -90,8 +90,8 @@ module EditorFloatFooterTest
     # Scenario: A bad footer request is refused.
     h = configured("")
     id = open(h, 20, "doc")
-    missing = h.plugins.window_requests.set_float_footer("test", 99, "x")
-    other = h.plugins.window_requests.set_float_footer("other", id, "x")
+    missing = h.assembly.window_requests.set_float_footer("test", 99, "x")
+    other = h.assembly.window_requests.set_float_footer("other", id, "x")
     t.assert_equal([false, "No float 99", false, "No float #{id}"], [missing.ok, missing.message, other.ok, other.message], "A bad footer request is refused: an unknown float and another plugin's float fail with No float N")
 
     # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.26 now).

@@ -27,7 +27,7 @@ module EditorSideWidthTest
   # The answer of side_width for the side as [ok, number, message].
   #: (Carat::Doubles::EditorHarness, String) -> Array[untyped] # the rows read are mixed
   def self.asked(h, side)
-    answer = h.plugins.window_requests.side_width("test", side)
+    answer = h.assembly.window_requests.side_width("test", side)
     [answer.ok, answer.number, answer.message]
   end
 

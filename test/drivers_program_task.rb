@@ -32,7 +32,7 @@ module DriversProgramTaskTest
 
     #: () -> String
     def run
-      @read.read(@argv, @environment)
+      @read.read(@argv, @environment).text
     end
 
     #: (String) -> void

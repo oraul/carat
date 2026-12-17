@@ -1,5 +1,6 @@
 ok   the assembly's container port is the harness's one object
+ok   the container requests' windows hold the one file port, buffer list, and registry
 ok   two keys moved the cursor while the list was held
 ok   a frame was drawn with the buffer's text
 ok   the list is answered when the tool answers
-editor_containers_port: 4 passed, 0 failed
+editor_containers_port: 5 passed, 0 failed

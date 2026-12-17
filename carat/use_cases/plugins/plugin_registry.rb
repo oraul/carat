@@ -26,11 +26,11 @@ module Carat
     class PluginRegistry
       include Guarded
 
-      attr_reader :state #: Domain::EditorState
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :tabs #: Domain::TabList
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :keymap #: Domain::Keymap
+      # @rbs @state: Domain::EditorState
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @tabs: Domain::TabList
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @keymap: Domain::Keymap
 
       # @rbs @leader: String
       # @rbs @running: PluginTasks

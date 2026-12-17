@@ -45,10 +45,9 @@ module Carat
       OUTSIDE_ROOTS = "a git -C, --git-dir, or --work-tree directory is outside every root of language.trusted_roots"
       private_constant :MAX_FILES, :READ_LIMIT, :MAX_ROWS, :PROGRAM_ENVIRONMENT, :HOST_ONLY_GIT, :OUTSIDE_ROOTS
 
-      attr_reader :files #: Ports::FilePort
-      attr_reader :probe_path #: ProbePath
-      attr_reader :processes #: Ports::ProcessPort
-
+      # @rbs @files: Ports::FilePort
+      # @rbs @processes: Ports::ProcessPort
+      # @rbs @probe_path: ProbePath
       # @rbs @make_path: MakePath
       # @rbs @rename_path: RenamePath
       # @rbs @delete_path: DeletePath

@@ -221,6 +221,20 @@ module PluginsContainerRequestsTest
     h.type(" xm")
     t.assert_equal(["accepted 16: Too many tasks", 16], [boxer.responses[0], h.tasks.pending], "a plugin holds at most 16 container requests")
 
+    # The answer of a request is given its id once and says itself whether
+    # it is the running request of an id for a plugin, and cancels its job
+    # on the port it is handed: the requests read no id off it.
+    h = editor(Boxer.new("boxer", "x"), Boxer.new("thief", "y"))
+    a = h.assembly
+    router = Carat::UseCases::PluginRouter.new(state: a.state, registry: a.registry, plugin_ui: a.plugin_ui)
+    answer = Carat::UseCases::ContainerAnswer.new(router: router, events: a.events, owner: "boxer")
+    answer.arm(9)
+    t.assert_equal([true, false, false], [answer.runs?(9, "boxer"), answer.runs?(9, "thief"), answer.runs?(8, "boxer")], "an answer runs the request of its own id for its own plugin alone")
+    answer.cancel_on(h.tasks)
+    t.assert_equal([9], h.tasks.cancels, "an answer cancels its job on the port under its id")
+    answer.stop
+    t.assert_equal(false, answer.runs?(9, "boxer"), "an answer that stopped runs no request")
+
     t.finish
   end
 end

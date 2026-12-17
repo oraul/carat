@@ -25,7 +25,7 @@ module Carat
         n = 0
         i = 0
         while i < @jobs.length
-          n += 1 if @jobs[i].plugin_name == owner
+          n += 1 if @jobs[i].owned_by?(owner)
           i += 1
         end
         n
@@ -45,7 +45,7 @@ module Carat
       #: (PluginTask) -> Integer
       def hold_job(job)
         id = @port.submit(job)
-        job.task_id = id
+        job.numbered(id)
         @jobs << job
         id
       end
@@ -58,8 +58,8 @@ module Carat
         i = 0
         while i < @jobs.length
           job = @jobs[i]
-          if job.task_id == id && job.plugin_name == owner
-            @port.cancel(id)
+          if job.matches?(id, owner)
+            job.cancelled_on(@port)
             release(job)
             return 1
           end
@@ -74,12 +74,12 @@ module Carat
         mine = []
         i = 0
         while i < @jobs.length
-          mine << @jobs[i] if @jobs[i].plugin_name == owner
+          mine << @jobs[i] if @jobs[i].owned_by?(owner)
           i += 1
         end
         i = 0
         while i < mine.length
-          @port.cancel(mine[i].task_id)
+          mine[i].cancelled_on(@port)
           release(mine[i])
           i += 1
         end

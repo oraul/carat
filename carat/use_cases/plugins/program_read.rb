@@ -8,61 +8,56 @@ module Carat
     # parks the task while nothing can be read, so the loop keeps turning
     # while the child runs. read answers what run_program answers: the
     # output, at most LIMIT bytes cut before a character, and "" with
-    # failure saying why when the program cannot start ("cannot run NAME"),
-    # runs past SECONDS and is killed ("NAME ran past 2 seconds"), or
-    # answers bytes that are not UTF-8; failure is "" after a read that
-    # went well. A read that is cancelled midway, abandon, kills and reaps
-    # the child, and so does one that stops at the limit.
+    # the failure saying why when the program cannot start ("cannot run
+    # NAME"), runs past SECONDS and is killed ("NAME ran past 2 seconds"),
+    # or answers bytes that are not UTF-8; the failure is "" after a read
+    # that went well, and the task is handed both in the one answer. A
+    # read that is cancelled midway, abandon, kills and reaps the child,
+    # and so does one that stops at the limit.
     class ProgramRead
+      # What a read answers: the output and why it failed, "" when it did
+      # not. A Data value: equal by value and frozen.
+      class Answer < Data.define(:text, :failure)
+        # @rbs @text: String
+        # @rbs @failure: String
+      end
+
       LIMIT = 65_536
       SECONDS = 2.0
       private_constant :LIMIT, :SECONDS
 
       # @rbs @processes: Ports::ProcessPort
       # @rbs @tasks: Ports::AsyncPort
-      # @rbs @failure: String
       # @rbs @output: IO?
       # @rbs @text: String?
-
-      # Why the last read failed, "" when it did not.
-      attr_reader :failure #: String
 
       #: (processes: Ports::ProcessPort, tasks: Ports::AsyncPort) -> void
       def initialize(processes:, tasks:)
         @processes = processes
         @tasks = tasks
-        @failure = ""
         @output = nil
         @text = nil
       end
 
       # Runs the program with the variables added to its environment and
       # reads its output, as the task that calls it.
-      #: (Array[String], Hash[String, String]) -> String
+      #: (Array[String], Hash[String, String]) -> Answer
       def read(argv, environment)
-        @failure = ""
         @output = @processes.begin_capture(argv, environment)
         output = @output
-        if output.nil?
-          @failure = "cannot run #{argv[0]}"
-          return ""
-        end
+        return Answer.new(text: "", failure: "cannot run #{argv[0]}") if output.nil?
         @text = @tasks.read_within(output, LIMIT, SECONDS)
         text = @text
         @output = nil
         if text.nil?
           @processes.end_capture(output, true)
-          @failure = "#{argv[0]} ran past 2 seconds"
-          return ""
+          return Answer.new(text: "", failure: "#{argv[0]} ran past 2 seconds")
         end
         past = text.bytesize > LIMIT
         @processes.end_capture(output, past)
         text = text.byteslice(0, cut_point(text)).to_s if past
-        unless text.valid_encoding?
-          @failure = "#{argv[0]} answered bytes that are not UTF-8"
-          return ""
-        end
-        text
+        return Answer.new(text: "", failure: "#{argv[0]} answered bytes that are not UTF-8") unless text.valid_encoding?
+        Answer.new(text: text, failure: "")
       end
 
       # Kills and reaps the child of a read that is cancelled before it

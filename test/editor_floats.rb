@@ -62,7 +62,7 @@ module EditorFloatsTest
   # draws a frame; answers the window id, 0 when refused.
   #: (Carat::Doubles::EditorHarness, Carat::PluginApi::FloatOptions, Array[String]) -> Integer
   def self.open(h, options, lines)
-    response = h.plugins.window_requests.open_float("test", options, lines)
+    response = h.assembly.window_requests.open_float("test", options, lines)
     h.redraw
     response.window
   end
@@ -172,7 +172,7 @@ module EditorFloatsTest
     t.assert_equal([4, "│ item 4     │", "│ item 6     │", "   1  line 1"], [h.cursor[0], h.row(3)[4, 14], h.row(5)[4, 14], h.row(0).rstrip], "j scrolls the float with scrolloff and the window under it stays")
     h.type("<C-w>p")
     t.assert_equal([1, "│ item 4     │"], [h.state.window.id, h.row(3)[4, 14]], "Ctrl-W p goes back to the window under it, the float stays")
-    t.assert_equal(true, h.plugins.window_requests.focus_window("test", id).ok, "a plugin focuses a float by id")
+    t.assert_equal(true, h.assembly.window_requests.focus_window("test", id).ok, "a plugin focuses a float by id")
     t.assert_equal(id, h.state.window.id, "the float is current again")
     h.type(":q<CR>")
     t.assert_equal([false, 1, "   3  line 3"], [h.quit?, h.state.window.id, h.row(2).rstrip], ":q in a float closes only the float")
@@ -219,26 +219,26 @@ module EditorFloatsTest
     h = editor
     id = open(h, options("editor", 1, 2, 2, 8, false, "", 50, true), ["one", "two"])
     t.assert_equal([id, "one"], [h.state.window.id, h.row(1)[3, 3]], "a plugin's float shows its lines and is current")
-    moved = h.plugins.window_requests.move_float("test", id, 4, 6).ok
+    moved = h.assembly.window_requests.move_float("test", id, 4, 6).ok
     h.redraw
     t.assert_equal([true, "one"], [moved, h.row(4)[7, 3]], "a plugin moves its float")
     t.assert_equal("   2  line 2", h.row(1).rstrip, "the rows it left show the window again")
-    t.assert_equal([false, "No float #{id}"], [h.plugins.window_requests.close_float("other", id).ok, h.plugins.window_requests.close_float("other", id).message], "another plugin's float cannot be closed")
-    t.assert_equal(false, h.plugins.window_requests.move_float("other", id, 0, 0).ok, "nor moved")
-    t.assert_equal(true, h.plugins.window_requests.close_float("test", 0).ok, "the plugin closes its current float with 0")
+    t.assert_equal([false, "No float #{id}"], [h.assembly.window_requests.close_float("other", id).ok, h.assembly.window_requests.close_float("other", id).message], "another plugin's float cannot be closed")
+    t.assert_equal(false, h.assembly.window_requests.move_float("other", id, 0, 0).ok, "nor moved")
+    t.assert_equal(true, h.assembly.window_requests.close_float("test", 0).ok, "the plugin closes its current float with 0")
     t.assert_equal([1, 0], [h.state.window.id, h.state.tab.floats.count], "the window under it is current")
     id = open(h, options("editor", 1, 2, 2, 8, false, "", 50, true), ["pick"])
-    opened = h.plugins.window_requests.open_file("test", 1, "b.txt")
+    opened = h.assembly.window_requests.open_file("test", 1, "b.txt")
     h.redraw
     float_window = h.state.tab.floats.at(0).window
     t.assert_equal([true, 1, "b.txt", "pick"], [opened.ok, h.state.window.id, h.state.buffer.path_text, float_window.buffer.line(0)], "a file opened in the layout window while a float is focused goes to that window")
-    t.assert_equal(true, h.plugins.window_requests.close_float("test", id).ok, "the float it left is still the plugin's")
+    t.assert_equal(true, h.assembly.window_requests.close_float("test", id).ok, "the float it left is still the plugin's")
 
     # Scenario: Refilled in place.
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, true, "old", 50, false), ["first", "rows"])
     h.redraw
-    refilled = h.plugins.window_requests.set_float_lines("test", id, ["other"], "new")
+    refilled = h.assembly.window_requests.set_float_lines("test", id, ["other"], "new")
     h.redraw
     float = h.state.tab.floats.at(0)
     t.assert_equal([true, 1, id, 2, 4, 2, 10], [refilled.ok, h.state.tab.floats.count, float.id, float.spec.row, float.spec.col, float.spec.height, float.spec.width], "Refilled in place: the float keeps its window id and box")
@@ -253,38 +253,38 @@ module EditorFloatsTest
     id = open(h, options("editor", 1, 2, 3, 8, false, "", 50, true), ["a", "b", "c"])
     h.type("j")
     before = h.state.window.cursor.row
-    refilled = h.plugins.window_requests.set_float_lines("test", 0, ["only"], "")
+    refilled = h.assembly.window_requests.set_float_lines("test", 0, ["only"], "")
     h.redraw
     t.assert_equal([1, true, id, true, 0, "only"], [before, refilled.ok, h.state.window.id, h.state.tab.floats.focused?, h.state.window.cursor.row, h.state.window.buffer.lines.join("|")], "The current float refilled with 0 shows the line, stays current, and its cursor goes to its first line")
     t.assert_equal("only", h.row(1)[3, 4], "the current float draws its new line")
-    h.plugins.window_requests.set_float_lines("test", 0, ["a", "b", "c"], "")
+    h.assembly.window_requests.set_float_lines("test", 0, ["a", "b", "c"], "")
     h.type("jvj")
     selecting = [h.state.window.anchor.row, h.state.window.cursor.row]
-    h.plugins.window_requests.set_float_lines("test", 0, ["one"], "")
+    h.assembly.window_requests.set_float_lines("test", 0, ["one"], "")
     h.redraw
     t.assert_equal([1, 2, 0, 0, "one"], [selecting[0], selecting[1], h.state.window.anchor.row, h.state.window.cursor.row, h.row(1)[3, 3]], "a float refilled during a selection in it puts the anchor and the cursor on its first line")
 
     # Scenario: Refilled with no lines.
-    refilled = h.plugins.window_requests.set_float_lines("test", id, strings([]), "")
+    refilled = h.assembly.window_requests.set_float_lines("test", id, strings([]), "")
     t.assert_equal([true, 1, ""], [refilled.ok, h.state.window.buffer.lines.length, h.state.window.buffer.line(0)], "Refilled with no lines, the float shows one empty line")
 
     # Scenario: Another plugin's float is not refilled.
     h = editor
     id = open(h, options("editor", 2, 4, 1, 10, true, "mine", 50, false), ["kept"])
-    other = h.plugins.window_requests.set_float_lines("other", id, ["taken"], "theirs")
-    unknown = h.plugins.window_requests.set_float_lines("test", 999, ["taken"], "theirs")
-    layout = h.plugins.window_requests.set_float_lines("test", 1, ["taken"], "theirs")
+    other = h.assembly.window_requests.set_float_lines("other", id, ["taken"], "theirs")
+    unknown = h.assembly.window_requests.set_float_lines("test", 999, ["taken"], "theirs")
+    layout = h.assembly.window_requests.set_float_lines("test", 1, ["taken"], "theirs")
     float = h.state.tab.floats.at(0)
     t.assert_equal([false, "No float #{id}", "No float 999", "No float 1"], [other.ok, other.message, unknown.message, layout.message], "Another plugin's float is not refilled, nor an unknown id or a layout window")
     t.assert_equal(["kept", "mine", "line 1"], [float.window.buffer.lines.join("|"), float.spec.title, h.state.buffer.line(0)], "the float keeps its lines and title and the layout window its text")
 
     # Scenario: A float showing a scratch buffer is not refilled.
     h = editor
-    h.plugins.window_requests.open_scratch("test", "notes", "left", 20, ["scratch"], nil)
+    h.assembly.window_requests.open_scratch("test", "notes", "left", 20, ["scratch"], nil)
     scratch = h.assembly.buffers.scratch_for("test", "notes")
     id = open(h, options("editor", 2, 4, 1, 10, true, "mine", 50, true), ["kept"])
     h.assembly.buffers.load(scratch)
-    switched = h.plugins.window_requests.set_float_lines("test", id, ["taken"], "theirs")
+    switched = h.assembly.window_requests.set_float_lines("test", id, ["taken"], "theirs")
     t.assert_equal([true, false, "No float #{id}", "scratch", "notes"], [h.state.window.buffer.equal?(scratch), switched.ok, switched.message, scratch.lines.join("|"), scratch.title], "A float showing a scratch buffer is not refilled and the scratch buffer keeps its lines and title")
 
     # Scenario: A row and spans styled.
@@ -296,7 +296,7 @@ module EditorFloatsTest
     plain = hl::NORMAL_FLOAT
     h = editor
     id = open(h, options("editor", 2, 4, 3, 10, true, "", 50, false), ["alpha", "beta", "gamma"])
-    styled = h.plugins.window_requests.style_float("test", id, 1, ints([0, 0, 2, match, 1, 1, 2, match]))
+    styled = h.assembly.window_requests.style_float("test", id, 1, ints([0, 0, 2, match, 1, 1, 2, match]))
     h.redraw
     h.redraw
     t.assert_equal([true, [match, match, menu, menu], [label, hl::POPUP_MENU_MATCH_SELECTED, hl::POPUP_MENU_MATCH_SELECTED, label], [menu, menu, menu, menu]], [styled.ok, float_groups(h, 0, 4), float_groups(h, 1, 4), float_groups(h, 2, 4)], "A row and spans styled: the selected row in PmenuLabelSel, the others in Pmenu, the span in PmenuMatch and on the selected row in PmenuMatchSel")
@@ -307,7 +307,7 @@ module EditorFloatsTest
 
     # Scenario: A restyle repaints.
     count = h.state.tab.floats.at(0).style_count
-    h.plugins.window_requests.style_float("test", id, 1, ints([2, 1, 3, match]))
+    h.assembly.window_requests.style_float("test", id, 1, ints([2, 1, 3, match]))
     h.redraw
     drawn = [float_groups(h, 0, 5), float_groups(h, 1, 5), float_groups(h, 2, 5)]
     t.assert_equal([count + 1, [menu, menu, menu, menu, menu], [label, label, label, label, label], [menu, match, match, match, menu]], [h.state.tab.floats.at(0).style_count, drawn[0], drawn[1], drawn[2]], "A restyle repaints: the old spans are gone and the new one is drawn, with the lines and the selected row unchanged")
@@ -315,7 +315,7 @@ module EditorFloatsTest
     t.assert_equal(drawn, [float_groups(h, 0, 5), float_groups(h, 1, 5), float_groups(h, 2, 5)], "the restyled float equals a full repaint")
 
     # Scenario: Spans without a selected row.
-    styled = h.plugins.window_requests.style_float("test", id, -1, ints([0, 0, 2, sel, 2, 0, 3, hl::COMMENT, 2, 2, 1, sel]))
+    styled = h.assembly.window_requests.style_float("test", id, -1, ints([0, 0, 2, sel, 2, 0, 3, hl::COMMENT, 2, 2, 1, sel]))
     h.redraw
     t.assert_equal([true, [sel, sel, plain, plain], [plain, plain, plain, plain], [hl::COMMENT, hl::COMMENT, sel, plain]], [styled.ok, float_groups(h, 0, 4), float_groups(h, 1, 4), float_groups(h, 2, 4)], "Spans without a selected row: the rows stay in NormalFloat, the spans in PmenuSel and Comment, a later span over an earlier one")
 
@@ -330,7 +330,7 @@ module EditorFloatsTest
       ["a negative id is refused", -1, "No float group -1"],
       ["an id past the last group is refused", hl::COUNT, "No float group #{hl::COUNT}"]
     ]) do |row|
-      h.plugins.window_requests.style_float("test", id, 0, ints([0, 0, 1, row.to_i])).message
+      h.assembly.window_requests.style_float("test", id, 0, ints([0, 0, 1, row.to_i])).message
     end
     h.redraw
     t.assert_equal([count, -1, [sel, sel, plain, plain]], [float.style_count, float.selected, float_groups(h, 0, 4)], "Other UI groups are refused and the float keeps its previous style")
@@ -348,77 +348,77 @@ module EditorFloatsTest
       ["a column of 1 << 40", [-1, 0, 1 << 40, 1, match], "No span at column 1099511627776 length 1"]
     ]) do |row|
       values = ints(row)
-      h.plugins.window_requests.style_float("test", id, values[0], values[1, 4]).message
+      h.assembly.window_requests.style_float("test", id, values[0], values[1, 4]).message
     end
-    five = h.plugins.window_requests.style_float("test", id, -1, ints([0, 0, 1, match, 0]))
+    five = h.assembly.window_requests.style_float("test", id, -1, ints([0, 0, 1, match, 0]))
     t.assert_equal([false, "Spans are row, column, length, and group", count, -1], [five.ok, five.message, float.style_count, float.selected], "Bad rows and spans are refused: five integers are not quadruples, and the float keeps its previous style")
 
     # Scenario: An empty style clears it.
-    cleared = h.plugins.window_requests.style_float("test", id, -1, ints([]))
+    cleared = h.assembly.window_requests.style_float("test", id, -1, ints([]))
     h.redraw
     t.assert_equal([true, false, [plain, plain, plain], [plain, plain, plain]], [cleared.ok, float.window.buffer.styled?, float_groups(h, 0, 3), float_groups(h, 2, 3)], "An empty style clears it: every row in NormalFloat again")
 
     # Scenario: The selected row's mark and label groups style a span.
     mark = hl::POPUP_MENU_MARK_SELECTED
     label = hl::POPUP_MENU_LABEL_SELECTED
-    styled = h.plugins.window_requests.style_float("test", id, 0, ints([0, 0, 1, mark, 0, 1, 4, label]))
+    styled = h.assembly.window_requests.style_float("test", id, 0, ints([0, 0, 1, mark, 0, 1, 4, label]))
     h.redraw
     window = float.window
     t.assert_equal([true, [mark, label, label, label, label, label], sel], [styled.ok, float_groups(h, 0, 6), hl.base(h.frame.hl_at(window.row, window.col - 1))], "The selected row's mark and label groups style a span: the first cell in PmenuMarkSel, the rest of alpha in PmenuLabelSel, the padding in PmenuSel with no second bar")
-    h.plugins.window_requests.style_float("test", id, -1, ints([]))
+    h.assembly.window_requests.style_float("test", id, -1, ints([]))
 
     # Scenario: Selected row spans under NO_COLOR.
     bare = configured("", 12, 40)
     bare.terminal.no_color = true
     bare.open("a.txt")
     bare_id = open(bare, options("editor", 2, 4, 3, 10, true, "", 50, false), ["alpha", "beta", "gamma"])
-    styled = bare.plugins.window_requests.style_float("test", bare_id, -1, ints([0, 0, 1, mark, 0, 1, 2, label, 1, 0, 2, hl::COMMENT, 2, 0, 2, match]))
+    styled = bare.assembly.window_requests.style_float("test", bare_id, -1, ints([0, 0, 1, mark, 0, 1, 2, label, 1, 0, 2, hl::COMMENT, 2, 0, 2, match]))
     bare.redraw
     t.assert_equal([true, [mark, label, label, plain], [plain, plain, plain], [plain, plain, plain]], [styled.ok, float_groups(bare, 0, 4), float_groups(bare, 1, 3), float_groups(bare, 2, 3)], "Selected row spans under NO_COLOR: the PmenuMarkSel and PmenuLabelSel spans are drawn, the Comment and PmenuMatch spans are not")
 
     # Scenario: A refill drops the style.
-    h.plugins.window_requests.style_float("test", id, 0, ints([1, 0, 2, match]))
+    h.assembly.window_requests.style_float("test", id, 0, ints([1, 0, 2, match]))
     h.redraw
     styled_before = float_groups(h, 1, 2)
-    h.plugins.window_requests.set_float_lines("test", id, ["alpha", "beta", "gamma"], "")
+    h.assembly.window_requests.set_float_lines("test", id, ["alpha", "beta", "gamma"], "")
     h.redraw
     t.assert_equal([[match, match], -1, false, [plain, plain], [plain, plain]], [styled_before, float.selected, float.window.buffer.styled?, float_groups(h, 0, 2), float_groups(h, 1, 2)], "A refill drops the style: the rows are drawn in NormalFloat with no span")
 
     # A span counts code points, and one past the line's end is cut there.
-    h.plugins.window_requests.set_float_lines("test", id, ["äbc", "x"], "")
-    multi = h.plugins.window_requests.style_float("test", id, -1, ints([0, 1, 1, match, 1, 0, 1 << 40, match]))
+    h.assembly.window_requests.set_float_lines("test", id, ["äbc", "x"], "")
+    multi = h.assembly.window_requests.style_float("test", id, -1, ints([0, 1, 1, match, 1, 0, 1 << 40, match]))
     h.redraw
     t.assert_equal([true, [plain, match, plain, plain], [match, plain, plain]], [multi.ok, float_groups(h, 0, 4), float_groups(h, 1, 3)], "a span over a multi-byte line counts code points, and a span past the line's end is cut there")
 
     # A token of length 1 << 40 is cut to the line: the whole row is in
     # the group and nothing past it, the same call giving a second row a
     # token of length 1 << 40 from its last cell.
-    h.plugins.window_requests.set_float_lines("test", id, ["alpha", "beta"], "")
-    long = h.plugins.window_requests.style_float("test", id, -1, ints([0, 0, 1 << 40, match, 1, 3, 1 << 40, match]))
+    h.assembly.window_requests.set_float_lines("test", id, ["alpha", "beta"], "")
+    long = h.assembly.window_requests.style_float("test", id, -1, ints([0, 0, 1 << 40, match, 1, 3, 1 << 40, match]))
     h.redraw
     t.assert_equal([true, [match, match, match, match, match], [plain, plain, plain, match]], [long.ok, float_groups(h, 0, 5), float_groups(h, 1, 4)], "a token of length 1 << 40 is cut to its row: every cell of the first row, the last cell of the second")
 
     # Scenario: Another plugin's float is not styled.
-    other = h.plugins.window_requests.style_float("other", id, 0, ints([]))
-    unknown = h.plugins.window_requests.style_float("test", 999, 0, ints([]))
-    layout = h.plugins.window_requests.style_float("test", 1, 0, ints([]))
+    other = h.assembly.window_requests.style_float("other", id, 0, ints([]))
+    unknown = h.assembly.window_requests.style_float("test", 999, 0, ints([]))
+    layout = h.assembly.window_requests.style_float("test", 1, 0, ints([]))
     t.assert_equal(["No float #{id}", "No float 999", "No float 1", -1], [other.message, unknown.message, layout.message, float.selected], "Another plugin's float is not styled, nor an unknown id or a layout window")
     h = editor
-    h.plugins.window_requests.open_scratch("test", "notes", "left", 20, ["scratch"], nil)
+    h.assembly.window_requests.open_scratch("test", "notes", "left", 20, ["scratch"], nil)
     scratch = h.assembly.buffers.scratch_for("test", "notes")
     id = open(h, options("editor", 2, 4, 1, 10, true, "mine", 50, true), ["kept"])
-    current = h.plugins.window_requests.style_float("test", 0, 0, ints([0, 0, 1, match]))
+    current = h.assembly.window_requests.style_float("test", 0, 0, ints([0, 0, 1, match]))
     h.assembly.buffers.load(scratch)
-    switched = h.plugins.window_requests.style_float("test", id, 0, ints([]))
+    switched = h.assembly.window_requests.style_float("test", id, 0, ints([]))
     t.assert_equal([true, "No float #{id}", false], [current.ok, switched.message, scratch.styled?], "the current float is styled with 0, and a float switched to a listed scratch buffer is not styled")
-    bordered = h.plugins.window_requests.set_float_border("test", id, "double")
+    bordered = h.assembly.window_requests.set_float_border("test", id, "double")
     t.assert_equal([true, "double"], [bordered.ok, h.state.tab.floats.at(0).border_style], "but its border is: the border belongs to the window, as in Bad border requests are refused")
 
     # A float closed and replaced by another at the same box.
     h = editor
     open(h, options("editor", 2, 4, 2, 10, true, "one", 50, false), ["first", "rows"])
     h.redraw
-    h.plugins.window_requests.close_float("test", h.state.tab.floats.at(0).id)
+    h.assembly.window_requests.close_float("test", h.state.tab.floats.at(0).id)
     open(h, options("editor", 2, 4, 2, 10, true, "two", 50, false), ["other", "text"])
     h.redraw
     reopened = rows(h, 2, 5)
@@ -443,30 +443,30 @@ module EditorFloatsTest
       ["no rows", ["editor", 0, 1, 50], "A float needs at least one row and one column"],
       ["a z out of range", ["editor", 1, 1, 2000], "No z order 2000: 0 to 1000"]
     ]) do |row|
-      h.plugins.window_requests.open_float("test", options(row[0].to_s, 0, 0, row[1].to_i, row[2].to_i, false, "", row[3].to_i, false), ["x"]).message
+      h.assembly.window_requests.open_float("test", options(row[0].to_s, 0, 0, row[1].to_i, row[2].to_i, false, "", row[3].to_i, false), ["x"]).message
     end
     i = 0
     while i < 16
       open(h, options("editor", 0, 0, 1, 1, false, "", 0, false), ["x"])
       i += 1
     end
-    t.assert_equal("Too many floating windows", h.plugins.window_requests.open_float("test", API::FloatOptions.at(0, 0, 1, 1), ["x"]).message, "a tab page holds sixteen floats")
+    t.assert_equal("Too many floating windows", h.assembly.window_requests.open_float("test", API::FloatOptions.at(0, 0, 1, 1), ["x"]).message, "a tab page holds sixteen floats")
     t.assert_equal("2.26", API::VERSION, "the plugin API is 2.26")
 
     # Scenario: An offset out of range is refused.
     h = editor
-    refused = h.plugins.window_requests.open_float("test", options("editor", 0, 10_001, 1, 4, true, "", 50, false), ["x"])
+    refused = h.assembly.window_requests.open_float("test", options("editor", 0, 10_001, 1, 4, true, "", 50, false), ["x"])
     t.assert_equal([false, "No offset 10001: -10000 to 10000", 0], [refused.ok, refused.message, h.state.tab.floats.count], "An offset out of range is refused when a float opens")
     id = open(h, options("editor", 1, 2, 1, 4, false, "", 50, false), ["x"])
-    moved = h.plugins.window_requests.move_float("test", id, -10_001, 0)
+    moved = h.assembly.window_requests.move_float("test", id, -10_001, 0)
     spec = h.state.tab.floats.at(0).spec
     t.assert_equal([false, "No offset -10001: -10000 to 10000", 1, 2], [moved.ok, moved.message, spec.row, spec.col], "and when it moves, the float staying where it was")
 
     # Scenario: The frame under each border.
-    frames = [h.plugins.window_requests.float_frame("test", true)]
+    frames = [h.assembly.window_requests.float_frame("test", true)]
     h.state.options.winborder = "none"
-    frames << h.plugins.window_requests.float_frame("test", true)
-    frames << h.plugins.window_requests.float_frame("test", false)
+    frames << h.assembly.window_requests.float_frame("test", true)
+    frames << h.assembly.window_requests.float_frame("test", false)
     t.assert_equal([[true, 1, 1, 1, 14], [true, 0, 1, 1, 12], [true, 0, 1, 1, 12]], frames.map { |f| [f.ok, f.edge, f.padding, f.margin, f.box_width(10)] }, "The frame under each border: the edge, padding, margin, and a 10-column text's box")
 
     # The frame: each border style and the ASCII form at a small and a
@@ -529,7 +529,7 @@ module EditorFloatsTest
       g = strings(Carat::Json.element(row, 1))
       h = editor
       id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
-      set = h.plugins.window_requests.set_float_border("test", id, name)
+      set = h.assembly.window_requests.set_float_border("test", id, name)
       h.redraw
       expected = [g[0] + " doc " + g[4] * 7 + g[1], g[5] + " one        " + g[5], g[5] + " two        " + g[5], g[2] + g[4] * 12 + g[3]]
       got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 4, 4, 14), cells(h, 5, 4, 14)]
@@ -537,14 +537,14 @@ module EditorFloatsTest
     end
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
-    h.plugins.window_requests.set_float_border("test", id, "double")
+    h.assembly.window_requests.set_float_border("test", id, "double")
     h.redraw
     t.assert_equal("╔ doc ═══════╗", cells(h, 2, 4, 14), "the highlighted float draws its own double border")
     t.assert_equal([D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_TITLE, D::Highlight::FLOAT_BORDER, D::Highlight::FLOAT_BORDER], [h.frame.hl_at(2, 4), h.frame.hl_at(2, 8), h.frame.hl_at(3, 4), h.frame.hl_at(5, 17)], "a float's own double border is in FloatBorder and its title in FloatTitle: #{cells(h, 2, 4, 14)}")
     # Scenario: A float border style in ASCII.
     h = configured("option.icons ascii\n", 12, 40)
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
-    h.plugins.window_requests.set_float_border("test", id, "double")
+    h.assembly.window_requests.set_float_border("test", id, "double")
     h.redraw
     got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)]
     t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "A float border style in ASCII: double under option.icons ascii #{got.join(" / ")}")
@@ -552,14 +552,14 @@ module EditorFloatsTest
     h.terminal.no_color = true
     h.open("a.txt")
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
-    h.plugins.window_requests.set_float_border("test", id, "single")
+    h.assembly.window_requests.set_float_border("test", id, "single")
     h.redraw
     got = [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)]
     t.assert_equal(["+ doc -------+", "| one        |", "+------------+"], got, "and single under NO_COLOR #{got.join(" / ")}")
     # Scenario: A float border style of none.
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
-    h.plugins.window_requests.set_float_border("test", id, "none")
+    h.assembly.window_requests.set_float_border("test", id, "none")
     h.redraw
     shown = h.screen
     t.assert_equal(["   2  line 2", "   3 one        ", "   4 two        ", "   5  line 5"], [h.row(1).rstrip, cells(h, 2, 0, 16), cells(h, 3, 0, 16), h.row(4).rstrip], "A float border style of none: no edge and no title, the padding kept")
@@ -568,29 +568,29 @@ module EditorFloatsTest
     # Scenario: A float opened without a border gets one.
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, false, "doc", 50, false), ["one", "two"])
-    h.plugins.window_requests.set_float_border("test", id, "double")
+    h.assembly.window_requests.set_float_border("test", id, "double")
     h.redraw
     t.assert_equal(["╔ doc ═══════╗", "║ one        ║", "╚════════════╝"], [cells(h, 2, 4, 14), cells(h, 3, 4, 14), cells(h, 5, 4, 14)], "A float opened without a border gets one: double")
     h = editor
     open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, true), ["one", "two"])
-    current = h.plugins.window_requests.set_float_border("test", 0, "single")
+    current = h.assembly.window_requests.set_float_border("test", 0, "single")
     h.redraw
     t.assert_equal([true, "┌"], [current.ok, cells(h, 2, 4, 1)], "window 0 is the plugin's current float")
     # Scenario: The empty style follows winborder.
     h = configured("option.winborder single\n", 12, 40)
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     open(h, options("editor", 7, 24, 1, 4, true, "", 50, false), ["x"])
-    h.plugins.window_requests.set_float_border("test", id, "double")
+    h.assembly.window_requests.set_float_border("test", id, "double")
     h.redraw
     corners = [cells(h, 2, 4, 1), cells(h, 7, 24, 1)]
-    h.plugins.window_requests.set_float_border("test", id, "")
+    h.assembly.window_requests.set_float_border("test", id, "")
     h.redraw
     t.assert_equal([["╔", "┌"], ["┌", "┌"], ""], [corners, [cells(h, 2, 4, 1), cells(h, 7, 24, 1)], h.state.tab.floats.at(0).border_style], "The empty style follows winborder: double, then single again, the other float single throughout")
     # Scenario: A restyled border repaints.
     h = editor
     id = open(h, options("editor", 2, 4, 2, 10, true, "doc", 50, false), ["one", "two"])
     count = h.state.tab.floats.at(0).style_count
-    h.plugins.window_requests.set_float_border("test", id, "double")
+    h.assembly.window_requests.set_float_border("test", id, "double")
     h.redraw
     shown = h.screen
     restyled = [cells(h, 2, 4, 1), cells(h, 3, 4, 1), count + 1 == h.state.tab.floats.at(0).style_count]
@@ -600,12 +600,12 @@ module EditorFloatsTest
     float = h.state.tab.floats.at(0)
     count = float.style_count
     bad = [
-      h.plugins.window_requests.set_float_border("test", id, "thick"),
-      h.plugins.window_requests.set_float_border("other", id, "single"),
-      h.plugins.window_requests.set_float_border("test", 999, "single")
+      h.assembly.window_requests.set_float_border("test", id, "thick"),
+      h.assembly.window_requests.set_float_border("other", id, "single"),
+      h.assembly.window_requests.set_float_border("test", 999, "single")
     ]
     t.assert_equal([[false, "No border style thick: none, single, double, rounded, or solid"], [false, "No float #{id}"], [false, "No float 999"], "double", count], [[bad[0].ok, bad[0].message], [bad[1].ok, bad[1].message], [bad[2].ok, bad[2].message], float.border_style, float.style_count], "Bad border requests are refused: an unknown style, another plugin's float, an unknown id, the border kept")
-    h.plugins.window_requests.set_float_lines("test", id, ["new"], "doc")
+    h.assembly.window_requests.set_float_lines("test", id, ["new"], "doc")
     h.redraw
     t.assert_equal(["double", "╔"], [float.border_style, cells(h, 2, 4, 1)], "a refill keeps the border style")
     t.finish

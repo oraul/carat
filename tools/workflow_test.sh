@@ -4285,6 +4285,9 @@ group_sprints_guard_length() {
 # 120 with the guard's 21, in 10 files with it, and plan.md and design.md say so.
 group_plan_readers_counts() {
   pl="$root/openspec/changes/use-case-readers-plugins/plan.md"
+  for f in "$root"/openspec/changes/archive/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-use-case-readers-plugins/plan.md; do
+    [ -f "$pl" ] || pl="$f"
+  done
   dg="$root/openspec/changes/archive/2026-12-15-plan-use-case-readers/design.md"
   sum_listed() { grep -m1 -E '^- Where: carat/use_cases/plugins/plugin_host.rb' "$pl" | grep -o -E 'test/[a-z_]+\.rb \([0-9]+\)' | grep -o -E '[0-9]+' | awk '{ n += $1 } END { print n + 0 }'; }
   expect "plan-readers-counts: the per-file list of the plugins plan sums to 99" 0 '^99$' sum_listed

@@ -14,4 +14,7 @@ ok   a request cancelled while the port holds it delivers nothing
 ok   a request cancelled once is refused the second time
 ok   a request cancelled before its tick delivers nothing and the port's task is cancelled
 ok   a plugin holds at most 16 container requests
-plugins_container_requests: 16 passed, 0 failed
+ok   an answer runs the request of its own id for its own plugin alone
+ok   an answer cancels its job on the port under its id
+ok   an answer that stopped runs no request
+plugins_container_requests: 19 passed, 0 failed

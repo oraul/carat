@@ -18,10 +18,10 @@ module Carat
     # Buffers are addressed by id, 0 for the current one.
     # The plugin link has checked that the plugin is enabled.
     class BufferRequests
-      attr_reader :state #: Domain::EditorState
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :registry #: PluginRegistry
-      attr_reader :files #: Ports::FilePort
+      # @rbs @state: Domain::EditorState
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @registry: PluginRegistry
+      # @rbs @files: Ports::FilePort
 
       # @rbs @edits: Array[untyped] # the plugin's edit list of the request being applied, behind a typed reader
 
