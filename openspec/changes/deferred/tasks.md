@@ -14,7 +14,7 @@
 
 ## 3. The socket write (sprint task 4)
 
-- [ ] 3.1 The async port, the fiber runner, and ManualAsync gain wait_writable, and the architecture row with them [sprint 4] (test: make test-one T=test/drivers_fiber_runner_writable.rb)
+- [x] 3.1 The async port, the fiber runner, and ManualAsync gain wait_writable, and the architecture row with them [sprint 4] (test: make test-one T=test/drivers_fiber_runner_writable.rb)
 - [ ] 3.2 SocketChannel's write parks on a full socket and a write outside a task no longer hangs [sprint 4] (test: make test-one T=test/drivers_socket_channel_full.rb)
 
 ## 4. The guard (sprint task 5)
