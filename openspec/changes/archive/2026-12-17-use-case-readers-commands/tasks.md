@@ -29,4 +29,4 @@
 
 ## 5. Verify fixes
 
-- [ ] 5.1 The cache prune is refused by a compile that has ended and is not yet reaped [sprint 4] (test: sh tools/verify_speed_test.sh prune-zombie)
+- [x] 5.1 The cache prune is refused by a compile that has ended and is not yet reaped [sprint 4] (test: sh tools/verify_speed_test.sh prune-zombie)
