@@ -155,6 +155,7 @@ module UseCasesActionsTest
       ["iw is a text object", "textobject.inner_word", :text_object],
       ["the register prefix", "register.select", :register],
       ["visual r reads a character", "visual.replace", :char],
+      ["a search prompt", "search.forward", :search],
       ["a plugin action completes at once", "plugin.hello.greet", :action],
       ["an unknown name completes at once", "nothing.here", :action]
     ]) do |name|

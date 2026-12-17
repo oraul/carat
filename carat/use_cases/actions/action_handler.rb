@@ -23,13 +23,27 @@ module Carat
     # which a locked buffer (a reading view) refuses before the handler
     # runs: false here, overridden by every handler that edits.
     class ActionHandler
-      attr_reader :kind #: Symbol
-      attr_reader :repeat #: bool
+      # @rbs @kind: Symbol
+      # @rbs @repeat: bool
 
       #: (kind: Symbol, repeat: bool) -> void
       def initialize(kind:, repeat:)
         @kind = kind
         @repeat = repeat
+      end
+
+      # Whether the key grammar reads the action as the kind: :motion,
+      # :find, :operator, :text_object, :register, :char, :search, or
+      # :action.
+      #: (Symbol) -> bool
+      def reads_as?(kind)
+        @kind == kind
+      end
+
+      # Whether the action is a change the dot command repeats.
+      #: () -> bool
+      def repeats?
+        @repeat
       end
 
       # Whether the action breaks the insert session: false.
