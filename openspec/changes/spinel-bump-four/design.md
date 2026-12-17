@@ -144,3 +144,18 @@ The baseline of the build-time sprint (task 3.2), taken with `make build-baselin
 | 26bc71e3 | runner | cold | 128 | 799 | 50297 | 88946 | 16690 | 39382 | 99241 | 20675 | 67681673 | 696 | 1548 |
 | 26bc71e3 | runner | warm | 102 | 727 | 46998 | 83124 | 16443 | 36705 | 93729 | 0 | 67681673 | 696 | 1549 |
 | 26bc71e3 | runner | edit | 102 | 798 | 45931 | 83277 | 16350 | 38158 | 93432 | 426 | 67681674 | 696 | 1563 |
+
+## The dated facts at the pin
+
+Each dated fact of docs/spinel-notes.md, rerun at 26bc71e318914867f966ed1af0d9c94d7526c007 (the pin) with a reduced probe compiled by the toolchain of this worktree (`spinel PROBE.rb -o PROBE`, then run), from a scratch directory outside the worktree; the probes of the notes that name a probe were the notes' own shapes, written again, and what each printed is below. Every fact holds as it did at 22c7b3d3, so no note changed in its sense: each says it was rechecked at 26bc71e3 beside the pins before it.
+
+- open3: holds; a probe that requires `open3` and calls `Open3.capture2("echo", "hi")` compiled and printed `hi` and 0, and `spinel-doctor` on it printed `tmpdir.rb:84: warning: unresolved call 'delete' on int receiver`, the warning of 22c7b3d3 and d6d4a5f0, so `lint` keeps refusing the three requires.
+- Symbol#to_s: holds; a probe printed `false` for `:abc.to_s.equal?(:abc.to_s)` and `true` for the same of `name`.
+- String#inspect: holds; a probe printed `"a\xFFb"` for the `inspect` and for the `dump` of `"a\xffb"`.
+- Process.wait: holds; a probe that spawns `sh -c "exit 3"` inside a `Fiber` and calls `Process.wait` printed 3.
+- private_constant: holds; a probe printed -1, the value of its rescue, for the read of `Owner::NAME` from another class (a `NameError` raised) and 7 for `Owner.own`, the same as the toolchain of 22c7b3d3 printed for the same probe.
+- File.file?: holds as the note says since 22c7b3d3; a probe printed `true` for `File.file?` of a FIFO, `false` for `File.stat(path).file?`, and `link` for `File.ftype` of a link, a plain `File.open` of the FIFO beside a thread that wrote after a second waited 1.0 s, a `File.open` with `File::NONBLOCK` and `IO.sysopen` with it answered at once (0.0 s), `File#stat` of a file opened by path printed a size of 4 after its path was replaced by a file of 2 bytes (the opened file's), and the `size` of a file opened by path printed 2 after the path was replaced by a file of 3 bytes.
+- encodings: holds; a probe printed `ArgumentError` for `downcase`, `upcase`, `capitalize`, `split`, `scan`, and `=~` on `"caf\xE9.md"`, 7 for its `length`, 4 for `index(".")` and `rindex(".")`, 1 for `"\xE3\x81ab".index("a")`, `IndexError` for `"é abc".byteindex("a", 1)` and `byterindex`, and 3 from offset 0.
+- sockets: holds; `make test-one T=test/drivers_socket_probe.rb` printed `ok   drivers_socket_probe.rb` and `1/1 passed`, from the test compiled at the pin with 1 widened slot made by Spinel and 8 declared untyped, counted apart, and no warning.
+- threads: holds; a probe of `Ractor.new { 1 }` compiled and printed `NameError` when it ran, `src/builtin_names.c` of the checkout holds the name only in its table of builtin names (and `src/analyze.c`, `src/analyze_cls.c`, and `src/codegen_call.c` in lists of class names), and `docs/limitations.md` still describes the M:N runtime with work stealing, a monitor thread's preemption, a global heap lock for every allocation, and `Fiber.scheduler` always nil.
+- dropped-methods: holds; a probe of a module with a called and a never-called signed class method and a `public_class_method` line, compiled with `-c --warn-widen --strict-rbs`, printed no warning (`Wrote dropped.c` alone).
