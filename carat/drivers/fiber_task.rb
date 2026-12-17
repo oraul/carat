@@ -3,8 +3,8 @@ require_relative "../domain/async_task"
 module Carat
   module Drivers
     # A task the fiber runner holds: its id, the fiber that runs it, whether
-    # it is ready to run, parked on a handle (for good, or until a time), or
-    # asleep until a time, and the handle or the time, whether its fiber ran once, and the time it was submitted; a task submitted
+    # it is ready to run, parked on a handle to read (for good, or until a
+    # time) or to write, or asleep until a time, and the handle or the time, whether its fiber ran once, and the time it was submitted; a task submitted
     # through the port holds its job and, once its run ended, the result.
     class FiberTask < Struct.new(:id, :fiber, :state, :io, :wake_at, :job, :result, :finished, :started, :since, keyword_init: true)
       # @rbs @id: Integer
@@ -29,6 +29,8 @@ module Carat
       # The task waits for its handle to be readable, or for a time, the
       # first to come.
       TIMED = 4
+      # The task waits for its handle to be writable.
+      PARKED_WRITE = 5
 
       # Whether the task has more to run: false once its fiber ended.
       #: () -> bool
@@ -40,6 +42,12 @@ module Carat
       #: () -> bool
       def parked?
         state == PARKED || state == TIMED
+      end
+
+      # Whether the task waits for its handle to be writable.
+      #: () -> bool
+      def parked_write?
+        state == PARKED_WRITE
       end
 
       # Whether the task waits for its handle until a time.
@@ -60,6 +68,15 @@ module Carat
         return if cancelled?
         self.io = handle
         self.state = PARKED
+      end
+
+      # Parks the task on the handle until it can be written; a cancelled
+      # task stays cancelled.
+      #: (IO) -> void
+      def park_write(handle)
+        return if cancelled?
+        self.io = handle
+        self.state = PARKED_WRITE
       end
 
       # Whether the task sleeps until a time.

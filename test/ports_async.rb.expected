@@ -2,6 +2,7 @@ ok   the port's submit is the adapter's
 ok   the port's cancel is the adapter's
 ok   the port's pass is the adapter's
 ok   the port's wait_readable is the adapter's
+ok   the port's wait_writable is the adapter's
 ok   the port's read_all is the adapter's
 ok   the port's sleep is the adapter's
 ok   the port's tick is the adapter's
@@ -19,4 +20,4 @@ ok   a cancelled task is not run and delivers no result
 ok   ids keep counting up
 ok   cancelling an unknown id changes nothing
 ok   the double's waits return at once and it reports no overrun
-ports_async: 21 passed, 0 failed
+ports_async: 22 passed, 0 failed

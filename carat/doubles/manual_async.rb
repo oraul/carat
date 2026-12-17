@@ -100,6 +100,11 @@ module Carat
         nil
       end
 
+      #: (IO) -> void
+      def wait_writable(io)
+        nil
+      end
+
       #: (IO) -> String
       def read_all(io)
         ""

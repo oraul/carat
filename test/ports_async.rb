@@ -58,6 +58,7 @@ module PortsAsyncTest
     t.assert_true(unimplemented { port.cancel(1) }, "the port's cancel is the adapter's")
     t.assert_true(unimplemented { port.pass }, "the port's pass is the adapter's")
     t.assert_true(unimplemented { port.wait_readable(STDIN) }, "the port's wait_readable is the adapter's")
+    t.assert_true(unimplemented { port.wait_writable(STDOUT) }, "the port's wait_writable is the adapter's")
     t.assert_true(unimplemented { port.read_all(STDIN) }, "the port's read_all is the adapter's")
     t.assert_true(unimplemented { port.sleep(0.0) }, "the port's sleep is the adapter's")
     t.assert_true(unimplemented { port.tick(0.0) }, "the port's tick is the adapter's")

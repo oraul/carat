@@ -51,6 +51,14 @@ module Carat
         raise NotImplementedError, "AsyncPort#wait_readable"
       end
 
+      # Parks the task until the handle can be written, so a write to a full
+      # socket waits without a turn of the loop per try; called outside a
+      # task it returns at once.
+      #: (IO) -> void
+      def wait_writable(io)
+        raise NotImplementedError, "AsyncPort#wait_writable"
+      end
+
       # Reads the handle to its end without blocking, parking while nothing
       # can be read, and returns what it read, a String.
       #: (IO) -> String

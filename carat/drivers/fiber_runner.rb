@@ -161,6 +161,14 @@ module Carat
         nil
       end
 
+      #: (IO) -> void
+      def wait_writable(io)
+        return if @current == 0
+        @tasks[@at].park_write(io)
+        Fiber.yield
+        nil
+      end
+
       # Reads READ_CHUNK bytes at a time and passes after each, so a source
       # that is always readable still lets the loop turn.
       #: (IO) -> String
@@ -329,20 +337,24 @@ module Carat
 
       # Waits for at most timeout seconds, none when a task is ready to run
       # again and no longer than the next timer: on the parked handles with
-      # IO.select, waking the tasks whose handle can be read or was closed,
-      # or, when none is parked, asleep on the clock.
+      # IO.select, waking the tasks whose handle can be read (written, for a
+      # task parked on a write) or was closed, or, when none is parked, asleep
+      # on the clock.
       #: (Float) -> void
       def wait(timeout)
         handles = []
+        writes = []
         i = 0
         while i < @tasks.length
           task = @tasks[i]
           i += 1
-          next unless task.parked?
+          next unless task.parked? || task.parked_write?
           handle = task.io
           next if handle.nil?
           if handle.closed?
             task.wake
+          elsif task.parked_write?
+            writes << handle
           else
             handles << handle
           end
@@ -355,20 +367,25 @@ module Carat
         limit = ready? ? 0.0 : timeout
         due = next_timer
         limit = due if due >= 0.0 && due < limit
-        if handles.empty?
+        if handles.empty? && writes.empty?
           @clock.sleep(limit) if limit > 0.0
           return
         end
-        found = IO.select(handles, nil, nil, limit)
+        found = IO.select(handles, writes.empty? ? nil : writes, nil, limit)
         return if found.nil?
         readable = found[0]
+        writable = found[1]
         i = 0
         while i < @tasks.length
           task = @tasks[i]
           i += 1
-          next unless task.parked?
           handle = task.io
-          task.wake if !handle.nil? && readable.include?(handle)
+          next if handle.nil?
+          if task.parked_write?
+            task.wake if writable.include?(handle)
+          elsif task.parked?
+            task.wake if readable.include?(handle)
+          end
         end
       end
 
