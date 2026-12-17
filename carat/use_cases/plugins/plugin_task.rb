@@ -1,5 +1,6 @@
 require_relative "../../domain/async_task"
 require_relative "../../ports/async_port"
+require_relative "plugin_router"
 require_relative "program_read"
 require_relative "task_requests"
 
@@ -14,13 +15,11 @@ module Carat
     # applies the result, on the editor thread, the task hands it to the
     # requests, which deliver it to the owner.
     class PluginTask < Domain::AsyncTask
-      attr_reader :plugin_name #: String
-      attr_reader :kind #: String
-      attr_reader :milliseconds #: Integer
-      attr_accessor :task_id #: Integer
-      # Why the task failed, "" when it did not; set by run.
-      attr_reader :failure #: String
-
+      # @rbs @plugin_name: String
+      # @rbs @kind: String
+      # @rbs @milliseconds: Integer
+      # @rbs @task_id: Integer
+      # @rbs @failure: String
       # @rbs @label: String
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @requests: TaskRequests
@@ -47,6 +46,40 @@ module Carat
       #: () -> String
       def owner
         @plugin_name
+      end
+
+      # Whether the plugin of that name submitted the task.
+      #: (String) -> bool
+      def owned_by?(name)
+        @plugin_name == name
+      end
+
+      # Whether the task is the plugin's own, under the id.
+      #: (Integer, String) -> bool
+      def matches?(id, name)
+        @task_id == id && @plugin_name == name
+      end
+
+      # The task was submitted under the id: its result is told under it.
+      #: (Integer) -> void
+      def numbered(id)
+        @task_id = id
+        nil
+      end
+
+      # Cancels the task on the port, under the id it was given.
+      #: (Ports::AsyncPort) -> void
+      def cancelled_on(port)
+        port.cancel(@task_id)
+        nil
+      end
+
+      # Tells the plugin that submitted the task how it ended, with the
+      # text it answered, or why it failed.
+      #: (PluginRouter, String) -> void
+      def report_to(router, text)
+        router.task_result(@plugin_name, @task_id, text, @failure)
+        nil
       end
 
       # What the task is called in the port's list.
@@ -84,12 +117,13 @@ module Carat
 
       private
 
-      # Reads the program, noting why it failed.
+      # Reads the program, noting in @failure why it failed, "" when it did
+      # not.
       #: () -> String
       def program
-        text = @read.read(@argv, @environment)
-        @failure = @read.failure
-        text
+        answer = @read.read(@argv, @environment)
+        @failure = answer.failure
+        answer.text
       end
     end
   end

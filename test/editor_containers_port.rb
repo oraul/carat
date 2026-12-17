@@ -45,6 +45,12 @@ module EditorContainersPortTest
     # Scenario "The assembly shares the one port".
     t.assert_equal(true, h.assembly.containers.equal?(h.containers), "the assembly's container port is the harness's one object")
 
+    # The window requests the container requests open logs through hold
+    # the one file port and the one buffer list; the assembly's ledger
+    # answers them, the requests have no reader to ask.
+    w = h.assembly.wiring
+    t.assert_equal([true, true, true], [w.held("window_requests", "files").equal?(h.files), w.held("window_requests", "buffers").equal?(w.held("container_requests", "buffers")), w.held("window_requests", "registry").equal?(h.assembly.registry)], "the container requests' windows hold the one file port, buffer list, and registry")
+
     # Scenario "A slow container tool leaves keys handled and frames drawn":
     # a request the double holds is not answered at a tick, and keys and
     # frames go on.

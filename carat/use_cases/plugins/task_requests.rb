@@ -71,7 +71,7 @@ module Carat
       #: (PluginTask, String) -> void
       def deliver(job, text)
         @running.release(job)
-        @router.task_result(job.plugin_name, job.task_id, text, job.failure)
+        job.report_to(@router, text)
         @events.flush
       end
 

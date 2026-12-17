@@ -45,8 +45,8 @@ module AdaptersAssemblyTest
       ["close_window", w.held("close_window", "buffers")], ["close_other_windows", w.held("close_other_windows", "buffers")], ["split_window", w.held("split_window", "buffers")],
       ["open_side_window", w.held("open_side_window", "buffers")], ["toggle_slot", w.held("toggle_slot", "buffers")], ["open_tab", w.held("open_tab", "buffers")], ["close_tab", w.held("close_tab", "buffers")],
       ["close_other_tabs", w.held("close_other_tabs", "buffers")], ["rename_path", w.held("rename_path", "buffers")], ["delete_path", w.held("delete_path", "buffers")],
-      ["registry", host.registry.buffers], ["events", host.events.buffers], ["buffer_requests", host.buffer_requests.buffers],
-      ["window_requests", host.window_requests.buffers], ["list_buffers", w.held("list_buffers", "buffers")], ["switch_buffer", w.held("switch_buffer", "buffers")],
+      ["registry", w.held("registry", "buffers")], ["events", w.held("events", "buffers")], ["git_requests", w.held("git_requests", "buffers")], ["buffer_requests", w.held("buffer_requests", "buffers")],
+      ["window_requests", w.held("window_requests", "buffers")], ["container_requests", w.held("container_requests", "buffers")], ["list_buffers", w.held("list_buffers", "buffers")], ["switch_buffer", w.held("switch_buffer", "buffers")],
       ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", a.arrange_view.buffers], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", a.pin_hover.buffers], ["toggle_reading", a.toggle_reading.buffers]
     ]), "the buffer list")
     t.assert_equal([], strangers(a.completion_menu, [
@@ -93,11 +93,11 @@ module AdaptersAssemblyTest
       ["close_window", w.held("close_window", "tabs")], ["split_window", w.held("split_window", "tabs")], ["open_side_window", w.held("open_side_window", "tabs")],
       ["open_tab", w.held("open_tab", "tabs")], ["close_tab", w.held("close_tab", "tabs")], ["close_other_tabs", w.held("close_other_tabs", "tabs")],
       ["close_other_windows", w.held("close_other_windows", "tabs")], ["list_buffers", w.held("list_buffers", "tabs")], ["delete_buffer", w.held("delete_buffer", "tabs")],
-      ["switch_tab", w.held("switch_tab", "tabs")], ["registry", host.registry.tabs], ["events", host.events.tabs], ["window_requests", host.window_requests.tabs]
+      ["switch_tab", w.held("switch_tab", "tabs")], ["registry", w.held("registry", "tabs")], ["events", w.held("events", "tabs")], ["window_requests", w.held("window_requests", "tabs")]
     ]), "the tab list")
     t.assert_equal([], strangers(a.state, [
-      ["host", host.state], ["registry", host.registry.state], ["events", host.events.state],
-      ["buffer_requests", host.buffer_requests.state], ["window_requests", host.window_requests.state], ["ui_requests", host.ui_requests.state]
+      ["registry", w.held("registry", "state")], ["events", w.held("events", "state")],
+      ["buffer_requests", w.held("buffer_requests", "state")], ["window_requests", w.held("window_requests", "state")], ["ui_requests", w.held("ui_requests", "state")], ["git_requests", w.held("git_requests", "state")]
     ]), "the editor state")
     t.assert_equal([], strangers(a.registers, [
       ["operate", a.operate.registers], ["put_register", a.put_register.registers], ["delete_selection", w.held("delete_selection", "registers")],
@@ -112,10 +112,10 @@ module AdaptersAssemblyTest
     ]), "the last change")
     t.assert_equal([], strangers(a.buffers.feed, [["dispatcher", a.dispatcher.feed]]), "the buffer feed")
     t.assert_equal([], strangers(a.last_find, [["move", a.move.last_find], ["operate", a.operate.last_find]]), "the last find")
-    t.assert_equal([], strangers(a.keymap, [["handle_key", a.handle_key.keymap], ["registry", host.registry.keymap]]), "the keymap")
-    t.assert_equal([], strangers(a.input, [["handle_key", a.handle_key.input], ["controller", a.controller.input], ["frame_presenter", a.frame_presenter.input], ["ui_requests", host.ui_requests.input]]), "the input state")
+    t.assert_equal([], strangers(a.keymap, [["handle_key", a.handle_key.keymap], ["registry", w.held("registry", "keymap")]]), "the keymap")
+    t.assert_equal([], strangers(a.input, [["handle_key", a.handle_key.input], ["controller", a.controller.input], ["frame_presenter", a.frame_presenter.input], ["ui_requests", w.held("ui_requests", "input")]]), "the input state")
     t.assert_equal([], strangers(a.plugin_ui, [
-      ["host", host.plugin_ui], ["registry", host.registry.plugin_ui], ["ui_requests", host.ui_requests.plugin_ui],
+      ["host", w.held("plugins", "plugin_ui")], ["registry", w.held("registry", "plugin_ui")], ["ui_requests", w.held("ui_requests", "plugin_ui")],
       ["enter_command_line", a.enter_command_line.plugin_ui], ["cancel_command_line", a.cancel_command_line.plugin_ui],
       ["execute_command_line", a.execute_command_line.plugin_ui], ["frame_presenter", a.frame_presenter.plugin_ui], ["status_bar", a.frame_presenter.status_bar.plugin_ui], ["recall_history", a.recall_history.plugin_ui], ["handle_key", a.handle_key.plugin_ui]
     ]), "the plugin UI state")
@@ -128,14 +128,14 @@ module AdaptersAssemblyTest
     action = a.actions.find("plugin.hello.greet")
     command = a.commands.find("Hello")
     t.assert_equal([true, true], [action.is_a?(Carat::UseCases::PluginActionHandler), command.is_a?(Carat::UseCases::PluginCommandHandler)], "the plugin handlers are registered")
-    t.assert_equal([], strangers(a.runner, [["execute_command_line", a.execute_command_line.runner], ["ui_requests", host.ui_requests.runner], ["global_command", w.held("global_command", "runner")]]), "the command runner")
+    t.assert_equal([], strangers(a.runner, [["execute_command_line", a.execute_command_line.runner], ["ui_requests", w.held("ui_requests", "runner")], ["global_command", w.held("global_command", "runner")]]), "the command runner")
     t.assert_true(a.runner.is_a?(Carat::UseCases::ExecuteEx), "the command runner is the ex runner")
-    t.assert_equal([], strangers(a.open_file, [["split_window", w.held("split_window", "open_file")], ["open_tab", w.held("open_tab", "open_file")]]), "the open file use case")
-    t.assert_equal([], strangers(a.open_side_window, [["window_requests", host.window_requests.open_side_window]]), "the open side window use case")
-    t.assert_equal([], strangers(a.split_window, [["window_requests", host.window_requests.split_window], ["pin_hover", a.pin_hover.split_window]]), "the split window use case")
-    t.assert_equal([], strangers(a.open_tab, [["window_requests", host.window_requests.open_tab]]), "the open tab use case")
+    t.assert_equal([], strangers(a.open_file, [["split_window", w.held("split_window", "open_file")], ["open_tab", w.held("open_tab", "open_file")], ["window_requests", w.held("window_requests", "open_file")]]), "the open file use case")
+    t.assert_equal([], strangers(a.open_side_window, [["window_requests", w.held("window_requests", "open_side_window")]]), "the open side window use case")
+    t.assert_equal([], strangers(a.split_window, [["window_requests", w.held("window_requests", "split_window")], ["pin_hover", a.pin_hover.split_window]]), "the split window use case")
+    t.assert_equal([], strangers(a.open_tab, [["window_requests", w.held("window_requests", "open_tab")]]), "the open tab use case")
     t.assert_equal([], strangers(a.tabs, [["open_float", w.held("open_float", "tabs")], ["close_float", w.held("close_float", "tabs")]]), "the float use cases hold the tab list")
-    t.assert_equal([], strangers(a.probe_path, [["plugin_host", host.probe_path], ["open_file", w.held("open_file", "probe_path")], ["make_path", w.held("make_path", "probe_path")], ["rename_path", w.held("rename_path", "probe_path")], ["delete_path", w.held("delete_path", "probe_path")], ["file_requests", host.file_requests.probe_path]]), "the file operations")
+    t.assert_equal([], strangers(a.probe_path, [["open_file", w.held("open_file", "probe_path")], ["make_path", w.held("make_path", "probe_path")], ["rename_path", w.held("rename_path", "probe_path")], ["delete_path", w.held("delete_path", "probe_path")], ["file_requests", w.held("file_requests", "probe_path")]]), "the file operations")
     t.assert_equal([], strangers(a.resolve_inside, [["make_path", w.held("make_path", "resolve_inside")], ["rename_path", w.held("rename_path", "resolve_inside")], ["delete_path", w.held("delete_path", "resolve_inside")]]), "the containment check of the file operations")
     t.assert_equal([], strangers(a.handle_key, [["controller", a.controller.handle_key], ["normal_command_handler", w.held("normal_command_handler", "handle_key")]]), "the key handler")
     t.assert_equal([], strangers(a.last_substitute, [["substitute_lines", w.held("substitute_lines", "last_substitute")], ["global_command", w.held("global_command", "last_substitute")], ["find_match", w.held("find_match", "last_substitute")], ["preview_search", w.held("preview_search", "last_substitute")], ["set_command_handler", w.held("set_command_handler", "last_substitute")]]), "the last substitute, in the substitute, the global, and the searches")
@@ -183,7 +183,7 @@ module AdaptersAssemblyTest
     t.assert_equal([true, true, true, true], [a.handle_key.hide_key_hints.equal?(a.hide_key_hints), w.held("show_key_hints", "hide_key_hints").equal?(a.hide_key_hints), a.handle_key.follow_palette.equal?(a.follow_palette), a.controller.show_key_hints.equal?(a.show_key_hints)], "the key handler and the key hints hold the one HideKeyHints, the key handler the one FollowPalette, the input controller the one ShowKeyHints")
     t.assert_equal([], strangers(a.keymap, [["show_key_hints", w.held("show_key_hints", "keymap")], ["open_palette", w.held("open_palette", "keymap")]]), "the keymap, in the key hints and the palette")
     t.assert_equal([], strangers(a.input, [["show_key_hints", w.held("show_key_hints", "input")]]), "the input state, in the key hints")
-    t.assert_equal([], strangers(a.tasks, [["controller", a.controller.tasks]]), "the async port, in the input controller")
+    t.assert_equal([], strangers(a.tasks, [["controller", a.controller.tasks], ["task_requests", w.held("task_requests", "tasks")], ["git_requests", w.held("git_requests", "tasks")], ["container_requests", w.held("container_requests", "tasks")]]), "the async port, in the input controller")
     t.assert_equal([], strangers(a.plugins, [["show_key_hints", w.held("show_key_hints", "plugins")], ["open_palette", w.held("open_palette", "plugins")]]), "the plugin host, in the key hints and the palette")
     t.assert_equal([], strangers(a.commands, [["open_palette", w.held("open_palette", "commands")]]), "the ex table, in the palette")
     t.assert_equal([], strangers(a.plugin_ui, [["open_palette", w.held("open_palette", "plugin_ui")]]), "the plugin UI, in the palette")
@@ -210,17 +210,35 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.notices, [["controller", a.controller.notices], ["float_painter", a.frame_presenter.float_painter.notices], ["services", a.services.notices]]), "the notifications")
     t.assert_equal([true, true], [a.notices.message_history.equal?(a.message_history), a.state.message_history.equal?(a.message_history)], "the notifications and the state keep the one message history")
     t.assert_equal([], strangers(a.arrange_view, [["handle_key", a.handle_key.arrange_view]]), "the arrange view use case")
-    t.assert_equal([], strangers(a.plugins.syntax, [["highlight_view", a.highlight_view.syntax], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
+    t.assert_equal([], strangers(a.syntax, [["highlight_view", a.highlight_view.syntax], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
     t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", a.show_completion.show_docs.format_docs], ["format_reading", a.format_reading.format_docs]]), "the one documentation formatter")
-    t.assert_equal([], strangers(a.plugins.registry, [["plugin_syntax", a.plugins.syntax.registry]]), "the plugin registry, in the tokenizer part")
+    t.assert_equal([], strangers(a.registry, [["plugin_syntax", w.held("syntax", "registry")]]), "the plugin registry, in the tokenizer part")
+
+    # The plugin host holds the parts the assembly builds for it, one
+    # instance each, and the parts that share them hold the same ones.
+    t.assert_equal([], strangers(a.registry, [["plugin_host", w.held("plugins", "registry")], ["events", w.held("events", "registry")], ["buffer_requests", w.held("buffer_requests", "registry")], ["window_requests", w.held("window_requests", "registry")], ["ui_requests", w.held("ui_requests", "registry")]]), "the plugin registry, in the host and the request families")
+    t.assert_equal([], strangers(a.events, [["plugin_host", w.held("plugins", "events")], ["task_requests", w.held("task_requests", "events")], ["git_requests", w.held("git_requests", "events")], ["container_requests", w.held("container_requests", "events")]]), "the plugin events, in the host and the request families")
+    t.assert_equal([], strangers(a.buffer_requests, [["plugin_host", w.held("plugins", "buffer_requests")]]), "the plugin buffer requests, in the host")
+    t.assert_equal([], strangers(a.window_requests, [["plugin_host", w.held("plugins", "window_requests")], ["container_requests", w.held("container_requests", "windows")]]), "the plugin window requests, in the host and the container requests")
+    t.assert_equal([], strangers(a.file_requests, [["plugin_host", w.held("plugins", "file_requests")], ["task_requests", w.held("task_requests", "programs")], ["git_requests", w.held("git_requests", "programs")]]), "the plugin file requests, in the host, the task requests, and the git requests")
+    t.assert_equal([], strangers(a.ui_requests, [["plugin_host", w.held("plugins", "ui_requests")]]), "the plugin UI requests, in the host")
+    t.assert_equal([], strangers(a.task_requests, [["plugin_host", w.held("plugins", "task_requests")]]), "the plugin task requests, in the host")
+    t.assert_equal([], strangers(a.git_requests, [["plugin_host", w.held("plugins", "git_requests")]]), "the plugin git requests, in the host")
+    t.assert_equal([], strangers(a.container_requests, [["plugin_host", w.held("plugins", "container_requests")]]), "the plugin container requests, in the host")
+    t.assert_equal([], strangers(a.make_path, [["file_requests", w.held("file_requests", "make_path")]]), "the make path use case, in the file requests")
+    t.assert_equal([], strangers(a.rename_path, [["file_requests", w.held("file_requests", "rename_path")]]), "the rename path use case, in the file requests")
+    t.assert_equal([], strangers(a.delete_path, [["file_requests", w.held("file_requests", "delete_path")]]), "the delete path use case, in the file requests")
+    t.assert_equal([], strangers(a.open_float, [["window_requests", w.held("window_requests", "open_float")]]), "the open float use case, in the plugin window requests")
+    t.assert_equal([], strangers(a.close_float, [["window_requests", w.held("window_requests", "close_float")]]), "the close float use case, in the plugin window requests")
 
     # Each port is one instance too.
     t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["format_reading", a.format_reading.terminal]]), "the terminal port")
     t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", a.dispatcher.clock], ["walk_history", w.held("walk_history", "clock")], ["list_undo", w.held("list_undo", "clock")], ["services", a.services.clock]]), "the clock port")
     t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", w.held("open_file", "files")], ["complete_command_line", a.complete_command_line.files], ["save_file", w.held("save_file", "files")], ["probe_path", w.held("probe_path", "files")], ["make_path", w.held("make_path", "files")],
-      ["resolve_inside", w.held("resolve_inside", "files")], ["rename_path", w.held("rename_path", "files")], ["delete_path", w.held("delete_path", "files")], ["file_requests", host.file_requests.files],
-      ["ui_requests", host.ui_requests.files], ["window_requests", host.window_requests.files]]), "the file port")
-    t.assert_equal([], strangers(h.processes, [["assembly", a.processes], ["services", a.services.processes], ["plugin file requests", a.plugins.file_requests.processes]]), "the process port, in the services and the plugin file requests")
+      ["resolve_inside", w.held("resolve_inside", "files")], ["rename_path", w.held("rename_path", "files")], ["delete_path", w.held("delete_path", "files")], ["file_requests", w.held("file_requests", "files")], ["plugin_host", w.held("plugins", "files")], ["git_requests", w.held("git_requests", "files")],
+      ["ui_requests", w.held("ui_requests", "files")], ["window_requests", w.held("window_requests", "files")], ["buffer_requests", w.held("buffer_requests", "files")]]), "the file port")
+    t.assert_equal([], strangers(h.containers, [["assembly", a.containers], ["plugin container requests", w.held("container_requests", "containers")]]), "the container port, in the plugin container requests")
+    t.assert_equal([], strangers(h.processes, [["assembly", a.processes], ["services", a.services.processes], ["plugin file requests", w.held("file_requests", "processes")], ["plugin task requests", w.held("task_requests", "processes")], ["plugin git requests", w.held("git_requests", "processes")]]), "the process port, in the services and the plugin requests")
     t.assert_equal([], strangers(h.messages, [["assembly", a.messages], ["services", a.services.messages]]), "the message queue port")
     t.assert_equal([], strangers(a.services, [["controller", a.controller.services], ["save_file", w.held("save_file", "services")], ["lsp_start_command_handler", w.held("lsp_start_command_handler", "services")], ["lsp_restart_command_handler", w.held("lsp_restart_command_handler", "services")]]), "the language services")
     t.assert_equal([], strangers(a.status_slots, [["services", a.services.slots]]), "the status slots, in the language services")

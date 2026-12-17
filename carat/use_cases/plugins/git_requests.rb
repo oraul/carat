@@ -1,6 +1,7 @@
 require_relative "../../plugin_api"
 require_relative "../../domain/async_task"
 require_relative "../../domain/editor_state"
+require_relative "../../domain/buffer_list"
 require_relative "../../ports/async_port"
 require_relative "../../ports/process_port"
 require_relative "plugin_router"
@@ -45,19 +46,23 @@ module Carat
       # @rbs @state: Domain::EditorState
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
+      # @rbs @buffers: Domain::BufferList
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @processes: Ports::ProcessPort
+      # @rbs @files: Ports::FilePort
       # @rbs @programs: FileRequests
       # @rbs @commit: CommitListener?
       # @rbs @transport: CommitListener?
 
-      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, processes: Ports::ProcessPort, programs: FileRequests) -> void
-      def initialize(state:, router:, events:, tasks:, processes:, programs:)
+      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, buffers: Domain::BufferList, tasks: Ports::AsyncPort, processes: Ports::ProcessPort, files: Ports::FilePort, programs: FileRequests) -> void
+      def initialize(state:, router:, events:, buffers:, tasks:, processes:, files:, programs:)
         @state = state
         @router = router
         @events = events
+        @buffers = buffers
         @tasks = tasks
         @processes = processes
+        @files = files
         @programs = programs
         @commit = nil
         @transport = nil
@@ -76,7 +81,7 @@ module Carat
         listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git commit", refresh: false)
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: commit_words(message.dup), environment: environment)
         id = @tasks.submit(job)
-        listener.job_id = id
+        listener.numbered(id)
         @commit = listener
         listener.line(NOTE)
         PluginApi::Response.success("", id)
@@ -96,7 +101,7 @@ module Carat
         listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git #{word}", refresh: true)
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: transport_words(word), environment: transport_environment)
         id = @tasks.submit(job)
-        listener.job_id = id
+        listener.numbered(id)
         @transport = listener
         PluginApi::Response.success("", id)
       end
@@ -107,11 +112,11 @@ module Carat
       # of the response is how many buffers were marked.
       #: (Array[String]) -> PluginApi::Response
       def mark_changed(paths)
-        here = @programs.files.cwd
+        here = @files.cwd
         wanted = [""]
         wanted.clear
         paths.each { |path| wanted << PluginApi::Paths.absolute(here, path) }
-        list = @events.buffers
+        list = @buffers
         marked = 0
         i = 0
         while i < list.count
@@ -133,7 +138,7 @@ module Carat
       #: (String, Integer) -> PluginApi::Response
       def cancel(name, id)
         running = @transport
-        return PluginApi::Response.failure("No task #{id}") if running.nil? || running.done? || running.job_id != id || !running.owned_by?(name)
+        return PluginApi::Response.failure("No task #{id}") if running.nil? || !running.runs?(id, name)
         @tasks.cancel(id)
         running.stop
         PluginApi::Response.success("", 0)
@@ -143,7 +148,7 @@ module Carat
       #: (String, Integer) -> bool
       def transport?(name, id)
         running = @transport
-        !running.nil? && !running.done? && running.job_id == id && running.owned_by?(name)
+        !running.nil? && running.runs?(id, name)
       end
 
       private

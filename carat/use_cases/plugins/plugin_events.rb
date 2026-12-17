@@ -26,10 +26,9 @@ module Carat
       MAX_ROUNDS = 8
       private_constant :MAX_ROUNDS
 
-      attr_reader :state #: Domain::EditorState
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :tabs #: Domain::TabList
-
+      # @rbs @state: Domain::EditorState
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @tabs: Domain::TabList
       # @rbs @registry: PluginRegistry
       # @rbs @queue: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @round: Array[untyped] # the round being delivered, behind a typed reader

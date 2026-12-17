@@ -102,10 +102,25 @@ ok   the arrange view use case
 ok   the plugins as tokenizers
 ok   the one documentation formatter
 ok   the plugin registry, in the tokenizer part
+ok   the plugin registry, in the host and the request families
+ok   the plugin events, in the host and the request families
+ok   the plugin buffer requests, in the host
+ok   the plugin window requests, in the host and the container requests
+ok   the plugin file requests, in the host, the task requests, and the git requests
+ok   the plugin UI requests, in the host
+ok   the plugin task requests, in the host
+ok   the plugin git requests, in the host
+ok   the plugin container requests, in the host
+ok   the make path use case, in the file requests
+ok   the rename path use case, in the file requests
+ok   the delete path use case, in the file requests
+ok   the open float use case, in the plugin window requests
+ok   the close float use case, in the plugin window requests
 ok   the terminal port
 ok   the clock port
 ok   the file port
-ok   the process port, in the services and the plugin file requests
+ok   the container port, in the plugin container requests
+ok   the process port, in the services and the plugin requests
 ok   the message queue port
 ok   the language services
 ok   the status slots, in the language services
@@ -118,4 +133,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 120 passed, 0 failed
+adapters_assembly: 135 passed, 0 failed

@@ -28,7 +28,7 @@ module UseCasesPluginFloatsTest
     h.terminal.colors = colors
     h.terminal.no_color = plain
     h.open("a.txt")
-    h.plugins.window_requests.float_frame("test", true).step
+    h.assembly.window_requests.float_frame("test", true).step
   end
 
   # Opens a float as the plugin "test", entered or not; answers the
@@ -36,14 +36,14 @@ module UseCasesPluginFloatsTest
   #: (Carat::Doubles::EditorHarness, bool) -> Integer
   def self.open(h, enter)
     options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 2, width: 10, border: true, title: "", z: 50, enter: enter, wrap: false)
-    h.plugins.window_requests.open_float("test", options, ["alpha", "beta"]).window
+    h.assembly.window_requests.open_float("test", options, ["alpha", "beta"]).window
   end
 
   # The window id of the plugin's unlisted float the request helper finds
   # for the plugin and id, -1 for none.
   #: (Carat::Doubles::EditorHarness, String, Integer) -> Integer
   def self.found(h, name, id)
-    float = h.plugins.window_requests.unlisted_float(name, id)
+    float = h.assembly.window_requests.unlisted_float(name, id)
     float.nil? ? -1 : float.window.id
   end
 
@@ -63,7 +63,7 @@ module UseCasesPluginFloatsTest
 
     # A float switched to a buffer of the list is not an unlisted float.
     h = editor
-    h.plugins.window_requests.open_scratch("test", "notes", "left", 20, ["scratch"], nil)
+    h.assembly.window_requests.open_scratch("test", "notes", "left", 20, ["scratch"], nil)
     scratch = h.assembly.buffers.scratch_for("test", "notes")
     id = open(h, true)
     h.assembly.buffers.load(scratch)

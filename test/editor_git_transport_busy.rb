@@ -171,6 +171,17 @@ module EditorGitTransportBusyTest
     t.assert_equal([[0, BUSY, true], true], second(" gp"), "<leader>gp is refused the same way")
     t.assert_equal([[0, BUSY, true], true], second(" gl"), "<leader>gl is refused the same way")
 
+    # The listener of a job is given its id once and says itself whether it
+    # is the running job of an id for an owner: the cancel and the busy
+    # check of the git requests ask it, and read no id off it.
+    a = r.assembly
+    router = Carat::UseCases::PluginRouter.new(state: a.state, registry: a.registry, plugin_ui: a.plugin_ui)
+    listener = Carat::UseCases::CommitListener.new(state: a.state, router: router, events: a.events, owner: "git", label: "git push", refresh: true)
+    listener.numbered(3)
+    t.assert_equal([true, false, false], [listener.runs?(3, "git"), listener.runs?(3, "other"), listener.runs?(4, "git")], "a listener runs the job of its own id for its own plugin alone")
+    listener.stop
+    t.assert_equal(false, listener.runs?(3, "git"), "a listener that stopped runs no job")
+
     t.finish
   end
 end

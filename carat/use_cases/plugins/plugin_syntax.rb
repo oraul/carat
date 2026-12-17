@@ -20,10 +20,9 @@ module Carat
     class PluginSyntax
       include Guarded
 
-      attr_reader :registry #: PluginRegistry
-      attr_reader :tokens #: Array[Integer]
-
+      # @rbs @registry: PluginRegistry
       # @rbs @text: String
+      # @rbs @tokens: Array[Integer]
       # @rbs @end_state: Integer
 
       #: (registry: PluginRegistry) -> void
@@ -91,6 +90,14 @@ module Carat
           i += 3
         end
         copy
+      end
+
+      private
+
+      # The concern's reader.
+      #: () -> PluginRegistry
+      def registry
+        @registry
       end
     end
   end

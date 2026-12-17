@@ -28,7 +28,7 @@ module EditorFloatWrapMenuTest
   #: (Carat::Doubles::EditorHarness, bool) -> Integer
   def self.open(h, wrap)
     options = API::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 3, width: 12, border: true, title: "", z: 50, enter: false, wrap: wrap)
-    response = h.plugins.window_requests.open_float("test", options, ["  alpha", "  beta", "  gamma"])
+    response = h.assembly.window_requests.open_float("test", options, ["  alpha", "  beta", "  gamma"])
     h.redraw
     response.window
   end
@@ -51,18 +51,18 @@ module EditorFloatWrapMenuTest
     id = open(h, true)
     float = h.state.tab.floats.at(0)
     count = float.style_count
-    refused = h.plugins.window_requests.style_float("test", id, 1, ints([]))
+    refused = h.assembly.window_requests.style_float("test", id, 1, ints([]))
     t.assert_equal([false, REFUSAL, -1, count], [refused.ok, refused.message, float.selected, float.style_count], "A wrapping float refuses a selected row and keeps its style")
 
     # Scenario: A wrapping float keeps its spans.
-    styled = h.plugins.window_requests.style_float("test", id, -1, ints([0, 2, 5, match]))
+    styled = h.assembly.window_requests.style_float("test", id, -1, ints([0, 2, 5, match]))
     t.assert_equal([true, -1, count + 1], [styled.ok, float.selected, float.style_count], "A wrapping float takes -1 and spans")
 
     # Scenario: A float without wrap keeps its selected row.
     h = editor
     id = open(h, false)
     float = h.state.tab.floats.at(0)
-    kept = h.plugins.window_requests.style_float("test", id, 1, ints([]))
+    kept = h.assembly.window_requests.style_float("test", id, 1, ints([]))
     t.assert_equal([true, 1], [kept.ok, float.selected], "A float without wrap takes a selected row as before")
 
     t.finish
