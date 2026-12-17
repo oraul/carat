@@ -1107,6 +1107,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_text_objects.rb`
 - `test/use_cases_actions.rb`
 - `test/adapters_input_controller_background.rb`
+- `test/adapters_task_failure_notice.rb`
 - `test/domain_keymap_scopes.rb`
 - `test/domain_keymap_known.rb`
 - `test/domain_keymap_values.rb`

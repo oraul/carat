@@ -16,6 +16,7 @@ require_relative "../adapters_float_count"
 require_relative "../adapters_gateway_candidates"
 require_relative "../adapters_hover"
 require_relative "../adapters_input_controller_background"
+require_relative "../adapters_task_failure_notice"
 require_relative "../adapters_key_decoder_split"
 require_relative "../adapters_message_type"
 require_relative "../adapters_notice_wrap"
@@ -131,6 +132,7 @@ module RunnerShard3
     when "adapters_gateway_candidates" then AdaptersGatewayCandidatesTest.main
     when "adapters_hover" then AdaptersHoverTest.main
     when "adapters_input_controller_background" then AdaptersInputControllerBackgroundTest.main
+    when "adapters_task_failure_notice" then AdaptersTaskFailureNoticeTest.main
     when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
     when "adapters_message_type" then AdaptersMessageTypeTest.main
     when "adapters_notice_wrap" then AdaptersNoticeWrapTest.main

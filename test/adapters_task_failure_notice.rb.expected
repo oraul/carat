@@ -1,0 +1,10 @@
+ok   a pump with no failure raises nothing
+ok   a failure changes what the screen shows
+ok   the failure is one error notification, kept in the messages
+ok   the notification is raised once
+ok   another failure raises none before the tasks are opened
+ok   the text just told is never told twice
+ok   a failure after the tasks were opened changes the screen
+ok   a failure with another text is told once the tasks were opened
+ok   the text is cleaned of control characters before it is shown
+adapters_task_failure_notice: 9 passed, 0 failed
