@@ -26,3 +26,7 @@
 - [x] 4.2 Handler ledger records are the assembly's own variable, so the :s, &, :g, :v, :d and similar guard rows always pass (finding: Handler ledger records are the assembly's own variable, so the :s, &, :g, :v, :d and similar guard rows always pass) [review] (test: make test-one T=test/lint.rb)
 - [x] 4.3 The review test reads the design at a path that archiving moves (finding: The review test reads the design at a path that archiving moves) [review] (test: make test-one T=test/docs_action_kinds_review.rb)
 - [x] 4.4 The review test names the archive path with a fixed date, so archiving on another day breaks it (finding: The review test names the archive path with a fixed date, so archiving on another day breaks it) [review] (test: make test-one T=test/docs_action_kinds_path_review.rb)
+
+## 5. Verify fixes
+
+- [ ] 5.1 The cache prune is refused by a compile that has ended and is not yet reaped [sprint 4] (test: sh tools/verify_speed_test.sh prune-zombie)
