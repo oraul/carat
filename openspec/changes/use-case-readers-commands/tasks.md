@@ -23,3 +23,5 @@
 ## 4. Review findings
 
 - [x] 4.1 design lists six grammar kinds where ActionTable::GRAMMAR_KINDS holds seven, :search missing (finding: design lists six grammar kinds where ActionTable::GRAMMAR_KINDS holds seven, :search missing) [review] (test: make test-one T=test/docs_action_kinds_review.rb)
+- [ ] 4.2 Handler ledger records are the assembly's own variable, so the :s, &, :g, :v, :d and similar guard rows always pass (finding: Handler ledger records are the assembly's own variable, so the :s, &, :g, :v, :d and similar guard rows always pass) [review] (test: make test-one T=test/lint.rb)
+- [ ] 4.3 The review test reads the design at a path that archiving moves (finding: The review test reads the design at a path that archiving moves) [review] (test: make test-one T=test/docs_action_kinds_review.rb)
