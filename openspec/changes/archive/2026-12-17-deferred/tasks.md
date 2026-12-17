@@ -66,4 +66,4 @@
 
 ## 13. CI of the pull request
 
-- [ ] 13.1 The palette scenario allocates no more per key than main, the filter keeping each name without its colons (test: make test-one T=test/editor_palette_filter_allocs.rb)
+- [x] 13.1 The palette scenario allocates no more per key than main, the filter keeping each name without its colons (test: make test-one T=test/editor_palette_filter_allocs.rb)
