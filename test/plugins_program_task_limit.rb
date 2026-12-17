@@ -18,19 +18,21 @@ module PluginsProgramTaskLimitTest
   # whether it was killed when the read ended.
   class Spill < Carat::Ports::ProcessPort
     # @rbs @text: String
-    # @rbs @killed: Array[bool]
+    # @rbs @ends: Integer
+    # @rbs @killed: bool
 
-    # Written out and signed: as an attr_reader the empty array widened to
-    # untyped in the compile of the whole runner (docs/spinel-notes.md).
-    #: () -> Array[bool]
-    def killed
-      @killed
-    end
+    # How many times a read ended its child, and whether the last one was
+    # killed. A scalar each: a list of the flags, returned through a method,
+    # widened to untyped in the compile of the whole runner at the pin
+    # (docs/spinel-notes.md).
+    attr_reader :ends #: Integer
+    attr_reader :killed #: bool
 
     #: (String) -> void
     def initialize(text)
       @text = text
-      @killed = []
+      @ends = 0
+      @killed = false
     end
 
     #: (Array[String], Hash[String, String]) -> IO?
@@ -43,7 +45,8 @@ module PluginsProgramTaskLimitTest
     #: (IO, bool) -> void
     def end_capture(output, kill)
       output.close
-      @killed << kill
+      @ends += 1
+      @killed = kill
       nil
     end
   end
@@ -80,8 +83,8 @@ module PluginsProgramTaskLimitTest
   end
 
   # Reads the text through the real runner and answers what the child's end
-  # was told.
-  #: (String) -> Array[bool]
+  # was told: killed, whole (not killed), or none when it did not end once.
+  #: (String) -> String
   def self.ended(text)
     clock = Carat::Doubles::ManualClock.new
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
@@ -93,7 +96,8 @@ module PluginsProgramTaskLimitTest
       runner.tick(0.0)
       i += 1
     end
-    processes.killed
+    return "none" unless processes.ends == 1
+    processes.killed ? "killed" : "whole"
   end
 
   # The task as the port takes it, typed as the base class: a subclass
@@ -109,8 +113,8 @@ module PluginsProgramTaskLimitTest
     t = Carat::Testing.new("plugins_program_task_limit")
     make_dirs(DIR)
 
-    t.assert_equal([true], ended("a" * 70000), "a child whose output passed the limit is killed as the read stops")
-    t.assert_equal([false], ended("short\n"), "a child whose output came whole under the limit is not killed")
+    t.assert_equal("killed", ended("a" * 70000), "a child whose output passed the limit is killed as the read stops")
+    t.assert_equal("whole", ended("short\n"), "a child whose output came whole under the limit is not killed")
 
     t.finish
   end
