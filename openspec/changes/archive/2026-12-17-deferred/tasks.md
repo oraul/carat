@@ -50,3 +50,7 @@
 ## 9. The archived plan (found by the verify run)
 
 - [x] 9.1 The workflow tests read the deferred plan where the archive left it [sprint 7] (test: sh tools/workflow_test.sh deferred-plan-archived)
+
+## 10. Review round 1.2
+
+- [ ] 10.1 InputController#tasks_opened is called only by tests (finding: InputController#tasks_opened is called only by tests) [review] (test: sh tools/deferred_test.sh controller-tasks-opened)
