@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment prune-stub-ends pr-text
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-zombie prune-comment prune-stub-ends pr-text
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1147,6 +1147,35 @@ group_prune_docs() {
   same "the row names the default N of the design" 1 "$([ "$(printf '%s\n' "$row" | grep -c -F -e "default $nn")" -ge 1 ] && echo 1 || echo 0)"
   same "the variable of the help line is listed" 1 "$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make --no-print-directory -C "$root" help 2> /dev/null | grep -c -F -e "CACHE_DAYS=$nn")"
 }
+# group_prune_zombie: a compile that has ended but is not yet reaped (a zombie,
+# whose environ cannot be opened) uses no cache, so it does not refuse the prune
+# and prints no open error.
+group_prune_zombie() {
+  prune_mounts
+  c="$work/zombie/cache"
+  prune_stub zombie
+  prune_obj zombie ab/old.o 40
+  mkdir -p "$work/procbin"
+  printf '%s\n' '#!/bin/sh' 'exit 0' > "$work/procbin/spinel"
+  chmod +x "$work/procbin/spinel"
+  rm -f "$work/zombie.pid"
+  # the parent execs sleep and never waits, so its child stays a zombie
+  SPINEL_CACHE_DIR="$c" sh -c '"$0" & echo $! > "$1"; exec sleep 30' "$work/procbin/spinel" "$work/zombie.pid" &
+  zparent=$!
+  i=0
+  while ! grep -q '^State:.Z' "/proc/$(cat "$work/zombie.pid" 2> /dev/null)/status" 2> /dev/null && [ "$i" -lt 100 ]; do
+    sleep 0.05
+    i=$((i + 1))
+  done
+  matches "the ended compile is a zombie before the prune" '^State:.Z' "$(cat "/proc/$(cat "$work/zombie.pid")/status" 2> /dev/null)"
+  prune_run strict "$c" 7
+  kill "$zparent" 2> /dev/null
+  wait "$zparent" 2> /dev/null
+  same "a zombie compile does not refuse the prune" 0 "$st"
+  same "a zombie compile does not print an open error" 0 "$(printf '%s\n' "$out" | grep -c 'cannot open')"
+  same "the prune beside a zombie compile removed the old object" "" "$(prune_left zombie)"
+}
+
 # group_prune_failure: the prune is no success when find or rm failed: an N of
 # more digits than the cutoff can hold is a usage error (status 2) that removes
 # nothing, a find that fails ends the run with status 1 and no removal line, and
@@ -1234,7 +1263,7 @@ group_pr_text() {
   done
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-comment prune-stub-ends pr-text}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-zombie prune-comment prune-stub-ends pr-text}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1257,6 +1286,7 @@ for g in $groups; do
     prune-by-hand) group_prune_by_hand ;;
     prune-docs) group_prune_docs ;;
     prune-failure) group_prune_failure ;;
+    prune-zombie) group_prune_zombie ;;
     prune-comment) group_prune_comment ;;
     prune-stub-ends) group_prune_stub_ends ;;
     pr-text) group_pr_text ;;
