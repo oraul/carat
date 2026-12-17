@@ -542,8 +542,8 @@ module UseCasesExTest
         len = name.short.length
         while len <= name.full.length
           typed = name.full[0, len]
-          handler = table.find(typed)
-          found = handler.nil? ? "nothing" : handler.name.full
+          full = table.full_name(typed)
+          found = full.empty? ? "nothing" : full
           wrong << "#{spec}: #{typed} runs #{found}" unless found == name.full
           len += 1
         end
@@ -594,9 +594,9 @@ module UseCasesExTest
       ["p is print", "p", "print"],
       ["prin is print", "prin", "print"]
     ]) do |typed|
-      handler = table.find(typed)
-      handler.nil? ? "" : handler.name.full
+      table.full_name(typed.to_s)
     end
+    t.assert_equal(["", "", "write"], [table.full_name(""), table.full_name("nope"), table.full_name("wri")], "the table answers no full name for an empty or unknown typed name")
 
     # The count of :s is read by its handler, which counts the rows from
     # the range's last row as :d does. Rows are [label, [through, range,
