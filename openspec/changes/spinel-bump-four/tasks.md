@@ -41,7 +41,7 @@ SPINEL_REF stays at 22c7b3d3 until 1.5 holds. The gate is measured with the tool
 - [x] 5.6 Drop the private submit of ReadingRebuild that hands a task to the port as its base [sprint 3] (test: make test-one T=test/drivers_reading_rebuild.rb)
 - [x] 5.7 Move the pin of the plan-deferred-move group from 413 to 420, the line of the 30th entry's From line after the figures bullets task 4.5 added inside the first 30 entries of docs/deferred.md [sprint 3] (test: sh tools/workflow_test.sh plan-deferred-move)
 - [x] 5.8 Write the three closed notes (PluginLink, the desugar, the runner links) as "Closed at SHA: the question" again, still closed at the new pin, as the root-cause note group reads them [sprint 3] (test: sh tools/spinel_pin_test.sh closed-notes)
-- [ ] 5.9 Write the link of a PluginEntry through link= and drop its attach, whose versioned-entry pitfall a revert showed gone at the new pin [sprint 3] (test: make test-one T=test/use_cases_plugins.rb)
+- [x] 5.9 Write the link of a PluginEntry through link= and drop its attach, whose versioned-entry pitfall a revert showed gone at the new pin [sprint 3] (test: make test-one T=test/use_cases_plugins.rb)
 
 ## 6. The new Spinel support
 
