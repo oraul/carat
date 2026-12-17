@@ -732,13 +732,27 @@ group_workarounds() {
   case $judged in
     *"Filled in by task"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
   esac
+  if ! printf '%s\n' "$judged" | grep -q -F -- "$NEW"; then
+    echo "fail: ## Workaround judgments does not name the pin $NEW in full"
+    fail=1
+  fi
+  # Each workaround the notes name is a line of its own led by its name in
+  # backquotes, and the line says the pin it was judged at.
   for key in 'Mode.visual_kind' 'KeyNotation' 'Config#merge_runs' 'HandleKey' 'Utf8.boundary' \
              'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE' \
              'Utf8.lower' 'CompletionPort' 'AsyncPort#submit' 'ListTree#listing' \
-             'ListTree#walk' 'SmokeEditorTest.plain_run' 'LineSplice' 'FakeContainers#keep'; do
-    line=$(printf '%s\n' "$judged" | grep -F -- "$key" | head -1)
+             'ListTree#walk' 'SmokeEditorTest.plain_run' 'LineSplice' 'FakeContainers#keep' \
+             'DiskFiles#read_open' 'PluginTasks#hold_job' 'PluginEntry#attach' 'Host#stat' \
+             'CommandContainers#submit' 'InputController#submit' 'ReadingRebuild#submit' \
+             'FakeContainers#submit' 'Explorer::Tree#lower' 'line slices' 'destructured' \
+             'string returns' 'lint rules'; do
+    line=$(printf '%s\n' "$judged" | grep -F -- "- \`$key" | head -1)
     case $line in
       "") echo "fail: $design judges no workaround named: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *"$NEW_SHORT"*) ;;
+      *) echo "fail: the judgment of $key does not name the pin $NEW_SHORT"; fail=1 ;;
     esac
     case $line in
       *removed*|*kept*) ;;
