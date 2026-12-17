@@ -15,6 +15,7 @@ module Carat
       # @rbs @index: Hash[String, Integer]
       # @rbs @names: Array[String]
       # @rbs @full_names: Array[String]
+      # @rbs @fulls: Array[String] # the full name of each handler, "" for an unnamed one
       # @rbs @descriptions: Hash[String, String]
 
       #: () -> void
@@ -23,23 +24,20 @@ module Carat
         @index = {}
         @names = []
         @full_names = []
+        @fulls = []
         @descriptions = {}
       end
 
-      # Registers the handler under the name it carries, with the
+      # Registers the handler, which enters the name it carries, with the
       # description the palette shows for a named one; false, and nothing
       # added, when its full name or abbreviation is taken.
       #: (ExHandler, String) -> bool
       def register(handler, description)
-        name = handler.name
-        return false if !name.full.empty? && (@index.key?(name.full) || @index.key?(name.short))
-        unless name.full.empty?
-          @index[name.full] = @handlers.length
-          @index[name.short] = @handlers.length
-          @names << name.to_s
-          @full_names << name.full
-          @descriptions[name.full] = description
-        end
+        before = @full_names.length
+        return false unless handler.enter(@index, @handlers.length, @names, @full_names)
+        named = @full_names.length > before
+        @descriptions[@full_names[before]] = description if named
+        @fulls << (named ? @full_names[before] : "")
         @handlers << handler
         true
       end
@@ -56,6 +54,19 @@ module Carat
           i += 1
         end
         nil
+      end
+
+      # The full name of the first handler, in registration order, that the
+      # typed name names; "" for none, and for an unnamed handler.
+      #: (String) -> String
+      def full_name(typed)
+        return "" if typed.empty?
+        i = 0
+        while i < @handlers.length
+          return @fulls[i] if handler_at(i).matches?(typed)
+          i += 1
+        end
+        ""
       end
 
       # The registered names in Vim's notation, in registration order.

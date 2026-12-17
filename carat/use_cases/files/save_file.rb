@@ -20,9 +20,9 @@ module Carat
       E45 = "E45: 'readonly' option is set"
       private_constant :E382, :E45
 
-      attr_reader :files #: Ports::FilePort
-      attr_reader :plugins #: PluginHost
-      attr_reader :services #: Ports::LanguageServicePort
+      # @rbs @files: Ports::FilePort
+      # @rbs @plugins: PluginHost
+      # @rbs @services: Ports::LanguageServicePort
 
       #: (files: Ports::FilePort, plugins: PluginHost, services: Ports::LanguageServicePort) -> void
       def initialize(files:, plugins:, services:)

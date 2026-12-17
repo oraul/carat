@@ -30,11 +30,10 @@ module Carat
     # when the budget ran out, the count above two substitutions, the
     # count of "n", or the last line with "p" or "#".
     class SubstituteLines
-      attr_reader :last_substitute #: Domain::LastSubstitute
-      attr_reader :last_search #: Domain::LastSearch
-      attr_reader :registers #: Domain::Registers
-      attr_reader :search_history #: Domain::History
-
+      # @rbs @last_substitute: Domain::LastSubstitute
+      # @rbs @last_search: Domain::LastSearch
+      # @rbs @registers: Domain::Registers
+      # @rbs @search_history: Domain::History
       # @rbs @budget: Domain::SearchBudget
 
       NO_SUBSTITUTE = "E33: No previous substitute regular expression"

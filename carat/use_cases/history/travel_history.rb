@@ -8,7 +8,7 @@ module Carat
     # forward in the order they were made, across branches of the
     # current buffer's undo tree.
     class TravelHistory
-      attr_reader :walk_history #: WalkHistory
+      # @rbs @walk_history: WalkHistory
 
       #: (walk_history: WalkHistory) -> void
       def initialize(walk_history:)

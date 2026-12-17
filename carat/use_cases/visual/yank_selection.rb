@@ -14,7 +14,7 @@ module Carat
     # start of a linewise operand, or the block's top-left. Naming a
     # read-only register refuses the command with E354.
     class YankSelection
-      attr_reader :registers #: Domain::Registers
+      # @rbs @registers: Domain::Registers
 
       #: (registers: Domain::Registers) -> void
       def initialize(registers:)

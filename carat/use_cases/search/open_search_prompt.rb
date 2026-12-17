@@ -12,8 +12,8 @@ module Carat
     # to normal), and the cursor and view it started from; a recall of the
     # search history starts again.
     class OpenSearchPrompt
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :search_history #: Domain::History
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @search_history: Domain::History
 
       #: (search_prompt: Domain::SearchPrompt, search_history: Domain::History) -> void
       def initialize(search_prompt:, search_history:)

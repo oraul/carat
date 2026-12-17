@@ -18,7 +18,7 @@ module Carat
     # to the end of every row and whole lines otherwise. Naming a
     # read-only register refuses the command with E354.
     class ChangeSelection
-      attr_reader :registers #: Domain::Registers
+      # @rbs @registers: Domain::Registers
 
       #: (registers: Domain::Registers) -> void
       def initialize(registers:)

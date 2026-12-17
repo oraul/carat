@@ -32,10 +32,10 @@ module Carat
     # words the screen presenter picks up at the next frame, repainting
     # every group; any other name is E518.
     class SetCommandHandler < ExHandler
-      attr_reader :last_search #: Domain::LastSearch
-      attr_reader :last_substitute #: Domain::LastSubstitute
-      attr_reader :shipped #: Domain::Options
-      attr_reader :feed #: Domain::BufferFeed
+      # @rbs @last_search: Domain::LastSearch
+      # @rbs @last_substitute: Domain::LastSubstitute
+      # @rbs @shipped: Domain::Options
+      # @rbs @feed: Domain::BufferFeed
 
       # The options :set handles, by full name in the order the listings
       # show them, and their short names, "" for none.

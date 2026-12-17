@@ -19,7 +19,7 @@ module Carat
       ORDER = "\"0123456789abcdefghijklmnopqrstuvwxyz-.:%/"
       private_constant :TITLE, :ORDER
 
-      attr_reader :registers #: Domain::Registers
+      # @rbs @registers: Domain::Registers
 
       #: (spec: String, registers: Domain::Registers) -> void
       def initialize(spec:, registers:)

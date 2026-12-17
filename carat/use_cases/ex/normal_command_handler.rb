@@ -34,8 +34,7 @@ module Carat
       MAX_ESCAPES = 3
       private_constant :MAX_DEPTH, :ARGUMENT_REQUIRED, :TOO_DEEP, :MAX_ESCAPES
 
-      attr_reader :handle_key #: HandleKey
-
+      # @rbs @handle_key: HandleKey
       # @rbs @stopping: bool
 
       #: (spec: String, handle_key: HandleKey) -> void

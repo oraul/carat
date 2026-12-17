@@ -18,6 +18,7 @@ module Carat
     # Outside a visual mode they are not implemented, as before.
     # visual.replace reads one more key, the replacement character.
     class SelectionHandler < ActionHandler
+      # @rbs @recase_selection: RecaseSelection
       # @rbs @delete_selection: DeleteSelection
       # @rbs @yank_selection: YankSelection
       # @rbs @change_selection: ChangeSelection
@@ -27,8 +28,6 @@ module Carat
       # @rbs @put_over_selection: PutOverSelection
       # @rbs @swap_visual_ends: SwapVisualEnds
       # @rbs @variant: Symbol
-
-      attr_reader :recase_selection #: RecaseSelection
 
       #: (delete_selection: DeleteSelection, yank_selection: YankSelection, change_selection: ChangeSelection, join_selection: JoinSelection, recase_selection: RecaseSelection, insert_at_selection: InsertAtSelection, put_over_selection: PutOverSelection, swap_visual_ends: SwapVisualEnds, variant: Symbol, kind: Symbol) -> void
       def initialize(delete_selection:, yank_selection:, change_selection:, join_selection:, recase_selection:, insert_at_selection:, put_over_selection:, swap_visual_ends:, variant:, kind:)

@@ -134,9 +134,8 @@ module Carat
         blanks = at
         blanks += 1 while head.getbyte(blanks).to_i == 32
         return if blanks == at
-        handler = @commands.find(head[0, letters].to_s)
-        return if handler.nil?
-        full = handler.name.full
+        full = @commands.full_name(head[0, letters].to_s)
+        return if full.empty?
         themes = THEME_COMMANDS.include?(full)
         return unless themes || PATH_COMMANDS.include?(full)
         typed = head[blanks, head.length - blanks].to_s

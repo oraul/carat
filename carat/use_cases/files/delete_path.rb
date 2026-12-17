@@ -21,10 +21,10 @@ module Carat
     # MakePath's create_within closes that for a create, and the gap
     # left here is recorded in docs/deferred.md.
     class DeletePath
-      attr_reader :files #: Ports::FilePort
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :probe_path #: ProbePath
-      attr_reader :resolve_inside #: ResolveInside
+      # @rbs @files: Ports::FilePort
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @probe_path: ProbePath
+      # @rbs @resolve_inside: ResolveInside
 
       #: (files: Ports::FilePort, buffers: Domain::BufferList, probe_path: ProbePath, resolve_inside: ResolveInside) -> void
       def initialize(files:, buffers:, probe_path:, resolve_inside:)

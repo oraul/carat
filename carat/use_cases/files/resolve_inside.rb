@@ -13,7 +13,7 @@ module Carat
     # the directory of the entry they change; the entry itself may be a
     # link, which they act on and never follow.
     class ResolveInside
-      attr_reader :files #: Ports::FilePort
+      # @rbs @files: Ports::FilePort
 
       #: (files: Ports::FilePort) -> void
       def initialize(files:)

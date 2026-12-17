@@ -23,8 +23,8 @@ module Carat
       UNMATCHED = "#-xRF?"
       private_constant :NAME_END, :UNMATCHED
 
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :tabs #: Domain::TabList
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @tabs: Domain::TabList
 
       #: (buffers: Domain::BufferList, tabs: Domain::TabList) -> void
       def initialize(buffers:, tabs:)

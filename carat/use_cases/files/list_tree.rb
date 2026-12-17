@@ -14,7 +14,7 @@ module Carat
     # with its links resolved. A directory below the root that cannot be
     # read is skipped; a root that cannot be resolved or read raises.
     class ListTree
-      attr_reader :files #: Ports::FilePort
+      # @rbs @files: Ports::FilePort
 
       #: (files: Ports::FilePort) -> void
       def initialize(files:)

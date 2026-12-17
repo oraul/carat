@@ -29,7 +29,7 @@ module Carat
       NO_FILE_WINDOW = "No file window to show the buffer in"
       private_constant :E85, :E23, :NO_FILE_WINDOW
 
-      attr_reader :buffers #: Domain::BufferList
+      # @rbs @buffers: Domain::BufferList
 
       #: (buffers: Domain::BufferList) -> void
       def initialize(buffers:)

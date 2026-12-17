@@ -7,7 +7,7 @@ module Carat
     # :undo N: the text after state number N, 0 for the original text, or
     # E830 when no such state is kept.
     class UndoToState
-      attr_reader :walk_history #: WalkHistory
+      # @rbs @walk_history: WalkHistory
 
       #: (walk_history: WalkHistory) -> void
       def initialize(walk_history:)

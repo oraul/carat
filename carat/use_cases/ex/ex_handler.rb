@@ -10,7 +10,7 @@ module Carat
     # ExTable offers a typed name to each handler in registration order
     # and runs the first that matches.
     class ExHandler
-      attr_reader :name #: Domain::ExName
+      # @rbs @name: Domain::ExName
 
       #: (spec: String) -> void
       def initialize(spec:)
@@ -28,6 +28,24 @@ module Carat
           return false if code < 48 || code > 57
           i += 1
         end
+        true
+      end
+
+      # Enters the handler's names into the table's containers, the table
+      # registering it at place at: the full name and the abbreviation in
+      # the index, the notation and the full name in the lists. A handler
+      # with an empty name, the plugin commands, enters none and is
+      # accepted; false, and nothing entered, when the full name or the
+      # abbreviation is taken.
+      #: (Hash[String, Integer], Integer, Array[String], Array[String]) -> bool
+      def enter(index, at, names, fulls)
+        full = @name.full
+        return true if full.empty?
+        return false if index.key?(full) || index.key?(@name.short)
+        index[full] = at
+        index[@name.short] = at
+        names << @name.to_s
+        fulls << full
         true
       end
 

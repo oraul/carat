@@ -78,15 +78,15 @@ module Carat
         before = state.cursor.position
         mode = state.mode
         if mode == Domain::Mode::INSERT
-          if handler.kind == :motion || handler.breaks_insert?
+          if handler.reads_as?(:motion) || handler.breaks_insert?
             split(state, handler, command)
             return nil
           end
         elsif buffer.transaction_open? && state.normal_depth == 0
           buffer.commit_transaction(before)
         end
-        opened = handler.kind != :motion && buffer.begin_transaction(before)
-        change = handler.repeat && mode != Domain::Mode::INSERT && mode != Domain::Mode::CMDLINE
+        opened = !handler.reads_as?(:motion) && buffer.begin_transaction(before)
+        change = handler.repeats? && mode != Domain::Mode::INSERT && mode != Domain::Mode::CMDLINE
         edits = buffer.transaction_edits
         if change
           measure(state)

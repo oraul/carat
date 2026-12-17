@@ -23,6 +23,7 @@ require_relative "../adapters_screen_presenter"
 require_relative "../adapters_status_bar"
 require_relative "../adapters_whitespace_marks"
 require_relative "../config_icons_comment_review"
+require_relative "../docs_action_kinds_review"
 require_relative "../docs_pr_review_list"
 require_relative "../docs_theme_groups_review"
 require_relative "../domain_buffer"
@@ -136,6 +137,7 @@ module RunnerShard2
     when "adapters_status_bar" then AdaptersStatusBarTest.main
     when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
     when "config_icons_comment_review" then ConfigIconsCommentReviewTest.main
+    when "docs_action_kinds_review" then DocsActionKindsReviewTest.main
     when "docs_pr_review_list" then DocsPrReviewListTest.main
     when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
     when "domain_buffer" then DomainBufferTest.main

@@ -7,7 +7,7 @@ module Carat
     # u: count states back along the current branch of the current
     # buffer's undo tree, fewer when the original text comes first.
     class UndoStep
-      attr_reader :walk_history #: WalkHistory
+      # @rbs @walk_history: WalkHistory
 
       #: (walk_history: WalkHistory) -> void
       def initialize(walk_history:)

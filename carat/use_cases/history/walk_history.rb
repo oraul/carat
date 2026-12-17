@@ -27,8 +27,7 @@ module Carat
       FAR = 1 << 30
       private_constant :OLDEST, :NEWEST, :FAR
 
-      attr_reader :clock #: Ports::ClockPort
-
+      # @rbs @clock: Ports::ClockPort
       # @rbs @gone: Integer
       # @rbs @back: Integer
       # @rbs @empty_before: bool
