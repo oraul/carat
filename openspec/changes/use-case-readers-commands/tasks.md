@@ -19,3 +19,7 @@
 - [x] 3.5 carat/use_cases/history/ has no reader [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [x] 3.6 carat/use_cases/search/ has no reader [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [x] 3.7 carat/use_cases/visual/ has no reader [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
+
+## 4. Review findings
+
+- [ ] 4.1 design lists six grammar kinds where ActionTable::GRAMMAR_KINDS holds seven, :search missing (finding: design lists six grammar kinds where ActionTable::GRAMMAR_KINDS holds seven, :search missing) [review] (test: make test-one T=test/docs_action_kinds_review.rb)
