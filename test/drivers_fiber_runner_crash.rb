@@ -67,7 +67,7 @@ module DriversFiberRunnerCrashTest
     log.clear
     runner.submit(as_task(Crashing.new(log)))
     runner.tick(0.0)
-    t.assert_equal([["run", "abandon", "crashed", "apply 0"], 1, 0], [log, runner.failures, runner.running.length], "a task that raised abandons what it holds, is told it crashed, and applies an empty result")
+    t.assert_equal([["run", "abandon", "crashed", "apply 0"], 1, 0], [log, runner.failed.length, runner.running.length], "a task that raised abandons what it holds, is told it crashed, and applies an empty result")
 
     # The idle task whose slice raises is done, so the idle work starts again.
     files = Carat::Doubles::MemoryFiles.new
@@ -78,7 +78,7 @@ module DriversFiberRunnerCrashTest
     idle = Carat::Adapters::IdleTask.new(state: assembly.state, tasks: runner, clock: clock, services: Failing.new, notices: assembly.notices, show_completion: assembly.show_completion, completion_request: assembly.completions.shared_request, show_hover: assembly.show_hover, hover: assembly.hover, show_definition: assembly.show_definition, show_signature: assembly.show_signature, signature: assembly.signature, plugins: assembly.plugins)
     runner.submit(as_task(idle))
     runner.tick(0.0)
-    t.assert_equal([true, 2, 0], [idle.done, runner.failures, runner.running.length], "an idle task whose slice raised is done")
+    t.assert_equal([true, 2, 0], [idle.done, runner.failed.length, runner.running.length], "an idle task whose slice raised is done")
 
     t.finish
   end

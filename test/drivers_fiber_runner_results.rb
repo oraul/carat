@@ -161,11 +161,11 @@ module DriversFiberRunnerResultsTest
 
     # A task that raises delivers nothing and the others go on.
     log = []
-    failures = runner.failures
+    failures = runner.failed.length
     runner.submit(as_task(Broken.new))
     runner.submit(as_task(Steps.new(runner, "ok", [], log, pipe)))
     runner.tick(0.0)
-    t.assert_equal([failures + 1, ["ok start", "apply ok result"]], [runner.failures, log], "a raising task is counted and applies nothing")
+    t.assert_equal([failures + 1, ["ok start", "apply ok result"]], [runner.failed.length, log], "a raising task is counted and applies nothing")
 
     t.finish
   end

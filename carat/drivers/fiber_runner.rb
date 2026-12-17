@@ -19,6 +19,8 @@ module Carat
       OVERRUN_SECONDS = 0.05
       # The most bytes of a failure's text.
       FAILURE_LIMIT = 200
+      # How many of the last failures the runner keeps.
+      FAILURES_KEPT = 5
 
       # @rbs @clock: Ports::ClockPort
       # @rbs @tasks: Array[FiberTask]
@@ -26,16 +28,14 @@ module Carat
       # @rbs @next: Integer
       # @rbs @current: Integer
       # @rbs @at: Integer
-      # @rbs @failures: Integer
       # @rbs @applied: bool
       # @rbs @overrun: Float
-      # @rbs @overruns: Integer
       # @rbs @failure: String
-
-      # How many tasks ended by raising.
-      attr_reader :failures #: Integer
-      # How many steps ran past OVERRUN_SECONDS, over every tick.
-      attr_reader :overruns #: Integer
+      # @rbs @failed_labels: Array[String]
+      # @rbs @failed_reasons: Array[String]
+      # @rbs @failed_at: Array[Float]
+      # @rbs @slowest: Float
+      # @rbs @slowest_label: String
 
       #: (clock: Ports::ClockPort) -> void
       def initialize(clock:)
@@ -45,16 +45,19 @@ module Carat
         @next = 1
         @current = 0
         @at = 0
-        @failures = 0
         @applied = false
         @overrun = 0.0
-        @overruns = 0
         @failure = Ports::AsyncPort::NO_FAILURE
+        @failed_labels = []
+        @failed_reasons = []
+        @failed_at = []
+        @slowest = 0.0
+        @slowest_label = ""
       end
 
       # Starts the block as a task, run from the next tick, and returns its
-      # id, a positive number. A task that raises ends alone and is counted
-      # in failures.
+      # id, a positive number. A task that raises ends alone and is kept in
+      # the last failures.
       #: () { () -> void } -> Integer
       def spawn(&block)
         id = @next
@@ -63,7 +66,6 @@ module Carat
           begin
             block.call
           rescue StandardError, ScriptError, SystemStackError => e
-            @failures += 1
             note_failure(task_label(@at), e.message)
           end
         end
@@ -103,8 +105,8 @@ module Carat
           next if job.nil? || task.finished || !task.alive?
           begin
             job.abandon
-          rescue StandardError, ScriptError, SystemStackError
-            @failures += 1
+          rescue StandardError, ScriptError, SystemStackError => e
+            record_failure(job.label, e.message)
           end
         end
       end
@@ -112,6 +114,33 @@ module Carat
       #: () -> Float
       def overrun
         @overrun
+      end
+
+      # The text of each of the last FAILURES_KEPT failures, oldest first,
+      # "<label> failed: <first line of the reason>", as take_failure
+      # answers it.
+      #: () -> Array[String]
+      def failed
+        texts = []
+        i = 0
+        while i < @failed_labels.length
+          texts << failure_text(@failed_labels[i], @failed_reasons[i])
+          i += 1
+        end
+        texts
+      end
+
+      # The seconds of the slowest step of the session, one that ran past
+      # OVERRUN_SECONDS, 0.0 when none did.
+      #: () -> Float
+      def slowest
+        @slowest
+      end
+
+      # The label of the task of the slowest step, "" for a block.
+      #: () -> String
+      def slowest_label
+        @slowest_label
       end
 
       #: () -> String
@@ -261,31 +290,31 @@ module Carat
 
       private
 
-      # The task that is running raised: counted, and the tick applies an
-      # empty result; unless it cancelled itself first, its job abandons what
+      # The task that is running raised: kept in the last failures, and the
+      # tick applies an empty result; unless it cancelled itself first, its job abandons what
       # it holds and learns it crashed, neither of them able to keep the
       # other, or the result, from happening. The failure is kept for
       # take_failure unless the job answers that its owner told the user.
       #: (Domain::AsyncTask, String) -> void
       def ended_by_raise(job, reason)
-        @failures += 1
+        text = record_failure(job.label, reason)
         finish("")
         if @tasks[@at].cancelled?
-          note_failure(job.label, reason)
+          keep_failure(text)
           return
         end
         begin
           job.abandon
-        rescue StandardError, ScriptError, SystemStackError
-          @failures += 1
+        rescue StandardError, ScriptError, SystemStackError => e
+          record_failure(job.label, e.message)
         end
         told = false
         begin
           told = job.crashed
-        rescue StandardError, ScriptError, SystemStackError
-          @failures += 1
+        rescue StandardError, ScriptError, SystemStackError => e
+          record_failure(job.label, e.message)
         end
-        note_failure(job.label, reason) unless told
+        keep_failure(text) unless told
         nil
       end
 
@@ -297,21 +326,47 @@ module Carat
         job.label
       end
 
-      # Keeps the text of a failure for take_failure unless one is waiting:
-      # the first line of the reason after the label, cut at FAILURE_LIMIT
-      # bytes. The runner loads under the narrow budgets of tools/load_budget.txt,
-      # so the consumer cleans the text with ControlText.
-      #: (String, String) -> void
-      def note_failure(label, reason)
-        return unless @failure.empty?
+      # The text of a failure: the first line of the reason after the label,
+      # cut at FAILURE_LIMIT bytes. The runner loads under the narrow budgets
+      # of tools/load_budget.txt, so the consumer cleans the text with
+      # ControlText.
+      #: (String, String) -> String
+      def failure_text(label, reason)
         first = reason
         stop = reason.index("\n")
         first = reason[0, stop].to_s unless stop.nil?
         head = label.empty? ? "A background task" : label
         text = "#{head} failed: #{first}"
         text = text.byteslice(0, FAILURE_LIMIT).to_s if text.bytesize > FAILURE_LIMIT
-        @failure = text
+        text
+      end
+
+      # Keeps the failure among the last FAILURES_KEPT, the oldest dropped,
+      # and answers its text.
+      #: (String, String) -> String
+      def record_failure(label, reason)
+        @failed_labels << label
+        @failed_reasons << reason
+        @failed_at << @clock.now
+        if @failed_labels.length > FAILURES_KEPT
+          @failed_labels.shift
+          @failed_reasons.shift
+          @failed_at.shift
+        end
+        failure_text(label, reason)
+      end
+
+      # Keeps the text of a failure for take_failure unless one is waiting.
+      #: (String) -> void
+      def keep_failure(text)
+        @failure = text if @failure.empty?
         nil
+      end
+
+      # Records a failure and keeps its text for take_failure.
+      #: (String, String) -> void
+      def note_failure(label, reason)
+        keep_failure(record_failure(label, reason))
       end
 
       # Keeps the result of the task that is running, for the tick to apply.
@@ -338,7 +393,6 @@ module Carat
             job.apply(task.result)
             @applied = true if job.redraw?
           rescue StandardError, ScriptError, SystemStackError => e
-            @failures += 1
             @applied = true
             note_failure(job.label, e.message)
           end
@@ -369,8 +423,11 @@ module Carat
         @current = 0
         took = @clock.now - started
         return unless took > OVERRUN_SECONDS
-        @overruns += 1
         @overrun = took if took > @overrun
+        return unless took > @slowest
+        @slowest = took
+        @slowest_label = task_label(at)
+        nil
       end
 
       # One read of at most READ_CHUNK bytes: the bytes, :wait_readable when

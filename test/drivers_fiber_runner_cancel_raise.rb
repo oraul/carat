@@ -50,7 +50,7 @@ module DriversFiberRunnerCancelRaiseTest
     id = runner.submit(as_task(Fragile.new(runner)))
     runner.tick(0.0)
     runner.cancel(id)
-    t.assert_equal([1, 0], [runner.failures, runner.running.length], "a raising abandon is counted at the cancel, which still stops the task")
+    t.assert_equal([1, 0], [runner.failed.length, runner.running.length], "a raising abandon is counted at the cancel, which still stops the task")
 
     t.finish
   end
