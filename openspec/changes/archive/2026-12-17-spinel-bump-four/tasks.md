@@ -50,4 +50,4 @@ SPINEL_REF stays at 22c7b3d3 until 1.5 holds. The gate is measured with the tool
 
 ## 7. Review findings
 
-- [ ] 7.1 Queue pin comments and test names still say only the Tools test speed bullet is dropped (finding: Queue pin comments and test names still say only the Tools test speed bullet is dropped) [review] (test: sh tools/workflow_test.sh plans-into-queue-pin)
+- [x] 7.1 Queue pin comments and test names still say only the Tools test speed bullet is dropped (finding: Queue pin comments and test names still say only the Tools test speed bullet is dropped) [review] (test: sh tools/workflow_test.sh plans-into-queue-pin)
