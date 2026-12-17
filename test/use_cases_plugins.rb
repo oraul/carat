@@ -5,7 +5,6 @@ require_relative "../carat/doubles/fake_processes"
 require_relative "../carat/doubles/fixed_config"
 require_relative "../carat/doubles/manual_async"
 require_relative "../carat/doubles/memory_files"
-require_relative "../carat/doubles/fixed_plugin_parts"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -100,13 +99,46 @@ module UseCasesPluginsTest
     Probe.new("probe", "2.0", events, ACTIONS, COMMANDS, BINDINGS)
   end
 
+  # The plugin host over the parts the assembly builds for it, built here
+  # from the same objects in the same order, each part kept in a reader the
+  # test reads as the assembly's tests read the assembly's own. The host
+  # takes the parts by keyword and keeps no reader.
+  class Parts
+    attr_reader :host #: Carat::UseCases::PluginHost
+    attr_reader :registry #: Carat::UseCases::PluginRegistry
+    attr_reader :buffer_requests #: Carat::UseCases::BufferRequests
+    attr_reader :window_requests #: Carat::UseCases::WindowRequests
+    attr_reader :file_requests #: Carat::UseCases::FileRequests
+    attr_reader :ui_requests #: Carat::UseCases::UiRequests
+    attr_reader :task_requests #: Carat::UseCases::TaskRequests
+    attr_reader :git_requests #: Carat::UseCases::GitRequests
+    attr_reader :container_requests #: Carat::UseCases::ContainerRequests
+
+    #: (state: Carat::Domain::EditorState, buffers: Carat::Domain::BufferList, tabs: Carat::Domain::TabList, input: Carat::Domain::InputState, plugin_ui: Carat::Domain::PluginUi, files: Carat::Ports::FilePort, processes: Carat::Ports::ProcessPort, tasks: Carat::Ports::AsyncPort, containers: Carat::Ports::ContainerPort, open_file: Carat::UseCases::OpenFile, probe_path: Carat::UseCases::ProbePath, make_path: Carat::UseCases::MakePath, rename_path: Carat::UseCases::RenamePath, delete_path: Carat::UseCases::DeletePath, split_window: Carat::UseCases::SplitWindow, open_side_window: Carat::UseCases::OpenSideWindow, open_float: Carat::UseCases::OpenFloat, close_float: Carat::UseCases::CloseFloat, open_tab: Carat::UseCases::OpenTab, keymap: Carat::Domain::Keymap, leader: String, runner: Carat::UseCases::CommandRunner) -> void
+    def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, tasks:, containers:, open_file:, probe_path:, make_path:, rename_path:, delete_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, leader:, runner:)
+      running = Carat::UseCases::PluginTasks.new(port: tasks)
+      @registry = Carat::UseCases::PluginRegistry.new(state: state, buffers: buffers, tabs: tabs, plugin_ui: plugin_ui, keymap: keymap, leader: leader, running: running)
+      router = Carat::UseCases::PluginRouter.new(state: state, registry: @registry, plugin_ui: plugin_ui)
+      events = Carat::UseCases::PluginEvents.new(state: state, buffers: buffers, tabs: tabs, registry: @registry)
+      @buffer_requests = Carat::UseCases::BufferRequests.new(state: state, buffers: buffers, registry: @registry, files: files)
+      @window_requests = Carat::UseCases::WindowRequests.new(state: state, buffers: buffers, tabs: tabs, registry: @registry, open_file: open_file, split_window: split_window, open_tab: open_tab, open_side_window: open_side_window, open_float: open_float, close_float: close_float, files: files)
+      @file_requests = Carat::UseCases::FileRequests.new(files: files, processes: processes, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, list_tree: Carat::UseCases::ListTree.new(files: files))
+      @ui_requests = Carat::UseCases::UiRequests.new(state: state, registry: @registry, files: files, plugin_ui: plugin_ui, input: input, runner: runner)
+      @task_requests = Carat::UseCases::TaskRequests.new(router: router, running: running, tasks: tasks, events: events, programs: @file_requests, processes: processes)
+      @git_requests = Carat::UseCases::GitRequests.new(state: state, router: router, events: events, tasks: tasks, processes: processes, programs: @file_requests)
+      @container_requests = Carat::UseCases::ContainerRequests.new(router: router, events: events, tasks: tasks, containers: containers, windows: @window_requests, buffers: buffers)
+      @registry.hold_work(@container_requests)
+      @host = Carat::UseCases::PluginHost.new(plugin_ui: plugin_ui, registry: @registry, router: router, events: events, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests)
+    end
+  end
+
   # What setup builds. An object, not an array: destructured from an
   # array inside a method, the five values lost their types on the pinned
   # Spinel and the test did not compile.
   class Rig
     attr_reader :state #: Carat::Domain::EditorState
     attr_reader :host #: Carat::UseCases::PluginHost
-    attr_reader :parts #: Carat::Doubles::FixedPluginParts
+    attr_reader :parts #: Parts
     attr_reader :plugin_ui #: Carat::Domain::PluginUi
     attr_reader :keymap #: Carat::Domain::Keymap
     attr_reader :files #: Carat::Doubles::MemoryFiles
@@ -118,7 +150,7 @@ module UseCasesPluginsTest
     attr_reader :rename_path #: Carat::UseCases::RenamePath
     attr_reader :delete_path #: Carat::UseCases::DeletePath
 
-    #: (parts: Carat::Doubles::FixedPluginParts, state: Carat::Domain::EditorState, plugin_ui: Carat::Domain::PluginUi, keymap: Carat::Domain::Keymap, files: Carat::Doubles::MemoryFiles, ex: Carat::UseCases::ExecuteEx, config: Carat::Domain::Config, processes: Carat::Doubles::FakeProcesses, probe_path: Carat::UseCases::ProbePath, make_path: Carat::UseCases::MakePath, rename_path: Carat::UseCases::RenamePath, delete_path: Carat::UseCases::DeletePath) -> void
+    #: (parts: Parts, state: Carat::Domain::EditorState, plugin_ui: Carat::Domain::PluginUi, keymap: Carat::Domain::Keymap, files: Carat::Doubles::MemoryFiles, ex: Carat::UseCases::ExecuteEx, config: Carat::Domain::Config, processes: Carat::Doubles::FakeProcesses, probe_path: Carat::UseCases::ProbePath, make_path: Carat::UseCases::MakePath, rename_path: Carat::UseCases::RenamePath, delete_path: Carat::UseCases::DeletePath) -> void
     def initialize(parts:, state:, plugin_ui:, keymap:, files:, ex:, config:, processes:, probe_path:, make_path:, rename_path:, delete_path:)
       @parts = parts
       @host = parts.host
@@ -173,7 +205,7 @@ module UseCasesPluginsTest
     delete_path = Carat::UseCases::DeletePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
     async = Carat::Doubles::ManualAsync.new
     plugin_ui = Carat::Domain::PluginUi.new
-    parts = Carat::Doubles::FixedPluginParts.new(state: state, buffers: buffers, tabs: tabs, input: Carat::Domain::InputState.new, plugin_ui: plugin_ui, files: files, processes: processes, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, split_window: split_window, open_side_window: open_side_window, open_float: Carat::UseCases::OpenFloat.new(tabs: tabs), close_float: Carat::UseCases::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: keymap, leader: " ", runner: ex)
+    parts = Parts.new(state: state, buffers: buffers, tabs: tabs, input: Carat::Domain::InputState.new, plugin_ui: plugin_ui, files: files, processes: processes, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, split_window: split_window, open_side_window: open_side_window, open_float: Carat::UseCases::OpenFloat.new(tabs: tabs), close_float: Carat::UseCases::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: keymap, leader: " ", runner: ex)
     host = parts.host
     save_file = Carat::UseCases::SaveFile.new(files: files, plugins: host, services: Carat::Doubles::FakeLanguageServices.new)
     save_all = Carat::UseCases::SaveAll.new(save_file: save_file, buffers: buffers)
