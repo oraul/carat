@@ -2517,21 +2517,21 @@ for kind in ok noband nofigures badsite; do
     for code in U1 U2 S1 S2 S3 S4 S5; do
       printf '## An entry (%s)\n\n' "$code"
       if [ "$kind" = noband ] && [ "$code" = U2 ]; then
-        printf -- '- Probe: group upstream-regression of tools/spinel_pin_test.sh, ratio 3.0 at 22c7b3d3 (band 0.5 to 2.0)\n'
+        printf -- '- Probe: group upstream-regression of tools/spinel_pin_test.sh, ratio 3.0 at 26bc71e3 (band 0.5 to 2.0)\n'
       else
-        printf -- '- Probe: group upstream-x of tools/spinel_pin_test.sh, ratio 1.2 at 22c7b3d3 (band 0.5 to 2.0)\n'
+        printf -- '- Probe: group upstream-x of tools/spinel_pin_test.sh, ratio 1.2 at 26bc71e3 (band 0.5 to 2.0)\n'
       fi
       if [ "$kind" = nofigures ] && [ "$code" = U1 ]; then
-        printf -- '- Figures at d6d4a5f0: the analysis took 3 s.\n'
+        printf -- '- Figures at 22c7b3d3: the analysis took 3 s.\n'
       else
-        printf -- '- Figures at 22c7b3d3: the analysis took 1.2 s against 1.0 s.\n'
+        printf -- '- Figures at 26bc71e3: the analysis took 1.2 s against 1.0 s.\n'
       fi
       case $code in
         S*)
           if [ "$kind" = badsite ] && [ "$code" = S3 ]; then
-            printf -- '- Site: src/call_plan.c:9395 at d6d4a5f0 holds `int f() {`, at 3f2edb3f src/call_plan.c:8780: the test\n'
+            printf -- '- Site: src/call_plan.c:9395 at 22c7b3d3 holds `int f() {`, at 3f2edb3f src/call_plan.c:8780: the test\n'
           else
-            printf -- '- Site: src/call_plan.c:9395 at 22c7b3d3 holds `int f() {`, at d6d4a5f0 src/call_plan.c:7683, at 3f2edb3f src/call_plan.c:8780: the test that a boxed call builds\n'
+            printf -- '- Site: src/call_plan.c:9395 at 26bc71e3 holds `int f() {`, at 22c7b3d3 src/call_plan.c:7683, at 3f2edb3f src/call_plan.c:8780: the test that a boxed call builds\n'
           fi ;;
       esac
       printf '\n'
@@ -2540,7 +2540,7 @@ for kind in ok noband nofigures badsite; do
 done
 expect "spinel pin: entries measured at the new pin pass the upstream-pin group" 0 '^ok   spinel pin: upstream-pin$' env UPSTREAM_DEFERRED="$work/spinel_uppin/ok.md" sh "$here/spinel_pin_test.sh" upstream-pin
 expect "spinel pin: a ratio outside its band fails the upstream-pin group" 1 '^fail: the entry [(]U2[)] gives the ratio 3.0 outside its band 0.5 to 2.0$' env UPSTREAM_DEFERRED="$work/spinel_uppin/noband.md" sh "$here/spinel_pin_test.sh" upstream-pin
-expect "spinel pin: an entry with no figures at the new pin fails the upstream-pin group" 1 '^fail: the entry [(]U1[)] has no Figures at 22c7b3d3 bullet$' env UPSTREAM_DEFERRED="$work/spinel_uppin/nofigures.md" sh "$here/spinel_pin_test.sh" upstream-pin
+expect "spinel pin: an entry with no figures at the new pin fails the upstream-pin group" 1 '^fail: the entry [(]U1[)] has no Figures at 26bc71e3 bullet$' env UPSTREAM_DEFERRED="$work/spinel_uppin/nofigures.md" sh "$here/spinel_pin_test.sh" upstream-pin
 expect "spinel pin: a site that names no line of the new pin fails the upstream-pin group" 1 '^fail: a Site bullet of the entry [(]S3[)] does not read: ' env UPSTREAM_DEFERRED="$work/spinel_uppin/badsite.md" sh "$here/spinel_pin_test.sh" upstream-pin
 expect "spinel pin: a list with no entry fails the upstream-pin group" 1 '^fail: .* holds no entry whose heading ends in [(]U1[)]$' env UPSTREAM_DEFERRED="$work/spinel_pin/none.md" sh "$here/spinel_pin_test.sh" upstream-pin
 expect "spinel pin: the deferred list's upstream entries are measured at the new pin" 0 '^ok   spinel pin: upstream-pin$' sh -c 'cd "$1" && sh tools/spinel_pin_test.sh upstream-pin' _ "$here/.."
