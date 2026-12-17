@@ -54,3 +54,7 @@
 ## 10. Review round 1.2
 
 - [x] 10.1 InputController#tasks_opened is called only by tests (finding: InputController#tasks_opened is called only by tests) [review] (test: sh tools/deferred_test.sh controller-tasks-opened)
+
+## 11. Review round 1.3
+
+- [ ] 11.1 use_cases_ex_tasks fails at the head: its second failure now comes from another task (finding: use_cases_ex_tasks fails at the head: its second failure now comes from another task) [review] (test: sh tools/deferred_test.sh tasks-test-pertask)
