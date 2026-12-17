@@ -424,11 +424,15 @@ module Carat
       # An age or a duration as a report cell: whole milliseconds for a
       # duration under a second, else seconds to a tenth under a minute,
       # whole minutes under an hour, and whole hours; the minutes follow the
-      # rounded tenths, so 59.96 s reads 1 min and never 0 min.
+      # rounded tenths, so 59.96 s reads 1 min and never 0 min; a duration that
+      # rounds up to 1000 ms reads 1.0 s.
       #: (Float, bool) -> String
       def span_text(seconds, duration)
         seconds = 0.0 if seconds < 0.0
-        return "#{(seconds * 1000.0 + 0.5).to_i} ms" if duration && seconds < 1.0
+        if duration && seconds < 1.0
+          ms = (seconds * 1000.0 + 0.5).to_i
+          return "#{ms} ms" if ms < 1000
+        end
         tenths = (seconds * 10.0 + 0.5).to_i
         return "#{tenths / 10}.#{tenths % 10} s" if tenths < 600
         minutes = tenths / 600
