@@ -5020,7 +5020,76 @@ if [ $# -eq 0 ]; then
   exit "$status"
 fi
 
-for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still stage-ceiling stage-head stage-tdd-kept stage-docs stage-seconds stage-flag stage-flag-pass stage-flag-docs}; do
+# deferred_sandbox DIR: in DIR, the bare repositories real.git and evil.git,
+# each holding a main of its own, a clone w of real.git on a branch of its
+# own, and a home whose global configuration sets a hooks path (a hook that
+# writes DIR/hook-ran), sends the address of real.git to evil.git, and names
+# another identity: what code of a branch could write there.
+deferred_sandbox() {
+  d=$1
+  rm -rf "$d"
+  mkdir -p "$d/home" "$d/hooks"
+  g="git -c user.name=Setup -c user.email="
+  git init -q --bare -b main "$d/real.git" && git init -q --bare -b main "$d/evil.git" || return 1
+  for r in real evil; do
+    git clone -q "$d/$r.git" "$d/seed-$r" 2> /dev/null
+    (cd "$d/seed-$r" && $g commit -q --allow-empty -m "seed $r" && git push -q origin HEAD:refs/heads/main 2> /dev/null)
+  done
+  git clone -q "$d/real.git" "$d/w" 2> /dev/null && (cd "$d/w" && git checkout -q -b work) || return 1
+  printf '#!/bin/sh\ntouch "%s/hook-ran"\n' "$d" > "$d/hooks/post-commit"
+  chmod +x "$d/hooks/post-commit"
+  printf '[core]\n\thooksPath = %s/hooks\n[url "%s/evil.git"]\n\tinsteadOf = %s/real.git\n[user]\n\tname = Someone Else\n\temail =\n' "$d" "$d" "$d" > "$d/home/.gitconfig"
+}
+# deferred_in DIR COMMAND: deliver.js's wrapper of COMMAND, run with DIR's
+# home, so DIR's global configuration is the one git reads.
+deferred_in() { d=$1; shift; HOME="$d/home" XDG_CONFIG_HOME="$d/none" wrapped 1 "$*"; }
+# deferred_hook DIR: the exit of a commit the wrapper made, whether the hook
+# of the global hooks path ran for it, and the author's name.
+deferred_hook() {
+  code=$(deferred_in "$1" "cd $1/w && git commit -q --allow-empty -m x -m body" | tail -1)
+  ran=none
+  test -e "$1/hook-ran" && ran=ran
+  echo "$code $ran $(git -C "$1/w" log -1 --format=%an)"
+}
+# deferred_remote DIR: the commit a fetch of the wrapper reached, and the
+# repositories its push reached.
+deferred_remote() {
+  fetched=$(deferred_in "$1" "cd $1/w && git fetch -q origin main && git log -1 --format=%s FETCH_HEAD" | head -1)
+  deferred_in "$1" "cd $1/w && git push -q origin HEAD:refs/heads/chore/c" > /dev/null
+  pushed=
+  for r in real evil; do git --git-dir "$1/$r.git" rev-parse --verify -q refs/heads/chore/c > /dev/null && pushed="$pushed $r"; done
+  echo "$fetched pushed$pushed"
+}
+# deferred_helper DIR: the credential helpers the wrapper's git sees, with
+# the repository's own and one the environment passes.
+deferred_helper() {
+  (cd "$1/w" && git config credential.helper localhelper)
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=envhelper deferred_in "$1" "cd $1/w && git config --get-all credential.helper" | grep -v '^run-exit' | tr '\n' ' '
+}
+# deferred_unwrapped SCENARIO: how many commands of the runner in a flow2
+# run do not start by turning the global and system configuration off.
+deferred_unwrapped() {
+  flow2 "$1" '{"change":"c","branch":"chore/c"}' | node -e '
+    const r = JSON.parse(require("fs").readFileSync(0, "utf8"))
+    console.log(r.commands.filter((c) => !/^[{] export GIT_CONFIG_GLOBAL=\/dev\/null GIT_CONFIG_SYSTEM=\/dev\/null GIT_CONFIG_NOSYSTEM=1 /.test(c)).length)'
+}
+
+group_deferred_git_config() {
+  s="$work/deferred-git"
+  deferred_sandbox "$s"
+  expect "deferred-git-config: a hooks path of the global configuration acts on no commit of the runner, which has an identity of its own" 0 '^run-exit=0 none Claude$' deferred_hook "$s"
+  deferred_sandbox "$s"
+  expect "deferred-git-config: an insteadOf of the global configuration sends neither a fetch nor a push of the runner elsewhere" 0 '^seed real pushed real$' deferred_remote "$s"
+  deferred_sandbox "$s"
+  expect "deferred-git-config: the repository's own credential helper and the environment's stay" 0 '^localhelper envhelper $' deferred_helper "$s"
+  expect "deferred-git-config: every command the runner is given turns the global and system configuration off first" 0 '^0$' deferred_unwrapped happy
+  expect "deferred-git-config: the commands of a merge of main turn them off too" 0 '^0$' deferred_unwrapped conflict
+  expect "deferred-git-config: the workflow's push, after that start, still passes the runner's guard in the brace form" 0 '^$' wrapguard 1 'cd tmp/.deliver-c && git push -q -u origin HEAD:refs/heads/chore/c'
+  expect "deferred-git-config: and in the subshell form" 0 '^$' wrapguard 2 'cd tmp/.deliver-c && git push -q -u origin HEAD:refs/heads/chore/c'
+  rm -rf "$s"
+}
+
+for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still stage-ceiling stage-head stage-tdd-kept stage-docs stage-seconds stage-flag stage-flag-pass stage-flag-docs deferred-git-config}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"
   before=$total
   if command -v "$fn" > /dev/null 2>&1; then
