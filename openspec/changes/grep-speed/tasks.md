@@ -29,3 +29,7 @@
 
 - [x] 6.1 The SCENARIO_BUDGETS comment still lists grep at 684.0 and omits grep-paste from its scenario list (finding: The SCENARIO_BUDGETS comment still lists grep at 684.0 and omits grep-paste from its scenario list) [review] (test: sh tools/grep_speed_test.sh budgets-comment)
 - [x] 6.2 conventions.md names the scenarios whose budgets CI enforces without the grep-paste scenario (finding: conventions.md names the scenarios whose budgets CI enforces without the grep-paste scenario) [review] (test: sh tools/grep_speed_test.sh conventions-paste)
+
+## 7. Review round 1.4
+
+- [ ] 7.1 A deferred entry still names grep's allocation budget as 1100 (finding: A deferred entry still names grep's allocation budget as 1100) [review] (test: sh tools/grep_speed_test.sh deferred-budget)

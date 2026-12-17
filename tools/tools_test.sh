@@ -3629,6 +3629,7 @@ expect "grep speed: the usage-groups group passes" 0 "^ok   grep speed: usage-gr
 expect "grep speed: the rows-run group passes" 0 "^ok   grep speed: rows-run$" sh "$here/grep_speed_test.sh" rows-run
 expect "grep speed: the budgets-comment group passes" 0 "^ok   grep speed: budgets-comment$" sh "$here/grep_speed_test.sh" budgets-comment
 expect "grep speed: the conventions-paste group passes" 0 "^ok   grep speed: conventions-paste$" sh "$here/grep_speed_test.sh" conventions-paste
+expect "grep speed: the deferred-budget group passes" 0 "^ok   grep speed: deferred-budget$" sh "$here/grep_speed_test.sh" deferred-budget
 
 settle_pool
 if [ -n "$only" ]; then

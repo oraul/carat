@@ -4,7 +4,7 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste
+# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -166,7 +166,17 @@ group_conventions_paste() {
   same "the benchmark paragraph names the grep-paste scenario" 1 "$(printf '%s\n' "$para" | grep -c -F 'grep-paste')"
 }
 
-groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste}
+# group_deferred_budget: the deferred entry of the finder's stacked preview
+# names grep's allocation budget as SCENARIO_BUDGETS holds it, not the
+# budget this change lowered.
+group_deferred_budget() {
+  budget=$(sed -n 's/^SCENARIO_BUDGETS ?= //p' "$root/Makefile" | tr ' ' '\n' | sed -n 's/^grep:\([0-9][0-9]*\)$/\1/p')
+  line=$(grep -F "the finder's allocation budget (384)" "$root/docs/deferred.md")
+  same "the deferred entry names grep's budget as SCENARIO_BUDGETS holds it" 1 "$(printf '%s\n' "$line" | grep -c -F "grep's ($budget)")"
+  same "the deferred entry holds no stale grep budget 1100" 0 "$(printf '%s\n' "$line" | grep -c -F "grep's (1100)")"
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
@@ -178,6 +188,7 @@ for g in $groups; do
     rows-run) group_rows_run ;;
     budgets-comment) group_budgets_comment ;;
     conventions-paste) group_conventions_paste ;;
+    deferred-budget) group_deferred_budget ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
