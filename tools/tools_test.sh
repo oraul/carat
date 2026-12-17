@@ -2440,22 +2440,22 @@ mkdir -p "$work/spinel_open_ok/docs" "$work/spinel_open_nodesign/docs" "$work/sp
 for kind in ok nodesign unmeasured; do
   mkdir -p "$work/spinel_open_$kind/openspec/changes/spinel-bump-four"
   {
-    printf -- '- Open: `line[i, 1]` is slow. Rechecked at 22c7b3d3: a probe took 10 ms.\n'
-    printf -- '- Open: values destructured lose types. Rechecked at 22c7b3d3: a probe kept them.\n'
-    printf -- '- Open: some string returns answer the argument. Rechecked at 22c7b3d3: a probe answered right.\n'
-    printf -- '- Open: an empty array literal comes back empty. Rechecked at 22c7b3d3: a probe kept 2 of 2.\n'
-    printf -- '- Open: the runtime releases free slab chunks. Rechecked at 22c7b3d3: lib/sp_slab.c still does.\n'
-    printf -- '- Open: a method a later file may still redefine gets an entry. Rechecked at 22c7b3d3: a probe answered.\n'
-    printf -- '- Open: a `when CONST` whose bare name is folded. Rechecked at 22c7b3d3: a probe printed none.\n'
-    printf -- '- A nullable local keeps its nullable type. Gone at 22c7b3d3: a probe printed no warning; spinel-workarounds removes Position.sure.\n'
-    printf -- '- Open: what makes PluginLink unreferenced. Closed at 22c7b3d3: the runner compiled in 103 s.\n'
+    printf -- '- Open: `line[i, 1]` is slow. Rechecked at 26bc71e3: a probe took 10 ms.\n'
+    printf -- '- Open: values destructured lose types. Rechecked at 26bc71e3: a probe kept them.\n'
+    printf -- '- Open: some string returns answer the argument. Rechecked at 26bc71e3: a probe answered right.\n'
+    printf -- '- Open: an empty array literal comes back empty. Rechecked at 26bc71e3: a probe kept 2 of 2.\n'
+    printf -- '- Open: the runtime releases free slab chunks. Rechecked at 26bc71e3: lib/sp_slab.c still does.\n'
+    printf -- '- Open: a method a later file may still redefine gets an entry. Rechecked at 26bc71e3: a probe answered.\n'
+    printf -- '- Open: a `when CONST` whose bare name is folded. Rechecked at 26bc71e3: a probe printed none.\n'
+    printf -- '- A nullable local keeps its nullable type. Gone at 26bc71e3: a probe printed no warning; spinel-workarounds removes Position.sure.\n'
+    printf -- '- Open: what makes PluginLink unreferenced. Closed at 26bc71e3: the runner compiled in 103 s.\n'
     if [ "$kind" = unmeasured ]; then
-      printf -- '- Open: the refusal at comparable.rb:134 seen only in traced runs. Closed at 22c7b3d3.\n'
+      printf -- '- Open: the refusal at comparable.rb:134 seen only in traced runs. Closed at 26bc71e3.\n'
     else
-      printf -- '- Open: the refusal at comparable.rb:134 seen only in -c traced probes. Rechecked at 22c7b3d3: a probe gave no refusal.\n'
+      printf -- '- Open: the refusal at comparable.rb:134 seen only in -c traced probes. Rechecked at 26bc71e3: a probe gave no refusal.\n'
     fi
-    printf -- "- Closed at 22c7b3d3: why buffer's desugar takes 3.7 s with the domain only: measured 0.3 s.\n"
-    printf -- '- Closed at 22c7b3d3: whether the runner links and passes: it compiled and ran 420 of 420.\n'
+    printf -- "- Closed at 26bc71e3: why buffer's desugar takes 3.7 s with the domain only: measured 0.3 s.\n"
+    printf -- '- Closed at 26bc71e3: whether the runner links and passes: it compiled and ran 420 of 420.\n'
   } > "$work/spinel_open_$kind/docs/spinel-notes.md"
 done
 for kind in ok unmeasured; do
