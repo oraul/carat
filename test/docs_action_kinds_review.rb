@@ -17,12 +17,25 @@ module DocsActionKindsReviewTest
     ""
   end
 
+  # The path of the design in the archive's directory of the change, from
+  # the names the archive lists: openspec stamps a directory with the day
+  # it ran, so the name is found by its end, never by a date. An empty
+  # string when no directory is the change's.
+  #: (Array[String]) -> String
+  def self.archived_design_path(names)
+    names.each do |name|
+      return "openspec/changes/archive/#{name}/design.md" if name.end_with?("-use-case-readers-commands")
+    end
+    ""
+  end
+
   # The path of the change's design: its own directory while the change
   # is open, the archive's once the contributor archived it.
-  #: (bool) -> String
-  def self.design_path(open)
-    return "openspec/changes/use-case-readers-commands/design.md" if open
-    "openspec/changes/archive/2026-12-17-use-case-readers-commands/design.md"
+  #: () -> String
+  def self.design_path
+    open = "openspec/changes/use-case-readers-commands/design.md"
+    return open if File.exist?(open)
+    archived_design_path(Dir.children("openspec/changes/archive"))
   end
 
   # The kinds of the table's list, the last one (the
@@ -49,8 +62,9 @@ module DocsActionKindsReviewTest
   #: () -> void
   def self.main
     t = Carat::Testing.new("docs_action_kinds_review")
-    t.assert_equal(["openspec/changes/use-case-readers-commands/design.md", "openspec/changes/archive/2026-12-17-use-case-readers-commands/design.md"], [design_path(true), design_path(false)], "the design is read where the change lives, open or archived")
-    design = File.read(design_path(File.exist?(design_path(true))))
+    path = design_path
+    t.assert_true(File.exist?(path), "the design is found where the change lives, open or archived")
+    design = File.read(path)
     line = line_with(design, "**ActionHandler (task 1.2).**")
     kinds = asked_kinds(File.read("carat/use_cases/actions/action_table.rb"))
 
