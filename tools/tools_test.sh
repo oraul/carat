@@ -2231,7 +2231,7 @@ expect "workflow: the groups on backlog entries moved to sprint files pass" 0 '^
 expect "workflow: the v1-records group passes with the tools and every sweep backlog moved to its sprint file" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" v1_records
 # The plan-readers-counts group reads the plugins plan open or archived, so the
 # row holds once the change is archived.
-expect "workflow: the plan-readers-counts group passes with the plugins plan's read counts summed" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" plan_readers_counts
+expect "workflow: the plan-readers-counts group passes with the plugins plan's read counts summed, open or archived" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" plan_readers_counts
 expect "workflow: the plan-deferred-move pins pass when the planner appended an entry to the deferred list" 0 '^7$' sh -c 'd=$(mktemp -d "$1/deferred.XXXXXX") && mkdir "$d/tools" "$d/docs" && cp "$2/workflow_test.sh" "$d/tools/" && { cat "$2/../docs/deferred.md"; printf "\n## A later entry\n\n- From: a later plan\n"; } > "$d/docs/deferred.md" && sh "$d/tools/workflow_test.sh" plan-deferred-move 2>&1 | grep -c "^ok "' _ "$work" "$here"
 expect "workflow: sprint-check is no longer a command, the usage answers" 2 '^The deterministic steps of the workflow' sh "$here/workflow.sh" sprint-check
 expect "workflow: plan-check refuses a change that has no plan.md" 1 '^refused: no plan.md for change nochange$' sh -c 'cd "$1" && sh "$2" plan-check nochange' _ "$work" "$here/workflow.sh"
