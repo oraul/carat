@@ -23,6 +23,7 @@ require_relative "../adapters_popup_flip"
 require_relative "../adapters_row_fill_git"
 require_relative "../adapters_signature"
 require_relative "../adapters_visual_calm"
+require_relative "../docs_action_kinds_path_review"
 require_relative "../docs_pr_counts_review"
 require_relative "../docs_start_screen_review"
 require_relative "../domain_buffer_feed_void"
@@ -136,6 +137,7 @@ module RunnerShard3
     when "adapters_row_fill_git" then AdaptersRowFillGitTest.main
     when "adapters_signature" then AdaptersSignatureTest.main
     when "adapters_visual_calm" then AdaptersVisualCalmTest.main
+    when "docs_action_kinds_path_review" then DocsActionKindsPathReviewTest.main
     when "docs_pr_counts_review" then DocsPrCountsReviewTest.main
     when "docs_start_screen_review" then DocsStartScreenReviewTest.main
     when "domain_buffer_feed_void" then DomainBufferFeedVoidTest.main

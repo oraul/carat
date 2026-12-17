@@ -1068,6 +1068,7 @@ Rules: docs/conventions.md Testing.
 - `test/config_icons_comment_review.rb`
 - `test/domain_container_config.rb`
 - `test/docs_action_kinds_review.rb`
+- `test/docs_action_kinds_path_review.rb`
 
 ### Grammar motion and operator tests
 

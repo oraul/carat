@@ -4,6 +4,7 @@
 # and so does one under it, until its row is tightened. Spinel analyzes every
 # method of every file a program loads, so the analysis of a test follows this
 # figure (the design of compile-root-cause).
+test/docs_action_kinds_path_review.rb 2
 test/docs_action_kinds_review.rb 2
 test/domain_buffer.rb 69
 test/domain_buffer_feed_void.rb 67
