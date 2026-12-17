@@ -1550,6 +1550,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/drivers_ansi_terminal_held_key.rb`
 - `test/drivers_fiber_runner_writable.rb`
 - `test/drivers_fiber_runner_failures.rb`
+- `test/drivers_fiber_runner_told.rb`
 - `test/drivers_socket_channel_full.rb`
 
 ### Lint smoke and runner

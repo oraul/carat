@@ -27,6 +27,9 @@ module Carat
       # The id of every cancel asked, in order, one of a task that already
       # ended too, as a test reads what the code under test cancelled.
       attr_reader :cancels #: Array[Integer]
+      # The tasks that wait for a tick, in submission order, as a test reads
+      # what the code under test submitted.
+      attr_reader :queued #: Array[Domain::AsyncTask]
       # The time a task submitted now is stamped with; a test sets it.
       attr_accessor :now #: Float
 

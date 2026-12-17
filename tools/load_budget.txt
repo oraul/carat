@@ -106,6 +106,7 @@ test/domain_vim_pattern.rb 5
 test/drivers_ansi_terminal_clock.rb 8
 test/drivers_ansi_terminal_held_key.rb 8
 test/drivers_fiber_runner_failures.rb 480
+test/drivers_fiber_runner_told.rb 480
 test/drivers_fiber_runner_writable.rb 480
 test/drivers_socket_channel_full.rb 480
 test/editor_grep_memo.rb 480
