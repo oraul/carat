@@ -602,13 +602,12 @@ Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions
 - `carat/use_cases/ex/line_command_handler.rb`: `LineCommandHandler`
 - `carat/use_cases/ex/lsp_restart_command_handler.rb`: `LspRestartCommandHandler`
 - `carat/use_cases/ex/lsp_start_command_handler.rb`: `LspStartCommandHandler`
-- `carat/use_cases/ex/messages_command_handler.rb`: `MessagesCommandHandler`
+- `carat/use_cases/ex/messages_command_handler.rb`: `MessagesCommandHandler` (serves :messages and :tasks, one variant each)
 - `carat/use_cases/ex/move_command_handler.rb`: `MoveCommandHandler`
 - `carat/use_cases/ex/normal_command_handler.rb`: `NormalCommandHandler`
 - `carat/use_cases/ex/print_command_handler.rb`: `PrintCommandHandler`
 - `carat/use_cases/ex/shift_command_handler.rb`: `ShiftCommandHandler`
 - `carat/use_cases/ex/substitute_command_handler.rb`: `SubstituteCommandHandler`
-- `carat/use_cases/ex/tasks_command_handler.rb`: `TasksCommandHandler`
 - `carat/use_cases/execute_command_line.rb`: `ExecuteCommandLine`
 - `carat/use_cases/files/delete_path.rb`: `DeletePath`
 - `carat/use_cases/files/list_tree.rb`: `ListTree`
