@@ -314,6 +314,19 @@ module Carat
       attr_reader :switch_buffer #: UseCases::SwitchBuffer
       attr_reader :delete_buffer #: UseCases::DeleteBuffer
       attr_reader :plugins #: UseCases::PluginHost
+      attr_reader :make_path #: UseCases::MakePath
+      attr_reader :rename_path #: UseCases::RenamePath
+      attr_reader :delete_path #: UseCases::DeletePath
+      attr_reader :registry #: UseCases::PluginRegistry
+      attr_reader :events #: UseCases::PluginEvents
+      attr_reader :buffer_requests #: UseCases::BufferRequests
+      attr_reader :window_requests #: UseCases::WindowRequests
+      attr_reader :file_requests #: UseCases::FileRequests
+      attr_reader :ui_requests #: UseCases::UiRequests
+      attr_reader :task_requests #: UseCases::TaskRequests
+      attr_reader :git_requests #: UseCases::GitRequests
+      attr_reader :container_requests #: UseCases::ContainerRequests
+      attr_reader :syntax #: UseCases::PluginSyntax
       attr_reader :enter_command_line #: UseCases::EnterCommandLine
       attr_reader :edit_command_line #: UseCases::EditCommandLine
       attr_reader :cancel_command_line #: UseCases::CancelCommandLine
@@ -562,7 +575,41 @@ module Carat
         @wiring.record("delete_path", "buffers", @buffers)
         @wiring.record("delete_path", "probe_path", @probe_path)
         @wiring.record("delete_path", "resolve_inside", @resolve_inside)
-        @plugins = UseCases::PluginHost.new(state: @state, buffers: @buffers, tabs: @tabs, input: @input, plugin_ui: @plugin_ui, files: files, processes: processes, tasks: tasks, containers: containers, open_file: @open_file, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, split_window: @split_window, open_side_window: @open_side_window, open_float: @open_float, close_float: @close_float, open_tab: @open_tab, keymap: @keymap, leader: leader, runner: @runner)
+        running = UseCases::PluginTasks.new(port: tasks)
+        @registry = UseCases::PluginRegistry.new(state: @state, buffers: @buffers, tabs: @tabs, plugin_ui: @plugin_ui, keymap: @keymap, leader: leader, running: running)
+        router = UseCases::PluginRouter.new(state: @state, registry: @registry, plugin_ui: @plugin_ui)
+        @events = UseCases::PluginEvents.new(state: @state, buffers: @buffers, tabs: @tabs, registry: @registry)
+        @wiring.record("events", "registry", @registry)
+        @buffer_requests = UseCases::BufferRequests.new(state: @state, buffers: @buffers, registry: @registry, files: files)
+        @window_requests = UseCases::WindowRequests.new(state: @state, buffers: @buffers, tabs: @tabs, registry: @registry, open_file: @open_file, split_window: @split_window, open_tab: @open_tab, open_side_window: @open_side_window, open_float: @open_float, close_float: @close_float, files: files)
+        @wiring.record("window_requests", "open_file", @open_file)
+        @wiring.record("window_requests", "open_float", @open_float)
+        @wiring.record("window_requests", "close_float", @close_float)
+        @file_requests = UseCases::FileRequests.new(files: files, processes: processes, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, list_tree: UseCases::ListTree.new(files: files))
+        @wiring.record("file_requests", "make_path", @make_path)
+        @wiring.record("file_requests", "rename_path", @rename_path)
+        @wiring.record("file_requests", "delete_path", @delete_path)
+        @ui_requests = UseCases::UiRequests.new(state: @state, registry: @registry, files: files, plugin_ui: @plugin_ui, input: @input, runner: @runner)
+        @task_requests = UseCases::TaskRequests.new(router: router, running: running, tasks: tasks, events: @events, programs: @file_requests, processes: processes)
+        @wiring.record("task_requests", "tasks", tasks)
+        @wiring.record("task_requests", "events", @events)
+        @wiring.record("task_requests", "programs", @file_requests)
+        @wiring.record("task_requests", "processes", processes)
+        @git_requests = UseCases::GitRequests.new(state: @state, router: router, events: @events, tasks: tasks, processes: processes, programs: @file_requests)
+        @wiring.record("git_requests", "state", @state)
+        @wiring.record("git_requests", "events", @events)
+        @wiring.record("git_requests", "tasks", tasks)
+        @wiring.record("git_requests", "processes", processes)
+        @wiring.record("git_requests", "programs", @file_requests)
+        @container_requests = UseCases::ContainerRequests.new(router: router, events: @events, tasks: tasks, containers: containers, windows: @window_requests, buffers: @buffers)
+        @wiring.record("container_requests", "events", @events)
+        @wiring.record("container_requests", "tasks", tasks)
+        @wiring.record("container_requests", "containers", containers)
+        @wiring.record("container_requests", "windows", @window_requests)
+        @wiring.record("container_requests", "buffers", @buffers)
+        @registry.hold_work(@container_requests)
+        @syntax = UseCases::PluginSyntax.new(registry: @registry)
+        @plugins = UseCases::PluginHost.new(state: @state, plugin_ui: @plugin_ui, registry: @registry, router: router, events: @events, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests, syntax: @syntax)
         i = 0
         while i < plugin_list.length
           @plugins.register(plugin_list[i])
@@ -578,8 +625,8 @@ module Carat
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
         @wiring.record("write_quit_all", "save_all", @save_all)
         @wiring.record("write_quit_all", "quit_all", @quit_all)
-        @highlight_view = UseCases::HighlightView.new(syntax: @plugins.syntax)
-        @format_docs = UseCases::FormatDocs.new(syntax: @plugins.syntax)
+        @highlight_view = UseCases::HighlightView.new(syntax: @syntax)
+        @format_docs = UseCases::FormatDocs.new(syntax: @syntax)
         @reading_keymap = Domain::Keymap.new
         @format_reading = UseCases::FormatReading.new(format_docs: @format_docs, terminal: terminal)
         @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_reading: @format_reading, locked: Domain::Messages.reading_locked(leader), keymap: @reading_keymap)

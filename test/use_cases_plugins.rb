@@ -5,6 +5,7 @@ require_relative "../carat/doubles/fake_processes"
 require_relative "../carat/doubles/fixed_config"
 require_relative "../carat/doubles/manual_async"
 require_relative "../carat/doubles/memory_files"
+require_relative "../carat/doubles/fixed_plugin_parts"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -105,21 +106,33 @@ module UseCasesPluginsTest
   class Rig
     attr_reader :state #: Carat::Domain::EditorState
     attr_reader :host #: Carat::UseCases::PluginHost
+    attr_reader :parts #: Carat::Doubles::FixedPluginParts
+    attr_reader :plugin_ui #: Carat::Domain::PluginUi
     attr_reader :keymap #: Carat::Domain::Keymap
     attr_reader :files #: Carat::Doubles::MemoryFiles
     attr_reader :ex #: Carat::UseCases::ExecuteEx
     attr_reader :config #: Carat::Domain::Config
     attr_reader :processes #: Carat::Doubles::FakeProcesses
+    attr_reader :probe_path #: Carat::UseCases::ProbePath
+    attr_reader :make_path #: Carat::UseCases::MakePath
+    attr_reader :rename_path #: Carat::UseCases::RenamePath
+    attr_reader :delete_path #: Carat::UseCases::DeletePath
 
-    #: (Carat::Domain::EditorState, Carat::UseCases::PluginHost, Carat::Domain::Keymap, Carat::Doubles::MemoryFiles, Carat::UseCases::ExecuteEx, Carat::Domain::Config, Carat::Doubles::FakeProcesses) -> void
-    def initialize(state, host, keymap, files, ex, config, processes)
+    #: (parts: Carat::Doubles::FixedPluginParts, state: Carat::Domain::EditorState, plugin_ui: Carat::Domain::PluginUi, keymap: Carat::Domain::Keymap, files: Carat::Doubles::MemoryFiles, ex: Carat::UseCases::ExecuteEx, config: Carat::Domain::Config, processes: Carat::Doubles::FakeProcesses, probe_path: Carat::UseCases::ProbePath, make_path: Carat::UseCases::MakePath, rename_path: Carat::UseCases::RenamePath, delete_path: Carat::UseCases::DeletePath) -> void
+    def initialize(parts:, state:, plugin_ui:, keymap:, files:, ex:, config:, processes:, probe_path:, make_path:, rename_path:, delete_path:)
+      @parts = parts
+      @host = parts.host
+      @plugin_ui = plugin_ui
       @config = config
       @processes = processes
       @state = state
-      @host = host
       @keymap = keymap
       @files = files
       @ex = ex
+      @probe_path = probe_path
+      @make_path = make_path
+      @rename_path = rename_path
+      @delete_path = delete_path
     end
   end
 
@@ -159,7 +172,9 @@ module UseCasesPluginsTest
     rename_path = Carat::UseCases::RenamePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
     delete_path = Carat::UseCases::DeletePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
     async = Carat::Doubles::ManualAsync.new
-    host = Carat::UseCases::PluginHost.new(state: state, buffers: buffers, tabs: tabs, input: Carat::Domain::InputState.new, plugin_ui: Carat::Domain::PluginUi.new, files: files, processes: processes, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, split_window: split_window, open_side_window: open_side_window, open_float: Carat::UseCases::OpenFloat.new(tabs: tabs), close_float: Carat::UseCases::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: keymap, leader: " ", runner: ex)
+    plugin_ui = Carat::Domain::PluginUi.new
+    parts = Carat::Doubles::FixedPluginParts.new(state: state, buffers: buffers, tabs: tabs, input: Carat::Domain::InputState.new, plugin_ui: plugin_ui, files: files, processes: processes, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, split_window: split_window, open_side_window: open_side_window, open_float: Carat::UseCases::OpenFloat.new(tabs: tabs), close_float: Carat::UseCases::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: keymap, leader: " ", runner: ex)
+    host = parts.host
     save_file = Carat::UseCases::SaveFile.new(files: files, plugins: host, services: Carat::Doubles::FakeLanguageServices.new)
     save_all = Carat::UseCases::SaveAll.new(save_file: save_file, buffers: buffers)
     quit = Carat::UseCases::Quit.new(buffers: buffers, tabs: tabs)
@@ -184,7 +199,7 @@ module UseCasesPluginsTest
     open_file.call(state, "a.txt")
     state.tab.layout.arrange(0, 0, 23, 80)
     host.observe
-    Rig.new(state, host, keymap, files, ex, config, processes)
+    Rig.new(parts: parts, state: state, plugin_ui: plugin_ui, keymap: keymap, files: files, ex: ex, config: config, processes: processes, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path)
   end
 
   #: (String) -> Array[Integer]
@@ -433,15 +448,15 @@ module UseCasesPluginsTest
     h.message("bad", true)
     t.assert_equal(["bad", true], [state.message, state.message_error], "message shows an error")
     h.set_status("probe 1")
-    t.assert_equal({ "probe" => "probe 1" }, host.plugin_ui.segments, "set_status keeps the segment by plugin name")
-    t.assert_equal([["probe"], [10]], [host.plugin_ui.owners, host.plugin_ui.priorities], "set_status gives the segment priority 10")
+    t.assert_equal({ "probe" => "probe 1" }, rig.plugin_ui.segments, "set_status keeps the segment by plugin name")
+    t.assert_equal([["probe"], [10]], [rig.plugin_ui.owners, rig.plugin_ui.priorities], "set_status gives the segment priority 10")
     r = h.set_segment("probe 2", 95)
-    t.assert_equal([true, "probe 2", [95]], [r.ok, host.plugin_ui.text_at(0), host.plugin_ui.priorities], "set_segment replaces the text and the priority in place")
+    t.assert_equal([true, "probe 2", [95]], [r.ok, rig.plugin_ui.text_at(0), rig.plugin_ui.priorities], "set_segment replaces the text and the priority in place")
     r = h.set_segment("x", 100)
-    t.assert_equal([false, "priority must be 0 to 99", "probe 2"], [r.ok, r.message, host.plugin_ui.text_at(0)], "a priority above 99 is refused and changes nothing")
+    t.assert_equal([false, "priority must be 0 to 99", "probe 2"], [r.ok, r.message, rig.plugin_ui.text_at(0)], "a priority above 99 is refused and changes nothing")
     t.assert_equal(false, h.set_segment("x", -1).ok, "a negative priority is refused")
     h.set_status("")
-    t.assert_equal([{}, [], []], [host.plugin_ui.segments, host.plugin_ui.owners, host.plugin_ui.priorities], "empty text removes it with its place and priority")
+    t.assert_equal([{}, [], []], [rig.plugin_ui.segments, rig.plugin_ui.owners, rig.plugin_ui.priorities], "empty text removes it with its place and priority")
     state.buffer.set_lines(0, 1, ["edited"])
     r = h.run_ex("w")
     t.assert_equal([true, "\"a.txt\" 2L, 11B written", "edited\ntwo\n"], [r.ok, r.message, files.get("a.txt")], "run_ex runs the command and returns its outcome")
@@ -462,13 +477,13 @@ module UseCasesPluginsTest
     # Scenario "run_program allows no transport".
     t.assert_equal(["GIT_NO_LAZY_FETCH=1 GIT_ALLOW_PROTOCOL="], processes.environments, "run_program turns lazy fetching off and allows no transport: the port gets GIT_NO_LAZY_FETCH=1 and an empty GIT_ALLOW_PROTOCOL")
     # run_program outside a trusted root starts nothing
-    requests = rig.host.file_requests
+    requests = rig.parts.file_requests
     requests.trusted = Carat::Domain::TrustedRoots.cover?(Carat::Doubles::FixedConfig.with_user("language.trusted_roots /elsewhere\n"), "/project", "/home/user")
     ran = h.run_program(["git", "symbolic-ref", "--short", "-q", "HEAD"])
     t.assert_equal([false, "a program runs only under a root of language.trusted_roots", 1], [ran.ok, ran.message, processes.captured.length], "run_program outside a trusted root starts nothing")
     requests.trusted = true
     # run_program before activation starts nothing
-    fresh = Carat::UseCases::FileRequests.new(files: requests.files, processes: processes, probe_path: rig.host.probe_path, make_path: rig.host.make_path, rename_path: rig.host.rename_path, delete_path: rig.host.delete_path, list_tree: Carat::UseCases::ListTree.new(files: requests.files))
+    fresh = Carat::UseCases::FileRequests.new(files: requests.files, processes: processes, probe_path: rig.probe_path, make_path: rig.make_path, rename_path: rig.rename_path, delete_path: rig.delete_path, list_tree: Carat::UseCases::ListTree.new(files: requests.files))
     t.assert_equal([false, 1], [fresh.run_program("probe", ["git", "status"]).ok, processes.captured.length], "run_program before activation starts nothing")
     ran = h.run_program(["svn", "info"])
     # run_program fails when the program cannot start
@@ -486,7 +501,7 @@ module UseCasesPluginsTest
 
     # Requests: focusing a float.
     # Scenario "Focus another plugin's float".
-    foreign_id = rig.host.window_requests.open_float("other", A::FloatOptions.at(0, 0, 1, 4), ["x"]).window
+    foreign_id = rig.parts.window_requests.open_float("other", A::FloatOptions.at(0, 0, 1, 4), ["x"]).window
     current = state.window.id
     focused = h.focus_window(foreign_id)
     t.assert_equal([false, "No window #{foreign_id}", current], [focused.ok, focused.message, state.window.id], "focusing another plugin's float fails with No window N and the current window is unchanged")
@@ -494,7 +509,7 @@ module UseCasesPluginsTest
     t.assert_equal([true, own], [h.focus_window(own).ok, state.window.id], "and the plugin enters its own float")
     t.assert_equal([true, own], [h.focus_window(0).ok, h.focus_window(0).window], "focusing window 0 answers the current float")
     h.close_float(own)
-    rig.host.window_requests.close_float("other", foreign_id)
+    rig.parts.window_requests.close_float("other", foreign_id)
 
     # Requests: the edit transaction.
     p = probe([])
@@ -579,7 +594,7 @@ module UseCasesPluginsTest
     host.observe
     t.assert_equal(["Plugin probe disabled: event boom", false, ["x", "two"]], [state.message, host.enabled?("probe"), state.buffer.lines], "a raise in an event disables the plugin and keeps the edit")
     r = p.host.set_status("gone")
-    t.assert_equal([false, "Plugin probe is disabled", {}], [r.ok, r.message, host.plugin_ui.segments], "a disabled plugin's requests are refused")
+    t.assert_equal([false, "Plugin probe is disabled", {}], [r.ok, r.message, rig.plugin_ui.segments], "a disabled plugin's requests are refused")
     t.assert_equal([false, false, "Plugin probe is disabled"], [p.host.read_buffer(0).ok, p.host.stat("a.txt").ok, p.host.icon("info").message], "reads, stats, and icons too")
     p = probe([])
     rig = setup([p], "")
@@ -588,16 +603,16 @@ module UseCasesPluginsTest
     p.raise_in_event = false
     p.raise_in_action = true
     # Scenario "Disabled with floats in two tab pages".
-    foreign_id = host.window_requests.open_float("other", A::FloatOptions.at(0, 0, 1, 4), ["x"]).window
+    foreign_id = rig.parts.window_requests.open_float("other", A::FloatOptions.at(0, 0, 1, 4), ["x"]).window
     first = p.host.open_float(A::FloatOptions.at(2, 0, 1, 4), ["y"]).window
     p.host.run_ex("tabnew")
     second = p.host.open_float(A::FloatOptions.at(2, 0, 1, 4), ["z"]).window
     t.assert_equal([true, 2, 1], [first > 0 && second > 0, state.tabs.tab_at(0).floats.count, state.tabs.tab_at(1).floats.count], "the plugin has a float in each tab page, beside another plugin's")
     host.action("plugin.probe.go", D::Command.plain("plugin.probe.go"))
-    t.assert_equal({}, host.plugin_ui.segments, "a disabled plugin's segment is dropped when it is disabled")
+    t.assert_equal({}, rig.plugin_ui.segments, "a disabled plugin's segment is dropped when it is disabled")
     t.assert_equal([1, foreign_id, 0], [state.tabs.tab_at(0).floats.count, state.tabs.tab_at(0).floats.at(0).id, state.tabs.tab_at(1).floats.count], "a disabled plugin's floats are closed in every tab page and another plugin's float stays")
     # The probe's own link, built as the host builds it, so the call has one receiver.
-    link = Carat::UseCases::PluginLink.new(name: "probe", registry: host.registry, buffer_requests: host.buffer_requests, window_requests: host.window_requests, file_requests: host.file_requests, ui_requests: host.ui_requests, task_requests: host.task_requests, git_requests: host.git_requests, container_requests: host.container_requests)
+    link = Carat::UseCases::PluginLink.new(name: "probe", registry: rig.parts.registry, buffer_requests: rig.parts.buffer_requests, window_requests: rig.parts.window_requests, file_requests: rig.parts.file_requests, ui_requests: rig.parts.ui_requests, task_requests: rig.parts.task_requests, git_requests: rig.parts.git_requests, container_requests: rig.parts.container_requests)
     styled = link.style_float(foreign_id, 0, [0, 0, 1, D::Highlight::POPUP_MENU_MATCH])
     kept = state.tabs.tab_at(0).floats.at(0)
     t.assert_equal([false, "Plugin probe is disabled", -1, 0, false], [styled.ok, styled.message, kept.selected, kept.style_count, kept.window.buffer.styled?], "a disabled plugin's style_float is refused by its link, the float's style unchanged")

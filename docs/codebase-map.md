@@ -877,15 +877,16 @@ Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
 ### Editor harness
 
-Belongs: the editor harness that drives the whole editor over the doubles, the test assertion library, and the file that requires the doubles.
+Belongs: the editor harness that drives the whole editor over the doubles, the plugin host built over the doubles without the assembly, the test assertion library, and the file that requires the doubles.
 
 Stays out: the production require graph.
 
-Uses: Assembly, Entry points, Grammar and keymap, Input and idle, Port doubles
+Uses: Assembly, Entry points, Grammar and keymap, Input and idle, Plugin host, Port doubles
 
 Rules: docs/conventions.md Coding conventions (test modules, typed table values); docs/conventions.md Testing.
 
 - `carat/doubles/editor_harness.rb`: `EditorHarness`
+- `carat/doubles/fixed_plugin_parts.rb`: `FixedPluginParts`
 - `carat/test_support.rb`
 - `carat/testing.rb`: `Testing`
 

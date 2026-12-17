@@ -46,7 +46,7 @@ module Carat
     # an ex command, a buffer of its filetype, or, for a plugin with none
     # of those, the first idle after the first frame), routes plugin actions, ex commands,
     # and prompt answers to them, and delivers events, through the
-    # registry, the router, and the events it is built from; each plugin
+    # registry, the router, and the events it is given; each plugin
     # gets a PluginLink over the five request families, and the plugins
     # that tokenize are called through the syntax part. Events caused
     # during a plugin call are delivered after the outermost call, so
@@ -54,7 +54,8 @@ module Carat
     # no plugin call is in progress any more. The ex command runner is
     # given already built: the plugin command handler, which routes
     # plugin commands here, is registered in its table after the host is
-    # made, so nothing is attached later.
+    # made, so nothing is attached later. The assembly builds the parts and
+    # gives them to the host by keyword.
     class PluginHost
       attr_reader :state #: Domain::EditorState
       attr_reader :plugin_ui #: Domain::PluginUi
@@ -77,31 +78,28 @@ module Carat
       # @rbs @drawn: bool
       # @rbs @woken: bool
 
-      # The records, the window use cases, the path use cases, and the
-      # runner are the editor's own, built once by the assembly; the
-      # registry, the router, the events, and the request families are the
-      # host's parts and built here from them.
-      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, input: Domain::InputState, plugin_ui: Domain::PluginUi, files: Ports::FilePort, processes: Ports::ProcessPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, open_file: OpenFile, probe_path: ProbePath, make_path: MakePath, rename_path: RenamePath, delete_path: DeletePath, split_window: SplitWindow, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, open_tab: OpenTab, keymap: Domain::Keymap, leader: String, runner: CommandRunner) -> void
-      def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, tasks:, containers:, open_file:, probe_path:, make_path:, rename_path:, delete_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, leader:, runner:)
+      # The parts are the editor's own, built once by the assembly, which
+      # keeps each in a reader of its own; the host holds them to route
+      # and deliver through them.
+      #: (state: Domain::EditorState, plugin_ui: Domain::PluginUi, registry: PluginRegistry, router: PluginRouter, events: PluginEvents, probe_path: ProbePath, make_path: MakePath, rename_path: RenamePath, delete_path: DeletePath, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests, git_requests: GitRequests, container_requests: ContainerRequests, syntax: PluginSyntax) -> void
+      def initialize(state:, plugin_ui:, registry:, router:, events:, probe_path:, make_path:, rename_path:, delete_path:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:, git_requests:, container_requests:, syntax:)
         @state = state
         @plugin_ui = plugin_ui
+        @registry = registry
+        @router = router
+        @events = events
         @probe_path = probe_path
         @make_path = make_path
         @rename_path = rename_path
         @delete_path = delete_path
-        running = PluginTasks.new(port: tasks)
-        @registry = PluginRegistry.new(state: state, buffers: buffers, tabs: tabs, plugin_ui: plugin_ui, keymap: keymap, leader: leader, running: running)
-        @router = PluginRouter.new(state: state, registry: @registry, plugin_ui: plugin_ui)
-        @events = PluginEvents.new(state: state, buffers: buffers, tabs: tabs, registry: @registry)
-        @buffer_requests = BufferRequests.new(state: state, buffers: buffers, registry: @registry, files: files)
-        @window_requests = WindowRequests.new(state: state, buffers: buffers, tabs: tabs, registry: @registry, open_file: open_file, split_window: split_window, open_tab: open_tab, open_side_window: open_side_window, open_float: open_float, close_float: close_float, files: files)
-        @file_requests = FileRequests.new(files: files, processes: processes, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, list_tree: ListTree.new(files: files))
-        @ui_requests = UiRequests.new(state: state, registry: @registry, files: files, plugin_ui: plugin_ui, input: input, runner: runner)
-        @task_requests = TaskRequests.new(router: @router, running: running, tasks: tasks, events: @events, programs: @file_requests, processes: processes)
-        @git_requests = GitRequests.new(state: state, router: @router, events: @events, tasks: tasks, processes: processes, programs: @file_requests)
-        @container_requests = ContainerRequests.new(router: @router, events: @events, tasks: tasks, containers: containers, windows: @window_requests, buffers: buffers)
-        @registry.hold_work(@container_requests)
-        @syntax = PluginSyntax.new(registry: @registry)
+        @buffer_requests = buffer_requests
+        @window_requests = window_requests
+        @file_requests = file_requests
+        @ui_requests = ui_requests
+        @task_requests = task_requests
+        @git_requests = git_requests
+        @container_requests = container_requests
+        @syntax = syntax
         @drawn = false
         @woken = false
       end

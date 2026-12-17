@@ -4,6 +4,7 @@ require_relative "../carat/doubles/fake_language_services"
 require_relative "../carat/doubles/fake_processes"
 require_relative "../carat/doubles/manual_async"
 require_relative "../carat/doubles/memory_files"
+require_relative "../carat/doubles/fixed_plugin_parts"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -67,7 +68,7 @@ module UseCasesExTest
     rename_path = U::RenamePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
     delete_path = U::DeletePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
     async = Carat::Doubles::ManualAsync.new
-    plugins = U::PluginHost.new(state: state, buffers: buffers, tabs: tabs, input: D::InputState.new, plugin_ui: D::PluginUi.new, files: files, processes: Carat::Doubles::FakeProcesses.new, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, split_window: split_window, open_side_window: open_side_window, open_float: U::OpenFloat.new(tabs: tabs), close_float: U::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: D::Keymap.new, leader: " ", runner: ex)
+    plugins = Carat::Doubles::FixedPluginParts.new(state: state, buffers: buffers, tabs: tabs, input: D::InputState.new, plugin_ui: D::PluginUi.new, files: files, processes: Carat::Doubles::FakeProcesses.new, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, split_window: split_window, open_side_window: open_side_window, open_float: U::OpenFloat.new(tabs: tabs), close_float: U::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: D::Keymap.new, leader: " ", runner: ex).host
     save_file = U::SaveFile.new(files: files, plugins: plugins, services: Carat::Doubles::FakeLanguageServices.new)
     save_all = U::SaveAll.new(save_file: save_file, buffers: buffers)
     quit = U::Quit.new(buffers: buffers, tabs: tabs)
