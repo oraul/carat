@@ -152,7 +152,7 @@ test/use_cases_actions.rb 419
 test/use_cases_arrange_view.rb 419
 test/use_cases_docs_surface.rb 419
 test/use_cases_ex.rb 420
-test/use_cases_ex_tasks.rb 480
+test/use_cases_ex_tasks.rb 420
 test/use_cases_git_dirs.rb 419
 test/use_cases_git_refusal.rb 419
 test/use_cases_git_subcommand_dirs.rb 419
