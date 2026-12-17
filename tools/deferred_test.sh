@@ -3,7 +3,8 @@
 # refuses of the directories above the merger's message file, and the lines of
 # the docs the change edits. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/deferred_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard-message-parents, guard-message-docs, guard-tmp-ancestor, tasks-docs, controller-tasks-opened, tasks-test-pertask
+# groups: guard-message-parents, guard-message-docs, guard-tmp-ancestor, tasks-docs, controller-tasks-opened, tasks-test-pertask,
+# concurrency-clause
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -177,7 +178,19 @@ group_tasks_test_pertask() {
   check "tasks-test-pertask: no other task fails in the opening scenario" 0 '^ok$' lacks "$t" 'Index files failed'
 }
 
-groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs controller-tasks-opened tasks-test-pertask}
+# The Concurrency paragraph of docs/architecture.md still says the loop polls
+# the language services and presents what is dirty (review round 1.4), the
+# document keeps its byte budget, and the design names the trims that pay it.
+group_concurrency_clause() {
+  a="$root/docs/architecture.md"
+  check "concurrency-clause: the paragraph says what MainLoop does each iteration" 0 '^ok$' has "$a" 'before it handles the ready keys or polls the language services and presents what is dirty'
+  size=$(wc -c < "$a" | tr -d ' ')
+  check "concurrency-clause: docs/architecture.md is within 30000 bytes ($size)" 0 '^ok$' sh -c "[ $size -le 30000 ] && echo ok"
+  d=$(ls "$root/openspec/changes/deferred/design.md" "$root"/openspec/changes/archive/????-??-??-deferred/design.md 2>/dev/null | head -1)
+  check "concurrency-clause: the design counts four shortened phrases" 0 '^ok$' has "$d" 'by shortening four phrases of rationale'
+}
+
+groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs controller-tasks-opened tasks-test-pertask concurrency-clause}
 for g in $groups; do
   case $g in
     guard-message-parents) group_guard_message_parents ;;
@@ -186,6 +199,7 @@ for g in $groups; do
     tasks-docs) group_tasks_docs ;;
     controller-tasks-opened) group_controller_tasks_opened ;;
     tasks-test-pertask) group_tasks_test_pertask ;;
+    concurrency-clause) group_concurrency_clause ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
