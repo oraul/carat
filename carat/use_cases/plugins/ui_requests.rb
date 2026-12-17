@@ -26,12 +26,12 @@ module Carat
       E169 = "E169: Command too recursive"
       private_constant :MAX_DEPTH, :E169
 
-      attr_reader :state #: Domain::EditorState
-      attr_reader :registry #: PluginRegistry
-      attr_reader :files #: Ports::FilePort
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :input #: Domain::InputState
-      attr_reader :runner #: CommandRunner
+      # @rbs @state: Domain::EditorState
+      # @rbs @registry: PluginRegistry
+      # @rbs @files: Ports::FilePort
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @input: Domain::InputState
+      # @rbs @runner: CommandRunner
 
       #: (state: Domain::EditorState, registry: PluginRegistry, files: Ports::FilePort, plugin_ui: Domain::PluginUi, input: Domain::InputState, runner: CommandRunner) -> void
       def initialize(state:, registry:, files:, plugin_ui:, input:, runner:)
