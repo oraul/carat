@@ -17,7 +17,7 @@
 - [x] 3.1 PluginTask has no reader or accessor and the task list asks it [sprint 6] (test: make test-one T=test/plugins_tasks.rb)
 - [x] 3.2 CommitListener has no accessor and GitRequests asks it [sprint 7] (test: make test-one T=test/editor_git_transport_busy.rb)
 - [x] 3.3 ContainerAnswer has no reader and ContainerRequests asks it [sprint 8] (test: make test-one T=test/plugins_container_requests.rb)
-- [ ] 3.4 ContainerLogView has no reader and ContainerRequests asks it [sprint 9] (test: make test-one T=test/editor_containers_logs.rb)
+- [x] 3.4 ContainerLogView has no reader and ContainerRequests asks it [sprint 9] (test: make test-one T=test/editor_containers_logs.rb)
 
 ## 4. The directory (sprint task 10)
 
