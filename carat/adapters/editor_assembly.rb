@@ -609,6 +609,7 @@ module Carat
         @wiring.record("container_requests", "buffers", @buffers)
         @registry.hold_work(@container_requests)
         @syntax = UseCases::PluginSyntax.new(registry: @registry)
+        @wiring.record("syntax", "registry", @registry)
         @plugins = UseCases::PluginHost.new(plugin_ui: @plugin_ui, registry: @registry, router: router, events: @events, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests)
         @wiring.record("plugins", "plugin_ui", @plugin_ui)
         @wiring.record("plugins", "registry", @registry)
