@@ -147,8 +147,8 @@ module Carat
       private
 
       # Raises one error notification for the failure the port took: at
-      # most one until the tasks are opened, and never the text just told.
-      # True when it raised one. A turn with no failure allocates nothing.
+      # most one per task until the tasks are opened, and never the text just
+      # told. True when it raised one. A turn with no failure allocates nothing.
       #: () -> bool
       def tell_failure
         text = @tasks.take_failure
