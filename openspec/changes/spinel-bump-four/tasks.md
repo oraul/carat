@@ -20,7 +20,7 @@ SPINEL_REF stays at 22c7b3d3 until 1.5 holds. The gate is measured with the tool
 
 ## 3. What else the pin breaks and its figures
 
-- [ ] 3.1 Record the test-build and diagnose seconds at the new pin beside 22c7b3d3's in the compile-time note of docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
+- [x] 3.1 Record the test-build and diagnose seconds at the new pin beside 22c7b3d3's in the compile-time note of docs/spinel-notes.md [sprint 1] (test: sh tools/spinel_pin_test.sh timing)
 - [ ] 3.2 Record the SP_TIMING phase figures and the size of the generated C at 22c7b3d3 and at the new pin, for one editor test and for the runner, cold and with a warm cache, as the build-time baseline [sprint 1] (test: sh tools/spinel_pin_test.sh baseline)
 
 ## 4. The notes and the concurrency facts
