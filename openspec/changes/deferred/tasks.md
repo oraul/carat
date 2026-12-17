@@ -1,0 +1,40 @@
+# Tasks
+
+## 1. The backlog and the workflow (sprint tasks 1 and 2)
+
+- [ ] 1.1 No kept backlog entry has removed v1 code as its only location [sprint 1] (gone: grep -r -E "$(sed -n "s/^RETIRED_V1='\(.*\)'$/\1/p" tools/docs_lint.sh)" docs/backlog)
+- [ ] 1.2 A hooks path or an insteadOf in a global or system configuration acts on none of the runner's git commands [sprint 2] (test: sh tools/workflow_test.sh deferred-git-config)
+- [ ] 1.3 A conflict reported while origin/main is already an ancestor of HEAD stops the run with that reason [sprint 2] (test: sh tools/workflow_test.sh deferred-merged-main)
+- [ ] 1.4 The settled check's end line carries the count of missing titles and a padded list stops on the real open finding [sprint 2] (test: sh tools/workflow_test.sh deferred-settled-count)
+
+## 2. The terminal's held reply (sprint task 3)
+
+- [ ] 2.1 AnsiTerminal takes a ClockPort and its held-reply tests advance a ManualClock in place of sleeping [sprint 3] (test: make test-one T=test/drivers_ansi_terminal_clock.rb)
+- [ ] 2.2 A key typed while the start of the terminal's reply is held reaches the editor at once [sprint 3] (test: make test-one T=test/drivers_ansi_terminal_held_key.rb)
+
+## 3. The socket write (sprint task 4)
+
+- [ ] 3.1 The async port, the fiber runner, and ManualAsync gain wait_writable, and the architecture row with them [sprint 4] (test: make test-one T=test/drivers_fiber_runner_writable.rb)
+- [ ] 3.2 SocketChannel's write parks on a full socket and a write outside a task no longer hangs [sprint 4] (test: make test-one T=test/drivers_socket_channel_full.rb)
+
+## 4. The guard (sprint task 5)
+
+- [ ] 4.1 The contributor profile refuses a write target that is build, build/workflow, or build/workflow/NAME [sprint 5] (test: sh tools/deferred_test.sh guard-message-parents)
+- [ ] 4.2 docs/workflow.md says what the guard refuses of the message file and its parent directories [sprint 5] (test: sh tools/deferred_test.sh guard-message-docs)
+
+## 5. The failure notice (sprint task 6, first half)
+
+- [ ] 5.1 AsyncPort#take_failure answers the first failure of a task as cleaned text, and "" when there is none, with no allocation per key [sprint 6] (test: make test-one T=test/drivers_fiber_runner_failures.rb)
+- [ ] 5.2 AsyncTask#crashed answers whether the owner told the user, and PluginTask and ContainerListing answer true [sprint 6] (test: make test-one T=test/drivers_fiber_runner_told.rb)
+- [ ] 5.3 A failed task raises one error notification in the input controller, once per task and never twice with the same text [sprint 6] (test: make test-one T=test/adapters_task_failure_notice.rb)
+
+## 6. The tasks command (sprint task 6, second half)
+
+- [ ] 6.1 The runner keeps the last 5 failures and the session's slowest step, drops the overrun count with its tests, and keeps the per-tick overrun [sprint 6] (test: make test-one T=test/drivers_fiber_runner_slowest.rb)
+- [ ] 6.2 AsyncPort#report answers the listing of failures, running tasks, and slowest step on demand, the idle work never listed [sprint 6] (test: make test-one T=test/drivers_fiber_runner_report.rb)
+- [ ] 6.3 :tasks and :tasks clear show the report as a listing and are wired in the assembly [sprint 6] (test: make test-one T=test/use_cases_ex_tasks.rb)
+- [ ] 6.4 docs/design.md, docs/architecture.md, and docs/compatibility.md state the background tasks rule, the port rows, and the :tasks row [sprint 6] (test: sh tools/deferred_test.sh tasks-docs)
+
+## 7. The archived proposal (sprint task 7)
+
+- [ ] 7.1 The archived workflow-fixes proposal states the final rules [sprint 7] (test: sh tools/workflow_test.sh deferred-fixes-proposal)
