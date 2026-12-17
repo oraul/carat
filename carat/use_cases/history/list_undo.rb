@@ -12,7 +12,7 @@ module Carat
       TITLE = "number changes  when               saved"
       private_constant :TITLE
 
-      attr_reader :clock #: Ports::ClockPort
+      # @rbs @clock: Ports::ClockPort
 
       #: (clock: Ports::ClockPort) -> void
       def initialize(clock:)
