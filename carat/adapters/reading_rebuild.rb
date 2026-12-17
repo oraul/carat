@@ -104,14 +104,6 @@ module Carat
         @jobs[index]
       end
 
-      # Hands the task to the async port as its base type: the port's entry
-      # takes the class of its call's argument (docs/spinel-notes.md), and
-      # another caller passes another subclass.
-      #: (Domain::AsyncTask) -> Integer
-      def submit(task)
-        @tasks.submit(task)
-      end
-
       #: (Integer) -> void
       def forget(index)
         @jobs.delete_at(index)
@@ -140,7 +132,7 @@ module Carat
         delay = view.built_width == width ? 0.0 : RESIZE_SECONDS
         drop(at) if at >= 0
         task = ReadingTask.new(state: @state, tasks: @tasks, format_reading: @format_reading, view: view, source: source, width: width, delay: delay)
-        @ids.push(submit(task))
+        @ids.push(@tasks.submit(task))
         @jobs.push(task)
         nil
       end
