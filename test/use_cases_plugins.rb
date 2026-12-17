@@ -685,6 +685,11 @@ module UseCasesPluginsTest
       unimplemented = true
     end
     t.assert_equal([true, false, false], [unimplemented, Carat::UseCases::PluginTasks.private_method_defined?(:submit_job), Carat::UseCases::GitRequests.private_method_defined?(:submit_job)], "the completion port's base raises, and no private submit_job hands a task to the port as its base")
+
+    # The entry takes its link through the writer: the one-value setter that
+    # stored the host as its API type is gone at the pinned Spinel
+    # (docs/spinel-notes.md, versioned entries).
+    t.assert_equal(false, Carat::UseCases::PluginEntry.method_defined?(:attach), "the plugin entry has no attach: its link is written through link=")
     t.finish
   end
 end
