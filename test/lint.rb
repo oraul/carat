@@ -1931,6 +1931,64 @@ module LintTest
     records
   end
 
+  # The handlers the assembly has no construction line for, in the order of
+  # their first ledger record: each is built by a register function, which
+  # the assembly calls with the objects it records.
+  #: (String) -> Array[String]
+  def self.registered_holders(assembly)
+    holders = []
+    marker = "@wiring.record(\""
+    assembly.each_line do |line|
+      stripped = line.strip
+      next unless stripped.start_with?(marker)
+      holder = stripped.sub(marker, "").split("\"")[0].to_s
+      holders << holder unless holders.include?(holder) || !construction(holder, assembly).empty?
+    end
+    holders
+  end
+
+  # A handler the assembly records that one register call builds for two
+  # names, and the holder whose register call it is.
+  REGISTERED_WITH = { "vglobal_command_handler" => "global_command_handler" }
+
+  # The register call of the handler in the assembly's text, the last line
+  # calling it, "" when none does.
+  #: (String, String) -> String
+  def self.register_call(holder, assembly)
+    own = REGISTERED_WITH.key?(holder) ? REGISTERED_WITH[holder].to_s : holder
+    marker = "UseCases::#{camel(own)}.register("
+    call = ""
+    assembly.each_line do |line|
+      stripped = line.strip
+      call = stripped if stripped.start_with?(marker)
+    end
+    call
+  end
+
+  # One line per ledger record of a handler a register function builds: a
+  # handler with no register call, a record of an object the call does not
+  # pass for the record's slot (by keyword, or as the argument after the
+  # table), and a record of a slot the handler does not store as
+  # @slot = slot. The guard reads the record, so the record must be the
+  # object the call hands over.
+  #: (String, String, String) -> Array[String]
+  def self.register_problems(holder, text, assembly)
+    problems = []
+    call = register_call(holder, assembly)
+    ledger_records(holder, assembly).each do |record|
+      slot = Carat::Json.element(record, 0).to_s
+      object = Carat::Json.element(record, 1).to_s
+      if call.empty?
+        problems << "#{holder} has a ledger record of #{slot}, which the assembly neither constructs nor registers"
+      elsif !passes?(call, slot, object) && !call.include?(", #{object})") && !call.include?(", #{object},")
+        problems << "#{holder} has a ledger record of #{slot} as #{object}, which its register call does not pass"
+      elsif !text.include?("@#{slot} = #{slot}\n")
+        problems << "#{holder} has a ledger record of #{slot}, which it does not store as @#{slot} = #{slot}"
+      end
+    end
+    problems
+  end
+
   # Whether the construction line passes the value for the keyword, as
   # its first or a later keyword, before a comma or the closing
   # parenthesis.
@@ -2386,6 +2444,13 @@ module LintTest
       home = homes[reader.type]
       next if home.nil?
       holder_problems(reader.name, File.read(home.to_s).to_s, shared, named, assembly_text, readerless?(home.to_s)).each { |problem| violations << "#{home}: #{problem}" }
+    end
+
+    # Every handler a register function builds has its ledger records of the
+    # objects the register call passes, which the handler stores.
+    registered_holders(assembly_text).each do |holder|
+      home = homes[camel(REGISTERED_WITH.key?(holder) ? REGISTERED_WITH[holder].to_s : holder)]
+      register_problems(holder, home.nil? ? "" : File.read(home.to_s).to_s, assembly_text).each { |problem| violations << "#{ASSEMBLY}: #{problem}" }
     end
 
     # The code map covers every file of the five roots and names no missing one.
