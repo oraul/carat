@@ -31,7 +31,7 @@ module UseCasesActionsTest
     # @rbs state: Carat::Domain::EditorState
     # @rbs command: Carat::Domain::ExCommand
     def call(state, command)
-      Carat::UseCases::Outcome.success(name.full)
+      Carat::UseCases::Outcome.success(@name.full)
     end
   end
 
@@ -135,9 +135,7 @@ module UseCasesActionsTest
     ordered = U::ExTable.new
     ordered.register(EchoCommandHandler.new(spec: "ma[rk]"), "Mark")
     ordered.register(EchoCommandHandler.new(spec: "m[ove]"), "Move")
-    first = ordered.find("m")
-    second = ordered.find("ma")
-    t.assert_equal(["move", "mark"], [first.nil? ? "" : first.name.full, second.nil? ? "" : second.name.full], "when two names accept a typed name the first registered wins")
+    t.assert_equal(["move", "mark"], [ordered.full_name("m"), ordered.full_name("ma")], "when two names accept a typed name the first registered wins")
     t.assert_equal(["fi[nd]", "fix"], commands.names, "names lists the registered names in Vim's notation")
     t.assert_equal(["Find a thing", "Fix a thing", ""], [commands.describe("find"), commands.describe("fix"), commands.describe("fixup")], "a description arrives with its registration, and a refused registration adds none")
 
