@@ -120,7 +120,7 @@ module UseCasesPluginSyntaxTest
     t.assert_equal([false, false], [h.plugins.active?("first"), h.plugins.active?("second")], "a tokenizer is not activated before a buffer of its filetype is highlighted")
     # The requests below are asked of the plugin directly: activate it.
     h.plugins.activate("first")
-    syntax = h.plugins.syntax
+    syntax = h.assembly.syntax
     # Scenario: Resolving a group (String).
     # Scenario: Resolving a file-icon group (DevIconRb).
     # The diff groups Added, Removed, and Folded resolve too.
@@ -130,8 +130,8 @@ module UseCasesPluginSyntaxTest
     # Scenario: A PmenuExtra span is drawn dim (PmenuExtra, the fifth float
     # group, from API 2.21).
     options = A::FloatOptions.new(anchor: "editor", row: 2, col: 4, height: 1, width: 8, border: true, title: "", z: 50, enter: false, wrap: false)
-    shown = h.plugins.window_requests.open_float("first", options, ["alpha"]).window
-    styled = h.plugins.window_requests.style_float("first", shown, -1, [0, 1, 3, H::POPUP_MENU_EXTRA])
+    shown = h.assembly.window_requests.open_float("first", options, ["alpha"]).window
+    styled = h.assembly.window_requests.style_float("first", shown, -1, [0, 1, 3, H::POPUP_MENU_EXTRA])
     h.redraw
     window = h.state.tab.floats.at(0).window
     t.assert_equal([true, [H::NORMAL_FLOAT, H::POPUP_MENU_EXTRA, H::POPUP_MENU_EXTRA, H::POPUP_MENU_EXTRA, H::NORMAL_FLOAT]], [styled.ok, [0, 1, 2, 3, 4].map { |c| H.base(h.frame.hl_at(window.row, window.col + c)) }], "A PmenuExtra span is drawn dim: the request succeeds and the three cells are in PmenuExtra")
@@ -160,7 +160,7 @@ module UseCasesPluginSyntaxTest
     first.tokens = [0, 1, H::ADDED, 1, 1, H::REMOVED, 2, 1, H::FOLDED]
     syntax.tokenize(entry, "toy", line, 0)
     t.assert_equal([0, 1, H::ADDED, 1, 1, H::REMOVED, 2, 1, H::FOLDED], syntax.copied_tokens, "a tokenizer's tokens in Added, Removed, and Folded are kept")
-    refused = h.plugins.window_requests.style_float("first", shown, -1, [0, 1, 3, H::FOLDED])
+    refused = h.assembly.window_requests.style_float("first", shown, -1, [0, 1, 3, H::FOLDED])
     t.assert_equal([false, "No float group #{H::FOLDED}"], [refused.ok, refused.message], "a float span in Folded is refused")
     first.tokens = [0, 2, H::COMMENT, -1, 2, H::STRING, 0, 0, H::STRING, 1, 2, 9999, 2, 1, H::NORMAL, 2, 1, H::CURSOR_LINE, 1, 1, H::STRING, 2, 1, H::ICON_RUBY]
     first.finish = -5

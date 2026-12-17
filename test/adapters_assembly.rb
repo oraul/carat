@@ -96,7 +96,7 @@ module AdaptersAssemblyTest
       ["switch_tab", w.held("switch_tab", "tabs")], ["registry", a.registry.tabs], ["events", a.events.tabs], ["window_requests", a.window_requests.tabs]
     ]), "the tab list")
     t.assert_equal([], strangers(a.state, [
-      ["host", host.state], ["registry", a.registry.state], ["events", a.events.state],
+      ["registry", a.registry.state], ["events", a.events.state],
       ["buffer_requests", a.buffer_requests.state], ["window_requests", a.window_requests.state], ["ui_requests", a.ui_requests.state], ["git_requests", w.held("git_requests", "state")]
     ]), "the editor state")
     t.assert_equal([], strangers(a.registers, [
@@ -115,7 +115,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.keymap, [["handle_key", a.handle_key.keymap], ["registry", a.registry.keymap]]), "the keymap")
     t.assert_equal([], strangers(a.input, [["handle_key", a.handle_key.input], ["controller", a.controller.input], ["frame_presenter", a.frame_presenter.input], ["ui_requests", a.ui_requests.input]]), "the input state")
     t.assert_equal([], strangers(a.plugin_ui, [
-      ["host", host.plugin_ui], ["registry", a.registry.plugin_ui], ["ui_requests", a.ui_requests.plugin_ui],
+      ["host", w.held("plugins", "plugin_ui")], ["registry", a.registry.plugin_ui], ["ui_requests", a.ui_requests.plugin_ui],
       ["enter_command_line", a.enter_command_line.plugin_ui], ["cancel_command_line", a.cancel_command_line.plugin_ui],
       ["execute_command_line", a.execute_command_line.plugin_ui], ["frame_presenter", a.frame_presenter.plugin_ui], ["status_bar", a.frame_presenter.status_bar.plugin_ui], ["recall_history", a.recall_history.plugin_ui], ["handle_key", a.handle_key.plugin_ui]
     ]), "the plugin UI state")
@@ -135,7 +135,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.split_window, [["window_requests", a.window_requests.split_window], ["pin_hover", a.pin_hover.split_window]]), "the split window use case")
     t.assert_equal([], strangers(a.open_tab, [["window_requests", a.window_requests.open_tab]]), "the open tab use case")
     t.assert_equal([], strangers(a.tabs, [["open_float", w.held("open_float", "tabs")], ["close_float", w.held("close_float", "tabs")]]), "the float use cases hold the tab list")
-    t.assert_equal([], strangers(a.probe_path, [["plugin_host", host.probe_path], ["open_file", w.held("open_file", "probe_path")], ["make_path", w.held("make_path", "probe_path")], ["rename_path", w.held("rename_path", "probe_path")], ["delete_path", w.held("delete_path", "probe_path")], ["file_requests", a.file_requests.probe_path]]), "the file operations")
+    t.assert_equal([], strangers(a.probe_path, [["open_file", w.held("open_file", "probe_path")], ["make_path", w.held("make_path", "probe_path")], ["rename_path", w.held("rename_path", "probe_path")], ["delete_path", w.held("delete_path", "probe_path")], ["file_requests", a.file_requests.probe_path]]), "the file operations")
     t.assert_equal([], strangers(a.resolve_inside, [["make_path", w.held("make_path", "resolve_inside")], ["rename_path", w.held("rename_path", "resolve_inside")], ["delete_path", w.held("delete_path", "resolve_inside")]]), "the containment check of the file operations")
     t.assert_equal([], strangers(a.handle_key, [["controller", a.controller.handle_key], ["normal_command_handler", w.held("normal_command_handler", "handle_key")]]), "the key handler")
     t.assert_equal([], strangers(a.last_substitute, [["substitute_lines", w.held("substitute_lines", "last_substitute")], ["global_command", w.held("global_command", "last_substitute")], ["find_match", w.held("find_match", "last_substitute")], ["preview_search", w.held("preview_search", "last_substitute")], ["set_command_handler", w.held("set_command_handler", "last_substitute")]]), "the last substitute, in the substitute, the global, and the searches")
@@ -210,24 +210,24 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.notices, [["controller", a.controller.notices], ["float_painter", a.frame_presenter.float_painter.notices], ["services", a.services.notices]]), "the notifications")
     t.assert_equal([true, true], [a.notices.message_history.equal?(a.message_history), a.state.message_history.equal?(a.message_history)], "the notifications and the state keep the one message history")
     t.assert_equal([], strangers(a.arrange_view, [["handle_key", a.handle_key.arrange_view]]), "the arrange view use case")
-    t.assert_equal([], strangers(a.syntax, [["highlight_view", a.highlight_view.syntax], ["format_docs", a.format_docs.syntax], ["plugin_host", host.syntax]]), "the plugins as tokenizers")
+    t.assert_equal([], strangers(a.syntax, [["highlight_view", a.highlight_view.syntax], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
     t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", a.show_completion.show_docs.format_docs], ["format_reading", a.format_reading.format_docs]]), "the one documentation formatter")
     t.assert_equal([], strangers(a.registry, [["plugin_syntax", a.syntax.registry]]), "the plugin registry, in the tokenizer part")
 
     # The plugin host holds the parts the assembly builds for it, one
     # instance each, and the parts that share them hold the same ones.
-    t.assert_equal([], strangers(a.registry, [["plugin_host", host.registry], ["events", w.held("events", "registry")], ["buffer_requests", a.buffer_requests.registry], ["window_requests", a.window_requests.registry], ["ui_requests", a.ui_requests.registry]]), "the plugin registry, in the host and the request families")
-    t.assert_equal([], strangers(a.events, [["plugin_host", host.events], ["task_requests", w.held("task_requests", "events")], ["git_requests", w.held("git_requests", "events")], ["container_requests", w.held("container_requests", "events")]]), "the plugin events, in the host and the request families")
-    t.assert_equal([], strangers(a.buffer_requests, [["plugin_host", host.buffer_requests]]), "the plugin buffer requests, in the host")
-    t.assert_equal([], strangers(a.window_requests, [["plugin_host", host.window_requests], ["container_requests", w.held("container_requests", "windows")]]), "the plugin window requests, in the host and the container requests")
-    t.assert_equal([], strangers(a.file_requests, [["plugin_host", host.file_requests], ["task_requests", w.held("task_requests", "programs")], ["git_requests", w.held("git_requests", "programs")]]), "the plugin file requests, in the host, the task requests, and the git requests")
-    t.assert_equal([], strangers(a.ui_requests, [["plugin_host", host.ui_requests]]), "the plugin UI requests, in the host")
-    t.assert_equal([], strangers(a.task_requests, [["plugin_host", host.task_requests]]), "the plugin task requests, in the host")
-    t.assert_equal([], strangers(a.git_requests, [["plugin_host", host.git_requests]]), "the plugin git requests, in the host")
-    t.assert_equal([], strangers(a.container_requests, [["plugin_host", host.container_requests]]), "the plugin container requests, in the host")
-    t.assert_equal([], strangers(a.make_path, [["plugin_host", host.make_path], ["file_requests", w.held("file_requests", "make_path")]]), "the make path use case, in the host and the file requests")
-    t.assert_equal([], strangers(a.rename_path, [["plugin_host", host.rename_path], ["file_requests", w.held("file_requests", "rename_path")]]), "the rename path use case, in the host and the file requests")
-    t.assert_equal([], strangers(a.delete_path, [["plugin_host", host.delete_path], ["file_requests", w.held("file_requests", "delete_path")]]), "the delete path use case, in the host and the file requests")
+    t.assert_equal([], strangers(a.registry, [["plugin_host", w.held("plugins", "registry")], ["events", w.held("events", "registry")], ["buffer_requests", a.buffer_requests.registry], ["window_requests", a.window_requests.registry], ["ui_requests", a.ui_requests.registry]]), "the plugin registry, in the host and the request families")
+    t.assert_equal([], strangers(a.events, [["plugin_host", w.held("plugins", "events")], ["task_requests", w.held("task_requests", "events")], ["git_requests", w.held("git_requests", "events")], ["container_requests", w.held("container_requests", "events")]]), "the plugin events, in the host and the request families")
+    t.assert_equal([], strangers(a.buffer_requests, [["plugin_host", w.held("plugins", "buffer_requests")]]), "the plugin buffer requests, in the host")
+    t.assert_equal([], strangers(a.window_requests, [["plugin_host", w.held("plugins", "window_requests")], ["container_requests", w.held("container_requests", "windows")]]), "the plugin window requests, in the host and the container requests")
+    t.assert_equal([], strangers(a.file_requests, [["plugin_host", w.held("plugins", "file_requests")], ["task_requests", w.held("task_requests", "programs")], ["git_requests", w.held("git_requests", "programs")]]), "the plugin file requests, in the host, the task requests, and the git requests")
+    t.assert_equal([], strangers(a.ui_requests, [["plugin_host", w.held("plugins", "ui_requests")]]), "the plugin UI requests, in the host")
+    t.assert_equal([], strangers(a.task_requests, [["plugin_host", w.held("plugins", "task_requests")]]), "the plugin task requests, in the host")
+    t.assert_equal([], strangers(a.git_requests, [["plugin_host", w.held("plugins", "git_requests")]]), "the plugin git requests, in the host")
+    t.assert_equal([], strangers(a.container_requests, [["plugin_host", w.held("plugins", "container_requests")]]), "the plugin container requests, in the host")
+    t.assert_equal([], strangers(a.make_path, [["file_requests", w.held("file_requests", "make_path")]]), "the make path use case, in the file requests")
+    t.assert_equal([], strangers(a.rename_path, [["file_requests", w.held("file_requests", "rename_path")]]), "the rename path use case, in the file requests")
+    t.assert_equal([], strangers(a.delete_path, [["file_requests", w.held("file_requests", "delete_path")]]), "the delete path use case, in the file requests")
     t.assert_equal([], strangers(a.open_float, [["window_requests", w.held("window_requests", "open_float")]]), "the open float use case, in the plugin window requests")
     t.assert_equal([], strangers(a.close_float, [["window_requests", w.held("window_requests", "close_float")]]), "the close float use case, in the plugin window requests")
 

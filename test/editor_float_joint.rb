@@ -38,7 +38,7 @@ module EditorFloatJointTest
   #: (Carat::Doubles::EditorHarness, Integer, Integer, String) -> Integer
   def self.open(h, col, width, title)
     options = API::FloatOptions.new(anchor: "editor", row: 2, col: col, height: 2, width: width, border: true, title: title, z: 50, enter: false, wrap: false)
-    id = h.plugins.window_requests.open_float("test", options, ["one", "two"]).window
+    id = h.assembly.window_requests.open_float("test", options, ["one", "two"]).window
     h.redraw
     id
   end
@@ -64,7 +64,7 @@ module EditorFloatJointTest
     # Scenario: The tee does not depend on which float is drawn last.
     h = configured("")
     options = API::FloatOptions.new(anchor: "editor", row: 2, col: 17, height: 2, width: 8, border: true, title: "", z: 50, enter: false, wrap: false)
-    h.plugins.window_requests.open_float("test", options, ["one", "two"])
+    h.assembly.window_requests.open_float("test", options, ["one", "two"])
     open(h, 4, 10, "doc")
     t.assert_equal(["╭ doc ───────┬──────────╮", "│ one        │ one      │", "╰────────────┴──────────╯"], rows(h), "The tee does not depend on which float is drawn last: the right box opened first gives the same rows")
 
@@ -92,7 +92,7 @@ module EditorFloatJointTest
     h = configured("")
     list = open(h, 4, 10, "doc")
     open(h, 17, 8, "")
-    h.plugins.window_requests.set_float_lines("test", list, ["new", "text"], "doc")
+    h.assembly.window_requests.set_float_lines("test", list, ["new", "text"], "doc")
     h.redraw
     h.type("jx")
     shown = h.screen

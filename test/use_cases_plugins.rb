@@ -633,7 +633,7 @@ module UseCasesPluginsTest
     editor = Carat::Doubles::EditorHarness.with_plugins(files, 24, 80, [lister])
     editor.open("a.txt")
     editor.type(":e b.txt<CR><Space>pp")
-    editor.plugins.window_requests.open_scratch("probe", "notes", "left", 20, ["scratch"], nil)
+    editor.assembly.window_requests.open_scratch("probe", "notes", "left", 20, ["scratch"], nil)
     editor.type(":new<CR>")
     listed = lister.host.list_buffers
     t.assert_equal([true, ["a.txt", "b.txt"]], [listed.ok, listed.lines], "The listed file buffers: a.txt and b.txt in list order, the unnamed and the scratch buffer left out")
