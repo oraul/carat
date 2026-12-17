@@ -105,18 +105,18 @@ module Carat
       #: (String) -> void
       def filter(text)
         palette = @palette
-        query = bare(text)
-        names = palette.names
+        query = Domain::Palette.bare(text)
+        bare_names = palette.bare_names
         descriptions = palette.descriptions
         matches = []
         fields = []
         scores = []
         i = 0
-        while i < names.length
+        while i < bare_names.length
           score = 0
           field = 0
           unless query.empty?
-            a = Domain::FuzzyMatch.score(query, bare(names[i]))
+            a = Domain::FuzzyMatch.score(query, bare_names[i])
             b = Domain::FuzzyMatch.score(query, descriptions[i])
             score = a >= b ? a : b
             field = a >= b ? 0 : 1
@@ -134,14 +134,6 @@ module Carat
         palette.fields = fields
         palette.query = text
         palette.selected = 0
-      end
-
-      # The text without its leading colons.
-      #: (String) -> String
-      def bare(text)
-        out = text
-        out = out.byteslice(1, out.bytesize - 1).to_s while out.start_with?(":")
-        out
       end
 
       #: (Domain::EditorState) -> void
@@ -226,7 +218,7 @@ module Carat
       #: (Integer, Array[String], Integer) -> Domain::SyntaxLines
       def styles(top, lines, width)
         palette = @palette
-        query = bare(palette.query)
+        query = Domain::Palette.bare(palette.query)
         inset = inset_of(width)
         room = label_room(width)
         out = Domain::SyntaxLines.new
