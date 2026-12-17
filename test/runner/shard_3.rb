@@ -16,6 +16,8 @@ require_relative "../adapters_float_count"
 require_relative "../adapters_gateway_candidates"
 require_relative "../adapters_hover"
 require_relative "../adapters_input_controller_background"
+require_relative "../adapters_task_failure_notice"
+require_relative "../adapters_task_failure_pertask"
 require_relative "../adapters_key_decoder_split"
 require_relative "../adapters_message_type"
 require_relative "../adapters_notice_wrap"
@@ -59,6 +61,7 @@ require_relative "../drivers_fiber_runner_names"
 require_relative "../drivers_fiber_runner_script_error"
 require_relative "../drivers_process_runner"
 require_relative "../drivers_program_job_long"
+require_relative "../drivers_socket_channel_full"
 require_relative "../drivers_socket_probe"
 require_relative "../editor_cmdline"
 require_relative "../editor_colorscheme"
@@ -110,6 +113,7 @@ require_relative "../plugins_tasks_cancel"
 require_relative "../plugins_tasks_names"
 require_relative "../ports_async_cancel_raise"
 require_relative "../use_cases_ex"
+require_relative "../use_cases_ex_tasks"
 require_relative "../use_cases_git_dirs"
 require_relative "../use_cases_git_transport_env"
 require_relative "../use_cases_plugin_files"
@@ -130,6 +134,8 @@ module RunnerShard3
     when "adapters_gateway_candidates" then AdaptersGatewayCandidatesTest.main
     when "adapters_hover" then AdaptersHoverTest.main
     when "adapters_input_controller_background" then AdaptersInputControllerBackgroundTest.main
+    when "adapters_task_failure_notice" then AdaptersTaskFailureNoticeTest.main
+    when "adapters_task_failure_pertask" then AdaptersTaskFailurePertaskTest.main
     when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
     when "adapters_message_type" then AdaptersMessageTypeTest.main
     when "adapters_notice_wrap" then AdaptersNoticeWrapTest.main
@@ -173,6 +179,7 @@ module RunnerShard3
     when "drivers_fiber_runner_script_error" then DriversFiberRunnerScriptErrorTest.main
     when "drivers_process_runner" then DriversProcessRunnerTest.main
     when "drivers_program_job_long" then DriversProgramJobLongTest.main
+    when "drivers_socket_channel_full" then DriversSocketChannelFullTest.main
     when "drivers_socket_probe" then DriversSocketProbeTest.main
     when "editor_cmdline" then EditorCmdlineTest.main
     when "editor_colorscheme" then EditorColorschemeTest.main
@@ -224,6 +231,7 @@ module RunnerShard3
     when "plugins_tasks_names" then PluginsTasksNamesTest.main
     when "ports_async_cancel_raise" then PortsAsyncCancelRaiseTest.main
     when "use_cases_ex" then UseCasesExTest.main
+    when "use_cases_ex_tasks" then UseCasesExTasksTest.main
     when "use_cases_git_dirs" then UseCasesGitDirsTest.main
     when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
     when "use_cases_plugin_files" then UseCasesPluginFilesTest.main

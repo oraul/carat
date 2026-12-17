@@ -1,5 +1,6 @@
 require "io/console"
 require_relative "../ports/terminal_port"
+require_relative "../ports/clock_port"
 require_relative "../domain/color_depth"
 require_relative "../domain/terminal_background"
 
@@ -14,9 +15,11 @@ module Carat
     # terminal for its background (OSC 11), so the query goes out in raw
     # mode after the first frame, and waits for no answer; the answer,
     # untrusted input, arrives among the key bytes, and the reads take it
-    # out (Domain::TerminalBackground) until one has come.
+    # out (Domain::TerminalBackground) until one has come. The age of the
+    # held start of an answer is the injected clock's, as FiberRunner's.
     class AnsiTerminal < Ports::TerminalPort
       # @rbs @input: IO
+      # @rbs @clock: Ports::ClockPort
       # @rbs @output: IO
       # @rbs @colors: Integer
       # @rbs @no_color: bool
@@ -31,9 +34,10 @@ module Carat
       # no wait, and an early tick is no timeout.
       REPLY_SECONDS = 0.2
 
-      #: (input: IO, output: IO) -> void
-      def initialize(input:, output:)
+      #: (input: IO, output: IO, clock: Ports::ClockPort) -> void
+      def initialize(input:, output:, clock:)
         @input = input
+        @clock = clock
         @output = output
         @colors = Domain::ColorDepth.detect(environment("COLORTERM"), environment("TERM"))
         @no_color = !environment("NO_COLOR").empty?
@@ -151,7 +155,7 @@ module Carat
 
       #: () -> Float
       def now
-        Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        @clock.now
       end
 
       # The bytes of data without the answer in them. An answer not yet

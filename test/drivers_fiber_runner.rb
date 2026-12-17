@@ -56,7 +56,7 @@ module DriversFiberRunnerTest
     runner.spawn { raise "boom" }
     runner.spawn { log << "after" }
     runner.tick(0.0)
-    t.assert_equal([["after"], 1, 0], [log, runner.failures, runner.running.length], "a raising task is dropped and counted, the next one runs")
+    t.assert_equal([["after"], 1, 0], [log, runner.failed.length, runner.running.length], "a raising task is dropped and counted, the next one runs")
 
     t.finish
   end

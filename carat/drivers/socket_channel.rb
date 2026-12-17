@@ -8,11 +8,11 @@ module Carat
     # runner, the probe for a debugger's channel: the frames are the
     # language server's (headers, then Content-Length bytes of body), cut by
     # RpcFramer. A read parks the task on the runner's wait_readable until
-    # the socket can be read, and a write that would block passes to the
-    # loop and tries again, so neither stops the editor thread. Called only
-    # from tasks of the runner, on the editor thread. What the peer sends is
-    # untrusted: a header or body over the framer's limits refuses the
-    # stream.
+    # the socket can be read, and a write that would block parks on the
+    # runner's wait_writable and tries again, so neither stops the editor
+    # thread. Called only from tasks of the runner, on the editor thread. What
+    # the peer sends is untrusted: a header or body over the framer's limits
+    # refuses the stream.
     class SocketChannel
       # The most bytes one read takes from the socket.
       READ_CHUNK = 16384
@@ -56,9 +56,9 @@ module Carat
         end
       end
 
-      # Writes the body as one frame, passing to the loop while the socket
-      # is full. The bytes of the frame written, -1 when the socket cannot be
-      # written.
+      # Writes the body as one frame, parking the task while the socket is
+      # full. The bytes of the frame written, -1 when the socket cannot be
+      # written, or is full outside a task, which cannot park.
       #: (String) -> Integer
       def write_frame(body)
         bytes = Domain::RpcFramer.frame(body)
@@ -67,7 +67,8 @@ module Carat
           count = write_part(bytes.byteslice(written, bytes.bytesize - written).to_s)
           return -1 if count < 0
           if count == 0
-            @runner.pass
+            return -1 unless @runner.in_task?
+            @runner.wait_writable(@io)
           else
             written += count
           end

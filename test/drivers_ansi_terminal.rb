@@ -15,7 +15,7 @@ module DriversAnsiTerminalTest
   # A terminal reading keys from the first pipe and writing to the second.
   #: (IO, IO) -> Carat::Drivers::AnsiTerminal
   def self.made(input, output)
-    Carat::Drivers::AnsiTerminal.new(input: input, output: output)
+    Carat::Drivers::AnsiTerminal.new(input: input, output: output, clock: Carat::Doubles::ManualClock.new)
   end
 
   # What one read answers without waiting, "nil" for nil.

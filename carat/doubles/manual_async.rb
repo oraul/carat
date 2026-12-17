@@ -16,6 +16,9 @@ module Carat
       # @rbs @passes: Integer
       # @rbs @since: Array[Float]
       # @rbs @cancels: Array[Integer]
+      # @rbs @failure: String
+      # @rbs @report: String
+      # @rbs @cleared: Integer
 
       # The timeout of each tick, in order.
       attr_reader :ticks #: Array[Float]
@@ -26,8 +29,13 @@ module Carat
       # The id of every cancel asked, in order, one of a task that already
       # ended too, as a test reads what the code under test cancelled.
       attr_reader :cancels #: Array[Integer]
+      # The tasks that wait for a tick, in submission order, as a test reads
+      # what the code under test submitted.
+      attr_reader :queued #: Array[Domain::AsyncTask]
       # The time a task submitted now is stamped with; a test sets it.
       attr_accessor :now #: Float
+      # How many times clear_report was asked.
+      attr_reader :cleared #: Integer
 
       #: () -> void
       def initialize
@@ -40,6 +48,9 @@ module Carat
         @passes = 0
         @since = []
         @cancels = []
+        @failure = Ports::AsyncPort::NO_FAILURE
+        @report = ""
+        @cleared = 0
         @now = 0.0
       end
 
@@ -100,6 +111,17 @@ module Carat
         nil
       end
 
+      #: (IO) -> void
+      def wait_writable(io)
+        nil
+      end
+
+      # False: the double parks nothing, so a write that would wait gives up.
+      #: () -> bool
+      def in_task?
+        false
+      end
+
       #: (IO) -> String
       def read_all(io)
         ""
@@ -146,6 +168,46 @@ module Carat
         taken = @applied
         @applied = false
         taken
+      end
+
+      # What the next take_failure answers, set by a test as a failed task
+      # would; the double runs no task that fails by itself.
+      #: (String) -> void
+      def fail_with(text)
+        @failure = text
+        nil
+      end
+
+      # The text a test set with fail_with, once, "" when none.
+      #: () -> String
+      def take_failure
+        text = @failure
+        @failure = Ports::AsyncPort::NO_FAILURE
+        text
+      end
+
+      # What the next report answers, set by a test as the listing of a
+      # port that ran tasks; the double lists none by itself.
+      #: (String) -> void
+      def report_with(text)
+        @report = text
+        nil
+      end
+
+      # The text a test set with report_with, "" when none.
+      #: () -> String
+      def report
+        @report
+      end
+
+      # Forgets the text a test set and counts the call, answering whether
+      # there was a text.
+      #: () -> bool
+      def clear_report
+        had = !@report.empty?
+        @report = ""
+        @cleared += 1
+        had
       end
 
       #: () -> Float

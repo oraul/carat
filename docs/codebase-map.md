@@ -567,11 +567,11 @@ Rules: `docs/architecture.md`, Use cases.
 
 ### Ex commands and files
 
-Belongs: command-line mode, the ex table and every ex handler, substitute and the global commands, and the file operations: open, save, quit, rename, delete, and the file tree listing.
+Belongs: command-line mode, the ex table and every ex handler (MessagesCommandHandler serves both listings with a clear, :messages and :tasks, one variant each), substitute and the global commands, and the file operations: open, save, quit, rename, delete, and the file tree listing.
 
 Stays out: the ex grammar (entities) and the disk (the file port).
 
-Uses: Buffer and edits, Dispatch and key handling, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Moving and searching, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Syntax and themes, Windows and layout, Windows tabs and buffers
+Uses: Async and JSON, Buffer and edits, Dispatch and key handling, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Moving and searching, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Syntax and themes, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions.
 
@@ -1107,6 +1107,8 @@ Rules: docs/conventions.md Testing.
 - `test/editor_text_objects.rb`
 - `test/use_cases_actions.rb`
 - `test/adapters_input_controller_background.rb`
+- `test/adapters_task_failure_notice.rb`
+- `test/adapters_task_failure_pertask.rb`
 - `test/domain_keymap_scopes.rb`
 - `test/domain_keymap_known.rb`
 - `test/domain_keymap_values.rb`
@@ -1204,6 +1206,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_set_options.rb`
 - `test/editor_substitute.rb`
 - `test/use_cases_ex.rb`
+- `test/use_cases_ex_tasks.rb`
 - `test/editor_cmdline_scratch.rb`
 - `test/editor_recent_base.rb`
 
@@ -1280,6 +1283,8 @@ Rules: docs/conventions.md Testing.
 - `test/plugins_dockerfile_tokens.rb`
 - `test/plugins_dockerfile_state.rb`
 - `test/editor_dockerfile.rb`
+- `test/editor_palette_filter_allocs.rb`
+- `test/editor_palette_filter_least.rb`
 
 ### Plugin tests
 
@@ -1489,7 +1494,7 @@ Belongs: tests of the drivers, the fiber and process runners, the program jobs, 
 
 Stays out: production code.
 
-Uses: Async and JSON, Containers plugin, Editor harness, Port doubles
+Uses: Async and JSON, Containers plugin, Device drivers, Editor harness, Port doubles
 
 Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 
@@ -1545,6 +1550,16 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/plugins_container_requests.rb`
 - `test/editor_containers_logs.rb`
 - `test/plugins_container_requests_disable.rb`
+- `test/drivers_ansi_terminal_clock.rb`
+- `test/drivers_ansi_terminal_held_key.rb`
+- `test/drivers_fiber_runner_writable.rb`
+- `test/drivers_fiber_runner_failures.rb`
+- `test/drivers_fiber_runner_told.rb`
+- `test/drivers_fiber_runner_slowest.rb`
+- `test/drivers_fiber_runner_report.rb`
+- `test/drivers_fiber_runner_span.rb`
+- `test/drivers_fiber_runner_span_ms.rb`
+- `test/drivers_socket_channel_full.rb`
 
 ### Lint smoke and runner
 
@@ -1732,6 +1747,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/commit_subject_guard_test.sh`
 - `tools/compile_review_test.sh`
 - `tools/compile_root_cause_test.sh`
+- `tools/deferred_test.sh`
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_docs_test.sh`
 - `tools/glass_warm_floats_test.sh`

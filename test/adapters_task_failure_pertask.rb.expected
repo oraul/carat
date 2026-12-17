@@ -1,0 +1,4 @@
+ok   the failure of a second task is told
+ok   a second failure of a task already told raises none
+ok   a task is told again once the tasks were opened
+adapters_task_failure_pertask: 3 passed, 0 failed

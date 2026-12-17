@@ -51,6 +51,7 @@ require_relative "../domain_reading_tables"
 require_relative "../domain_tab_page_lone"
 require_relative "../domain_theme_icons"
 require_relative "../domain_utf8"
+require_relative "../drivers_ansi_terminal_held_key"
 require_relative "../drivers_ansi_terminal_reply"
 require_relative "../drivers_disk_files_leak"
 require_relative "../drivers_fiber_runner_cancel_applied"
@@ -165,6 +166,7 @@ module RunnerShard1
     when "domain_tab_page_lone" then DomainTabPageLoneTest.main
     when "domain_theme_icons" then DomainThemeIconsTest.main
     when "domain_utf8" then DomainUtf8Test.main
+    when "drivers_ansi_terminal_held_key" then DriversAnsiTerminalHeldKeyTest.main
     when "drivers_ansi_terminal_reply" then DriversAnsiTerminalReplyTest.main
     when "drivers_disk_files_leak" then DriversDiskFilesLeakTest.main
     when "drivers_fiber_runner_cancel_applied" then DriversFiberRunnerCancelAppliedTest.main

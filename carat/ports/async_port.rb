@@ -13,6 +13,10 @@ module Carat
     # because the compiler applies only the parameter types of a method a
     # subclass overrides.
     class AsyncPort
+      # What take_failure answers when no task failed: one frozen String, so
+      # a key allocates nothing for it.
+      NO_FAILURE = "".freeze
+
       # Queues the task and returns its id, a positive number. It runs at the
       # next ticks; its result is applied by a tick, never from another
       # thread.
@@ -49,6 +53,22 @@ module Carat
       #: (IO) -> void
       def wait_readable(io)
         raise NotImplementedError, "AsyncPort#wait_readable"
+      end
+
+      # Parks the task until the handle can be written, so a write to a full
+      # socket waits without a turn of the loop per try; called outside a
+      # task (see in_task?) it returns at once.
+      #: (IO) -> void
+      def wait_writable(io)
+        raise NotImplementedError, "AsyncPort#wait_writable"
+      end
+
+      # Returns whether the caller is a task of the port, which can park; a
+      # caller outside one cannot, and a wait it asks for returns at once, so
+      # it gives up instead of spinning.
+      #: () -> bool
+      def in_task?
+        raise NotImplementedError, "AsyncPort#in_task?"
       end
 
       # Reads the handle to its end without blocking, parking while nothing
@@ -88,6 +108,38 @@ module Carat
       #: () -> bool
       def take_applied
         raise NotImplementedError, "AsyncPort#take_applied"
+      end
+
+      # Returns the first failure of a task since the last call as one line
+      # of text, "<label> failed: <first line of the reason>" ("A background
+      # task failed: ..." for a task with no label), cut at a limit of
+      # bytes, and forgets it, so the loop can raise one notification; the
+      # caller cleans it with ControlText. NO_FAILURE ("") when none failed.
+      # A failure that comes while one waits to be taken is not kept.
+      #: () -> String
+      def take_failure
+        raise NotImplementedError, "AsyncPort#take_failure"
+      end
+
+      # Returns the listing :tasks shows, on demand and never per key: one
+      # row per failure (the last few, newest first), running task, and the
+      # slowest step of the session (past the overrun limit), each the
+      # section's name, the task label, its age or duration, and a detail
+      # (the reason, the owner), in columns, rows separated by line feeds,
+      # no control character in them. A section with nothing is left out,
+      # the editor's idle work (AsyncTask#listed?) is never listed, and ""
+      # says there is nothing to list.
+      #: () -> String
+      def report
+        raise NotImplementedError, "AsyncPort#report"
+      end
+
+      # Forgets the failures and the slowest step of the report, as :tasks
+      # clear asks, and answers whether it forgot any; the tasks that run
+      # stay.
+      #: () -> bool
+      def clear_report
+        raise NotImplementedError, "AsyncPort#clear_report"
       end
 
       # Returns the seconds the longest step of the last tick ran without

@@ -36,7 +36,7 @@ module DriversFiberRunnerApplyRaiseTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     runner.submit(halfway)
     runner.tick(0.0)
-    t.assert_equal([1, true], [runner.failures, runner.take_applied], "a raising apply is counted and the screen is drawn again")
+    t.assert_equal([1, true], [runner.failed.length, runner.take_applied], "a raising apply is counted and the screen is drawn again")
 
     t.finish
   end

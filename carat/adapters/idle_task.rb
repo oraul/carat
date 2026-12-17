@@ -79,6 +79,12 @@ module Carat
         "idle work"
       end
 
+      # The idle work is never listed as running.
+      #: () -> bool
+      def listed?
+        false
+      end
+
       private
 
       #: (bool) -> void

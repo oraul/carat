@@ -1,0 +1,5 @@
+ok   a write to a full socket parks the task and passes no turn
+ok   a tick with the writer parked waits about its timeout, no zero-wait turn
+ok   the writer finished once the peer read, and the peer got the whole body
+ok   a write outside a task to a full socket answers -1 and no longer hangs
+drivers_socket_channel_full: 4 passed, 0 failed

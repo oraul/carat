@@ -131,8 +131,8 @@ module DriversMainLoopTest
     # as the terminal's own wait did, and the terminal then reads it at once.
     keys, sender = IO.pipe
     screen, painted = IO.pipe
-    terminal = Carat::Drivers::AnsiTerminal.new(input: keys, output: painted)
     clock = Carat::Drivers::MonotonicClock.new
+    terminal = Carat::Drivers::AnsiTerminal.new(input: keys, output: painted, clock: clock)
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     runner.listen(keys)
     start = clock.now

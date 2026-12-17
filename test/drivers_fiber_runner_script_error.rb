@@ -55,7 +55,7 @@ module DriversFiberRunnerScriptErrorTest
       log << "after"
     end
     runner.tick(0.0)
-    t.assert_equal([["after"], 3, 0], [log, runner.failures, runner.running.length], "a NotImplementedError in a task's run, a bare task, or an apply is counted and the next task runs")
+    t.assert_equal([["after"], 3, 0], [log, runner.failed.length, runner.running.length], "a NotImplementedError in a task's run, a bare task, or an apply is counted and the next task runs")
 
     t.finish
   end

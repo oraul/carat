@@ -48,6 +48,7 @@ require_relative "../domain_theme_groups"
 require_relative "../domain_trusted_roots"
 require_relative "../domain_undo_tree"
 require_relative "../doubles_fake_containers"
+require_relative "../drivers_ansi_terminal_clock"
 require_relative "../drivers_ansi_terminal_reply_grows"
 require_relative "../drivers_disk_files_names"
 require_relative "../drivers_fiber_runner_cancel_raise"
@@ -87,6 +88,8 @@ require_relative "../editor_jumps"
 require_relative "../editor_line_commands"
 require_relative "../editor_modal_finder_place"
 require_relative "../editor_operators"
+require_relative "../editor_palette_filter_allocs"
+require_relative "../editor_palette_filter_least"
 require_relative "../editor_palette_keys_once"
 require_relative "../editor_popup_blame_border"
 require_relative "../editor_repeat"
@@ -161,6 +164,7 @@ module RunnerShard4
     when "domain_trusted_roots" then DomainTrustedRootsTest.main
     when "domain_undo_tree" then DomainUndoTreeTest.main
     when "doubles_fake_containers" then DoublesFakeContainersTest.main
+    when "drivers_ansi_terminal_clock" then DriversAnsiTerminalClockTest.main
     when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
     when "drivers_disk_files_names" then DriversDiskFilesNamesTest.main
     when "drivers_fiber_runner_cancel_raise" then DriversFiberRunnerCancelRaiseTest.main
@@ -200,6 +204,8 @@ module RunnerShard4
     when "editor_line_commands" then EditorLineCommandsTest.main
     when "editor_modal_finder_place" then EditorModalFinderPlaceTest.main
     when "editor_operators" then EditorOperatorsTest.main
+    when "editor_palette_filter_allocs" then EditorPaletteFilterAllocsTest.main
+    when "editor_palette_filter_least" then EditorPaletteFilterLeastTest.main
     when "editor_palette_keys_once" then EditorPaletteKeysOnceTest.main
     when "editor_popup_blame_border" then EditorPopupBlameBorderTest.main
     when "editor_repeat" then EditorRepeatTest.main

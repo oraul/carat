@@ -54,7 +54,7 @@ module DriversFiberRunnerRedrawRaiseTest
       log << "after"
     end
     runner.tick(0.0)
-    t.assert_equal([["after", "apply"], 1], [log, runner.failures], "a raising redraw? is counted and the tick goes on")
+    t.assert_equal([["after", "apply"], 1], [log, runner.failed.length], "a raising redraw? is counted and the tick goes on")
 
     t.finish
   end

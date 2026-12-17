@@ -254,6 +254,15 @@ expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[1-9][0-
 # order after a failed stage and its docs, and where the proof runs.
 expect "workflow: the verify-first groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-first verify-first-docs
 expect "workflow: the verify-proof-late groups pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" verify-proof-late verify-proof-late-docs
+# The groups of the change deferred that run by name, as above: the runner's
+# git off the global configuration, a conflict on a main already merged, and
+# the count of the settled check's end line, and the archived workflow-fixes
+# proposal's final rules.
+expect "workflow: the deferred-git-config group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-git-config
+expect "workflow: the deferred-merged-main group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-merged-main
+expect "workflow: the deferred-settled-count group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-settled-count
+expect "workflow: the deferred-fixes-proposal group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-fixes-proposal
+expect "workflow: the deferred-plan-archived group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-plan-archived
 expect "workflow: the stages-generators group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators
 expect "workflow: the stages-generators-tools group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-tools
 expect "workflow: the stages-generators-kept group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-kept
@@ -958,7 +967,7 @@ expect "guard: contributor refuses a link" 2 "ln is not a command" guard contrib
 expect "guard: contributor refuses a copy into .git" 2 "a write under .git" guard contributor 'cp x .git/hooks/pre-commit'
 expect "guard: contributor refuses a removal of the project" 2 "a write outside the project" guard contributor 'rm -rf .'
 expect "guard: contributor refuses a removal of the build directory itself" 2 "a write of the build directory itself" guard contributor 'rm -rf build'
-expect "guard: contributor writes under the build directory" 0 "^$" guard contributor 'mkdir -p build/workflow/c'
+expect "guard: contributor writes under the build directory" 0 "^$" guard contributor 'mkdir -p build/workflow/c/sub'
 expect "guard: contributor refuses a move onto /dev/null" 2 "a write outside the project: /dev/null" guard contributor 'mv x /dev/null'
 expect "guard: contributor refuses a copy onto /dev/null" 2 "a write outside the project: /dev/null" guard contributor 'cp x /dev/null'
 expect "guard: contributor allows a redirection to /dev/null" 0 "^$" guard contributor 'ls 2>/dev/null >/dev/null'
@@ -3636,6 +3645,17 @@ expect "grep speed: the conventions-paste group passes" 0 "^ok   grep speed: con
 expect "grep speed: the deferred-budget group passes" 0 "^ok   grep speed: deferred-budget$" sh "$here/grep_speed_test.sh" deferred-budget
 expect "grep speed: the closed-change group passes" 0 "^ok   grep speed: closed-change$" sh "$here/grep_speed_test.sh" closed-change
 expect "grep speed: the retuned-budget group passes" 0 "^ok   grep speed: retuned-budget$" sh "$here/grep_speed_test.sh" retuned-budget
+
+# The deferred change (tools/deferred_test.sh): what the guard refuses above the merger's message file.
+expect "deferred: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/deferred_test.sh" nope
+expect "deferred: the guard-message-parents group passes" 0 "^ok   deferred: guard-message-parents$" sh "$here/deferred_test.sh" guard-message-parents
+expect "deferred: the guard-message-docs group passes" 0 "^ok   deferred: guard-message-docs$" sh "$here/deferred_test.sh" guard-message-docs
+expect "deferred: the guard-tmp-ancestor group passes" 0 "^ok   deferred: guard-tmp-ancestor$" sh "$here/deferred_test.sh" guard-tmp-ancestor
+expect "deferred: the tasks-docs group passes" 0 "^ok   deferred: tasks-docs$" sh "$here/deferred_test.sh" tasks-docs
+expect "deferred: the controller-tasks-opened group passes" 0 "^ok   deferred: controller-tasks-opened$" sh "$here/deferred_test.sh" controller-tasks-opened
+expect "deferred: the tasks-test-pertask group passes" 0 "^ok   deferred: tasks-test-pertask$" sh "$here/deferred_test.sh" tasks-test-pertask
+expect "deferred: the concurrency-clause group passes" 0 "^ok   deferred: concurrency-clause$" sh "$here/deferred_test.sh" concurrency-clause
+expect "deferred: the fiber-comments group passes" 0 "^ok   deferred: fiber-comments$" sh "$here/deferred_test.sh" fiber-comments
 
 settle_pool
 if [ -n "$only" ]; then

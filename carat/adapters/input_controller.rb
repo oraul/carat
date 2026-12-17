@@ -5,6 +5,8 @@ require_relative "../domain/input_state"
 require_relative "../domain/key"
 require_relative "../domain/start_screen"
 require_relative "../domain/notices"
+require_relative "../domain/control_text"
+require_relative "../domain/message_history"
 require_relative "../domain/status_slots"
 require_relative "../use_cases/handle_key"
 require_relative "../use_cases/completion/show_completion"
@@ -49,6 +51,8 @@ module Carat
       ESCAPE_TIMEOUT = 0.05
       IDLE_TIMEOUT = 0.25
       SERVICE_TIMEOUT = 0.02
+      # The most bytes of a failure's notification.
+      FAILURE_NOTICE_LIMIT = 200
 
       attr_reader :terminal #: Ports::TerminalPort
       attr_reader :clock #: Ports::ClockPort
@@ -117,6 +121,38 @@ module Carat
       # presenter draws in the next frame.
       #: (Domain::EditorState) -> bool
       def pump(state)
+        changed = turn(state)
+        told = tell_failure
+        changed || told
+      end
+
+      #: () -> KeyDecoder
+      def decoder
+        @decoder
+      end
+
+      # The idle task last submitted and not dropped, or nil.
+      #: () -> IdleTask?
+      def idle
+        @idle
+      end
+
+      private
+
+      # Raises one error notification for the failure the port took: at
+      # most one per task until the tasks are opened, and never the text just
+      # told. True when it raised one. A turn with no failure allocates nothing.
+      #: () -> bool
+      def tell_failure
+        text = @tasks.take_failure
+        return false if text.empty?
+        return false unless @notices.admit_failure?(text)
+        @notices.add(Domain::ControlText.line(text, FAILURE_NOTICE_LIMIT), Domain::MessageHistory::ERROR, @clock.now)
+        true
+      end
+
+      #: (Domain::EditorState) -> bool
+      def turn(state)
         wait = @tasks.tick(next_timeout(state)).to_f
         applied = @tasks.take_applied
         applied = take_idle || applied
@@ -158,19 +194,6 @@ module Carat
         start.dismiss
         take_bytes(state, bytes.to_s) || shown || applied
       end
-
-      #: () -> KeyDecoder
-      def decoder
-        @decoder
-      end
-
-      # The idle task last submitted and not dropped, or nil.
-      #: () -> IdleTask?
-      def idle
-        @idle
-      end
-
-      private
 
       #: (Domain::EditorState) -> Float
       def next_timeout(state)

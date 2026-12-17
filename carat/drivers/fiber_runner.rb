@@ -17,6 +17,10 @@ module Carat
       # The seconds one step of a task may run without parking before the
       # tick reports it; the main loop's key waits are far shorter.
       OVERRUN_SECONDS = 0.05
+      # The most bytes of a failure's text.
+      FAILURE_LIMIT = 200
+      # How many of the last failures the runner keeps.
+      FAILURES_KEPT = 5
 
       # @rbs @clock: Ports::ClockPort
       # @rbs @tasks: Array[FiberTask]
@@ -24,15 +28,14 @@ module Carat
       # @rbs @next: Integer
       # @rbs @current: Integer
       # @rbs @at: Integer
-      # @rbs @failures: Integer
       # @rbs @applied: bool
       # @rbs @overrun: Float
-      # @rbs @overruns: Integer
-
-      # How many tasks ended by raising.
-      attr_reader :failures #: Integer
-      # How many steps ran past OVERRUN_SECONDS, over every tick.
-      attr_reader :overruns #: Integer
+      # @rbs @failure: String
+      # @rbs @failed_labels: Array[String]
+      # @rbs @failed_reasons: Array[String]
+      # @rbs @failed_at: Array[Float]
+      # @rbs @slowest: Float
+      # @rbs @slowest_label: String
 
       #: (clock: Ports::ClockPort) -> void
       def initialize(clock:)
@@ -42,15 +45,19 @@ module Carat
         @next = 1
         @current = 0
         @at = 0
-        @failures = 0
         @applied = false
         @overrun = 0.0
-        @overruns = 0
+        @failure = Ports::AsyncPort::NO_FAILURE
+        @failed_labels = []
+        @failed_reasons = []
+        @failed_at = []
+        @slowest = 0.0
+        @slowest_label = ""
       end
 
       # Starts the block as a task, run from the next tick, and returns its
-      # id, a positive number. A task that raises ends alone and is counted
-      # in failures.
+      # id, a positive number. A task that raises ends alone and is kept in
+      # the last failures.
       #: () { () -> void } -> Integer
       def spawn(&block)
         id = @next
@@ -58,8 +65,8 @@ module Carat
         fiber = Fiber.new do
           begin
             block.call
-          rescue StandardError, ScriptError, SystemStackError
-            @failures += 1
+          rescue StandardError, ScriptError, SystemStackError => e
+            note_failure(task_label(@at), e.message)
           end
         end
         @tasks << FiberTask.new(id: id, fiber: fiber, state: FiberTask::READY, io: nil, wake_at: 0.0, job: nil, result: "", finished: false, started: false, since: @clock.now)
@@ -75,8 +82,8 @@ module Carat
         id = spawn do
           begin
             finish(job.run.to_s)
-          rescue StandardError, ScriptError, SystemStackError
-            ended_by_raise(job)
+          rescue StandardError, ScriptError, SystemStackError => e
+            ended_by_raise(job, e.message)
           end
         end
         @tasks[@tasks.length - 1].job = job
@@ -98,8 +105,8 @@ module Carat
           next if job.nil? || task.finished || !task.alive?
           begin
             job.abandon
-          rescue StandardError, ScriptError, SystemStackError
-            @failures += 1
+          rescue StandardError, ScriptError, SystemStackError => e
+            record_failure(job.label, e.message)
           end
         end
       end
@@ -107,6 +114,102 @@ module Carat
       #: () -> Float
       def overrun
         @overrun
+      end
+
+      # The text of each of the last FAILURES_KEPT failures, oldest first,
+      # "<label> failed: <first line of the reason>", as take_failure
+      # answers it.
+      #: () -> Array[String]
+      def failed
+        texts = []
+        i = 0
+        while i < @failed_labels.length
+          texts << failure_text(@failed_labels[i], @failed_reasons[i])
+          i += 1
+        end
+        texts
+      end
+
+      # The listing of the failures (the last FAILURES_KEPT, newest first),
+      # the tasks that run (the editor's idle work left out), and the slowest
+      # step, in columns: the section's name padded to the widest plus 2, the
+      # label padded to the widest plus 2, the age or duration right
+      # aligned, 2 spaces, and the detail. "" when there is nothing. Built
+      # only when :tasks asks, never per key.
+      #: () -> String
+      def report
+        now = @clock.now
+        kinds = []
+        labels = []
+        spans = []
+        details = []
+        i = @failed_labels.length - 1
+        while i >= 0
+          kinds << "Failed"
+          labels << label_text(@failed_labels[i])
+          spans << span_text(now - @failed_at[i], false)
+          details << plain(first_line(@failed_reasons[i]))
+          i -= 1
+        end
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next if task.cancelled? || !task.alive?
+          job = task.job
+          owner = ""
+          label = ""
+          unless job.nil?
+            next unless job.listed?
+            owner = job.owner
+            label = job.label
+          end
+          kinds << "Running"
+          labels << label_text(label)
+          spans << span_text(now - task.since, false)
+          details << plain(owner)
+        end
+        if @slowest > 0.0
+          kinds << "Slowest step"
+          labels << label_text(@slowest_label)
+          spans << span_text(@slowest, true)
+          details << ""
+        end
+        return "" if kinds.empty?
+        rows(kinds, labels, spans, details)
+      end
+
+      # Forgets the failures and the slowest step of the report, and answers
+      # whether there were any.
+      #: () -> bool
+      def clear_report
+        had = !@failed_labels.empty? || @slowest > 0.0
+        @failed_labels.clear
+        @failed_reasons.clear
+        @failed_at.clear
+        @slowest = 0.0
+        @slowest_label = ""
+        had
+      end
+
+      # The seconds of the slowest step of the session, one that ran past
+      # OVERRUN_SECONDS, 0.0 when none did.
+      #: () -> Float
+      def slowest
+        @slowest
+      end
+
+      # The label of the task of the slowest step, "" for a block.
+      #: () -> String
+      def slowest_label
+        @slowest_label
+      end
+
+      #: () -> String
+      def take_failure
+        text = @failure
+        @failure = Ports::AsyncPort::NO_FAILURE
+        text
       end
 
       #: () -> bool
@@ -159,6 +262,20 @@ module Carat
         @tasks[@at].park(io)
         Fiber.yield
         nil
+      end
+
+      #: (IO) -> void
+      def wait_writable(io)
+        return if @current == 0
+        @tasks[@at].park_write(io)
+        Fiber.yield
+        nil
+      end
+
+      # Whether a task of the runner is running, the caller.
+      #: () -> bool
+      def in_task?
+        @current > 0
       end
 
       # Reads READ_CHUNK bytes at a time and passes after each, so a source
@@ -235,26 +352,163 @@ module Carat
 
       private
 
-      # The task that is running raised: counted, and the tick applies an
-      # empty result; unless it cancelled itself first, its job abandons what
-      # it holds and learns it crashed, neither of them able to keep the
-      # other, or the result, from happening.
-      #: (Domain::AsyncTask) -> void
-      def ended_by_raise(job)
-        @failures += 1
+      # The task that is running raised: kept in the last failures, and the
+      # tick applies an empty result; unless it cancelled itself first, its
+      # job abandons what it holds and learns it crashed, neither of them
+      # able to keep the other, or the result, from happening. The failure is
+      # kept for take_failure unless the job answers that its owner told the
+      # user.
+      #: (Domain::AsyncTask, String) -> void
+      def ended_by_raise(job, reason)
+        text = record_failure(job.label, reason)
         finish("")
-        return if @tasks[@at].cancelled?
+        if @tasks[@at].cancelled?
+          keep_failure(text)
+          return
+        end
         begin
           job.abandon
-        rescue StandardError, ScriptError, SystemStackError
-          @failures += 1
+        rescue StandardError, ScriptError, SystemStackError => e
+          record_failure(job.label, e.message)
         end
+        told = false
         begin
-          job.crashed
-        rescue StandardError, ScriptError, SystemStackError
-          @failures += 1
+          told = job.crashed
+        rescue StandardError, ScriptError, SystemStackError => e
+          record_failure(job.label, e.message)
         end
+        keep_failure(text) unless told
         nil
+      end
+
+      # The label of the job of the task at the index, "" for a block.
+      #: (Integer) -> String
+      def task_label(at)
+        job = @tasks[at].job
+        return "" if job.nil?
+        job.label
+      end
+
+      # The rows of the report, one line each, the columns padded to the
+      # widest of their cells.
+      #: (Array[String], Array[String], Array[String], Array[String]) -> String
+      def rows(kinds, labels, spans, details)
+        kind_width = 0
+        label_width = 0
+        span_width = 0
+        i = 0
+        while i < kinds.length
+          kind_width = kinds[i].length if kinds[i].length > kind_width
+          label_width = labels[i].length if labels[i].length > label_width
+          span_width = spans[i].length if spans[i].length > span_width
+          i += 1
+        end
+        lines = []
+        i = 0
+        while i < kinds.length
+          row = kinds[i].ljust(kind_width + 2) + labels[i].ljust(label_width + 2) + spans[i].rjust(span_width)
+          row = row + "  " + details[i] unless details[i].empty?
+          lines << row
+          i += 1
+        end
+        lines.join("\n")
+      end
+
+      # The label as a report cell: one line, "background task" for a task
+      # with none.
+      #: (String) -> String
+      def label_text(label)
+        return "background task" if label.empty?
+        plain(first_line(label))
+      end
+
+      # An age or a duration as a report cell: whole milliseconds for a
+      # duration under a second, else seconds to a tenth under a minute,
+      # whole minutes under an hour, and whole hours; the minutes follow the
+      # rounded tenths, so 59.96 s reads 1 min and never 0 min; a duration that
+      # rounds up to 1000 ms reads 1.0 s.
+      #: (Float, bool) -> String
+      def span_text(seconds, duration)
+        seconds = 0.0 if seconds < 0.0
+        if duration && seconds < 1.0
+          ms = (seconds * 1000.0 + 0.5).to_i
+          return "#{ms} ms" if ms < 1000
+        end
+        tenths = (seconds * 10.0 + 0.5).to_i
+        return "#{tenths / 10}.#{tenths % 10} s" if tenths < 600
+        minutes = tenths / 600
+        return "#{minutes} min" if minutes < 60
+        "#{minutes / 60} h"
+      end
+
+      # The text up to its first line feed.
+      #: (String) -> String
+      def first_line(text)
+        stop = text.index("\n")
+        return text if stop.nil?
+        text[0, stop].to_s
+      end
+
+      # The text with each control byte a space, so a cell is one line of
+      # plain characters; the consumer cleans the rest with ControlText.
+      #: (String) -> String
+      def plain(text)
+        out = +""
+        start = 0
+        changed = false
+        i = 0
+        while i < text.bytesize
+          b = text.getbyte(i).to_i
+          if b < 32 || b == 127
+            out << text.byteslice(start, i - start).to_s << " "
+            start = i + 1
+            changed = true
+          end
+          i += 1
+        end
+        return text unless changed
+        out << text.byteslice(start, text.bytesize - start).to_s
+        out
+      end
+
+      # The text of a failure: the first line of the reason after the label,
+      # cut at FAILURE_LIMIT bytes. The runner loads under the narrow budgets
+      # of tools/load_budget.txt, so the consumer cleans the text with
+      # ControlText.
+      #: (String, String) -> String
+      def failure_text(label, reason)
+        head = label.empty? ? "A background task" : label
+        text = "#{head} failed: #{first_line(reason)}"
+        text = text.byteslice(0, FAILURE_LIMIT).to_s if text.bytesize > FAILURE_LIMIT
+        text
+      end
+
+      # Keeps the failure among the last FAILURES_KEPT, the oldest dropped,
+      # and answers its text.
+      #: (String, String) -> String
+      def record_failure(label, reason)
+        @failed_labels << label
+        @failed_reasons << reason
+        @failed_at << @clock.now
+        if @failed_labels.length > FAILURES_KEPT
+          @failed_labels.shift
+          @failed_reasons.shift
+          @failed_at.shift
+        end
+        failure_text(label, reason)
+      end
+
+      # Keeps the text of a failure for take_failure unless one is waiting.
+      #: (String) -> void
+      def keep_failure(text)
+        @failure = text if @failure.empty?
+        nil
+      end
+
+      # Records a failure and keeps its text for take_failure.
+      #: (String, String) -> void
+      def note_failure(label, reason)
+        keep_failure(record_failure(label, reason))
       end
 
       # Keeps the result of the task that is running, for the tick to apply.
@@ -280,9 +534,9 @@ module Carat
           begin
             job.apply(task.result)
             @applied = true if job.redraw?
-          rescue StandardError, ScriptError, SystemStackError
-            @failures += 1
+          rescue StandardError, ScriptError, SystemStackError => e
             @applied = true
+            note_failure(job.label, e.message)
           end
         end
       end
@@ -311,8 +565,11 @@ module Carat
         @current = 0
         took = @clock.now - started
         return unless took > OVERRUN_SECONDS
-        @overruns += 1
         @overrun = took if took > @overrun
+        return unless took > @slowest
+        @slowest = took
+        @slowest_label = task_label(at)
+        nil
       end
 
       # One read of at most READ_CHUNK bytes: the bytes, :wait_readable when
@@ -329,20 +586,24 @@ module Carat
 
       # Waits for at most timeout seconds, none when a task is ready to run
       # again and no longer than the next timer: on the parked handles with
-      # IO.select, waking the tasks whose handle can be read or was closed,
-      # or, when none is parked, asleep on the clock.
+      # IO.select, waking the tasks whose handle can be read (written, for a
+      # task parked on a write) or was closed, or, when none is parked, asleep
+      # on the clock.
       #: (Float) -> void
       def wait(timeout)
         handles = []
+        writes = []
         i = 0
         while i < @tasks.length
           task = @tasks[i]
           i += 1
-          next unless task.parked?
+          next unless task.parked? || task.parked_write?
           handle = task.io
           next if handle.nil?
           if handle.closed?
             task.wake
+          elsif task.parked_write?
+            writes << handle
           else
             handles << handle
           end
@@ -355,20 +616,25 @@ module Carat
         limit = ready? ? 0.0 : timeout
         due = next_timer
         limit = due if due >= 0.0 && due < limit
-        if handles.empty?
+        if handles.empty? && writes.empty?
           @clock.sleep(limit) if limit > 0.0
           return
         end
-        found = IO.select(handles, nil, nil, limit)
+        found = IO.select(handles, writes.empty? ? nil : writes, nil, limit)
         return if found.nil?
         readable = found[0]
+        writable = found[1]
         i = 0
         while i < @tasks.length
           task = @tasks[i]
           i += 1
-          next unless task.parked?
           handle = task.io
-          task.wake if !handle.nil? && readable.include?(handle)
+          next if handle.nil?
+          if task.parked_write?
+            task.wake if writable.include?(handle)
+          elsif task.parked?
+            task.wake if readable.include?(handle)
+          end
         end
       end
 

@@ -1,0 +1,5 @@
+ok   the least of the clean tries is taken
+ok   a clean try of no bytes counts
+ok   five spoiled tries measure nothing
+ok   no try measures nothing
+editor_palette_filter_least: 4 passed, 0 failed

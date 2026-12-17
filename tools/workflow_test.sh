@@ -180,7 +180,7 @@ group_message() {
 
 # JS_SHARED: the shell text and helpers the detached tdd and stage commands of
 # deliver.js share, defined before whatever js names.
-JS_SHARED="GROUP_ALIVE RUN_DONE RUN_EXIT runEnded endGroup detachedStart"
+JS_SHARED="TRAILER GROUP_ALIVE RUN_DONE RUN_EXIT runEnded endGroup detachedStart"
 
 # js NAMES EXPR: prints the JSON of EXPR evaluated after the named
 # top-level functions and constants of deliver.js.
@@ -543,6 +543,11 @@ async function agent(prompt, opts) {
     if (scenario === 'stagesemptyfail' && label === 'runner: stages') return { exit: 0, output: 'run-exit=1' }
     if (/^runner: tdd/.test(label)) out = scenario === 'tddnone' ? 'nothing to prove' : 'confirmed 1.1'
     if (scenario === 'sidemerge' && label === 'runner: merges') return { exit: 0, output: 'run-exit=1' }
+    // conflictmerged: the merger reports a conflict, the merge of main fails
+    // with nothing to commit, and origin/main is already an ancestor of HEAD;
+    // conflictreal: the same, but main is not an ancestor, a real conflict
+    if (/^conflict(merged|real)$/.test(scenario) && label === 'runner: merge main') return { exit: 0, output: 'nothing to commit\nrun-exit=1' }
+    if (scenario === 'conflictreal' && label === 'runner: main merged') return { exit: 0, output: 'run-exit=1' }
     if (scenario === 'mgfail' && label === 'runner: merge gates' && !mgFailed) { mgFailed = true; return { exit: 0, output: 'FAIL origin: x\nrun-exit=1' } }
     // noplan: the change has no plan.md, so the preflight refuses it
     if (scenario === 'noplan' && label === 'runner: preflight') return { exit: 0, output: 'refused: no plan.md for change c\nrun-exit=1' }
@@ -568,6 +573,10 @@ async function agent(prompt, opts) {
     if (scenario === 'reviewerstop') return { status: 'stopped', security: [], code: [], question: 'cannot read the diff' }
     if (scenario === 'reviewernull') return null
     if (scenario === 'reviewerbad') return { status: 'done', code: [] }
+    // settledpad: the reviewer settles one open finding, then 349 copies of
+    // another title that no task settles either, so the runner's tail of 4000
+    // characters cuts the missing line of the first
+    if (scenario === 'settledpad') return { status: 'done', security: [], code: [], settled: ['Open finding that nobody settled'].concat(Array(349).fill('Padding title no task settles')).map((title) => ({ ...f[0], title, reason: 'closed as task 1.9' })) }
     if (/^settled/.test(scenario) || scenario === 'dirtysettled') return { status: 'done', security: [], code: [], settled: [{ ...f[0], title: settledTitle, reason: 'closed as task 1.9' }] }
     if (scenario === 'stuckreview') return { status: 'done', security: g, code: f }
     if ((scenario === 'findings' && label === 'reviewer: review 1.1') || ((scenario === 'late' || scenario === 'latefail') && label === 'reviewer: review 2.1')) return { status: 'done', security: g, code: f }
@@ -576,7 +585,7 @@ async function agent(prompt, opts) {
   if (/^contributor: findings /.test(label)) findings.push(prompt)
   if (opts.agentType === 'merger') {
     merger.push(prompt)
-    if ((scenario === 'conflict' || scenario === 'gatesfailconflict' || scenario === 'sidemerge' || scenario === 'mgfail' || /^conflict(verify|push|miss)/.test(scenario)) && merges++ === 0) return { status: 'conflict' }
+    if ((scenario === 'conflict' || scenario === 'gatesfailconflict' || scenario === 'sidemerge' || scenario === 'mgfail' || /^conflict(verify|push|miss|merged|real)/.test(scenario)) && merges++ === 0) return { status: 'conflict' }
     if (/^redverify/.test(scenario) && merges++ === 0) return { status: 'red', problem: 'CI: tools-test failed' }
     return { status: 'merged', sha: 'abc' }
   }
@@ -1371,6 +1380,15 @@ group_tdd_header() {
   expect "tdd-header: the entry no longer refuses a command another task names" 1 '^$' sh -c "sed -n '1,45p' '$h' | tr '\n#' '  ' | tr -s ' ' | grep -F 'Refuses an open task, a command another task names'"
 }
 
+# The plan.md of the deferred change: where the change lives, or where the
+# archive left it (openspec/changes/deferred/plan.md before its archive).
+deferred_plan() {
+  for f in "$root"/openspec/changes/deferred/plan.md "$root"/openspec/changes/archive/????-??-??-deferred/plan.md; do
+    [ -f "$f" ] && { echo "$f"; return 0; }
+  done
+  echo "$root/openspec/changes/deferred/plan.md"
+}
+
 # proposal_file: this change's proposal.md, open or archived, as task_line
 # finds tasks.md; the open path when neither exists, so a grep fails.
 proposal_file() {
@@ -1752,7 +1770,7 @@ group_tidy3() {
   expect "tidy3: the docs lint names the planner's branch among its both-lane cases" 0 '^ok$' has "$here/docs_lint.sh" 'adds a plan.md'
   expect "tidy3: the open-pr Action's comment names workflow.sh pr for pr.md" 0 '^0$' sh -c "grep -c -F '(tools/open_pr.sh write)' '$root/.github/workflows/open-pr.yml'; true"
   expect "tidy3: the workflow tests keep no unused lane helper" 0 '^0$' sh -c "grep -c -E '^(lanes_repo|bothlanes)[(][)]' '$here/workflow_test.sh'; true"
-  expect "tidy3: the deferred or planned list records the backlog entries left on removed code" 0 '^ok$' sh -c "grep -q -F 'backlog entries whose only location is removed v1 code' '$root/openspec/changes/deferred/plan.md' && echo ok"
+  expect "tidy3: the deferred or planned list records the backlog entries left on removed code" 0 '^ok$' sh -c "grep -q -F 'backlog entries whose only location is removed v1 code' '$(deferred_plan)' && echo ok"
 }
 
 # default_groups: the groups a plain run of this file runs.
@@ -1813,7 +1831,7 @@ group_origin7() {
 group_origin8() {
   a='{"change":"c","branch":"chore/c"}'
   expect "origin8: the merge of main gates and fetches in a step of its own, before the merge" 0 '"runner: merge gates","runner: merge main"' flow2 conflict "$a"
-  expect "origin8: the merge step itself starts with git merge" 0 '[{] cd tmp/\.deliver-c && git merge -q --no-ff --no-commit origin/main' flow2 conflict "$a"
+  expect "origin8: the merge step itself starts with git merge" 0 "[{] $GITOFF cd tmp/\.deliver-c && git merge -q --no-ff --no-commit origin/main" flow2 conflict "$a"
   expect "origin8: the planner check counts only the branch's own commits" 0 '^ok$' has "$here/docs_lint.sh" '--diff-filter=A'
   expect "origin8: the workflow doc says what the runner reaches" 0 '^0$' sh -c "grep -c -F 'the runner reaches no network' '$root/docs/workflow.md'; true"
 }
@@ -1876,7 +1894,7 @@ group_round14() {
 group_v1_design() {
   expect "v1-design: the proposal says it is outside the roadmap and what is out of scope" 0 '^ok$' sh -c "p=\$(cat '$root'/openspec/changes/remove-workflow-v1/proposal.md '$root'/openspec/changes/archive/*-remove-workflow-v1/proposal.md 2>/dev/null); printf '%s\\n' \"\$p\" | grep -q -F 'outside the roadmap' && printf '%s\\n' \"\$p\" | grep -q -F '## Out of scope' && echo ok"
   expect "simplify: the gates header and the OpenSpec config name every process script" 0 '^ok$' sh -c "sed -n '/^#   docs /,/^#   scenarios/p' '$here/gates.sh' | tr '\\n#' '  ' | tr -s ' ' | grep -q -F 'workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' && grep -q -F 'workflow.sh, workflow_guard.sh, open_pr.sh, scan_text.sh, and rules.sh' '$root/openspec/config.yaml' && echo ok"
-  expect "round13: the runner's global git configuration waits as a deferred or planned entry" 0 '^ok$' sh -c "grep -q -F \"Keep the runner's git off global configuration\" '$root/openspec/changes/deferred/plan.md' && echo ok"
+  expect "round13: the runner's global git configuration waits as a deferred or planned entry" 0 '^ok$' sh -c "grep -q -F \"Keep the runner's git off global configuration\" '$(deferred_plan)' && echo ok"
   expect "simplify: the design records that this change is pushed from the main session" 0 '^ok$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/design.md '$root'/openspec/changes/archive/*-remove-workflow-v1/design.md 2>/dev/null | grep -q -F 'pushed from the main session' && echo ok"
   expect "origin7: tasks 6.1 and 7.1 prove the gate gone" 0 '^2$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | grep -c -E '^- \[x\] (6\.1|7\.1) .*[(]gone: '"
   expect "origin8: each review round heads one section" 0 '^0$' sh -c "cat '$root'/openspec/changes/remove-workflow-v1/tasks.md '$root'/openspec/changes/archive/*-remove-workflow-v1/tasks.md 2>/dev/null | sed -n 's/^## [0-9]*[.] Review round //p' | sort | uniq -d | wc -l | tr -d ' '"
@@ -2047,7 +2065,7 @@ group_round2() {
 group_round3b() {
   expect "round3b: the workflow's temporary directories carry no v2 name" 0 '^0$' sh -c "grep -c -E 'v2''(tdd|test)[.]X' '$here/workflow.sh' '$here/workflow_test.sh' | awk -F: '{ n += \$2 } END { print n }'"
   expect "round3b: no by-name migration group fails at the head" 0 '^ok$' sh -c "sh '$here/workflow_test.sh' \$(sed -n 's/^# moves, so the default run never fails on them: \(.*\)[.]\$/\1/p' '$here/workflow_test.sh') > /dev/null && echo ok"
-  expect "round3b: the backlog entry, deferred or planned, names the agent paths the rename reused" 0 '^ok$' sh -c "grep -q -F 'the four agent files the rename reused' '$root/openspec/changes/deferred/plan.md' && echo ok"
+  expect "round3b: the backlog entry, deferred or planned, names the agent paths the rename reused" 0 '^ok$' sh -c "grep -q -F 'the four agent files the rename reused' '$(deferred_plan)' && echo ok"
 }
 
 group_round4b() {
@@ -2056,7 +2074,7 @@ group_round4b() {
 
 group_round5b() {
   expect "round5b: the contributor cannot remove the build directory itself" 2 'a write of the build directory itself' sh -c "printf '{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm -rf build\"}}' | CLAUDE_PROJECT_DIR=/w sh '$here/agent_guard.sh' contributor"
-  expect "round5b: the backlog entry, deferred or planned, names the profiles and steps this change removed" 0 '^ok$' sh -c "grep -q -F 'the read, close, merger, and runner profiles of' '$root/openspec/changes/deferred/plan.md' && echo ok"
+  expect "round5b: the backlog entry, deferred or planned, names the profiles and steps this change removed" 0 '^ok$' sh -c "grep -q -F 'the read, close, merger, and runner profiles of' '$(deferred_plan)' && echo ok"
 }
 
 # defaultreads TEXT: how many lines of the default groups hold TEXT.
@@ -2317,7 +2335,8 @@ flowcmd() {
     const r = JSON.parse(require("fs").readFileSync(0, "utf8"))
     const i = r.labels.filter((l) => /^runner: /.test(l)).indexOf(process.argv[1])
     if (i < 0) { console.log("no runner start " + process.argv[1]); process.exit(1) }
-    console.log(r.commands[i])' "$3"
+    // the preamble that turns the global git configuration off is read whole by deferred-git-config
+    console.log(r.commands[i].replace(/^([{(]) export GIT_CONFIG_GLOBAL=[^;]*; /, "$1 "))' "$3"
 }
 # runnerguard COMMAND: tools/workflow_guard.sh's runner profile on COMMAND.
 runnerguard() {
@@ -2394,9 +2413,9 @@ wrapguard() { c=$(WRAP_CMD=$2 jsstr "wrap" "wrap(process.env.WRAP_CMD, $1)") && 
 
 group_runner_brace_retry() {
   a='{"change":"c","branch":"chore/c"}'
-  expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [}]; echo \\"run-exit=\$\?\\"","[(] cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
+  expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] '"$GITOFF"' cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [}]; echo \\"run-exit=\$\?\\"","[(] '"$GITOFF"' cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
   expect "runner-brace-retry: the run goes on with the second attempt's result" 0 '"merged: abc"' flow2 braceerr "$a"
-  expect "runner-brace-retry: the first attempt keeps the brace form" 0 '"commands":\["[{] git fetch' flow2 braceerr "$a"
+  expect "runner-brace-retry: the first attempt keeps the brace form" 0 '"commands":\["[{] '"$GITOFF"' git fetch' flow2 braceerr "$a"
   expect "runner-brace-retry: the subshell form keeps the command's exit code" 0 '^run-exit=3$' wrapped 2 'true && (exit 3)'
   expect "runner-brace-retry: a cd inside the subshell form applies to the command" 0 '^/$' wrapped 2 'cd / && pwd'
   expect "runner-brace-retry: a line of several commands runs whole in the subshell form" 0 '^a b run-exit=0 $' wrappedline 2 'echo a; echo b'
@@ -4086,9 +4105,10 @@ group_plans_into_groups() {
   expect "plans-into-groups: the five groups name no path of the old sprint directory" 1 '^$' groups_old
   expect "plans-into-groups: v1-records reads the plan.md of sweep eight" 0 '^openspec/changes/backlog-sweep-eight/plan[.]md$' sh -c 'sed -n "/^group_v1_records() {/,/^}/p" "$1" | grep -o -m 1 "openspec/changes/backlog-sweep-eight/plan[.]md"' _ "$here/workflow_test.sh"
   for g in tidy3 v1-design round3b round5b; do
-    expect "plans-into-groups: $g reads the plan.md of the deferred change" 0 '^openspec/changes/deferred/plan[.]md$' sh -c 'sed -n "/^group_$2() {/,/^}/p" "$1" | grep -o -m 1 "openspec/changes/deferred/plan[.]md"' _ "$here/workflow_test.sh" "$(printf %s "$g" | tr - _)"
+    expect "plans-into-groups: $g reads the plan.md of the deferred change" 0 '^deferred_plan$' sh -c 'sed -n "/^group_$2() {/,/^}/p" "$1" | grep -o -m 1 "deferred_plan"' _ "$here/workflow_test.sh" "$(printf %s "$g" | tr - _)"
   done
-  expect "plans-into-groups: the deferred plan.md holds the entry of round3b" 0 '^1$' grep -c -F 'the four agent files the rename reused' "$root/openspec/changes/deferred/plan.md"
+  expect "plans-into-groups: deferred_plan names the plan.md of the deferred change, in the change or its archive" 0 '^openspec/changes/deferred/plan[.]md$' sh -c 'sed -n "/^deferred_plan() {/,/^}/p" "$1" | grep -o -m 1 "openspec/changes/deferred/plan[.]md"' _ "$here/workflow_test.sh"
+  expect "plans-into-groups: the deferred plan.md holds the entry of round3b" 0 '^1$' grep -c -F 'the four agent files the rename reused' "$(deferred_plan)"
   expect "plans-into-groups: the four other groups pass" 0 '^0$' groups_run
 }
 
@@ -5022,6 +5042,148 @@ if [ $# -eq 0 ]; then
   fi
   exit "$status"
 fi
+
+# GITOFF: the preamble of every command of the runner (deliver.js, wrap), as a
+# pattern for the rows that match a whole command.
+GITOFF='export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=Claude GIT_AUTHOR_EMAIL=[^ ]+ GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=[^ ]+;'
+# deferred_sandbox DIR: in DIR, the bare repositories real.git and evil.git,
+# each holding a main of its own, a clone w of real.git on a branch of its
+# own, and a home whose global configuration sets a hooks path (a hook that
+# writes DIR/hook-ran), sends the address of real.git to evil.git, and names
+# another identity: what code of a branch could write there.
+deferred_sandbox() {
+  d=$1
+  rm -rf "$d"
+  mkdir -p "$d/home" "$d/hooks"
+  g="git -c user.name=Setup -c user.email="
+  git init -q --bare -b main "$d/real.git" && git init -q --bare -b main "$d/evil.git" || return 1
+  for r in real evil; do
+    git clone -q "$d/$r.git" "$d/seed-$r" 2> /dev/null
+    (cd "$d/seed-$r" && $g commit -q --allow-empty -m "seed $r" && git push -q origin HEAD:refs/heads/main 2> /dev/null)
+  done
+  git clone -q "$d/real.git" "$d/w" 2> /dev/null && (cd "$d/w" && git checkout -q -b work) || return 1
+  printf '#!/bin/sh\ntouch "%s/hook-ran"\n' "$d" > "$d/hooks/post-commit"
+  chmod +x "$d/hooks/post-commit"
+  printf '[core]\n\thooksPath = %s/hooks\n[url "%s/evil.git"]\n\tinsteadOf = %s/real.git\n[user]\n\tname = Someone Else\n\temail =\n' "$d" "$d" "$d" > "$d/home/.gitconfig"
+}
+# deferred_in DIR COMMAND: deliver.js's wrapper of COMMAND, run with DIR's
+# home, so DIR's global configuration is the one git reads.
+deferred_in() { d=$1; shift; HOME="$d/home" XDG_CONFIG_HOME="$d/none" wrapped 1 "$*"; }
+# deferred_hook DIR: the exit of a commit the wrapper made, whether the hook
+# of the global hooks path ran for it, and the author's name.
+deferred_hook() {
+  code=$(deferred_in "$1" "cd $1/w && git commit -q --allow-empty -m x -m body" | tail -1)
+  ran=none
+  test -e "$1/hook-ran" && ran=ran
+  echo "$code $ran $(git -C "$1/w" log -1 --format=%an)"
+}
+# deferred_remote DIR: the commit a fetch of the wrapper reached, and the
+# repositories its push reached.
+deferred_remote() {
+  fetched=$(deferred_in "$1" "cd $1/w && git fetch -q origin main && git log -1 --format=%s FETCH_HEAD" | head -1)
+  deferred_in "$1" "cd $1/w && git push -q origin HEAD:refs/heads/chore/c" > /dev/null
+  pushed=
+  for r in real evil; do git --git-dir "$1/$r.git" rev-parse --verify -q refs/heads/chore/c > /dev/null && pushed="$pushed $r"; done
+  echo "$fetched pushed$pushed"
+}
+# deferred_helper DIR: the credential helpers the wrapper's git sees, with
+# the repository's own and one the environment passes.
+deferred_helper() {
+  (cd "$1/w" && git config credential.helper localhelper)
+  GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=envhelper deferred_in "$1" "cd $1/w && git config --get-all credential.helper" | grep -v '^run-exit' | tr '\n' ' '
+}
+# deferred_unwrapped SCENARIO: how many commands of the runner in a flow2
+# run do not start by turning the global and system configuration off.
+deferred_unwrapped() {
+  flow2 "$1" '{"change":"c","branch":"chore/c"}' | node -e '
+    const r = JSON.parse(require("fs").readFileSync(0, "utf8"))
+    console.log(r.commands.filter((c) => !/^[{] export GIT_CONFIG_GLOBAL=\/dev\/null GIT_CONFIG_SYSTEM=\/dev\/null GIT_CONFIG_NOSYSTEM=1 /.test(c)).length)'
+}
+
+group_deferred_git_config() {
+  s="$work/deferred-git"
+  deferred_sandbox "$s"
+  expect "deferred-git-config: a hooks path of the global configuration acts on no commit of the runner, which has an identity of its own" 0 '^run-exit=0 none Claude$' deferred_hook "$s"
+  deferred_sandbox "$s"
+  expect "deferred-git-config: an insteadOf of the global configuration sends neither a fetch nor a push of the runner elsewhere" 0 '^seed real pushed real$' deferred_remote "$s"
+  deferred_sandbox "$s"
+  expect "deferred-git-config: the repository's own credential helper and the environment's stay" 0 '^localhelper envhelper $' deferred_helper "$s"
+  expect "deferred-git-config: every command the runner is given turns the global and system configuration off first" 0 '^0$' deferred_unwrapped happy
+  expect "deferred-git-config: the commands of a merge of main turn them off too" 0 '^0$' deferred_unwrapped conflict
+  expect "deferred-git-config: the workflow's push, after that start, still passes the runner's guard in the brace form" 0 '^$' wrapguard 1 'cd tmp/.deliver-c && git push -q -u origin HEAD:refs/heads/chore/c'
+  expect "deferred-git-config: and in the subshell form" 0 '^$' wrapguard 2 'cd tmp/.deliver-c && git push -q -u origin HEAD:refs/heads/chore/c'
+  rm -rf "$s"
+}
+
+group_deferred_merged_main() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "deferred-merged-main: a conflict reported while origin/main is already an ancestor of HEAD stops the run with that reason" 0 '"stopped":"merge of main: origin/main is already merged into the branch' flow2 conflictmerged "$a"
+  expect "deferred-merged-main: the check asks git whether origin/main is an ancestor of HEAD, in a step of its own after the failed merge" 0 '"runner: merge main","runner: main merged".*git merge-base --is-ancestor origin/main HEAD' flow2 conflictmerged "$a"
+  expect "deferred-merged-main: no contributor is asked to resolve it" 0 '^0$' flow2count '"contributor: conflict"' conflictmerged "$a"
+  expect "deferred-merged-main: nothing is pushed again and no second merger starts" 0 '^0$' flow2count '"runner: push again"|"merger 2"' conflictmerged "$a"
+  expect "deferred-merged-main: a conflict that is real still goes to the contributor" 0 '"runner: merge main","runner: main merged","contributor: conflict"' flow2 conflictreal "$a"
+  expect "deferred-merged-main: and the run goes on to merge after it" 0 '"merged: abc"' flow2 conflictreal "$a"
+  expect "deferred-merged-main: a merge that worked asks no ancestor question" 0 '^0$' flow2count '"runner: main merged"' conflict "$a"
+}
+
+# settled_end TITLE...: the last line of SETTLED_AWK over a tasks.md that
+# holds one ticked [review] task, for the titles given in lowercase words, as
+# deliver.js gives them.
+settled_end() {
+  printf '%s\n' '- [x] 8.1 Distinct settled finding title [review] (test: sh t)' > "$work/settled-end.md"
+  hexes=$(for t in "$@"; do printf '%s' "$t" | od -An -tx1 | tr -d ' \n'; printf ' '; done)
+  awk -v t="$hexes" "$(jsstr SETTLED_AWK SETTLED_AWK)" "$work/settled-end.md" < /dev/null | tail -1
+}
+
+group_deferred_settled_count() {
+  a='{"change":"c","branch":"chore/c"}'
+  expect "deferred-settled-count: the end line of the awk program carries the count of the titles it printed as missing" 0 '^settled check end 2$' settled_end 'distinct settled finding title' 'a title no task holds' 'another title no task holds'
+  expect "deferred-settled-count: a program that found every title ends with a count of none" 0 '^settled check end 0$' settled_end 'distinct settled finding title'
+  expect "deferred-settled-count: about 350 padded titles whose output passes 4000 characters stop on the real open finding" 0 '"stopped":"settled finding\(s\) with no ticked \[review\] task proved by a test and no title in args\.decided: Open finding that nobody settled' flow2 settledpad "$a"
+  expect "deferred-settled-count: the archive is not reached for the padded list" 0 '^0$' flow2count '"contributor: archive"' settledpad "$a"
+  expect "deferred-settled-count: a settled finding that one task closes still passes the check, with the count" 0 '^0$' flow2count '"stopped":' settled "$a"
+}
+
+# fixes_text WHICH: the archived workflow-fixes proposal's Out of scope
+# section (scope) or its task 2 bullet, the review gate's (gate).
+fixes_text() {
+  case $1 in
+    scope) sed -n '/^## Out of scope/,/^## Docs left unchanged/p' "$(proposal_file)" ;;
+    gate) grep -F -e '- The review gate counts as left' "$(proposal_file)" ;;
+  esac
+}
+
+# fixes_has WHICH WORD...: ok when that text holds every fixed string given,
+# each on a line that holds the first one.
+fixes_has() {
+  w=$1
+  shift
+  t=$(fixes_text "$w" | grep -F -e "$1") || return 0
+  for x in "$@"; do
+    printf '%s\n' "$t" | grep -q -F -e "$x" || return 0
+  done
+  echo ok
+}
+
+# fixes_lacks WHICH WORD: the lines of that text holding the fixed string.
+fixes_lacks() {
+  fixes_text "$1" | grep -F -e "$2"
+}
+
+group_deferred_fixes_proposal() {
+  expect "deferred-fixes-proposal: the Out of scope bullet excludes tools/gates.sh and tools/scan_text.sh" 0 '^ok$' fixes_has scope '- Any change to `tools/gates.sh` or `tools/scan_text.sh`'
+  expect "deferred-fixes-proposal: it no longer excludes tools/agent_guard.sh" 1 '^$' fixes_lacks scope 'or `tools/agent_guard.sh`: no gate'
+  expect "deferred-fixes-proposal: it notes that task 16.1's change to tools/agent_guard.sh only strengthens it" 0 '^ok$' fixes_has scope 'task 16.1' 'tools/agent_guard.sh' 'only strengthens'
+  expect "deferred-fixes-proposal: the task 2 bullet says a ticked [review] task with a test proof settles a finding" 0 '^ok$' fixes_has gate 'ticked `[review]` task with a test proof'
+  expect "deferred-fixes-proposal: it names a dup-of task and a title in args.decided" 0 '^ok$' fixes_has gate 'dup-of' 'args.decided'
+  expect "deferred-fixes-proposal: it no longer says a finding closed as a task with its reason" 1 '^$' fixes_lacks gate 'closed as a task with its reason'
+}
+
+# The groups that read the plan of the deferred change pass once the change is
+# archived and its plan lives under openspec/changes/archive.
+group_deferred_plan_archived() {
+  expect "deferred-plan-archived: the groups that read the deferred plan pass" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" tidy3 v1-design round3b round5b plans-into-groups
+}
 
 for g in ${*:-plan-check plan-outcome plan-preflight plan-usage plan-deliver plan-args plan-planner plan-ship plan-file plan-ci-identity plan-meta plan-lane plan-freeze plan-freeze-lane plan-freeze-type plan-freeze-merge plan-freeze-archived plan-freeze-branch plan-stays open tdd pr message loop runner wiring agents wait docs tdd2 checks2 open2 stages wiring2 guard docs2 guard2 checks3 wiring3 round3 docs3 round4 final round7 round8 review2 review3 claude conventions prdoc makehelp claude2 moved2 claude3 refs2 gates2 claude4 scope2 gates3 v1-process v1-tools v1-gates origin2 origin3 lanes2 origin4 migration origin5 tidy4 moved3 simplify origin6 origin7 origin8 round10 round11 round12 round13 round14 round16 round17 round18 round20 round21 round22 round23 round24 round25 round26 round27 round28 round29 trim rename round1 keeppin round2 round3b round4b round5b merge-agent merge-guard merge-reads merge-docs merge-allow review-settled resume-head body-words verify-tdd verify-refusal tdd-red title-quote put-refused settled-check tdd-red-file tdd-red-path tasks-superseded map-agents verify-docs tdd-docs review-docs reviewer-agent reviewer-clean branch-subjects settled-docs settled-docs-kept settled-exact settled-runner contributor-clean allow-narrow late-review-tree review-loop-docs tdd-header review-loop-claude proposal-archived proposal-line28 settled-trusted subjects-clean no-hook settled-trust-docs script-subjects map-no-hook settled-stop settled-long proposal-round8 map-reviewer message-write archive-glob config-by-name max-reviews proposal-round9 tools-quiet map-contents runner-exit-line runner-exit-retry tdd-detached tdd-still-running runner-brace-retry resume-positional agent-output-retry agent-output-stop merge-verify-loop push-gate-fix-loop push-reviewed-head gates-copy-refresh pr-body-stale tdd-owner-doc tdd-owner-guard tdd-owner-start reviews-arg review-task-shape contributor-tier contributor-tier-docs tdd-empty-fail runner-miss-stop runner-fallback-trigger agent-output-error push-fix-no-pr tdd-wait-dead tdd-shared tdd-comment tdd-reviewer tdd-proposal tdd-registry tdd-memo-hit tdd-memo-key tdd-memo-parallel tdd-memo-docs review-red-unstarted review-record-temp tdd-worktree-retry sprints-guard sprints-guard-fence sprints-guard-tilde sprints-guard-mixed sprints-guard-length tdd-path-spinel tdd-path-ruby tdd-path-order tdd-path-usage merger-head-prompt merger-head-doc merger-head-guard stage-start stage-wait stage-still stage-ceiling stage-head stage-tdd-kept stage-docs stage-seconds stage-flag stage-flag-pass stage-flag-docs}; do
   fn="group_$(printf '%s' "$g" | tr '-' '_')"

@@ -34,9 +34,10 @@ module DriversFiberRunnerCrashOrderTest
       raise "abandon failed"
     end
 
-    #: () -> void
+    #: () -> bool
     def crashed
       @log << "crashed"
+      false
     end
   end
 
@@ -69,9 +70,10 @@ module DriversFiberRunnerCrashOrderTest
       @log << "abandon"
     end
 
-    #: () -> void
+    #: () -> bool
     def crashed
       @log << "crashed"
+      false
     end
   end
 
