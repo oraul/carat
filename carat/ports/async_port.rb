@@ -121,6 +121,26 @@ module Carat
         raise NotImplementedError, "AsyncPort#take_failure"
       end
 
+      # Returns the listing :tasks shows, on demand and never per key: one
+      # row per failure (the last few, newest first), running task, and the
+      # slowest step of the session (past the overrun limit), each the
+      # section's name, the task label, its age or duration, and a detail
+      # (the reason, the owner), in columns, rows separated by line feeds,
+      # no control character in them. A section with nothing is left out,
+      # the editor's idle work (AsyncTask#listed?) is never listed, and ""
+      # says there is nothing to list.
+      #: () -> String
+      def report
+        raise NotImplementedError, "AsyncPort#report"
+      end
+
+      # Forgets the failures and the slowest step of the report, as :tasks
+      # clear asks; the tasks that run stay.
+      #: () -> void
+      def clear_report
+        raise NotImplementedError, "AsyncPort#clear_report"
+      end
+
       # Returns the seconds the longest step of the last tick ran without
       # parking, a Float, 0.0 when none ran past its limit: a task that never
       # parks stalls the editor thread, and this is how it is found.

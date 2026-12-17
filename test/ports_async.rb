@@ -64,6 +64,8 @@ module PortsAsyncTest
     t.assert_true(unimplemented { port.sleep(0.0) }, "the port's sleep is the adapter's")
     t.assert_true(unimplemented { port.tick(0.0) }, "the port's tick is the adapter's")
     t.assert_true(unimplemented { port.take_applied }, "the port's take_applied is the adapter's")
+    t.assert_true(unimplemented { port.report }, "the port's report is the adapter's")
+    t.assert_true(unimplemented { port.clear_report }, "the port's clear_report is the adapter's")
     t.assert_true(unimplemented { port.overrun }, "the port's overrun is the adapter's")
     t.assert_true(unimplemented { task.run }, "a task's run is the subclass's")
     t.assert_true(unimplemented { task.apply("") }, "a task's apply is the subclass's")

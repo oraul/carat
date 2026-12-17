@@ -59,6 +59,13 @@ module Carat
         ""
       end
 
+      # Whether the port's report lists the task as running: true unless it
+      # is the editor's own idle work, which is never listed.
+      #: () -> bool
+      def listed?
+        true
+      end
+
       # Whether applying the result changed what the screen shows, so the
       # loop draws it: true unless a task knows nothing changed.
       #: () -> bool

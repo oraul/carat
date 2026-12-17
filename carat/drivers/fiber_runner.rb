@@ -130,6 +130,67 @@ module Carat
         texts
       end
 
+      # The listing of the failures (the last FAILURES_KEPT, newest first),
+      # the tasks that run (the editor's idle work left out), and the slowest
+      # step, in columns: the section's name padded to the widest plus 2, the
+      # label padded to the widest plus 2, the age or duration right
+      # aligned, 2 spaces, and the detail. "" when there is nothing. Built
+      # only when :tasks asks, never per key.
+      #: () -> String
+      def report
+        now = @clock.now
+        kinds = []
+        labels = []
+        spans = []
+        details = []
+        i = @failed_labels.length - 1
+        while i >= 0
+          kinds << "Failed"
+          labels << label_text(@failed_labels[i])
+          spans << span_text(now - @failed_at[i], false)
+          details << plain(first_line(@failed_reasons[i]))
+          i -= 1
+        end
+        i = 0
+        while i < @tasks.length
+          task = @tasks[i]
+          i += 1
+          next if task.cancelled? || !task.alive?
+          job = task.job
+          owner = ""
+          label = ""
+          unless job.nil?
+            next unless job.listed?
+            owner = job.owner
+            label = job.label
+          end
+          kinds << "Running"
+          labels << label_text(label)
+          spans << span_text(now - task.since, false)
+          details << plain(owner)
+        end
+        if @slowest > 0.0
+          kinds << "Slowest step"
+          labels << label_text(@slowest_label)
+          spans << span_text(@slowest, true)
+          details << ""
+        end
+        return "" if kinds.empty?
+        rows(kinds, labels, spans, details)
+      end
+
+      # Forgets the failures and the slowest step of the report, and the
+      # failure text that waits to be taken.
+      #: () -> void
+      def clear_report
+        @failed_labels.clear
+        @failed_reasons.clear
+        @failed_at.clear
+        @slowest = 0.0
+        @slowest_label = ""
+        nil
+      end
+
       # The seconds of the slowest step of the session, one that ran past
       # OVERRUN_SECONDS, 0.0 when none did.
       #: () -> Float
@@ -326,17 +387,91 @@ module Carat
         job.label
       end
 
+      # The rows of the report, one line each, the columns padded to the
+      # widest of their cells.
+      #: (Array[String], Array[String], Array[String], Array[String]) -> String
+      def rows(kinds, labels, spans, details)
+        kind_width = 0
+        label_width = 0
+        span_width = 0
+        i = 0
+        while i < kinds.length
+          kind_width = kinds[i].length if kinds[i].length > kind_width
+          label_width = labels[i].length if labels[i].length > label_width
+          span_width = spans[i].length if spans[i].length > span_width
+          i += 1
+        end
+        lines = []
+        i = 0
+        while i < kinds.length
+          row = kinds[i].ljust(kind_width + 2) + labels[i].ljust(label_width + 2) + spans[i].rjust(span_width)
+          row = row + "  " + details[i] unless details[i].empty?
+          lines << row
+          i += 1
+        end
+        lines.join("\n")
+      end
+
+      # The label as a report cell: one line, "background task" for a task
+      # with none.
+      #: (String) -> String
+      def label_text(label)
+        return "background task" if label.empty?
+        plain(first_line(label))
+      end
+
+      # An age or a duration as a report cell: whole milliseconds for a
+      # duration under a second, else seconds to a tenth under a minute,
+      # whole minutes under an hour, and whole hours.
+      #: (Float, bool) -> String
+      def span_text(seconds, duration)
+        seconds = 0.0 if seconds < 0.0
+        return "#{(seconds * 1000.0 + 0.5).to_i} ms" if duration && seconds < 1.0
+        tenths = (seconds * 10.0 + 0.5).to_i
+        return "#{tenths / 10}.#{tenths % 10} s" if tenths < 600
+        minutes = (seconds / 60.0).to_i
+        return "#{minutes} min" if minutes < 60
+        "#{minutes / 60} h"
+      end
+
+      # The text up to its first line feed.
+      #: (String) -> String
+      def first_line(text)
+        stop = text.index("\n")
+        return text if stop.nil?
+        text[0, stop].to_s
+      end
+
+      # The text with each control byte a space, so a cell is one line of
+      # plain characters; the consumer cleans the rest with ControlText.
+      #: (String) -> String
+      def plain(text)
+        out = +""
+        start = 0
+        changed = false
+        i = 0
+        while i < text.bytesize
+          b = text.getbyte(i).to_i
+          if b < 32 || b == 127
+            out << text.byteslice(start, i - start).to_s << " "
+            start = i + 1
+            changed = true
+          end
+          i += 1
+        end
+        return text unless changed
+        out << text.byteslice(start, text.bytesize - start).to_s
+        out
+      end
+
       # The text of a failure: the first line of the reason after the label,
       # cut at FAILURE_LIMIT bytes. The runner loads under the narrow budgets
       # of tools/load_budget.txt, so the consumer cleans the text with
       # ControlText.
       #: (String, String) -> String
       def failure_text(label, reason)
-        first = reason
-        stop = reason.index("\n")
-        first = reason[0, stop].to_s unless stop.nil?
         head = label.empty? ? "A background task" : label
-        text = "#{head} failed: #{first}"
+        text = "#{head} failed: #{first_line(reason)}"
         text = text.byteslice(0, FAILURE_LIMIT).to_s if text.bytesize > FAILURE_LIMIT
         text
       end

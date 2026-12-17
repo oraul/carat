@@ -17,6 +17,8 @@ module Carat
       # @rbs @since: Array[Float]
       # @rbs @cancels: Array[Integer]
       # @rbs @failure: String
+      # @rbs @report: String
+      # @rbs @cleared: Integer
 
       # The timeout of each tick, in order.
       attr_reader :ticks #: Array[Float]
@@ -32,6 +34,8 @@ module Carat
       attr_reader :queued #: Array[Domain::AsyncTask]
       # The time a task submitted now is stamped with; a test sets it.
       attr_accessor :now #: Float
+      # How many times clear_report was asked.
+      attr_reader :cleared #: Integer
 
       #: () -> void
       def initialize
@@ -45,6 +49,8 @@ module Carat
         @since = []
         @cancels = []
         @failure = Ports::AsyncPort::NO_FAILURE
+        @report = ""
+        @cleared = 0
         @now = 0.0
       end
 
@@ -178,6 +184,28 @@ module Carat
         text = @failure
         @failure = Ports::AsyncPort::NO_FAILURE
         text
+      end
+
+      # What the next report answers, set by a test as the listing of a
+      # port that ran tasks; the double lists none by itself.
+      #: (String) -> void
+      def report_with(text)
+        @report = text
+        nil
+      end
+
+      # The text a test set with report_with, "" when none.
+      #: () -> String
+      def report
+        @report
+      end
+
+      # Forgets the text a test set and counts the call.
+      #: () -> void
+      def clear_report
+        @report = ""
+        @cleared += 1
+        nil
       end
 
       #: () -> Float
