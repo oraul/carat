@@ -1545,6 +1545,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/plugins_container_requests.rb`
 - `test/editor_containers_logs.rb`
 - `test/plugins_container_requests_disable.rb`
+- `test/drivers_ansi_terminal_clock.rb`
 
 ### Lint smoke and runner
 

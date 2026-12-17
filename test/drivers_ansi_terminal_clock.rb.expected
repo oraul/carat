@@ -1,0 +1,7 @@
+ok   a start 0.1 s old by the clock is held
+ok   the rest completes the answer and arrives as no key
+ok   a start 0.25 s old by the clock is dropped by a read with no wait
+ok   the rest of an aged answer arrives as keys
+ok   a second piece is held with the first
+ok   a start 0.3 s old but fed 0.15 s ago by the clock is still held
+drivers_ansi_terminal_clock: 6 passed, 0 failed

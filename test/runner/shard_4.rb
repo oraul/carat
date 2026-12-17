@@ -48,6 +48,7 @@ require_relative "../domain_theme_groups"
 require_relative "../domain_trusted_roots"
 require_relative "../domain_undo_tree"
 require_relative "../doubles_fake_containers"
+require_relative "../drivers_ansi_terminal_clock"
 require_relative "../drivers_ansi_terminal_reply_grows"
 require_relative "../drivers_disk_files_names"
 require_relative "../drivers_fiber_runner_cancel_raise"
@@ -161,6 +162,7 @@ module RunnerShard4
     when "domain_trusted_roots" then DomainTrustedRootsTest.main
     when "domain_undo_tree" then DomainUndoTreeTest.main
     when "doubles_fake_containers" then DoublesFakeContainersTest.main
+    when "drivers_ansi_terminal_clock" then DriversAnsiTerminalClockTest.main
     when "drivers_ansi_terminal_reply_grows" then DriversAnsiTerminalReplyGrowsTest.main
     when "drivers_disk_files_names" then DriversDiskFilesNamesTest.main
     when "drivers_fiber_runner_cancel_raise" then DriversFiberRunnerCancelRaiseTest.main
