@@ -45,7 +45,7 @@ module AdaptersAssemblyTest
       ["close_window", w.held("close_window", "buffers")], ["close_other_windows", w.held("close_other_windows", "buffers")], ["split_window", w.held("split_window", "buffers")],
       ["open_side_window", w.held("open_side_window", "buffers")], ["toggle_slot", w.held("toggle_slot", "buffers")], ["open_tab", w.held("open_tab", "buffers")], ["close_tab", w.held("close_tab", "buffers")],
       ["close_other_tabs", w.held("close_other_tabs", "buffers")], ["rename_path", w.held("rename_path", "buffers")], ["delete_path", w.held("delete_path", "buffers")],
-      ["registry", a.registry.buffers], ["events", a.events.buffers], ["buffer_requests", a.buffer_requests.buffers],
+      ["registry", a.registry.buffers], ["events", w.held("events", "buffers")], ["git_requests", w.held("git_requests", "buffers")], ["buffer_requests", a.buffer_requests.buffers],
       ["window_requests", a.window_requests.buffers], ["container_requests", w.held("container_requests", "buffers")], ["list_buffers", w.held("list_buffers", "buffers")], ["switch_buffer", w.held("switch_buffer", "buffers")],
       ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", a.arrange_view.buffers], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", a.pin_hover.buffers], ["toggle_reading", a.toggle_reading.buffers]
     ]), "the buffer list")
@@ -93,10 +93,10 @@ module AdaptersAssemblyTest
       ["close_window", w.held("close_window", "tabs")], ["split_window", w.held("split_window", "tabs")], ["open_side_window", w.held("open_side_window", "tabs")],
       ["open_tab", w.held("open_tab", "tabs")], ["close_tab", w.held("close_tab", "tabs")], ["close_other_tabs", w.held("close_other_tabs", "tabs")],
       ["close_other_windows", w.held("close_other_windows", "tabs")], ["list_buffers", w.held("list_buffers", "tabs")], ["delete_buffer", w.held("delete_buffer", "tabs")],
-      ["switch_tab", w.held("switch_tab", "tabs")], ["registry", a.registry.tabs], ["events", a.events.tabs], ["window_requests", a.window_requests.tabs]
+      ["switch_tab", w.held("switch_tab", "tabs")], ["registry", a.registry.tabs], ["events", w.held("events", "tabs")], ["window_requests", a.window_requests.tabs]
     ]), "the tab list")
     t.assert_equal([], strangers(a.state, [
-      ["registry", a.registry.state], ["events", a.events.state],
+      ["registry", a.registry.state], ["events", w.held("events", "state")],
       ["buffer_requests", a.buffer_requests.state], ["window_requests", a.window_requests.state], ["ui_requests", a.ui_requests.state], ["git_requests", w.held("git_requests", "state")]
     ]), "the editor state")
     t.assert_equal([], strangers(a.registers, [
