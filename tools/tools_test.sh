@@ -2484,10 +2484,10 @@ mkdir -p "$work/spinel_conc_ok/docs" "$work/spinel_conc_nosec/docs" "$work/spine
 for kind in ok nosec nosource; do
   mkdir -p "$work/spinel_conc_$kind/openspec/changes/spinel-bump-four"
   {
-    printf '## Principles\n\nRactor has no runtime at 22c7b3d3, threads and queues carry the servers.\n\n'
-    printf '## Spinel rules\n\n- lint-checked: no Ractor, no runtime at 22c7b3d3.\n- review: threads, checked at 22c7b3d3, no global lock, M:N, work stealing, preemption.\n\n'
-    printf '## Concurrency\n\nM:N at 22c7b3d3, true parallelism, sleep and blocking IO park, Fiber.scheduler, Ractor has no runtime.\n\n'
-    printf '## Decisions\n\nAt 22c7b3d3 Ractor has no runtime, Fiber.scheduler is always nil, M:N.\n'
+    printf '## Principles\n\nRactor has no runtime at 26bc71e3, threads and queues carry the servers.\n\n'
+    printf '## Spinel rules\n\n- lint-checked: no Ractor, no runtime at 26bc71e3.\n- review: threads, checked at 26bc71e3, no global lock, M:N, work stealing, preemption.\n\n'
+    printf '## Concurrency\n\nM:N at 26bc71e3, true parallelism, sleep and blocking IO park, Fiber.scheduler, Ractor has no runtime.\n\n'
+    printf '## Decisions\n\nAt 26bc71e3 Ractor has no runtime, Fiber.scheduler is always nil, M:N.\n'
   } > "$work/spinel_conc_$kind/docs/architecture.md"
 done
 {
