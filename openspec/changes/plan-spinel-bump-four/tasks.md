@@ -6,4 +6,4 @@
 
 ## 2. Review round 1
 
-- [ ] 2.1 proposal.md lists the tasks in a different order than plan.md numbers them (finding: proposal.md lists the tasks in a different order than plan.md numbers them) [review] (test: awk '/task 5/ { found = 1 } END { exit !found }' openspec/changes/spinel-bump-four/proposal.md)
+- [x] 2.1 proposal.md lists the tasks in a different order than plan.md numbers them (finding: proposal.md lists the tasks in a different order than plan.md numbers them) [review] (test: awk '/task 5/ { found = 1 } END { exit !found }' openspec/changes/spinel-bump-four/proposal.md)
