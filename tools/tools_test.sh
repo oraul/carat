@@ -3644,6 +3644,7 @@ expect "grep speed: the retuned-budget group passes" 0 "^ok   grep speed: retune
 # The deferred change (tools/deferred_test.sh): what the guard refuses above the merger's message file.
 expect "deferred: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/deferred_test.sh" nope
 expect "deferred: the guard-message-parents group passes" 0 "^ok   deferred: guard-message-parents$" sh "$here/deferred_test.sh" guard-message-parents
+expect "deferred: the guard-message-docs group passes" 0 "^ok   deferred: guard-message-docs$" sh "$here/deferred_test.sh" guard-message-docs
 
 settle_pool
 if [ -n "$only" ]; then
