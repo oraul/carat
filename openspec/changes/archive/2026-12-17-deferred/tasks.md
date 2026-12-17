@@ -44,3 +44,5 @@
 
 - [x] 8.1 Guard still allows swapping tmp/.deliver-NAME, the ancestor of the refused directories (finding: Guard still allows swapping tmp/.deliver-NAME, the ancestor of the refused directories) [review] (test: sh tools/deferred_test.sh guard-tmp-ancestor)
 - [x] 8.2 span_text prints "0 min" for ages from 59.95 to 59.99 seconds (finding: span_text prints "0 min" for ages from 59.95 to 59.99 seconds) [review] (test: make test-one T=test/drivers_fiber_runner_span.rb)
+- [ ] 8.3 The failure notice is raised once until :tasks is opened, not once per task as design.md and the compatibility row say (finding: The failure notice is raised once until :tasks is opened, not once per task as design.md and the compatibility row say) [review] (test: make test-one T=test/adapters_task_failure_pertask.rb)
+- [ ] 8.4 span_text prints 1000 ms for a duration from 999.5 to 999.99 ms (finding: span_text prints 1000 ms for a duration from 999.5 to 999.99 ms) [review] (test: make test-one T=test/drivers_fiber_runner_span_ms.rb)

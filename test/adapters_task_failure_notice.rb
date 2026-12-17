@@ -42,9 +42,9 @@ module AdaptersTaskFailureNoticeTest
     t.assert_equal([shown + 1, kept + 1], [notices.count, history.count], "the notification is raised once")
 
     # Scenario: Failures after it raise none until the tasks are opened.
-    h.tasks.fail_with("A background task failed: disk full")
+    h.tasks.fail_with("Format buffer failed: disk full")
     controller.pump(state)
-    t.assert_equal([shown + 1, kept + 1], [notices.count, history.count], "another failure raises none before the tasks are opened")
+    t.assert_equal([shown + 1, kept + 1], [notices.count, history.count], "another failure of that task raises none before the tasks are opened")
 
     # Scenario: Opening the tasks lets the next failure through, never the same text.
     controller.tasks_opened
