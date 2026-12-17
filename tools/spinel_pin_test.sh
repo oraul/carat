@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -751,6 +751,74 @@ group_workarounds() {
   done
 }
 
+# group_program_job_slot: the design of the change (spinel-bump-four) holds,
+# under "## The slot of a ProgramJob and an AsyncTask", the pin in full and
+# the finding of make widen-origins and make build at the pin: a line
+# "- Slot:" naming the slot where a ProgramJob and an AsyncTask meet, its
+# file and line, and "two kinds meet", or a line "- Not widened:" saying that
+# the pin no longer widens it, naming the pin, both commands, and "two kinds
+# meet"; and one or more lines "- Printed:" with the lines the guard printed
+# there, each file and line of them one the tree holds.
+group_program_job_slot() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-four"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The slot of a ProgramJob and an AsyncTask')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The slot of a ProgramJob and an AsyncTask"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "- Pin: $NEW"; then
+    echo "fail: ## The slot of a ProgramJob and an AsyncTask has no line '- Pin: $NEW'"
+    fail=1
+  fi
+  slot=$(printf '%s\n' "$sec" | grep -F -- '- Slot: ' | head -1)
+  gone=$(printf '%s\n' "$sec" | grep -F -- '- Not widened: ' | head -1)
+  if [ -z "$slot" ] && [ -z "$gone" ]; then
+    echo "fail: ## The slot of a ProgramJob and an AsyncTask has neither a line '- Slot:' nor a line '- Not widened:'"
+    fail=1
+  fi
+  if [ -n "$slot" ]; then
+    for key in ProgramJob AsyncTask 'two kinds meet'; do
+      case $slot in
+        *"$key"*) ;;
+        *) echo "fail: the Slot line does not name: $key"; fail=1 ;;
+      esac
+    done
+    case $slot in
+      *carat/*.rb:[0-9]*) ;;
+      *) echo "fail: the Slot line gives no file and line of the slot (carat/FILE.rb:LINE)"; fail=1 ;;
+    esac
+  fi
+  if [ -n "$gone" ]; then
+    for key in ProgramJob AsyncTask 'two kinds meet' 'make widen-origins' 'make build' "$NEW_SHORT"; do
+      case $gone in
+        *"$key"*) ;;
+        *) echo "fail: the Not widened line does not name: $key"; fail=1 ;;
+      esac
+    done
+  fi
+  printed=$(printf '%s\n' "$sec" | grep -F -- '- Printed: ')
+  if [ -z "$printed" ]; then
+    echo "fail: ## The slot of a ProgramJob and an AsyncTask has no line '- Printed:' with the lines the guard printed"
+    fail=1
+  fi
+  printf '%s\n' "$printed" | grep -o 'carat/[A-Za-z0-9_/]*[.]rb:[0-9]*' | while IFS=: read -r file line; do
+    if [ ! -f "$file" ] || [ "$line" -gt "$(wc -l < "$file")" ]; then
+      echo "fail: the Printed line names $file:$line, which the tree does not hold"
+      echo bad > "$upwork/pjs_bad"
+    fi
+  done
+  if [ -f "$upwork/pjs_bad" ]; then
+    rm -f "$upwork/pjs_bad"
+    fail=1
+  fi
+}
+
 # group_support_probes: the design of the change (spinel-bump-four) holds,
 # under "## Support probes at the pin", the pin in full and one line for each
 # support the request names, which says it is confirmed, missing, or wrong at
@@ -1293,7 +1361,7 @@ group_upstream_pin() {
   done
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -1317,6 +1385,7 @@ for g in $groups; do
     recorded-pins) group_recorded_pins ;;
     live-pin) group_live_pin ;;
     sprint-tags) group_sprint_tags ;;
+    program-job-slot) group_program_job_slot ;;
     workarounds) group_workarounds ;;
     support-probes) group_support_probes ;;
     adopt-places) group_adopt_places ;;

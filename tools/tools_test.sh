@@ -2327,6 +2327,31 @@ mkdir -p "$work/spinel_gate_bare/openspec/changes/spinel-bump-four"
 printf '# Design\n\n## Decisions\n' > "$work/spinel_gate_bare/openspec/changes/spinel-bump-four/design.md"
 expect "spinel pin: a design with no section ## The gate fails the gate group" 1 '^fail: .* holds no section ## The gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
 
+# The program-job-slot group: the design records, under ## The slot of a
+# ProgramJob and an AsyncTask, the pin, the slot or that the pin no longer
+# widens it, and the lines the guard printed, each of a file and line the tree holds.
+expect "spinel pin: a directory without the change's design fails the program-job-slot group" 1 '^fail: no design[.]md for the change spinel-bump-four$' sh -c 'cd "$1" && sh "$2" program-job-slot' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design with no section of the slot fails the program-job-slot group" 1 '^fail: .* holds no section ## The slot of a ProgramJob and an AsyncTask$' sh -c 'cd "$1" && sh "$2" program-job-slot' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
+pjs_design() {
+  # pjs_design DIR LINE: a tree of a 30 line file of the tasks and a design whose section holds the pin, LINE, and a Printed line at the line 26 of it
+  mkdir -p "$1/openspec/changes/spinel-bump-four" "$1/carat/domain"
+  seq 1 30 > "$1/carat/domain/async_task.rb"
+  {
+    printf '# Design\n\n## The slot of a ProgramJob and an AsyncTask\n\n'
+    printf -- '- Pin: 26bc71e318914867f966ed1af0d9c94d7526c007\n'
+    printf -- '%s\n' "$2"
+    printf -- '- Printed: carat/domain/async_task.rb:26:7: warning: the return of apply widened to untyped\n'
+  } > "$1/openspec/changes/spinel-bump-four/design.md"
+}
+mkdir -p "$work/spinel_pjs_ok" "$work/spinel_pjs_none" "$work/spinel_pjs_slot"
+pjs_design "$work/spinel_pjs_ok" '- Not widened: at 26bc71e3 make widen-origins and make build print no two kinds meet line for a ProgramJob and an AsyncTask'
+expect "spinel pin: a design saying the pin no longer widens the slot passes the program-job-slot group" 0 '^ok   spinel pin: program-job-slot$' sh -c 'cd "$1" && sh "$2" program-job-slot' _ "$work/spinel_pjs_ok" "$here/spinel_pin_test.sh"
+pjs_design "$work/spinel_pjs_none" '- Note: nothing'
+expect "spinel pin: a design with neither a Slot nor a Not widened line fails the program-job-slot group" 1 "^fail: .* has neither a line '- Slot:' nor a line '- Not widened:'$" sh -c 'cd "$1" && sh "$2" program-job-slot' _ "$work/spinel_pjs_none" "$here/spinel_pin_test.sh"
+pjs_design "$work/spinel_pjs_slot" '- Slot: a ProgramJob and an AsyncTask meet, two kinds meet, in the parameter at carat/domain/async_task.rb:20'
+sed -i 's/async_task.rb:26:7/async_task.rb:900:7/' "$work/spinel_pjs_slot/openspec/changes/spinel-bump-four/design.md"
+expect "spinel pin: a Printed line naming a line the tree lacks fails the program-job-slot group" 1 '^fail: the Printed line names carat/domain/async_task[.]rb:900, which the tree does not hold$' sh -c 'cd "$1" && sh "$2" program-job-slot' _ "$work/spinel_pjs_slot" "$here/spinel_pin_test.sh"
+
 # The newest group: the design names, under ## The pin, the one commit the
 # delivery pins, found with git ls-remote, in full, and not an old pin.
 expect "spinel pin: a directory without the change's design fails the newest group" 1 '^fail: no design[.]md for the change spinel-bump-four$' sh -c 'cd "$1" && sh "$2" newest' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
