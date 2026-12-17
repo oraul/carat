@@ -1,6 +1,7 @@
 require_relative "../../plugin_api"
 require_relative "../../domain/async_task"
 require_relative "../../domain/editor_state"
+require_relative "../../domain/buffer_list"
 require_relative "../../ports/async_port"
 require_relative "../../ports/process_port"
 require_relative "plugin_router"
@@ -45,6 +46,7 @@ module Carat
       # @rbs @state: Domain::EditorState
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
+      # @rbs @buffers: Domain::BufferList
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @processes: Ports::ProcessPort
       # @rbs @files: Ports::FilePort
@@ -52,11 +54,12 @@ module Carat
       # @rbs @commit: CommitListener?
       # @rbs @transport: CommitListener?
 
-      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, processes: Ports::ProcessPort, files: Ports::FilePort, programs: FileRequests) -> void
-      def initialize(state:, router:, events:, tasks:, processes:, files:, programs:)
+      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, buffers: Domain::BufferList, tasks: Ports::AsyncPort, processes: Ports::ProcessPort, files: Ports::FilePort, programs: FileRequests) -> void
+      def initialize(state:, router:, events:, buffers:, tasks:, processes:, files:, programs:)
         @state = state
         @router = router
         @events = events
+        @buffers = buffers
         @tasks = tasks
         @processes = processes
         @files = files
@@ -113,7 +116,7 @@ module Carat
         wanted = [""]
         wanted.clear
         paths.each { |path| wanted << PluginApi::Paths.absolute(here, path) }
-        list = @events.buffers
+        list = @buffers
         marked = 0
         i = 0
         while i < list.count
