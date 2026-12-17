@@ -49,4 +49,4 @@
 
 ## 9. The archived plan (found by the verify run)
 
-- [ ] 9.1 The workflow tests read the deferred plan where the archive left it [sprint 7] (test: sh tools/workflow_test.sh deferred-plan-archived)
+- [x] 9.1 The workflow tests read the deferred plan where the archive left it [sprint 7] (test: sh tools/workflow_test.sh deferred-plan-archived)
