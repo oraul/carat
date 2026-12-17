@@ -919,8 +919,17 @@ group_support_probes() {
     echo "fail: ## Support probes at the pin does not name the pin $NEW in full"
     fail=1
   fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$OLD_SHORT"; then
+    echo "fail: ## Support probes at the pin does not compare the pin with $OLD_SHORT"
+    fail=1
+  fi
+  # The supports that landed after the old pin each name the Spinel commit
+  # that brought them, as a hexadecimal run of eight or more characters.
+  landed='Array#chunk|Array#slice_before|Array#slice_after|Process.waitall|Module#const_get with a path|Struct with Comparable|--embed-file'
   for key in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' \
-             'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?'; do
+             'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?' \
+             'Array#chunk' 'Array#slice_before' 'Array#slice_after' 'Process.waitall' \
+             'Module#const_get with a path' 'Struct with Comparable' '--embed-file'; do
     line=$(printf '%s\n' "$sec" | grep -F -- "- \`$key\`" | head -1)
     case $line in
       "") echo "fail: ## Support probes at the pin has no line for the support: $key"; fail=1; continue ;;
@@ -936,6 +945,13 @@ group_support_probes() {
     case $line in
       *printed*) ;;
       *) echo "fail: the line of $key says nothing of what the probe printed"; fail=1 ;;
+    esac
+    case "|$landed|" in
+      *"|$key|"*)
+        if ! printf '%s\n' "$line" | grep -q -E '[0-9a-f]{8,}'; then
+          echo "fail: the line of $key names no Spinel commit that brought it"
+          fail=1
+        fi ;;
     esac
   done
 }

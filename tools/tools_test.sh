@@ -2636,16 +2636,18 @@ expect "spinel pin: a design with no verdict and no typed receiver fails the pol
 # verdict, its probe, and what it printed.
 expect "spinel pin: a directory without the change's design fails the support-probes group" 1 '^fail: no design[.]md for the change spinel-bump-four$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design with no section ## Support probes at the pin fails the support-probes group" 1 '^fail: .* holds no section ## Support probes at the pin$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
-mkdir -p "$work/spinel_support_ok" "$work/spinel_support_noprobe" "$work/spinel_support_missing"
-for kind in ok noprobe missing; do
+mkdir -p "$work/spinel_support_ok" "$work/spinel_support_noprobe" "$work/spinel_support_missing" "$work/spinel_support_nocommit"
+for kind in ok noprobe missing nocommit; do
   mkdir -p "$work/spinel_support_$kind/openspec/changes/spinel-bump-four"
   {
     printf '# Design\n\n## Support probes at the pin\n\nPinned at %s.\n\n' "$cc_pin"
-    for name in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' 'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?'; do
+    printf 'Compared with 22c7b3d3.\n\n'
+    for name in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' 'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?' 'Array#chunk' 'Array#slice_before' 'Array#slice_after' 'Process.waitall' 'Module#const_get with a path' 'Struct with Comparable' '--embed-file'; do
       case $kind:$name in
         missing:'Integer.sqrt') continue ;;
         noprobe:'Array#join') printf -- '- `%s`: confirmed, it printed 1.\n' "$name" ;;
-        *) printf -- '- `%s`: confirmed. The probe printed 1.\n' "$name" ;;
+        nocommit:'Process.waitall') printf -- '- `%s`: confirmed. The probe printed 1.\n' "$name" ;;
+        *) printf -- '- `%s`: confirmed, brought by 90078c103c. The probe printed 1.\n' "$name" ;;
       esac
     done
   } > "$work/spinel_support_$kind/openspec/changes/spinel-bump-four/design.md"
@@ -2653,6 +2655,7 @@ done
 expect "spinel pin: a design confirming each support with its probe passes the support-probes group" 0 '^ok   spinel pin: support-probes$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_ok" "$here/spinel_pin_test.sh"
 expect "spinel pin: a support with no probe fails the support-probes group" 1 '^fail: the line of Array#join names no probe$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_noprobe" "$here/spinel_pin_test.sh"
 expect "spinel pin: a support with no line fails the support-probes group" 1 '^fail: ## Support probes at the pin has no line for the support: Integer.sqrt$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_missing" "$here/spinel_pin_test.sh"
+expect "spinel pin: a landed support naming no Spinel commit fails the support-probes group" 1 '^fail: the line of Process.waitall names no Spinel commit that brought it$' sh -c 'cd "$1" && sh "$2" support-probes' _ "$work/spinel_support_nocommit" "$here/spinel_pin_test.sh"
 
 # The adopt-places group: the design records, under ## Adoption judgments at the
 # pin, a line for each place and each support with its verdict and its reason,
