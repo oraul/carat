@@ -8,7 +8,7 @@ The plan of sprint 20261203T220602Z, written on 2026-12-03 and moved into this c
 
 Goals: each of the 7 tasks closed with a row that failed first, or, for task 1, a search that finds nothing; the user's decision for task 6 followed to the letter; every existing held-reply row of the terminal kept passing; code added or changed typed for `--strict-rbs` and the escape ratchet kept; any use case added keeps no `attr_reader` or `attr_accessor`, holds its collaborators in typed instance variables (`# @rbs @name: Type`), and the assembly records its shared objects in the `WiringLedger`, read in `test/adapters_assembly.rb` with `held`, as #429 did.
 
-Non-goals: raising a budget, ratio, cap, or guard (`SCENARIO_BUDGETS`, `ALLOC_BUDGET`, `ANALYSIS_*`, the escape ratchet, the 600 s guard); the features change; fixing the entry "Accept a settled title that carries its finding" (below); any edit to the parallel change's ground.
+Non-goals: delta specs (the change keeps `skip_specs: true`, below); raising a budget, ratio, cap, or guard (`SCENARIO_BUDGETS`, `ALLOC_BUDGET`, `ANALYSIS_*`, the escape ratchet, the 600 s guard); the features change; fixing the entry "Accept a settled title that carries its finding" (below); any edit to the parallel change's ground.
 
 A timed figure or a timed test taken in this change may be slower than on a quiet machine, since other worktrees compile on this 4-core machine at the same time; no bound is raised for it, and a figure taken beside another build says so where it is recorded.
 
@@ -66,6 +66,12 @@ At main the proposal is `openspec/changes/archive/2026-12-03-workflow-fixes/prop
 - The held-key rule is byte-class based; the residual (answer-shaped keys) is documented and tested.
 - 1.1 is proved by a search that finds nothing; if a later merge of main adds a backlog entry on v1 code, the proof fails at tdd and the entry is closed then.
 
-## Scenarios and tests
+## No delta spec
 
-Each scenario of the delta specs is named in the comment of a test of its task: the held key (2.2), the writable park (3.1, 3.2), the failure notice (5.3), and the tasks listing (6.3).
+The held key, the writable park, the failure notice, and `:tasks` change editor behavior, yet this change carries no delta spec and keeps `skip_specs: true` and a proposal of 11 lines. The by-name rows of `tools/workflow_test.sh` (group `plans-into-proposals`, read by `round3b` in the default run) pin, for each of the 17 moved plans, a `.openspec.yaml` holding `skip_specs: true` and a proposal of at most 14 lines, at its live or archived path; a delta spec, or a `.openspec.yaml` without the line, fails them, and no row is loosened. The behavior is held by the tests of each task, `docs/design.md` (the background tasks rule), `docs/architecture.md` (the AsyncPort row and the Concurrency bullet), and `docs/compatibility.md` (the `:tasks` row). The main specs `openspec/specs/async-tasks/spec.md` and `openspec/specs/color-themes/spec.md` are therefore not updated by this change; the user decides whether a later change states these requirements there.
+
+## Out of scope of the change
+
+- `carat/use_cases/plugins/`, the reader rules and `READERLESS_DIRS` of `test/lint.rb`, and the Makefile: the parallel change use-case-readers-plugins holds them.
+- `tools/gates.sh`, `tools/scan_text.sh`, and `tools/workflow_guard.sh` beyond what task 1.2 reads (the guard is read, not edited); the settled check keeps its matching rules.
+- The features change (`openspec/changes/features/plan.md`), not delivered yet.
