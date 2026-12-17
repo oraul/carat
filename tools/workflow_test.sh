@@ -4052,6 +4052,7 @@ group_plans_into_queue_feature() {
 group_plans_into_queue_pin() {
   expect "plans-into-queue-pin: the pin of the feature queue is the file at main 79412b66 less its Tools test speed bullet, 40 lines" 0 '^40$' queue_pin_lines queue-feature.md
   expect "plans-into-queue-pin: the feature queue read without that bullet keeps the pin" 0 '^same 0$' queue_untouched queue-feature.md
+  expect "plans-into-queue-pin: the comments and the names say both dropped bullets" 0 '^ok$' sh -c 'f="$1/workflow_test.sh"; a=$(awk "/^# The pin of docs\/queue-feature[.]md/,/^}/" "$f" | grep -c "Spinel bump ""four"); b=$(awk "/^# queue_pins:/,/^queue_pins[(][)]/" "$f" | grep -c "spinel-bump-""four"); test "$a" = 3 && test "$b" = 1 && echo ok' _ "$here"
 }
 
 group_plans_into_queue_backlog() {

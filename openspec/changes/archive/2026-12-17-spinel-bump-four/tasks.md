@@ -47,3 +47,7 @@ SPINEL_REF stays at 22c7b3d3 until 1.5 holds. The gate is measured with the tool
 
 - [x] 6.1 Confirm each support that landed after 22c7b3d3 and could touch carat's code with a reduced probe and record the probes and what they printed in this design [sprint 4] (test: sh tools/spinel_pin_test.sh support-probes)
 - [x] 6.2 Adopt each support where it makes carat's code simpler, each with a row that fails before the rewrite, and list every place adopted and every candidate left with its reason in this design, none past ALLOC_BUDGET, SCENARIO_BUDGETS or ANALYSIS_ROUNDS [sprint 4] (test: sh tools/spinel_pin_test.sh adopt-places)
+
+## 7. Review findings
+
+- [ ] 7.1 Queue pin comments and test names still say only the Tools test speed bullet is dropped (finding: Queue pin comments and test names still say only the Tools test speed bullet is dropped) [review] (test: sh tools/workflow_test.sh plans-into-queue-pin)
