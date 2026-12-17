@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds when-const support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds when-const closed-notes support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -765,6 +765,27 @@ group_workarounds() {
   done
 }
 
+# group_closed_notes: a question the recheck of a pin closed keeps the bullet
+# form of the root-cause note, "- Closed at SHA: the question: what was
+# measured" (tools/compile_root_cause_test.sh, group note), the SHA the 8
+# characters of the pin that closed it, and says it still holds at the new pin.
+group_closed_notes() {
+  for key in 'what makes PluginLink unreferenced' "desugar takes 3.7 s" 'whether the runner links and passes'; do
+    line=$(note_line "$key")
+    case $line in
+      "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1; continue ;;
+    esac
+    if ! printf '%s\n' "$line" | grep -q -E '^- Closed at [0-9a-f]{8}: [^:]*'; then
+      echo "fail: the closed note with '$key' does not read: - Closed at SHA: the question: what was measured"
+      fail=1
+    fi
+    case $line in
+      *"losed at $NEW_SHORT"*) ;;
+      *) echo "fail: the closed note with '$key' does not say it is still closed at $NEW_SHORT"; fail=1 ;;
+    esac
+  done
+}
+
 # group_when_const: the `when CONST` pitfall is gone at the new pin, so
 # Mode.visual_kind is a case on the constants again, with no comment that
 # calls the case a miscompilation; the note of docs/spinel-notes.md says it is
@@ -1419,7 +1440,7 @@ group_upstream_pin() {
   done
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds when-const support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds when-const closed-notes support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -1446,6 +1467,7 @@ for g in $groups; do
     program-job-slot) group_program_job_slot ;;
     workarounds) group_workarounds ;;
     when-const) group_when_const ;;
+    closed-notes) group_closed_notes ;;
     support-probes) group_support_probes ;;
     adopt-places) group_adopt_places ;;
     bench-signatures) group_bench_signatures ;;

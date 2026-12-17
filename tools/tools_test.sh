@@ -2316,6 +2316,22 @@ expect "spinel pin: a workaround with no line fails the workarounds group" 1 '^f
 expect "spinel pin: a judgment that names no pin fails the workarounds group" 1 '^fail: the judgment of LineSplice does not name the pin 26bc71e3$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_wk_nopin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a judgment that names no probe fails the workarounds group" 1 '^fail: the judgment of LineSplice names no probe$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_wk_noprobe" "$here/spinel_pin_test.sh"
 
+# The closed-notes group: a question a recheck closed keeps the bullet form
+# of the root-cause note and says it is still closed at the new pin.
+mkdir -p "$work/spinel_cn_ok/docs" "$work/spinel_cn_old/docs"
+for kind in ok old; do
+  for q in 'what makes PluginLink unreferenced' 'why buffers desugar takes 3.7 s' 'whether the runner links and passes'; do
+    if [ "$kind" = ok ]; then
+      printf -- '- Closed at 22c7b3d3: %s: still closed at 26bc71e3, measured.\n' "$q"
+    else
+      printf -- '- Closed at 22c7b3d3, still closed at 26bc71e3: %s: measured.\n' "$q"
+    fi
+  done > "$work/spinel_cn_$kind/docs/spinel-notes.md"
+done
+sed -i 's/why buffers desugar takes 3.7 s/why buffer desugar takes 3.7 s/' "$work/spinel_cn_ok/docs/spinel-notes.md" "$work/spinel_cn_old/docs/spinel-notes.md"
+expect "spinel pin: closed notes in the bullet form that say they are still closed pass the closed-notes group" 0 '^ok   spinel pin: closed-notes$' sh -c 'cd "$1" && sh "$2" closed-notes' _ "$work/spinel_cn_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a closed note that names the pin before its question fails the closed-notes group" 1 '^fail: the closed note with .what makes PluginLink unreferenced. does not read: - Closed at SHA: the question: what was measured$' sh -c 'cd "$1" && sh "$2" closed-notes' _ "$work/spinel_cn_old" "$here/spinel_pin_test.sh"
+
 # The when-const group: Mode.visual_kind is a case on the constants again, the
 # note of the pitfall is a fact, and the backlog entry keeps the versioned
 # entries alone.
