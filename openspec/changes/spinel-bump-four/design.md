@@ -1,0 +1,20 @@
+# Design
+
+## Context
+
+The plan (`plan.md`, sprint 20261217T162657Z) has five tasks: the pin and its fixes (task 1, gated), the notes and concurrency recheck (task 2), the workarounds the new pin no longer needs (task 3), the new Spinel support that makes carat's code simpler (task 4), and the slot where a ProgramJob and an AsyncTask meet (task 5, delivered right after the pin moves and before the make check of task 1). The recipe is the last bump's (`openspec/changes/archive/2026-12-16-spinel-bump-three`, merged as #427, which moved SPINEL_REF from d6d4a5f0 to 22c7b3d3). The change adds no editor behavior, so `.openspec.yaml` holds `skip_specs: true`.
+
+## Decisions
+
+- The themes run in the order of tasks.md: the gate and the pin (1), the slot of the ProgramJob and the AsyncTask (2), what else the pin breaks and its figures (3), the notes (4), the workarounds (5), the new support (6). A start applies one theme.
+- SPINEL_REF stays at 22c7b3d3 until the gate (task 1.4) holds. The gate is measured with the pin's own toolchain (`make toolchain SPINEL_REF=...` in this worktree, whose `tmp/.toolchain` and `tmp/.spinel` are real directories of its own, so the shared toolchain of the main checkout is never written), the figures are recorded here with their pin. When it fails, SPINEL_REF stays, the regression goes to docs/deferred.md with its figures at both pins, the tasks are reported deferred, and the run stops to ask the user.
+- The pin is the newest commit of Spinel's default branch when the delivery runs, confirmed with the remote listing and recorded in full (task 1.1); never 22c7b3d3, an older commit, or a fork.
+- Tests of the toolchain and document tasks are groups of `tools/spinel_pin_test.sh`, each task its own group, so each fails before its change and passes after. `tools/tools_test.sh` rows that cite the pins move with them. Tasks on carat code use `make test-one` or the `make` target that compiles what fails, so no command repeats.
+- Every failure, warning, or budget overrun the new Spinel brings is fixed in carat's code with a row that fails at the new pin first, never by pinning an older Spinel and never by raising a budget (ALLOC_BUDGET, SCENARIO_BUDGETS, ANALYSIS_ROUNDS, ANALYSIS_MS, ANALYSIS_RATIO, ANALYSIS_RATIO_RUNNER, the 600 s guard, the escape ratchet, the widen guard), skipping, disabling, or quarantining a test, declaring a slot untyped, or losing an assertion. The escape ratchet is only lowered.
+- An upstream defect is recorded in docs/deferred.md or the Spinel notes only; nothing is sent to Spinel or its maintainers.
+- Work set aside during this delivery uses a temporary WIP commit, never a bare `git stash`. Scratch trees and files live outside the worktree.
+
+## Risks
+
+- The gate judges the new pin: a verify step over 600 s, or an analysis ratio past its bound, fails it and stops the run.
+- The new pin may widen slots the last one did not, as it does for the two Spill doubles below; each failure the first runs show is a task with its own red row, and a failure a later run shows is added by the update step.
