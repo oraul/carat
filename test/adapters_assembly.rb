@@ -41,10 +41,10 @@ module AdaptersAssemblyTest
     # Each shared object is one instance, held by every collaborator that
     # needs it.
     t.assert_equal([], strangers(a.buffers, [
-      ["open_file", a.open_file.buffers], ["save_all", a.save_all.buffers], ["quit", a.quit.buffers], ["quit_all", a.quit_all.buffers],
+      ["open_file", w.held("open_file", "buffers")], ["save_all", w.held("save_all", "buffers")], ["quit", w.held("quit", "buffers")], ["quit_all", w.held("quit_all", "buffers")],
       ["close_window", w.held("close_window", "buffers")], ["close_other_windows", w.held("close_other_windows", "buffers")], ["split_window", w.held("split_window", "buffers")],
       ["open_side_window", w.held("open_side_window", "buffers")], ["toggle_slot", w.held("toggle_slot", "buffers")], ["open_tab", w.held("open_tab", "buffers")], ["close_tab", w.held("close_tab", "buffers")],
-      ["close_other_tabs", w.held("close_other_tabs", "buffers")], ["rename_path", host.rename_path.buffers], ["delete_path", host.delete_path.buffers],
+      ["close_other_tabs", w.held("close_other_tabs", "buffers")], ["rename_path", w.held("rename_path", "buffers")], ["delete_path", w.held("delete_path", "buffers")],
       ["registry", host.registry.buffers], ["events", host.events.buffers], ["buffer_requests", host.buffer_requests.buffers],
       ["window_requests", host.window_requests.buffers], ["list_buffers", w.held("list_buffers", "buffers")], ["switch_buffer", w.held("switch_buffer", "buffers")],
       ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", a.arrange_view.buffers], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", a.pin_hover.buffers], ["toggle_reading", a.toggle_reading.buffers]
@@ -86,10 +86,10 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.open_float, [["open_definition_float", a.open_definition_float.open_float]]), "the open float use case, in the definitions")
     t.assert_equal([], strangers(a.close_float, [["show_definition", a.show_definition.close_float], ["choose_definition", a.choose_definition.close_float], ["follow_definition", a.follow_definition.close_float], ["show_outline", a.show_outline.close_float]]), "the close float use case, in the definitions")
     t.assert_equal([], strangers(a.buffers, [["visit_target", a.visit_target.buffers], ["walk_jumps", a.walk_jumps.buffers]]), "the buffer list, in the definitions")
-    t.assert_equal([], strangers(h.files, [["visit_target", a.visit_target.files], ["show_definition", a.show_definition.files], ["resolve_inside", a.resolve_inside.files]]), "the file port, in the definitions")
+    t.assert_equal([], strangers(h.files, [["visit_target", a.visit_target.files], ["show_definition", a.show_definition.files], ["resolve_inside", w.held("resolve_inside", "files")]]), "the file port, in the definitions")
     t.assert_equal([true, true, true], [a.visit_target.probe_path.equal?(a.probe_path), a.visit_target.open_file.equal?(a.open_file), a.visit_target.resolve_inside.equal?(a.resolve_inside)], "the target visitor holds the one ProbePath, OpenFile, and ResolveInside")
     t.assert_equal([], strangers(a.tabs, [
-      ["state", a.state.tabs], ["buffers", a.buffers.tabs], ["feed", a.buffers.feed.tabs], ["quit", a.quit.tabs],
+      ["state", a.state.tabs], ["buffers", a.buffers.tabs], ["feed", a.buffers.feed.tabs], ["quit", w.held("quit", "tabs")],
       ["close_window", w.held("close_window", "tabs")], ["split_window", w.held("split_window", "tabs")], ["open_side_window", w.held("open_side_window", "tabs")],
       ["open_tab", w.held("open_tab", "tabs")], ["close_tab", w.held("close_tab", "tabs")], ["close_other_tabs", w.held("close_other_tabs", "tabs")],
       ["close_other_windows", w.held("close_other_windows", "tabs")], ["list_buffers", w.held("list_buffers", "tabs")], ["delete_buffer", w.held("delete_buffer", "tabs")],
@@ -121,7 +121,7 @@ module AdaptersAssemblyTest
     ]), "the plugin UI state")
     t.assert_equal([], strangers(a.status_slots, [["status_bar", a.frame_presenter.status_bar.slots], ["controller", a.controller.slots]]), "the status slots")
     t.assert_equal([], strangers(host, [
-      ["save_file", a.save_file.plugins], ["cancel_command_line", a.cancel_command_line.plugins],
+      ["save_file", w.held("save_file", "plugins")], ["cancel_command_line", a.cancel_command_line.plugins],
       ["execute_command_line", a.execute_command_line.plugins], ["handle_key", a.handle_key.plugins],
       ["controller", a.controller.plugins], ["plugin_action_handler", w.held("plugin_action_handler", "plugins")], ["plugin_command_handler", w.held("plugin_command_handler", "plugins")]
     ]), "the plugin host")
@@ -135,8 +135,8 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.split_window, [["window_requests", host.window_requests.split_window], ["pin_hover", a.pin_hover.split_window]]), "the split window use case")
     t.assert_equal([], strangers(a.open_tab, [["window_requests", host.window_requests.open_tab]]), "the open tab use case")
     t.assert_equal([], strangers(a.tabs, [["open_float", w.held("open_float", "tabs")], ["close_float", w.held("close_float", "tabs")]]), "the float use cases hold the tab list")
-    t.assert_equal([], strangers(a.probe_path, [["plugin_host", host.probe_path], ["open_file", a.open_file.probe_path], ["make_path", host.make_path.probe_path], ["rename_path", host.rename_path.probe_path], ["delete_path", host.delete_path.probe_path], ["file_requests", host.file_requests.probe_path]]), "the file operations")
-    t.assert_equal([], strangers(host.make_path.resolve_inside, [["rename_path", host.rename_path.resolve_inside], ["delete_path", host.delete_path.resolve_inside]]), "the containment check of the file operations")
+    t.assert_equal([], strangers(a.probe_path, [["plugin_host", host.probe_path], ["open_file", w.held("open_file", "probe_path")], ["make_path", w.held("make_path", "probe_path")], ["rename_path", w.held("rename_path", "probe_path")], ["delete_path", w.held("delete_path", "probe_path")], ["file_requests", host.file_requests.probe_path]]), "the file operations")
+    t.assert_equal([], strangers(a.resolve_inside, [["make_path", w.held("make_path", "resolve_inside")], ["rename_path", w.held("rename_path", "resolve_inside")], ["delete_path", w.held("delete_path", "resolve_inside")]]), "the containment check of the file operations")
     t.assert_equal([], strangers(a.handle_key, [["controller", a.controller.handle_key], ["normal_command_handler", w.held("normal_command_handler", "handle_key")]]), "the key handler")
     t.assert_equal([], strangers(a.last_substitute, [["substitute_lines", a.substitute_lines.last_substitute], ["global_command", a.global_command.last_substitute], ["find_match", w.held("find_match", "last_substitute")], ["preview_search", a.preview_search.last_substitute], ["set_command_handler", w.held("set_command_handler", "last_substitute")]]), "the last substitute, in the substitute, the global, and the searches")
     t.assert_equal([], strangers(a.last_search, [["find_match", w.held("find_match", "last_search")], ["jump_to_match", w.held("jump_to_match", "last_search")], ["substitute_lines", a.substitute_lines.last_search], ["global_command", a.global_command.last_search], ["preview_search", a.preview_search.last_search], ["cancel_command_line", a.cancel_command_line.last_search], ["execute_command_line", a.execute_command_line.last_search], ["frame_presenter", a.frame_presenter.last_search], ["set_command_handler", w.held("set_command_handler", "last_search")], ["nohlsearch_command_handler", w.held("nohlsearch_command_handler", "last_search")]]), "the last search, in the searches and the substitute")
@@ -171,9 +171,9 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.open_search_prompt, [["handle_key", a.handle_key.open_search_prompt]]), "the open search prompt use case")
     t.assert_equal([], strangers(a.find_match, [["jump_to_match", a.jump_to_match.find_match], ["operate", a.operate.find_match]]), "the find match use case")
     t.assert_equal([], strangers(a.walk_history, [["undo_step", a.undo_step.walk_history], ["redo_step", a.redo_step.walk_history], ["undo_to_state", a.undo_to_state.walk_history], ["travel_history", a.travel_history.walk_history]]), "the undo history walk")
-    t.assert_equal([], strangers(a.save_file, [["save_all", a.save_all.save_file]]), "the save file use case")
-    t.assert_equal([], strangers(a.save_all, [["write_quit_all", a.write_quit_all.save_all]]), "the save all use case, in write quit all")
-    t.assert_equal([], strangers(a.quit_all, [["write_quit_all", a.write_quit_all.quit_all]]), "the quit all use case, in write quit all")
+    t.assert_equal([], strangers(a.save_file, [["save_all", w.held("save_all", "save_file")]]), "the save file use case")
+    t.assert_equal([], strangers(a.save_all, [["write_quit_all", w.held("write_quit_all", "save_all")]]), "the save all use case, in write quit all")
+    t.assert_equal([], strangers(a.quit_all, [["write_quit_all", w.held("write_quit_all", "quit_all")]]), "the quit all use case, in write quit all")
     t.assert_equal([], strangers(a.open_float, [["show_hover", a.show_hover.open_float]]), "the open float use case, in the hover")
     t.assert_equal([], strangers(a.open_float, [["show_signature", a.show_signature.open_float]]), "the open float use case, in the signature")
     t.assert_equal([], strangers(a.close_float, [["show_signature", a.show_signature.close_float], ["follow_signature", a.follow_signature.close_float]]), "the close float use case, in the signature")
@@ -217,12 +217,12 @@ module AdaptersAssemblyTest
     # Each port is one instance too.
     t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["format_reading", a.format_reading.terminal]]), "the terminal port")
     t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", a.dispatcher.clock], ["walk_history", a.walk_history.clock], ["list_undo", a.list_undo.clock], ["services", a.services.clock]]), "the clock port")
-    t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", a.open_file.files], ["complete_command_line", a.complete_command_line.files], ["save_file", a.save_file.files], ["probe_path", a.probe_path.files], ["make_path", host.make_path.files],
-      ["resolve_inside", host.make_path.resolve_inside.files], ["rename_path", host.rename_path.files], ["delete_path", host.delete_path.files], ["file_requests", host.file_requests.files],
+    t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", w.held("open_file", "files")], ["complete_command_line", a.complete_command_line.files], ["save_file", w.held("save_file", "files")], ["probe_path", w.held("probe_path", "files")], ["make_path", w.held("make_path", "files")],
+      ["resolve_inside", w.held("resolve_inside", "files")], ["rename_path", w.held("rename_path", "files")], ["delete_path", w.held("delete_path", "files")], ["file_requests", host.file_requests.files],
       ["ui_requests", host.ui_requests.files], ["window_requests", host.window_requests.files]]), "the file port")
     t.assert_equal([], strangers(h.processes, [["assembly", a.processes], ["services", a.services.processes], ["plugin file requests", a.plugins.file_requests.processes]]), "the process port, in the services and the plugin file requests")
     t.assert_equal([], strangers(h.messages, [["assembly", a.messages], ["services", a.services.messages]]), "the message queue port")
-    t.assert_equal([], strangers(a.services, [["controller", a.controller.services], ["save_file", a.save_file.services], ["lsp_start_command_handler", w.held("lsp_start_command_handler", "services")], ["lsp_restart_command_handler", w.held("lsp_restart_command_handler", "services")]]), "the language services")
+    t.assert_equal([], strangers(a.services, [["controller", a.controller.services], ["save_file", w.held("save_file", "services")], ["lsp_start_command_handler", w.held("lsp_start_command_handler", "services")], ["lsp_restart_command_handler", w.held("lsp_restart_command_handler", "services")]]), "the language services")
     t.assert_equal([], strangers(a.status_slots, [["services", a.services.slots]]), "the status slots, in the language services")
     t.assert_equal([], strangers(a.buffers, [["services", a.services.buffers]]), "the buffer list, in the language services")
     t.assert_equal([], strangers(h.files, [["services", a.services.files]]), "the file port, in the language services")

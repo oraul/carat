@@ -104,7 +104,7 @@ module EditorLeaderTest
     result = a.write_quit_all.call(h.state)
     t.assert_equal([true, true, "ne\ntwo\nthree\n"], [result.ok, h.quit?, disk(h)], "write quit all: the use case writes every modified buffer and quits")
     h = session("x")
-    h.assembly.save_all.buffers.buffer_at(0).path = nil
+    h.assembly.buffers.buffer_at(0).path = nil
     result = h.assembly.write_quit_all.call(h.state)
     t.assert_equal([false, false], [result.ok, h.quit?], "write quit all: a write that fails keeps the editor open")
 
