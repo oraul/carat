@@ -3647,6 +3647,7 @@ expect "grep speed: the retuned-budget group passes" 0 "^ok   grep speed: retune
 expect "deferred: an unknown group is refused" 2 "^unknown group: nope$" sh "$here/deferred_test.sh" nope
 expect "deferred: the guard-message-parents group passes" 0 "^ok   deferred: guard-message-parents$" sh "$here/deferred_test.sh" guard-message-parents
 expect "deferred: the guard-message-docs group passes" 0 "^ok   deferred: guard-message-docs$" sh "$here/deferred_test.sh" guard-message-docs
+expect "deferred: the guard-tmp-ancestor group passes" 0 "^ok   deferred: guard-tmp-ancestor$" sh "$here/deferred_test.sh" guard-tmp-ancestor
 expect "deferred: the tasks-docs group passes" 0 "^ok   deferred: tasks-docs$" sh "$here/deferred_test.sh" tasks-docs
 
 settle_pool

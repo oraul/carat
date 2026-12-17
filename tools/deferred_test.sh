@@ -3,7 +3,7 @@
 # refuses of the directories above the merger's message file, and the lines of
 # the docs the change edits. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/deferred_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard-message-parents, guard-message-docs, tasks-docs
+# groups: guard-message-parents, guard-message-docs, guard-tmp-ancestor, tasks-docs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -69,6 +69,41 @@ group_guard_message_parents() {
   check "guard-message-parents: it still writes a directory named build in a worktree's tools" 0 '^$' bash_call $w 'mkdir -p tmp/.deliver-c/tools/build'
 }
 
+group_guard_tmp_ancestor() {
+  w=/w
+  why="the directory of a worktree or tmp, the ancestor of the merger's message file"
+  for d in tmp tmp/.deliver-c; do
+    check "guard-tmp-ancestor: it cannot remove $d" 2 "$why" bash_call $w "rm -r $d"
+    check "guard-tmp-ancestor: it cannot move $d away" 2 "$why" bash_call $w "mv $d x"
+    check "guard-tmp-ancestor: it cannot move a directory onto $d" 2 "$why" bash_call $w "mv other $d"
+    check "guard-tmp-ancestor: it cannot redirect into $d" 2 "$why" bash_call $w "echo x > $d"
+    check "guard-tmp-ancestor: it cannot write $d with the Write tool" 2 "$why" cguard $w Write "{\"file_path\":\"/w/$d\",\"content\":\"x\"}"
+    check "guard-tmp-ancestor: it cannot make $d" 2 "$why" bash_call $w "mkdir -p $d"
+  done
+  check "guard-tmp-ancestor: it cannot remove the directory by a path with a trailing slash" 2 "$why" bash_call $w 'rm -r tmp/.deliver-c/'
+  check "guard-tmp-ancestor: it cannot remove the directory by a path with a step into itself" 2 "$why" bash_call $w 'rm -r tmp/./.deliver-c'
+  check "guard-tmp-ancestor: it cannot remove tmp by a path with a step into itself" 2 "$why" bash_call $w 'rm -r ./tmp/'
+
+  # a link whose real path is one of the directories
+  mkdir -p "$proj/tmp/.deliver-c"
+  ln -s tmp/.deliver-c "$proj/lw"
+  ln -s tmp "$proj/lt"
+  check "guard-tmp-ancestor: it cannot remove a worktree's directory by a link to it" 2 "$why" bash_call "$proj" 'rm -r lw'
+  check "guard-tmp-ancestor: it cannot remove tmp by a link to it" 2 "$why" bash_call "$proj" 'rm -r lt'
+
+  check "guard-tmp-ancestor: it still removes a worktree through git" 0 '^$' bash_call $w 'git worktree remove tmp/.deliver-c'
+  check "guard-tmp-ancestor: it still writes a file of a worktree" 0 '^$' bash_call $w 'echo x > tmp/.deliver-c/notes.txt'
+  check "guard-tmp-ancestor: it still makes a directory in a worktree" 0 '^$' bash_call $w 'mkdir -p tmp/.deliver-c/scratch'
+  check "guard-tmp-ancestor: it still writes a file of tmp" 0 '^$' bash_call $w 'echo x > tmp/notes.txt'
+  check "guard-tmp-ancestor: it still writes a directory named tmp elsewhere" 0 '^$' bash_call $w 'mkdir -p docs/tmp'
+  check "guard-tmp-ancestor: it still writes a directory of tmp not named for a worktree" 0 '^$' bash_call $w 'mkdir -p tmp/scratch'
+
+  w="$root/docs/workflow.md"
+  check "guard-tmp-ancestor: workflow.md names the directory of a worktree and tmp among the refused writes" 0 '^ok$' has "$w" 'the build directory of a worktree, the directory of a worktree tmp/.deliver-CHANGE, and tmp'
+  check "guard-tmp-ancestor: workflow.md says a worktree goes only through git worktree remove" 0 '^ok$' has "$w" 'a worktree is removed only through `git worktree remove`'
+  check "guard-tmp-ancestor: the guard header names tmp" 0 '^ok$' has "$here/agent_guard.sh" 'nor tmp or tmp/.deliver-NAME'
+}
+
 # has FILE TEXT: FILE holds TEXT, a fixed string.
 has() {
   grep -q -F -- "$2" "$1" && echo ok
@@ -111,11 +146,12 @@ group_tasks_docs() {
   check "tasks-docs: compatibility.md has the :tasks row" 0 '^ok$' has "$c" '| `:tasks`, `:tasks clear` | Show the background tasks'
 }
 
-groups=${*:-guard-message-parents guard-message-docs tasks-docs}
+groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs}
 for g in $groups; do
   case $g in
     guard-message-parents) group_guard_message_parents ;;
     guard-message-docs) group_guard_message_docs ;;
+    guard-tmp-ancestor) group_guard_tmp_ancestor ;;
     tasks-docs) group_tasks_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
