@@ -102,8 +102,8 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.registers, [
       ["operate", a.operate.registers], ["put_register", a.put_register.registers], ["delete_selection", a.delete_selection.registers],
       ["yank_selection", a.yank_selection.registers], ["change_selection", a.change_selection.registers], ["put_over_selection", a.put_over_selection.registers],
-      ["execute_command_line", a.execute_command_line.registers], ["leave_insert", a.repeat_last.leave_insert.registers], ["substitute_lines", a.substitute_lines.registers],
-      ["global_command", a.global_command.registers], ["delete_lines", a.delete_lines.registers], ["find_match", w.held("find_match", "registers")]
+      ["execute_command_line", a.execute_command_line.registers], ["leave_insert", a.repeat_last.leave_insert.registers], ["substitute_lines", w.held("substitute_lines", "registers")],
+      ["global_command", w.held("global_command", "registers")], ["delete_lines", a.delete_lines.registers], ["find_match", w.held("find_match", "registers")]
     ]), "the registers")
     t.assert_equal([], strangers(a.last_change, [
       ["dispatcher", a.dispatcher.last_change], ["repeat_last", a.repeat_last.last_change],
@@ -128,7 +128,7 @@ module AdaptersAssemblyTest
     action = a.actions.find("plugin.hello.greet")
     command = a.commands.find("Hello")
     t.assert_equal([true, true], [action.is_a?(Carat::UseCases::PluginActionHandler), command.is_a?(Carat::UseCases::PluginCommandHandler)], "the plugin handlers are registered")
-    t.assert_equal([], strangers(a.runner, [["execute_command_line", a.execute_command_line.runner], ["ui_requests", host.ui_requests.runner], ["global_command", a.global_command.runner]]), "the command runner")
+    t.assert_equal([], strangers(a.runner, [["execute_command_line", a.execute_command_line.runner], ["ui_requests", host.ui_requests.runner], ["global_command", w.held("global_command", "runner")]]), "the command runner")
     t.assert_true(a.runner.is_a?(Carat::UseCases::ExecuteEx), "the command runner is the ex runner")
     t.assert_equal([], strangers(a.open_file, [["split_window", w.held("split_window", "open_file")], ["open_tab", w.held("open_tab", "open_file")]]), "the open file use case")
     t.assert_equal([], strangers(a.open_side_window, [["window_requests", host.window_requests.open_side_window]]), "the open side window use case")
@@ -138,9 +138,9 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.probe_path, [["plugin_host", host.probe_path], ["open_file", w.held("open_file", "probe_path")], ["make_path", w.held("make_path", "probe_path")], ["rename_path", w.held("rename_path", "probe_path")], ["delete_path", w.held("delete_path", "probe_path")], ["file_requests", host.file_requests.probe_path]]), "the file operations")
     t.assert_equal([], strangers(a.resolve_inside, [["make_path", w.held("make_path", "resolve_inside")], ["rename_path", w.held("rename_path", "resolve_inside")], ["delete_path", w.held("delete_path", "resolve_inside")]]), "the containment check of the file operations")
     t.assert_equal([], strangers(a.handle_key, [["controller", a.controller.handle_key], ["normal_command_handler", w.held("normal_command_handler", "handle_key")]]), "the key handler")
-    t.assert_equal([], strangers(a.last_substitute, [["substitute_lines", a.substitute_lines.last_substitute], ["global_command", a.global_command.last_substitute], ["find_match", w.held("find_match", "last_substitute")], ["preview_search", a.preview_search.last_substitute], ["set_command_handler", w.held("set_command_handler", "last_substitute")]]), "the last substitute, in the substitute, the global, and the searches")
-    t.assert_equal([], strangers(a.last_search, [["find_match", w.held("find_match", "last_search")], ["jump_to_match", w.held("jump_to_match", "last_search")], ["substitute_lines", a.substitute_lines.last_search], ["global_command", a.global_command.last_search], ["preview_search", a.preview_search.last_search], ["cancel_command_line", a.cancel_command_line.last_search], ["execute_command_line", a.execute_command_line.last_search], ["frame_presenter", a.frame_presenter.last_search], ["set_command_handler", w.held("set_command_handler", "last_search")], ["nohlsearch_command_handler", w.held("nohlsearch_command_handler", "last_search")]]), "the last search, in the searches and the substitute")
-    t.assert_equal([], strangers(a.search_history, [["find_match", w.held("find_match", "search_history")], ["substitute_lines", a.substitute_lines.search_history], ["global_command", a.global_command.search_history], ["open_search_prompt", a.open_search_prompt.search_history], ["recall_history", a.recall_history.search_history], ["execute_command_line", a.execute_command_line.search_history]]), "the search history, in the searches and the substitute")
+    t.assert_equal([], strangers(a.last_substitute, [["substitute_lines", w.held("substitute_lines", "last_substitute")], ["global_command", w.held("global_command", "last_substitute")], ["find_match", w.held("find_match", "last_substitute")], ["preview_search", w.held("preview_search", "last_substitute")], ["set_command_handler", w.held("set_command_handler", "last_substitute")]]), "the last substitute, in the substitute, the global, and the searches")
+    t.assert_equal([], strangers(a.last_search, [["find_match", w.held("find_match", "last_search")], ["jump_to_match", w.held("jump_to_match", "last_search")], ["substitute_lines", w.held("substitute_lines", "last_search")], ["global_command", w.held("global_command", "last_search")], ["preview_search", w.held("preview_search", "last_search")], ["cancel_command_line", a.cancel_command_line.last_search], ["execute_command_line", a.execute_command_line.last_search], ["frame_presenter", a.frame_presenter.last_search], ["set_command_handler", w.held("set_command_handler", "last_search")], ["nohlsearch_command_handler", w.held("nohlsearch_command_handler", "last_search")]]), "the last search, in the searches and the substitute")
+    t.assert_equal([], strangers(a.search_history, [["find_match", w.held("find_match", "search_history")], ["substitute_lines", w.held("substitute_lines", "search_history")], ["global_command", w.held("global_command", "search_history")], ["open_search_prompt", w.held("open_search_prompt", "search_history")], ["recall_history", a.recall_history.search_history], ["execute_command_line", a.execute_command_line.search_history]]), "the search history, in the searches and the substitute")
     substitute = a.commands.find("s")
     repeat = a.actions.find("substitute.repeat")
     shared = []
@@ -163,13 +163,13 @@ module AdaptersAssemblyTest
     t.assert_equal([], shared, "the global and delete use cases behind :g, :v, and :d")
     t.assert_equal([], strangers(a.command_history, [["recall_history", a.recall_history.command_history], ["enter_command_line", a.enter_command_line.command_history], ["execute_command_line", a.execute_command_line.command_history]]), "the command history")
     t.assert_equal([], strangers(a.search_prompt, [
-      ["open_search_prompt", a.open_search_prompt.search_prompt], ["preview_search", a.preview_search.search_prompt], ["recall_history", a.recall_history.search_prompt],
+      ["open_search_prompt", w.held("open_search_prompt", "search_prompt")], ["preview_search", w.held("preview_search", "search_prompt")], ["recall_history", a.recall_history.search_prompt],
       ["enter_command_line", a.enter_command_line.search_prompt], ["cancel_command_line", a.cancel_command_line.search_prompt], ["execute_command_line", a.execute_command_line.search_prompt],
       ["handle_key", a.handle_key.search_prompt], ["frame_presenter", a.frame_presenter.search_prompt]
     ]), "the search prompt")
     t.assert_equal([], strangers(a.preview_search, [["recall_history", a.recall_history.preview_search], ["edit_command_line", a.edit_command_line.preview_search]]), "the search preview use case")
     t.assert_equal([], strangers(a.open_search_prompt, [["handle_key", a.handle_key.open_search_prompt]]), "the open search prompt use case")
-    t.assert_equal([], strangers(a.find_match, [["jump_to_match", a.jump_to_match.find_match], ["operate", a.operate.find_match]]), "the find match use case")
+    t.assert_equal([], strangers(a.find_match, [["jump_to_match", w.held("jump_to_match", "find_match")], ["operate", a.operate.find_match]]), "the find match use case")
     t.assert_equal([], strangers(a.walk_history, [["undo_step", w.held("undo_step", "walk_history")], ["redo_step", w.held("redo_step", "walk_history")], ["undo_to_state", w.held("undo_to_state", "walk_history")], ["travel_history", w.held("travel_history", "walk_history")]]), "the undo history walk")
     t.assert_equal([], strangers(a.save_file, [["save_all", w.held("save_all", "save_file")]]), "the save file use case")
     t.assert_equal([], strangers(a.save_all, [["write_quit_all", w.held("write_quit_all", "save_all")]]), "the save all use case, in write quit all")
