@@ -111,9 +111,9 @@ ok   the plugin UI requests, in the host
 ok   the plugin task requests, in the host
 ok   the plugin git requests, in the host
 ok   the plugin container requests, in the host
-ok   the make path use case, in the host and the file requests
-ok   the rename path use case, in the host and the file requests
-ok   the delete path use case, in the host and the file requests
+ok   the make path use case, in the file requests
+ok   the rename path use case, in the file requests
+ok   the delete path use case, in the file requests
 ok   the open float use case, in the plugin window requests
 ok   the close float use case, in the plugin window requests
 ok   the terminal port

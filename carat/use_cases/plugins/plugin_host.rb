@@ -57,41 +57,29 @@ module Carat
     # made, so nothing is attached later. The assembly builds the parts and
     # gives them to the host by keyword.
     class PluginHost
-      attr_reader :state #: Domain::EditorState
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :registry #: PluginRegistry
-      attr_reader :events #: PluginEvents
-      attr_reader :probe_path #: ProbePath
-      attr_reader :make_path #: MakePath
-      attr_reader :rename_path #: RenamePath
-      attr_reader :delete_path #: DeletePath
-      attr_reader :buffer_requests #: BufferRequests
-      attr_reader :window_requests #: WindowRequests
-      attr_reader :file_requests #: FileRequests
-      attr_reader :ui_requests #: UiRequests
-      attr_reader :task_requests #: TaskRequests
-      attr_reader :git_requests #: GitRequests
-      attr_reader :container_requests #: ContainerRequests
-      attr_reader :syntax #: PluginSyntax
-
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @registry: PluginRegistry
       # @rbs @router: PluginRouter
+      # @rbs @events: PluginEvents
+      # @rbs @buffer_requests: BufferRequests
+      # @rbs @window_requests: WindowRequests
+      # @rbs @file_requests: FileRequests
+      # @rbs @ui_requests: UiRequests
+      # @rbs @task_requests: TaskRequests
+      # @rbs @git_requests: GitRequests
+      # @rbs @container_requests: ContainerRequests
       # @rbs @drawn: bool
       # @rbs @woken: bool
 
       # The parts are the editor's own, built once by the assembly, which
       # keeps each in a reader of its own; the host holds them to route
       # and deliver through them.
-      #: (state: Domain::EditorState, plugin_ui: Domain::PluginUi, registry: PluginRegistry, router: PluginRouter, events: PluginEvents, probe_path: ProbePath, make_path: MakePath, rename_path: RenamePath, delete_path: DeletePath, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests, git_requests: GitRequests, container_requests: ContainerRequests, syntax: PluginSyntax) -> void
-      def initialize(state:, plugin_ui:, registry:, router:, events:, probe_path:, make_path:, rename_path:, delete_path:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:, git_requests:, container_requests:, syntax:)
-        @state = state
+      #: (plugin_ui: Domain::PluginUi, registry: PluginRegistry, router: PluginRouter, events: PluginEvents, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests, git_requests: GitRequests, container_requests: ContainerRequests) -> void
+      def initialize(plugin_ui:, registry:, router:, events:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:, git_requests:, container_requests:)
         @plugin_ui = plugin_ui
         @registry = registry
         @router = router
         @events = events
-        @probe_path = probe_path
-        @make_path = make_path
-        @rename_path = rename_path
-        @delete_path = delete_path
         @buffer_requests = buffer_requests
         @window_requests = window_requests
         @file_requests = file_requests
@@ -99,7 +87,6 @@ module Carat
         @task_requests = task_requests
         @git_requests = git_requests
         @container_requests = container_requests
-        @syntax = syntax
         @drawn = false
         @woken = false
       end
