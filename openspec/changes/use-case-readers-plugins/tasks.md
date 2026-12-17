@@ -10,7 +10,7 @@
 
 - [x] 2.1 FileRequests has no reader and its readers hold the files port themselves [sprint 3] (test: make test-one T=test/use_cases_plugin_files.rb)
 - [x] 2.2 PluginEvents has no reader and GitRequests holds the buffer list itself [sprint 4] (test: make test-one T=test/editor_git_pull_buffers.rb)
-- [ ] 2.3 ProgramRead has no reader and PluginTask learns the failure without one [sprint 5] (test: make test-one T=test/lint.rb)
+- [x] 2.3 ProgramRead has no reader and PluginTask learns the failure without one [sprint 5] (test: make test-one T=test/lint.rb)
 
 ## 3. Reads by the job holders (sprint tasks 6 to 9)
 
