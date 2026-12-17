@@ -6,7 +6,7 @@ The themes run in the order of the plan: the gate and the pin with the fixes its
 
 SPINEL_REF stays at 22c7b3d3 until 1.4 holds. The gate is measured with the toolchain of this worktree (`make toolchain SPINEL_REF=...`, whose `tmp/.toolchain` and `tmp/.spinel` are real directories of its own), on a tree with the two fixes the pin's compile of the test runner needs (1.2 and 1.3).
 
-- [ ] 1.1 Confirm at delivery the newest commit of Spinel's default branch with the remote listing and record it in full in this design, never 22c7b3d3, an older commit, or a fork [sprint 1] (test: sh tools/spinel_pin_test.sh newest)
+- [x] 1.1 Confirm at delivery the newest commit of Spinel's default branch with the remote listing and record it in full in this design, never 22c7b3d3, an older commit, or a fork [sprint 1] (test: sh tools/spinel_pin_test.sh newest)
 - [ ] 1.2 Keep the reader of the Spill double of test/plugins_program_task.rb typed: at the new pin the compile of the test runner shard that holds it widens `killed` to untyped, which the widen guard fails [sprint 1] (test: make test-build-shard-1)
 - [ ] 1.3 Keep the reader of the Spill double of test/plugins_program_task_limit.rb typed, which the compile of the whole runner widens beside the first [sprint 1] (test: make widen-origins T=test/runner/run_all.rb)
 - [ ] 1.4 Gate the bump: make analysis-budget and make metrics-compare pass at the new pin with their bounds as they stand, and every verify step takes 600 s or less, the figures in this design with the pin they were measured at; else SPINEL_REF stays at 22c7b3d3, docs/deferred.md gets the regression with its figures at both pins, and the run stops to ask the user [sprint 1] (test: sh tools/spinel_pin_test.sh gate)
