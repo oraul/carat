@@ -3,7 +3,7 @@
 # refuses of the directories above the merger's message file, and the lines of
 # the docs the change edits. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/deferred_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard-message-parents, guard-message-docs, guard-tmp-ancestor, tasks-docs
+# groups: guard-message-parents, guard-message-docs, guard-tmp-ancestor, tasks-docs, controller-tasks-opened
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -146,13 +146,35 @@ group_tasks_docs() {
   check "tasks-docs: compatibility.md has the :tasks row" 0 '^ok$' has "$c" '| `:tasks`, `:tasks clear` | Show the background tasks'
 }
 
-groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs}
+# lacks FILE TEXT: FILE holds no TEXT, a fixed string.
+lacks() {
+  grep -q -F -- "$2" "$1" || echo ok
+}
+
+# The controller keeps no tasks_opened: the handler of :tasks calls
+# Notices#reopen_failures itself, so the two tests that simulated opening
+# :tasks call it on the notices, and the change's design says no more that
+# the controller's method stays.
+group_controller_tasks_opened() {
+  c="$root/carat/adapters/input_controller.rb"
+  check "controller-tasks-opened: InputController holds no tasks_opened" 0 '^ok$' lacks "$c" 'def tasks_opened'
+  for t in adapters_task_failure_notice adapters_task_failure_pertask; do
+    check "controller-tasks-opened: test/$t.rb does not call the controller's tasks_opened" 0 '^ok$' lacks "$root/test/$t.rb" 'controller.tasks_opened'
+    check "controller-tasks-opened: test/$t.rb reopens through the notices" 0 '^ok$' has "$root/test/$t.rb" 'notices.reopen_failures'
+  done
+  d=$(ls "$root/openspec/changes/deferred/design.md" "$root"/openspec/changes/archive/????-??-??-deferred/design.md 2>/dev/null | head -1)
+  check "controller-tasks-opened: the design no longer says tasks_opened stays" 0 '^ok$' lacks "$d" 'InputController#tasks_opened` stays'
+  check "controller-tasks-opened: the design says the handler calls reopen_failures" 0 '^ok$' has "$d" 'the handler calls `Notices#reopen_failures` itself'
+}
+
+groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs controller-tasks-opened}
 for g in $groups; do
   case $g in
     guard-message-parents) group_guard_message_parents ;;
     guard-message-docs) group_guard_message_docs ;;
     guard-tmp-ancestor) group_guard_tmp_ancestor ;;
     tasks-docs) group_tasks_docs ;;
+    controller-tasks-opened) group_controller_tasks_opened ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
