@@ -49,6 +49,13 @@ group_header() {
     echo "fail: $gen does not say: the generator of $NEW_SHORT, which is the one of $OLD_SHORT, unchanged"
     fail=1
   fi
+  # The claim is read from the checkout too when it holds the old pin: Spinel's
+  # own two generator files are byte for byte the same at both commits.
+  old=$(git -C "$src" rev-parse --verify -q "$OLD_SHORT^{commit}" 2> /dev/null)
+  if [ -n "$old" ] && ! git -C "$src" diff --quiet "$old" "$NEW" -- tools/gen_respond_to_tables.rb tools/builtin_row_gen.rb; then
+    echo "fail: Spinel's tools/gen_respond_to_tables.rb or tools/builtin_row_gen.rb differ between $OLD_SHORT and $NEW_SHORT: port the change to $gen"
+    fail=1
+  fi
 }
 
 # change_design: the design of this change, open or archived.
