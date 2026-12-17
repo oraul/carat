@@ -81,7 +81,7 @@ module Carat
         listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git commit", refresh: false)
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: commit_words(message.dup), environment: environment)
         id = @tasks.submit(job)
-        listener.job_id = id
+        listener.numbered(id)
         @commit = listener
         listener.line(NOTE)
         PluginApi::Response.success("", id)
@@ -101,7 +101,7 @@ module Carat
         listener = CommitListener.new(state: @state, router: @router, events: @events, owner: name, label: "git #{word}", refresh: true)
         job = ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: transport_words(word), environment: transport_environment)
         id = @tasks.submit(job)
-        listener.job_id = id
+        listener.numbered(id)
         @transport = listener
         PluginApi::Response.success("", id)
       end
@@ -138,7 +138,7 @@ module Carat
       #: (String, Integer) -> PluginApi::Response
       def cancel(name, id)
         running = @transport
-        return PluginApi::Response.failure("No task #{id}") if running.nil? || running.done? || running.job_id != id || !running.owned_by?(name)
+        return PluginApi::Response.failure("No task #{id}") if running.nil? || !running.runs?(id, name)
         @tasks.cancel(id)
         running.stop
         PluginApi::Response.success("", 0)
@@ -148,7 +148,7 @@ module Carat
       #: (String, Integer) -> bool
       def transport?(name, id)
         running = @transport
-        !running.nil? && !running.done? && running.job_id == id && running.owned_by?(name)
+        !running.nil? && running.runs?(id, name)
       end
 
       private
