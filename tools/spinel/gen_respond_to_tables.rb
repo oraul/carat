@@ -22,7 +22,7 @@
 # Numeric, Range, Enumerator, Exception, and the class-side tables of
 # src/core_singleton_methods.inc and src/builtin_method_tables.inc) and
 # reads none from lib/sp_poly_cold.c but the Exception arm's if-chain.
-# Checked at 22c7b3d3: the generator of 22c7b3d3, which is the one of d6d4a5f0, unchanged
+# Checked at 26bc71e3: the generator of 26bc71e3, which is the one of 22c7b3d3, unchanged
 # (tools/gen_respond_to_tables.rb and tools/builtin_row_gen.rb of Spinel are
 # byte for byte the same), so nothing was ported and the header it writes is
 # the vendored one. A Spinel bump whose generator changes ports the change
