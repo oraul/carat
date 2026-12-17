@@ -57,6 +57,7 @@ require_relative "../drivers_fiber_runner_apply_raise"
 require_relative "../drivers_fiber_runner_crash_order"
 require_relative "../drivers_fiber_runner_overrun"
 require_relative "../drivers_fiber_runner_self_cancel"
+require_relative "../drivers_fiber_runner_writable"
 require_relative "../drivers_program_job"
 require_relative "../drivers_program_task"
 require_relative "../editor_breadcrumbs"
@@ -171,6 +172,7 @@ module RunnerShard2
     when "drivers_fiber_runner_crash_order" then DriversFiberRunnerCrashOrderTest.main
     when "drivers_fiber_runner_overrun" then DriversFiberRunnerOverrunTest.main
     when "drivers_fiber_runner_self_cancel" then DriversFiberRunnerSelfCancelTest.main
+    when "drivers_fiber_runner_writable" then DriversFiberRunnerWritableTest.main
     when "drivers_program_job" then DriversProgramJobTest.main
     when "drivers_program_task" then DriversProgramTaskTest.main
     when "editor_breadcrumbs" then EditorBreadcrumbsTest.main
