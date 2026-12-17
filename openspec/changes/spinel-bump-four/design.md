@@ -31,3 +31,62 @@ At 26bc71e318914867f966ed1af0d9c94d7526c007 (the pin), with the toolchain of thi
 - The reader `killed` of the two Spill doubles (test/plugins_program_task.rb:108, test/plugins_program_task_limit.rb:23), `attr_reader :killed #: Array[bool]` over an empty literal, "widened to untyped (boxed poly slow path)", the note chain `from [] is Array[untyped] -- born here: no untyped input`: the compile of shard 1 (the first) and of the whole runner (both) fail the widen guard, the compile of either test alone and of shard 4 pass. A reduced program of a base port, a double and a Spill that both keep an `Array[bool]` and a method that returns the Spill's list prints the same warning at 22c7b3d3 and at the pin ("the return of `ended` widened to untyped", chain untraced), and with an `Array[Integer]` it prints none, so the list of bools returned through a method of a class that a port slot holds is what widens. The first double's list is read through a reader named `reaped` (the compile of shard 1 and of the runner pass with it), and the second double keeps a count and the last flag as scalars (`ends`, `killed`) and `ended` answers a word, `killed`, `whole`, or `none`, which keeps both assertions and adds the case of a read that never ended; written out with a signature, the reader was a slot of its own that the ratchet counted (207 against 206 held), and the scalars lower the runner's untraced-whole by one (205). A rename of the second reader, a rename of its class, a seed `[false]` cleared, `Array.new(0, false)`, `push`, and `map` over a list of integers did not change the warning.
 - The time setter `now=` of `Doubles::ManualAsync` (carat/doubles/manual_async.rb:36, an `attr_accessor`) is a never-bound parameter in the compiles of shards 1, 2, and 4, which never set it (the only caller is test/drivers_fiber_runner_names.rb, in shard 3): the method is compiled because another class holds the name `now=` (`BufferFeed`), and the escape ratchet's class never-bound, held at 0, fails it (task 1.3).
 - The rows of tools/escape_budget.txt of the shards move with the pin (shard 4 holds 100 slots against 101), which the ratchet asks to lower (task 1.4).
+
+## The escape rows at the pin
+
+The counts of the slots of carat's own code that `--warn-widen` prints at 26bc71e318914867f966ed1af0d9c94d7526c007, the pin, per class the ratchet counts (tools/spinel_warnings.sh), for each root a check stage compiles through the guard, from `make dev-build`, `make test-build`, and `make analysis-budget` at the head after tasks 1.2 and 1.3, with the toolchain of this worktree. Three rows come down to the figure the pin measures and none goes up: bin/carat.rb untraced-whole 50 to 49, the test runner untraced-whole 206 to 205 (the second Spill double's `ended` is a word, not a list of bools), and shard 4 untraced-whole 101 to 99; every other row stands at its figure at 22c7b3d3. The rows of tools/escape_budget.txt equal these lines.
+
+- bin/carat.rb untraced-whole 49
+- bin/carat.rb untraced-pins 4
+- bin/carat.rb untraced-skip 1
+- bin/carat.rb untraced-other 0
+- bin/carat.rb never-bound 0
+- bin/carat.rb synth-return 0
+- bin/carat.rb skip-return 0
+- bin/carat.rb abstract-return 1
+- bin/carat.rb representation 0
+- test/runner/run_all.rb untraced-whole 205
+- test/runner/run_all.rb untraced-pins 6
+- test/runner/run_all.rb untraced-skip 1
+- test/runner/run_all.rb untraced-other 0
+- test/runner/run_all.rb never-bound 0
+- test/runner/run_all.rb synth-return 0
+- test/runner/run_all.rb skip-return 0
+- test/runner/run_all.rb abstract-return 1
+- test/runner/run_all.rb representation 0
+- test/runner/shard_1.rb untraced-whole 94
+- test/runner/shard_1.rb untraced-pins 4
+- test/runner/shard_1.rb untraced-skip 1
+- test/runner/shard_1.rb untraced-other 0
+- test/runner/shard_1.rb never-bound 0
+- test/runner/shard_1.rb synth-return 0
+- test/runner/shard_1.rb skip-return 0
+- test/runner/shard_1.rb abstract-return 1
+- test/runner/shard_1.rb representation 0
+- test/runner/shard_2.rb untraced-whole 99
+- test/runner/shard_2.rb untraced-pins 4
+- test/runner/shard_2.rb untraced-skip 1
+- test/runner/shard_2.rb untraced-other 0
+- test/runner/shard_2.rb never-bound 0
+- test/runner/shard_2.rb synth-return 0
+- test/runner/shard_2.rb skip-return 0
+- test/runner/shard_2.rb abstract-return 1
+- test/runner/shard_2.rb representation 0
+- test/runner/shard_3.rb untraced-whole 108
+- test/runner/shard_3.rb untraced-pins 5
+- test/runner/shard_3.rb untraced-skip 1
+- test/runner/shard_3.rb untraced-other 0
+- test/runner/shard_3.rb never-bound 0
+- test/runner/shard_3.rb synth-return 0
+- test/runner/shard_3.rb skip-return 0
+- test/runner/shard_3.rb abstract-return 1
+- test/runner/shard_3.rb representation 0
+- test/runner/shard_4.rb untraced-whole 99
+- test/runner/shard_4.rb untraced-pins 5
+- test/runner/shard_4.rb untraced-skip 1
+- test/runner/shard_4.rb untraced-other 0
+- test/runner/shard_4.rb never-bound 0
+- test/runner/shard_4.rb synth-return 0
+- test/runner/shard_4.rb skip-return 0
+- test/runner/shard_4.rb abstract-return 1
+- test/runner/shard_4.rb representation 0
