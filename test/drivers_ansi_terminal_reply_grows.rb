@@ -29,14 +29,15 @@ module DriversAnsiTerminalReplyGrowsTest
   def self.main
     t = Carat::Testing.new("drivers_ansi_terminal_reply_grows")
 
+    clock = Carat::Doubles::ManualClock.new
     keys = IO.pipe
     screen = IO.pipe
-    term = Carat::Drivers::AnsiTerminal.new(input: keys[0], output: screen[1])
+    term = Carat::Drivers::AnsiTerminal.new(input: keys[0], output: screen[1], clock: clock)
     term.enter
     send_and_read(term, keys[1], "\e]11;rgb:ff")
-    sleep 0.15
+    clock.advance(0.15)
     t.assert_equal("nil", send_and_read(term, keys[1], "ff/ff"), "a second piece is held with the first")
-    sleep 0.15
+    clock.advance(0.15)
     t.assert_equal("nil", read(term), "a start 0.3 seconds old but fed 0.15 seconds ago is still held")
     t.assert_equal(["nil", "light"], [send_and_read(term, keys[1], "ff/ffff\e\\"), term.background], "the last piece completes the answer and no byte of it is a key")
 

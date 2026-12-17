@@ -20,10 +20,10 @@ module DriversAnsiTerminalReplyTest
 
   # A terminal reading the pipe, with its reply awaited and the start of an
   # answer, written to the pipe, held.
-  #: (Array[IO]) -> Carat::Drivers::AnsiTerminal
-  def self.holding(keys)
+  #: (Array[IO], Carat::Doubles::ManualClock) -> Carat::Drivers::AnsiTerminal
+  def self.holding(keys, clock)
     screen = IO.pipe
-    term = Carat::Drivers::AnsiTerminal.new(input: keys[0], output: screen[1])
+    term = Carat::Drivers::AnsiTerminal.new(input: keys[0], output: screen[1], clock: clock)
     term.enter
     keys[1].write("\e]11;rgb:ff")
     keys[1].flush
@@ -35,11 +35,12 @@ module DriversAnsiTerminalReplyTest
   def self.main
     t = Carat::Testing.new("drivers_ansi_terminal_reply")
     rest = "ff/ffff/ffff\e\\"
+    clock = Carat::Doubles::ManualClock.new
 
     # A read with no wait right after the start was held keeps it: the rest
     # of the answer completes it and no byte of it is a key.
     pipes = IO.pipe
-    term = holding(pipes)
+    term = holding(pipes, clock)
     t.assert_equal("nil", read(term, 0.0), "a read with no wait does not drop the held start")
     pipes[1].write(rest)
     pipes[1].flush
@@ -47,7 +48,7 @@ module DriversAnsiTerminalReplyTest
 
     # A read that waited its timeout drops it, the rest arriving as keys.
     pipes = IO.pipe
-    term = holding(pipes)
+    term = holding(pipes, clock)
     t.assert_equal("nil", read(term, 0.001), "a read that waited its timeout drops the held start")
     pipes[1].write(rest)
     pipes[1].flush
@@ -55,8 +56,8 @@ module DriversAnsiTerminalReplyTest
 
     # A start held for REPLY_SECONDS is dropped by a read with no wait.
     pipes = IO.pipe
-    term = holding(pipes)
-    sleep 0.3
+    term = holding(pipes, clock)
+    clock.advance(0.3)
     t.assert_equal("nil", read(term, 0.0), "a read with no wait after the held start aged is its timeout")
     pipes[1].write(rest)
     pipes[1].flush

@@ -25,8 +25,8 @@ path = ARGV.length == 1 ? ARGV[0].to_s : ""
 signals = Carat::Drivers::Signals.new
 signals.install
 
-terminal = Carat::Drivers::AnsiTerminal.new(input: STDIN, output: STDOUT)
 clock = Carat::Drivers::MonotonicClock.new
+terminal = Carat::Drivers::AnsiTerminal.new(input: STDIN, output: STDOUT, clock: clock)
 files = Carat::Drivers::DiskFiles.new
 config = Carat::Adapters::RcConfigGateway.new(files: files)
 messages = Carat::Drivers::RuntimeQueue.new
