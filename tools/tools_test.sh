@@ -249,6 +249,9 @@ if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
   expect "balloon fixes: the constructs group passes" 0 "^ok   balloon fixes: constructs$" sh -c 'cd "$1" && sh tools/balloon_fixes_test.sh constructs' _ "$here/.."
 fi
 expect "workflow: tools/workflow_test.sh passes every group" 0 '^[0-9]+/[1-9][0-9]* passed$' sh "$here/workflow_test.sh"
+# The plan-readers-counts group reads the plugins plan open or archived, so the
+# row holds once the change is archived.
+expect "workflow: the plan-readers-counts group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" plan-readers-counts
 # The groups of the change verify-speed that run by name (the list of
 # tools/workflow_test.sh does not hold them, so none runs twice): the verify
 # order after a failed stage and its docs, and where the proof runs.
