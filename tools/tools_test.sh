@@ -262,6 +262,7 @@ expect "workflow: the deferred-git-config group passes" 0 '^[0-9]+/[0-9]+ passed
 expect "workflow: the deferred-merged-main group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-merged-main
 expect "workflow: the deferred-settled-count group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-settled-count
 expect "workflow: the deferred-fixes-proposal group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-fixes-proposal
+expect "workflow: the deferred-plan-archived group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" deferred-plan-archived
 expect "workflow: the stages-generators group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators
 expect "workflow: the stages-generators-tools group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-tools
 expect "workflow: the stages-generators-kept group passes" 0 '^[0-9]+/[0-9]+ passed$' sh "$here/workflow_test.sh" stages-generators-kept
