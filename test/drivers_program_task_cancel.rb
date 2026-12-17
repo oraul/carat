@@ -30,7 +30,7 @@ module DriversProgramTaskCancelTest
 
     #: () -> String
     def run
-      @read.read(@argv, @environment)
+      @read.read(@argv, @environment).text
     end
 
     # Takes the child's end, as a task whose child must not outlive it.

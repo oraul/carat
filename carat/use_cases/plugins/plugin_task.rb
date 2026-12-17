@@ -87,9 +87,9 @@ module Carat
       # Reads the program, noting why it failed.
       #: () -> String
       def program
-        text = @read.read(@argv, @environment)
-        @failure = @read.failure
-        text
+        answer = @read.read(@argv, @environment)
+        @failure = answer.failure
+        answer.text
       end
     end
   end
