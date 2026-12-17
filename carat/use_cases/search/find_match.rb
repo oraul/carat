@@ -27,11 +27,10 @@ module Carat
     # the error. Every search runs under one budget, so no pattern can
     # hold the editor.
     class FindMatch
-      attr_reader :last_search #: Domain::LastSearch
-      attr_reader :registers #: Domain::Registers
-      attr_reader :search_history #: Domain::History
-      attr_reader :last_substitute #: Domain::LastSubstitute
-
+      # @rbs @last_search: Domain::LastSearch
+      # @rbs @registers: Domain::Registers
+      # @rbs @search_history: Domain::History
+      # @rbs @last_substitute: Domain::LastSubstitute
       # @rbs @budget: Domain::SearchBudget
 
       #: (last_search: Domain::LastSearch, registers: Domain::Registers, search_history: Domain::History, last_substitute: Domain::LastSubstitute) -> void

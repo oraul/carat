@@ -21,18 +21,20 @@ module Carat
     class JumpToMatch
       attr_reader :find_match #: FindMatch
 
+      # @rbs @last_search: Domain::LastSearch
       # @rbs @budget: Domain::SearchBudget
 
-      #: (find_match: FindMatch) -> void
-      def initialize(find_match:)
+      #: (find_match: FindMatch, last_search: Domain::LastSearch) -> void
+      def initialize(find_match:, last_search:)
         @find_match = find_match
+        @last_search = last_search
         @budget = Domain::SearchBudget.new(left: Domain::SearchBudget::SEARCH)
       end
 
       #: (Domain::EditorState, Domain::Command) -> Outcome
       def call(state, command)
         hit = @find_match.call(state, command)
-        last = @find_match.last_search
+        last = @last_search
         unless hit.found?
           last.clear_tally
           return Outcome.failure(hit.message)

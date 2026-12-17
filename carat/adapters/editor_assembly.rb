@@ -424,7 +424,12 @@ module Carat
 
         @move = UseCases::Move.new(last_find: @last_find)
         @find_match = UseCases::FindMatch.new(last_search: @last_search, registers: @registers, search_history: @search_history, last_substitute: @last_substitute)
-        @jump_to_match = UseCases::JumpToMatch.new(find_match: @find_match)
+        @wiring.record("find_match", "last_search", @last_search)
+        @wiring.record("find_match", "registers", @registers)
+        @wiring.record("find_match", "search_history", @search_history)
+        @wiring.record("find_match", "last_substitute", @last_substitute)
+        @jump_to_match = UseCases::JumpToMatch.new(find_match: @find_match, last_search: @last_search)
+        @wiring.record("jump_to_match", "last_search", @last_search)
         @open_search_prompt = UseCases::OpenSearchPrompt.new(search_prompt: @search_prompt, search_history: @search_history)
         @preview_search = UseCases::PreviewSearch.new(search_prompt: @search_prompt, last_search: @last_search, last_substitute: @last_substitute)
         @substitute_lines = UseCases::SubstituteLines.new(last_substitute: @last_substitute, last_search: @last_search, registers: @registers, search_history: @search_history)
