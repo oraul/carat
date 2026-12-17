@@ -4,12 +4,16 @@
 # that follow them, and the paste scenario of bench/keys.rb. The carat code of
 # the change is checked by make test-one rows.
 # Usage: sh tools/grep_speed_test.sh [GROUP...]   with no group, every group runs;
-# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget closed-change
+# groups: grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget closed-change retuned-budget
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
 root=${GREP_SPEED_ROOT:-$(cd "$here/.." && pwd)}
 fail=0
+# the scratch directories a group made, removed when the script ends, however.
+cleanup=
+trap 'rm -rf $cleanup' EXIT
+trap 'exit 1' INT TERM HUP
 
 # same NAME WANT GOT: report a difference between two texts.
 same() {
@@ -201,7 +205,27 @@ ok   grep speed: budgets-comment" "$got"
   rm -rf "$scratch"
 }
 
-groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget closed-change}
+# group_retuned_budget: the closed-change group follows the grep-paste budget
+# and its figure wherever a later change tunes them: on a copy of the Makefile
+# whose budget and figure are a hundred above, it still passes. The copy lives
+# outside the worktree.
+group_retuned_budget() {
+  scratch=$(mktemp -d)
+  cleanup="$cleanup $scratch"
+  mkdir -p "$scratch/docs"
+  cp "$root/docs/deferred.md" "$scratch/docs/deferred.md"
+  budget=$(sed -n 's/^SCENARIO_BUDGETS ?= //p' "$root/Makefile" | tr ' ' '\n' | sed -n 's/^grep-paste:\([0-9][0-9]*\)$/\1/p')
+  figure=$(awk '/^#/ { block = block " " substr($0, 3); next } /^SCENARIO_BUDGETS \?=/ { print block; exit } { block = "" }' "$root/Makefile" | sed -n "s/.*grep-paste's one above its \([0-9][0-9]*\.[0-9]\),.*/\1/p")
+  up=$(awk -v n="$budget" 'BEGIN { print n + 100 }')
+  upfigure=$(awk -v f="$figure" 'BEGIN { printf "%.1f", f + 100 }')
+  sed -e "s/grep-paste:$budget/grep-paste:$up/" -e "s/its $figure/its $upfigure/" "$root/Makefile" > "$scratch/Makefile"
+  same "the copy holds the budget a hundred above where the Makefile holds the budget" "$(grep -c -F "grep-paste:$budget" "$root/Makefile")" "$(grep -c -F "grep-paste:$up" "$scratch/Makefile")"
+  same "the copy holds the figure a hundred above" 1 "$(grep -c -F "its $upfigure" "$scratch/Makefile")"
+  got=$(GREP_SPEED_ROOT=$scratch sh "$here/grep_speed_test.sh" closed-change 2>&1)
+  same "the closed-change group passes on the budget a hundred above" "ok   grep speed: closed-change" "$got"
+}
+
+groups=${*:-grep-before grep-after paste-scenario paste-after budget-order usage-groups rows-run budgets-comment conventions-paste deferred-budget closed-change retuned-budget}
 for g in $groups; do
   case $g in
     grep-before) group_grep_before ;;
@@ -215,6 +239,7 @@ for g in $groups; do
     conventions-paste) group_conventions_paste ;;
     deferred-budget) group_deferred_budget ;;
     closed-change) group_closed_change ;;
+    retuned-budget) group_retuned_budget ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done

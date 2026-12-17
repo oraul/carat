@@ -3631,6 +3631,7 @@ expect "grep speed: the budgets-comment group passes" 0 "^ok   grep speed: budge
 expect "grep speed: the conventions-paste group passes" 0 "^ok   grep speed: conventions-paste$" sh "$here/grep_speed_test.sh" conventions-paste
 expect "grep speed: the deferred-budget group passes" 0 "^ok   grep speed: deferred-budget$" sh "$here/grep_speed_test.sh" deferred-budget
 expect "grep speed: the closed-change group passes" 0 "^ok   grep speed: closed-change$" sh "$here/grep_speed_test.sh" closed-change
+expect "grep speed: the retuned-budget group passes" 0 "^ok   grep speed: retuned-budget$" sh "$here/grep_speed_test.sh" retuned-budget
 
 settle_pool
 if [ -n "$only" ]; then

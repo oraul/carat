@@ -37,3 +37,7 @@
 ## 8. Review round 1.5
 
 - [x] 8.1 The deferred-budget group fails once the deferred entry it reads is delivered (finding: The deferred-budget group fails once the deferred entry it reads is delivered) [review] (test: sh tools/grep_speed_test.sh closed-change)
+
+## 9. Review round 1.6
+
+- [ ] 9.1 closed-change group hard-codes the current grep-paste budget and figure (finding: closed-change group hard-codes the current grep-paste budget and figure) [review] (test: sh tools/grep_speed_test.sh retuned-budget)
