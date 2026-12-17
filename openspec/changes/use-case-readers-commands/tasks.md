@@ -22,4 +22,4 @@
 
 ## 4. Review findings
 
-- [ ] 4.1 design lists six grammar kinds where ActionTable::GRAMMAR_KINDS holds seven, :search missing (finding: design lists six grammar kinds where ActionTable::GRAMMAR_KINDS holds seven, :search missing) [review] (test: make test-one T=test/docs_action_kinds_review.rb)
+- [x] 4.1 design lists six grammar kinds where ActionTable::GRAMMAR_KINDS holds seven, :search missing (finding: design lists six grammar kinds where ActionTable::GRAMMAR_KINDS holds seven, :search missing) [review] (test: make test-one T=test/docs_action_kinds_review.rb)
