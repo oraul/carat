@@ -7,7 +7,7 @@
 # Usage: sh tools/verify_speed_test.sh [GROUP...]   with no group, every group runs;
 # groups: overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin
 #         ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design
-#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-zombie prune-comment prune-stub-ends pr-text
+#         prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-zombie prune-comment prune-stub-ends prune-header pr-text
 # Run from anywhere: it finds the repository from its own path.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -1241,6 +1241,17 @@ group_prune_stub_ends() {
   same "the stub's bound is at most 60" yes "$([ -n "$bound" ] && [ "$bound" -le 60 ] && echo yes || echo no)"
 }
 
+# The header of tools/cache_prune.sh says what the refusal does for a compile whose
+# environment cannot be read: a compile that has ended (a zombie, or gone) does
+# not refuse, and the read is tried once more before the prune refuses.
+group_prune_header() {
+  head=$(sed -n '1,/^set -u/p' "$root/tools/cache_prune.sh")
+  same "the header of cache_prune.sh is found" yes "$([ -n "$head" ] && echo yes || echo no)"
+  matches "the header says an ended compile does not refuse" 'unless it has ended' "$head"
+  matches "the header names a zombie" 'zombie' "$head"
+  matches "the header names the one retry" 'once more|one retry|retries once' "$head"
+}
+
 # The pull request text says what the tasks say: its Testing section counts
 # the tasks of tasks.md and names the last one, and names every review task by
 # its ID, so a review task added after the text was written is not missing.
@@ -1263,7 +1274,7 @@ group_pr_text() {
   done
 }
 
-groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-zombie prune-comment prune-stub-ends pr-text}
+groups=${*:-overlap-design overlap-deferred ci-tools-job ci-tools-moved ci-tools-spin ci-tools-design ci-tools-docs generators-design joint-design joint-target gone-design prune-design prune-age prune-running prune-noatime prune-bounds prune-warm prune-by-hand prune-docs prune-failure prune-zombie prune-comment prune-stub-ends prune-header pr-text}
 for g in $groups; do
   case $g in
     overlap-design) group_overlap_design ;;
@@ -1289,6 +1300,7 @@ for g in $groups; do
     prune-zombie) group_prune_zombie ;;
     prune-comment) group_prune_comment ;;
     prune-stub-ends) group_prune_stub_ends ;;
+    prune-header) group_prune_header ;;
     pr-text) group_pr_text ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
