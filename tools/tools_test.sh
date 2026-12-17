@@ -2473,10 +2473,10 @@ expect "spinel pin: a design with no section of the open notes fails the open-no
 # A row of a table of figures whose first cell is the old pin stands, and a
 # line of text that cites the old pin beside a row still fails.
 mkdir -p "$work/spinel_cites_row/docs" "$work/spinel_cites_text/docs"
-printf -- '| d6d4a5f0 | before | one test | cold | 41 |\n- The pin is 22c7b3d3, not d6d4a5f0.\n' > "$work/spinel_cites_row/docs/spinel-notes.md"
-printf -- '| d6d4a5f0 | before | one test | cold | 41 |\n- The figures at d6d4a5f0 are the pin.\n' > "$work/spinel_cites_text/docs/spinel-notes.md"
+printf -- '| 22c7b3d3 | before | one test | cold | 41 |\n- The pin is 26bc71e3, not 22c7b3d3.\n' > "$work/spinel_cites_row/docs/spinel-notes.md"
+printf -- '| 22c7b3d3 | before | one test | cold | 41 |\n- The figures at 22c7b3d3 are the pin.\n' > "$work/spinel_cites_text/docs/spinel-notes.md"
 expect "spinel pin: a table row of figures at the old pin passes the pin-cites group" 0 '^ok   spinel pin: pin-cites$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_row" "$here/spinel_pin_test.sh"
-expect "spinel pin: a line of text citing the old pin beside a table row fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:2 cites d6d4a5f0 with no 22c7b3d3$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_text" "$here/spinel_pin_test.sh"
+expect "spinel pin: a line of text citing the old pin beside a table row fails the pin-cites group" 1 '^fail: docs/spinel-notes[.]md:2 cites 22c7b3d3 with no 26bc71e3$' sh -c 'cd "$1" && sh "$2" pin-cites' _ "$work/spinel_cites_text" "$here/spinel_pin_test.sh"
 
 # The concurrency group: the architecture names the pin in each section, and
 # the design records the source of Spinel each fact was confirmed against.
