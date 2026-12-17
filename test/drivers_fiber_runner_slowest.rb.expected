@@ -1,0 +1,11 @@
+ok   a runner that ran nothing has no failure
+ok   the last 5 failures are kept, oldest first
+ok   no step ran past the limit yet
+ok   a step past the limit is the slowest, with its label
+ok   a faster step keeps the slowest
+ok   a new maximum replaces the slowest, with its label
+ok   a block task has no label
+ok   a step under the limit is not kept
+ok   the tick reports the step and the session keeps it
+ok   the next tick clears the overrun, the slowest step stays
+drivers_fiber_runner_slowest: 10 passed, 0 failed

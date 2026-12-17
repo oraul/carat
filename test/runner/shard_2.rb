@@ -59,6 +59,7 @@ require_relative "../drivers_fiber_runner_overrun"
 require_relative "../drivers_fiber_runner_self_cancel"
 require_relative "../drivers_fiber_runner_failures"
 require_relative "../drivers_fiber_runner_told"
+require_relative "../drivers_fiber_runner_slowest"
 require_relative "../drivers_fiber_runner_writable"
 require_relative "../drivers_program_job"
 require_relative "../drivers_program_task"
@@ -176,6 +177,7 @@ module RunnerShard2
     when "drivers_fiber_runner_self_cancel" then DriversFiberRunnerSelfCancelTest.main
     when "drivers_fiber_runner_failures" then DriversFiberRunnerFailuresTest.main
     when "drivers_fiber_runner_told" then DriversFiberRunnerToldTest.main
+    when "drivers_fiber_runner_slowest" then DriversFiberRunnerSlowestTest.main
     when "drivers_fiber_runner_writable" then DriversFiberRunnerWritableTest.main
     when "drivers_program_job" then DriversProgramJobTest.main
     when "drivers_program_task" then DriversProgramTaskTest.main
