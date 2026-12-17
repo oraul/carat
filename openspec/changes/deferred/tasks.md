@@ -25,7 +25,7 @@
 ## 5. The failure notice (sprint task 6, first half)
 
 - [x] 5.1 AsyncPort#take_failure answers the first failure of a task as cleaned text, and "" when there is none, with no allocation per key [sprint 6] (test: make test-one T=test/drivers_fiber_runner_failures.rb)
-- [ ] 5.2 AsyncTask#crashed answers whether the owner told the user, and PluginTask and ContainerListing answer true [sprint 6] (test: make test-one T=test/drivers_fiber_runner_told.rb)
+- [x] 5.2 AsyncTask#crashed answers whether the owner told the user, and PluginTask and ContainerListing answer true [sprint 6] (test: make test-one T=test/drivers_fiber_runner_told.rb)
 - [x] 5.3 A failed task raises one error notification in the input controller, once per task and never twice with the same text [sprint 6] (test: make test-one T=test/adapters_task_failure_notice.rb)
 
 ## 6. The tasks command (sprint task 6, second half)
