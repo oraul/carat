@@ -4018,8 +4018,9 @@ queue_untouched() {
   skip=${rest%%|*}
   sum=${rest#*|}
   # Lines a later plan appended to the queue after the pinned ones (main's "Tools test speed"
-  # line, planned after 33cf1625) are not part of the pin: the file is read without them.
-  body=$(grep -v -E '^- Tools test speed [(]T2 user request' "$root/docs/$1"; true)
+  # line, planned after 33cf1625, and its "Spinel bump four" line, planned in #432) are not
+  # part of the pin: the file is read without them.
+  body=$(grep -v -E '^- (Tools test speed|Spinel bump four) [(]T2 user request' "$root/docs/$1"; true)
   n=$(printf '%s\n' "$body" | awk 'END { print NR }')
   got=$(printf '%s\n' "$body" | awk -v skip="$skip" 'BEGIN { k = split(skip, a, " "); for (i = 1; i <= k; i++) s[a[i]] = 1 } !(NR in s)' | md5sum | cut -d" " -f1)
   if [ "$n" = "$lines" ] && [ "$got" = "$sum" ]; then echo "same 0"; else echo "differs 1"; fi
