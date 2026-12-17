@@ -39,3 +39,8 @@
 ## 7. The archived proposal (sprint task 7)
 
 - [x] 7.1 The archived workflow-fixes proposal states the final rules [sprint 7] (test: sh tools/workflow_test.sh deferred-fixes-proposal)
+
+## 8. Review round 1.1
+
+- [ ] 8.1 Guard still allows swapping tmp/.deliver-NAME, the ancestor of the refused directories (finding: Guard still allows swapping tmp/.deliver-NAME, the ancestor of the refused directories) [review] (test: sh tools/deferred_test.sh guard-tmp-ancestor)
+- [ ] 8.2 span_text prints "0 min" for ages from 59.95 to 59.99 seconds (finding: span_text prints "0 min" for ages from 59.95 to 59.99 seconds) [review] (test: make test-one T=test/drivers_fiber_runner_span.rb)
