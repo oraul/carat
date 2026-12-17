@@ -36,4 +36,4 @@
 
 ## 8. Review round 1.5
 
-- [ ] 8.1 The deferred-budget group fails once the deferred entry it reads is delivered (finding: The deferred-budget group fails once the deferred entry it reads is delivered) [review] (test: sh tools/grep_speed_test.sh closed-change)
+- [x] 8.1 The deferred-budget group fails once the deferred entry it reads is delivered (finding: The deferred-budget group fails once the deferred entry it reads is delivered) [review] (test: sh tools/grep_speed_test.sh closed-change)
