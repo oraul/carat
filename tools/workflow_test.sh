@@ -4003,8 +4003,9 @@ group_plans_into_oneshot() {
 # queue_pins: the line count of a queue at main 33cf1625, the numbers of its lines
 # that cited a sprint file, and the md5 of its other lines (read from 33cf1625 when
 # taken; CI's checkout of two commits may hold no such commit). The file at main
-# 79412b66 holds one bullet more (tools-test-speed's planning, #419); queue_untouched
-# reads the file without it, so the pin of docs/queue-feature.md stays the 33cf1625 one.
+# 79412b66 holds two bullets more (tools-test-speed's planning, #419, and
+# spinel-bump-four's, #432); queue_untouched reads the file without them, so the pin
+# of docs/queue-feature.md stays the 33cf1625 one.
 queue_pins() {
   case $1 in
     queue-feature.md) echo '40|7 13 14 15 16 25 26 27 28 29 33 34 35 36 37 38|80ae60b696a7244acaa54446189f7a1e' ;;
@@ -4047,11 +4048,11 @@ group_plans_into_queue_feature() {
   queue_group queue-feature.md 6976 features deferred mermaid-diagrams backlog-sweep-two backlog-sweep-four backlog-sweep-five backlog-sweep-seven glass-warm-motion backlog-sweep-eight containers-log-view containers-log-grep spinel-bump-three
 }
 
-# The pin of docs/queue-feature.md counts the file at main 79412b66 less the line
-# queue_untouched drops, the Tools test speed bullet main's own fix filters out: 40 lines.
+# The pin of docs/queue-feature.md counts the file at main 79412b66 less the lines
+# queue_untouched drops, the Tools test speed and Spinel bump four bullets: 40 lines.
 group_plans_into_queue_pin() {
-  expect "plans-into-queue-pin: the pin of the feature queue is the file at main 79412b66 less its Tools test speed bullet, 40 lines" 0 '^40$' queue_pin_lines queue-feature.md
-  expect "plans-into-queue-pin: the feature queue read without that bullet keeps the pin" 0 '^same 0$' queue_untouched queue-feature.md
+  expect "plans-into-queue-pin: the pin of the feature queue is the file at main 79412b66 less its Tools test speed and Spinel bump four bullets, 40 lines" 0 '^40$' queue_pin_lines queue-feature.md
+  expect "plans-into-queue-pin: the feature queue read without its Tools test speed and Spinel bump four bullets keeps the pin" 0 '^same 0$' queue_untouched queue-feature.md
   expect "plans-into-queue-pin: the comments and the names say both dropped bullets" 0 '^ok$' sh -c 'f="$1/workflow_test.sh"; a=$(awk "/^# The pin of docs\/queue-feature[.]md/,/^}/" "$f" | grep -c "Spinel bump ""four"); b=$(awk "/^# queue_pins:/,/^queue_pins[(][)]/" "$f" | grep -c "spinel-bump-""four"); test "$a" = 3 && test "$b" = 1 && echo ok' _ "$here"
 }
 
