@@ -19,6 +19,7 @@ module Carat
       # @rbs @failure: String
       # @rbs @report: String
       # @rbs @cleared: Integer
+      # @rbs @now: Float
 
       # The timeout of each tick, in order.
       attr_reader :ticks #: Array[Float]
@@ -32,8 +33,6 @@ module Carat
       # The tasks that wait for a tick, in submission order, as a test reads
       # what the code under test submitted.
       attr_reader :queued #: Array[Domain::AsyncTask]
-      # The time a task submitted now is stamped with; a test sets it.
-      attr_accessor :now #: Float
       # How many times clear_report was asked.
       attr_reader :cleared #: Integer
 
@@ -52,6 +51,16 @@ module Carat
         @report = ""
         @cleared = 0
         @now = 0.0
+      end
+
+      # The time a task submitted from now on is stamped with; a test sets
+      # it. Not a writer called now=, a name BufferFeed holds: every compile
+      # that holds the name compiled this one, whose parameter no call of the
+      # compile bound (docs/spinel-notes.md).
+      #: (Float) -> void
+      def stamp_at(time)
+        @now = time
+        nil
       end
 
       #: (Domain::AsyncTask) -> Integer
