@@ -59,6 +59,7 @@ require_relative "../drivers_fiber_runner_names"
 require_relative "../drivers_fiber_runner_script_error"
 require_relative "../drivers_process_runner"
 require_relative "../drivers_program_job_long"
+require_relative "../drivers_socket_channel_full"
 require_relative "../drivers_socket_probe"
 require_relative "../editor_cmdline"
 require_relative "../editor_colorscheme"
@@ -173,6 +174,7 @@ module RunnerShard3
     when "drivers_fiber_runner_script_error" then DriversFiberRunnerScriptErrorTest.main
     when "drivers_process_runner" then DriversProcessRunnerTest.main
     when "drivers_program_job_long" then DriversProgramJobLongTest.main
+    when "drivers_socket_channel_full" then DriversSocketChannelFullTest.main
     when "drivers_socket_probe" then DriversSocketProbeTest.main
     when "editor_cmdline" then EditorCmdlineTest.main
     when "editor_colorscheme" then EditorColorschemeTest.main
