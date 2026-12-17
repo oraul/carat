@@ -89,6 +89,7 @@ require_relative "../editor_line_commands"
 require_relative "../editor_modal_finder_place"
 require_relative "../editor_operators"
 require_relative "../editor_palette_filter_allocs"
+require_relative "../editor_palette_filter_least"
 require_relative "../editor_palette_keys_once"
 require_relative "../editor_popup_blame_border"
 require_relative "../editor_repeat"
@@ -204,6 +205,7 @@ module RunnerShard4
     when "editor_modal_finder_place" then EditorModalFinderPlaceTest.main
     when "editor_operators" then EditorOperatorsTest.main
     when "editor_palette_filter_allocs" then EditorPaletteFilterAllocsTest.main
+    when "editor_palette_filter_least" then EditorPaletteFilterLeastTest.main
     when "editor_palette_keys_once" then EditorPaletteKeysOnceTest.main
     when "editor_popup_blame_border" then EditorPopupBlameBorderTest.main
     when "editor_repeat" then EditorRepeatTest.main

@@ -67,3 +67,7 @@
 ## 13. CI of the pull request
 
 - [x] 13.1 The palette scenario allocates no more per key than main, the filter keeping each name without its colons (test: make test-one T=test/editor_palette_filter_allocs.rb)
+
+## 14. Review round 3.1
+
+- [ ] 14.1 least returns 1 million when every try is spoiled, so the allocation check passes with no measurement (finding: least returns 1 million when every try is spoiled, so the allocation check passes with no measurement) [review] (test: make test-one T=test/editor_palette_filter_least.rb)
