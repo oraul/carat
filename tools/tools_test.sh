@@ -3653,6 +3653,7 @@ expect "deferred: the tasks-docs group passes" 0 "^ok   deferred: tasks-docs$" s
 expect "deferred: the controller-tasks-opened group passes" 0 "^ok   deferred: controller-tasks-opened$" sh "$here/deferred_test.sh" controller-tasks-opened
 expect "deferred: the tasks-test-pertask group passes" 0 "^ok   deferred: tasks-test-pertask$" sh "$here/deferred_test.sh" tasks-test-pertask
 expect "deferred: the concurrency-clause group passes" 0 "^ok   deferred: concurrency-clause$" sh "$here/deferred_test.sh" concurrency-clause
+expect "deferred: the fiber-comments group passes" 0 "^ok   deferred: fiber-comments$" sh "$here/deferred_test.sh" fiber-comments
 
 settle_pool
 if [ -n "$only" ]; then

@@ -4,7 +4,7 @@
 # the docs the change edits. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/deferred_test.sh [GROUP...]   with no group, every group runs;
 # groups: guard-message-parents, guard-message-docs, guard-tmp-ancestor, tasks-docs, controller-tasks-opened, tasks-test-pertask,
-# concurrency-clause
+# concurrency-clause, fiber-comments
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -190,7 +190,18 @@ group_concurrency_clause() {
   check "concurrency-clause: the design counts four shortened phrases" 0 '^ok$' has "$d" 'by shortening four phrases of rationale'
 }
 
-groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs controller-tasks-opened tasks-test-pertask concurrency-clause}
+# The header comments of the fiber runner and its task keep the wrap of their
+# neighbours: none past 83 columns (the widest neighbour), the task's past 80.
+group_fiber_comments() {
+  for f in fiber_task fiber_runner; do
+    limit=83
+    [ "$f" = fiber_task ] && limit=80
+    wide=$(awk -v n="$limit" '/^ *#/ && length($0) > n { c++ } END { print c + 0 }' "$root/carat/drivers/$f.rb")
+    check "fiber-comments: no comment of carat/drivers/$f.rb is wider than $limit columns ($wide are)" 0 '^ok$' sh -c "[ $wide -eq 0 ] && echo ok"
+  done
+}
+
+groups=${*:-guard-message-parents guard-message-docs guard-tmp-ancestor tasks-docs controller-tasks-opened tasks-test-pertask concurrency-clause fiber-comments}
 for g in $groups; do
   case $g in
     guard-message-parents) group_guard_message_parents ;;
@@ -200,6 +211,7 @@ for g in $groups; do
     controller-tasks-opened) group_controller_tasks_opened ;;
     tasks-test-pertask) group_tasks_test_pertask ;;
     concurrency-clause) group_concurrency_clause ;;
+    fiber-comments) group_fiber_comments ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
