@@ -41,6 +41,7 @@ module DocsActionKindsReviewTest
   #: () -> void
   def self.main
     t = Carat::Testing.new("docs_action_kinds_review")
+    t.assert_equal(["openspec/changes/use-case-readers-commands/design.md", "openspec/changes/archive/2026-12-17-use-case-readers-commands/design.md"], [design_path(true), design_path(false)], "the design is read where the change lives, open or archived")
     design = File.read("openspec/changes/use-case-readers-commands/design.md")
     line = line_with(design, "**ActionHandler (task 1.2).**")
     kinds = asked_kinds(File.read("carat/use_cases/actions/action_table.rb"))
