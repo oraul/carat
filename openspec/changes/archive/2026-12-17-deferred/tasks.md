@@ -58,3 +58,8 @@
 ## 11. Review round 1.3
 
 - [x] 11.1 use_cases_ex_tasks fails at the head: its second failure now comes from another task (finding: use_cases_ex_tasks fails at the head: its second failure now comes from another task) [review] (test: sh tools/deferred_test.sh tasks-test-pertask)
+
+## 12. Review round 1.4
+
+- [ ] 12.1 Concurrency paragraph loses the MainLoop clause beyond the three trims the design names (finding: Concurrency paragraph loses the MainLoop clause beyond the three trims the design names) [review] (test: sh tools/deferred_test.sh concurrency-clause)
+- [ ] 12.2 Header comments rewrapped badly in fiber_task.rb and fiber_runner.rb (finding: Header comments rewrapped badly in fiber_task.rb and fiber_runner.rb) [review] (test: sh tools/deferred_test.sh fiber-comments)
