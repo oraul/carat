@@ -105,6 +105,12 @@ module Carat
         nil
       end
 
+      # False: the double parks nothing, so a write that would wait gives up.
+      #: () -> bool
+      def in_task?
+        false
+      end
+
       #: (IO) -> String
       def read_all(io)
         ""

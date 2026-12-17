@@ -169,6 +169,12 @@ module Carat
         nil
       end
 
+      # Whether a task of the runner is running, the caller.
+      #: () -> bool
+      def in_task?
+        @current > 0
+      end
+
       # Reads READ_CHUNK bytes at a time and passes after each, so a source
       # that is always readable still lets the loop turn.
       #: (IO) -> String

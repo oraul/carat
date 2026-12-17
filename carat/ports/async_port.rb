@@ -53,10 +53,18 @@ module Carat
 
       # Parks the task until the handle can be written, so a write to a full
       # socket waits without a turn of the loop per try; called outside a
-      # task it returns at once.
+      # task (see in_task?) it returns at once.
       #: (IO) -> void
       def wait_writable(io)
         raise NotImplementedError, "AsyncPort#wait_writable"
+      end
+
+      # Returns whether the caller is a task of the port, which can park; a
+      # caller outside one cannot, and a wait it asks for returns at once, so
+      # it gives up instead of spinning.
+      #: () -> bool
+      def in_task?
+        raise NotImplementedError, "AsyncPort#in_task?"
       end
 
       # Reads the handle to its end without blocking, parking while nothing
