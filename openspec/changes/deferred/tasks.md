@@ -33,7 +33,7 @@
 - [x] 6.1 The runner keeps the last 5 failures and the session's slowest step, drops the overrun count with its tests, and keeps the per-tick overrun [sprint 6] (test: make test-one T=test/drivers_fiber_runner_slowest.rb)
 - [x] 6.2 AsyncPort#report answers the listing of failures, running tasks, and slowest step on demand, the idle work never listed [sprint 6] (test: make test-one T=test/drivers_fiber_runner_report.rb)
 - [x] 6.3 :tasks and :tasks clear show the report as a listing and are wired in the assembly [sprint 6] (test: make test-one T=test/use_cases_ex_tasks.rb)
-- [ ] 6.4 docs/design.md, docs/architecture.md, and docs/compatibility.md state the background tasks rule, the port rows, and the :tasks row [sprint 6] (test: sh tools/deferred_test.sh tasks-docs)
+- [x] 6.4 docs/design.md, docs/architecture.md, and docs/compatibility.md state the background tasks rule, the port rows, and the :tasks row [sprint 6] (test: sh tools/deferred_test.sh tasks-docs)
 
 ## 7. The archived proposal (sprint task 7)
 
