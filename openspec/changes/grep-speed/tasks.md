@@ -32,4 +32,4 @@
 
 ## 7. Review round 1.4
 
-- [ ] 7.1 A deferred entry still names grep's allocation budget as 1100 (finding: A deferred entry still names grep's allocation budget as 1100) [review] (test: sh tools/grep_speed_test.sh deferred-budget)
+- [x] 7.1 A deferred entry still names grep's allocation budget as 1100 (finding: A deferred entry still names grep's allocation budget as 1100) [review] (test: sh tools/grep_speed_test.sh deferred-budget)
