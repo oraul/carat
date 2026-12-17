@@ -4,8 +4,10 @@ module Carat
   module Drivers
     # A task the fiber runner holds: its id, the fiber that runs it, whether
     # it is ready to run, parked on a handle to read (for good, or until a
-    # time) or to write, or asleep until a time, and the handle or the time, whether its fiber ran once, and the time it was submitted; a task submitted
-    # through the port holds its job and, once its run ended, the result.
+    # time) or to write, or asleep until a time, and the handle or the time,
+    # whether its fiber ran once, and the time it was submitted; a task
+    # submitted through the port holds its job and, once its run ended, the
+    # result.
     class FiberTask < Struct.new(:id, :fiber, :state, :io, :wake_at, :job, :result, :finished, :started, :since, keyword_init: true)
       # @rbs @id: Integer
       # @rbs @fiber: Fiber
