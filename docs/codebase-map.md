@@ -1736,6 +1736,7 @@ Rules: CLAUDE.md Hard rules and docs/conventions.md Commands.
 - `tools/commit_subject_guard_test.sh`
 - `tools/compile_review_test.sh`
 - `tools/compile_root_cause_test.sh`
+- `tools/deferred_test.sh`
 - `tools/git_tools_docs_test.sh`
 - `tools/glass_warm_docs_test.sh`
 - `tools/glass_warm_floats_test.sh`
