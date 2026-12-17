@@ -3640,7 +3640,7 @@ group_plan_deferred_move() {
   # PIN is the line of the From line of the 30th entry (the row below says so):
   # a line added inside the first 30 entries moves it, a line the planner
   # appends after them does not.
-  pin=413
+  pin=420
   # The planner appends entries to the end, so the pins read the first PIN lines, the 30 entries the move carried, up to the From line of the 30th.
   expect "plan-deferred-move: its first $pin lines hold its 30 entries" 0 '^30$' sh -c 'head -n "$2" "$1" | grep -c "^## "' _ "$d" "$pin"
   expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'head -n "$2" "$1" | grep "^## " | md5sum | cut -d" " -f1' _ "$d" "$pin"
