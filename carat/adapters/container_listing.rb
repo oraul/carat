@@ -151,10 +151,12 @@ module Carat
         nil
       end
 
-      # A list whose run raised says so.
-      #: () -> void
+      # A list whose run raised says so, in its own failure: true, so the
+      # port raises no notice.
+      #: () -> bool
       def crashed
         @failure = "the list failed"
+        true
       end
 
       private

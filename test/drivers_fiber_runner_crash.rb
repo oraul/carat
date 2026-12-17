@@ -34,9 +34,10 @@ module DriversFiberRunnerCrashTest
       @log << "abandon"
     end
 
-    #: () -> void
+    #: () -> bool
     def crashed
       @log << "crashed"
+      false
     end
   end
 

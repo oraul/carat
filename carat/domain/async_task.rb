@@ -35,9 +35,13 @@ module Carat
       end
 
       # Tells the task its run raised, after abandon and before apply takes
-      # an empty result, so it can say why it failed. Nothing by default.
-      #: () -> void
+      # an empty result, so it can say why it failed, and answers whether
+      # its owner now tells the user (a plugin is told, a list shows its
+      # failure): the port raises no notice for a task that did. False by
+      # default, nobody told.
+      #: () -> bool
       def crashed
+        false
       end
 
       # Who the task works for: "editor" for the editor's own work, a plugin's

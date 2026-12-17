@@ -264,23 +264,28 @@ module Carat
       # The task that is running raised: counted, and the tick applies an
       # empty result; unless it cancelled itself first, its job abandons what
       # it holds and learns it crashed, neither of them able to keep the
-      # other, or the result, from happening.
+      # other, or the result, from happening. The failure is kept for
+      # take_failure unless the job answers that its owner told the user.
       #: (Domain::AsyncTask, String) -> void
       def ended_by_raise(job, reason)
         @failures += 1
-        note_failure(job.label, reason)
         finish("")
-        return if @tasks[@at].cancelled?
+        if @tasks[@at].cancelled?
+          note_failure(job.label, reason)
+          return
+        end
         begin
           job.abandon
         rescue StandardError, ScriptError, SystemStackError
           @failures += 1
         end
+        told = false
         begin
-          job.crashed
+          told = job.crashed
         rescue StandardError, ScriptError, SystemStackError
           @failures += 1
         end
+        note_failure(job.label, reason) unless told
         nil
       end
 

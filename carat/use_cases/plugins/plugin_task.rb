@@ -75,11 +75,12 @@ module Carat
         @read.abandon
       end
 
-      # The run raised: the plugin is told the task failed.
-      #: () -> void
+      # The run raised: the plugin is told the task failed, so the user
+      # needs no notice from the port: true.
+      #: () -> bool
       def crashed
         @failure = "the task failed"
-        nil
+        true
       end
 
       private
