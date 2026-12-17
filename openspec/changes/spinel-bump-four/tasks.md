@@ -16,7 +16,7 @@ SPINEL_REF stays at 22c7b3d3 until 1.5 holds. The gate is measured with the tool
 
 ## 2. The slot where a ProgramJob and an AsyncTask meet
 
-- [ ] 2.1 Find at the new pin, with make widen-origins and make build, the slot where a ProgramJob and an AsyncTask meet, and record in this design the slot, its file and line, and the lines the widen guard printed there; where the pin no longer widens it, record what make widen-origins prints there and say so, naming the pin [sprint 5] (test: sh tools/spinel_pin_test.sh program-job-slot)
+- [x] 2.1 Find at the new pin, with make widen-origins and make build, the slot where a ProgramJob and an AsyncTask meet, and record in this design the slot, its file and line, and the lines the widen guard printed there; where the pin no longer widens it, record what make widen-origins prints there and say so, naming the pin [sprint 5] (test: sh tools/spinel_pin_test.sh program-job-slot)
 
 ## 3. What else the pin breaks and its figures
 
