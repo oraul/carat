@@ -3,7 +3,7 @@
 # refuses of the directories above the merger's message file, and the lines of
 # the docs the change edits. tools/tools_test.sh runs every group as a case.
 # Usage: sh tools/deferred_test.sh [GROUP...]   with no group, every group runs;
-# groups: guard-message-parents, guard-message-docs
+# groups: guard-message-parents, guard-message-docs, tasks-docs
 # Run from anywhere; paths come from this file's place.
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -82,11 +82,41 @@ group_guard_message_docs() {
   check "guard-message-docs: the guard header names the parent directories" 0 '^ok$' has "$here/agent_guard.sh" 'nor build/workflow/NAME,'
 }
 
-groups=${*:-guard-message-parents guard-message-docs}
+# in_section FILE HEADING TEXT: the section of FILE under the heading (a
+# line "## HEADING") holds TEXT, a fixed string.
+in_section() {
+  awk -v head="## $2" '$0 == head { on = 1; next } /^## / { on = 0 } on' "$1" | grep -q -F -- "$3" && echo ok
+}
+
+# after_line FILE LINE-PREFIX NEXT-PREFIX: the line of FILE that starts with
+# NEXT-PREFIX follows directly the line that starts with LINE-PREFIX.
+after_line() {
+  awk -v a="$2" -v b="$3" 'index($0, a) == 1 { seen = NR } seen && NR == seen + 1 && index($0, b) == 1 { found = 1 } END { if (found) print "ok" }' "$1"
+}
+
+group_tasks_docs() {
+  d="$root/docs/design.md"
+  check "tasks-docs: design.md puts the background tasks rule after Messages and prompts" 0 '^ok$' after_line "$d" '- Messages and prompts.' '- Background tasks. Nothing in the chrome counts them.'
+  check "tasks-docs: design.md names the failure notification and its label rule" 0 '^ok$' has "$d" 'A background task that fails raises one error notification, `<task> failed: <first line of the reason>` (`A background task failed: ...` when it has no label)'
+  check "tasks-docs: design.md says it is raised once until :tasks is opened" 0 '^ok$' has "$d" 'once per task until `:tasks` is opened and never twice with the same text; it is kept in `:messages`'
+  check "tasks-docs: design.md says a task that tells the user itself raises none" 0 '^ok$' has "$d" 'a task whose own surface already reports its failure (a plugin task, the container list) raises none'
+  check "tasks-docs: design.md describes the :tasks listing" 0 '^ok$' has "$d" '`:tasks` lists the background work as a listing like `:messages`'
+  check "tasks-docs: design.md says the idle work is never listed and nothing reads No background tasks" 0 '^ok$' has "$d" 'the editor'"'"'s idle work is never listed as running; an empty section is left out, and nothing at all reads `No background tasks` on the message row'
+  check "tasks-docs: design.md says :tasks clear forgets the failures and the slowest step" 0 '^ok$' has "$d" '`:tasks clear` forgets the failures and the slowest step'
+  a="$root/docs/architecture.md"
+  check "tasks-docs: the AsyncPort row names take_failure, report, and clear_report" 0 '^ok$' has "$a" '`take_failure`, `report`, `clear_report`, `overrun`'
+  check "tasks-docs: the Concurrency section has the bullet on the failure and the report" 0 '^ok$' in_section "$a" Concurrency '- review: a failed task is told once and counted nowhere in the chrome'
+  check "tasks-docs: the Concurrency bullet says the report is built only on demand" 0 '^ok$' in_section "$a" Concurrency 'and `report` builds the listing of `:tasks` only when it is asked'
+  c="$root/docs/compatibility.md"
+  check "tasks-docs: compatibility.md has the :tasks row" 0 '^ok$' has "$c" '| `:tasks`, `:tasks clear` | Show the background tasks'
+}
+
+groups=${*:-guard-message-parents guard-message-docs tasks-docs}
 for g in $groups; do
   case $g in
     guard-message-parents) group_guard_message_parents ;;
     guard-message-docs) group_guard_message_docs ;;
+    tasks-docs) group_tasks_docs ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
