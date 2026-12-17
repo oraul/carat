@@ -1,0 +1,57 @@
+# Design
+
+## Context
+
+Part 2 of 4 of use-case-readers. The user decided on 2026-12-14 that no use case keeps an `attr_reader` or `attr_accessor`, public or private ("And remove all attr reader and set them as instance variable please", "All in use cases"), and that concerns wait ("We need to think on concern... but for now only the uses cases change them..."). Part 1 (use-case-readers-commands, #429) set the form this part follows: a holder keeps its collaborators in typed instance variables (`# @rbs @name: Type`), `EditorAssembly` records each shared object in the `WiringLedger` right after the holder's construction, `test/adapters_assembly.rb` reads it with `held` and compares it with `equal?`, and the holder's directory joins `READERLESS_DIRS` of `test/lint.rb`, whose `reader_problems` now refuses a reader after `private` too. This part is `carat/use_cases/plugins/`.
+
+Counted at main 3fa6747d (Spinel pin 22c7b3d3, after rbs-escapes #425, the bump #427, grep-speed #428, and part 1): 56 readers and accessors in 13 files of the directory, the plan's count: 16 in `plugin_host.rb`, 8 in `window_requests.rb`, 6 in `ui_requests.rb`, 5 in `plugin_registry.rb`, 5 in `plugin_task.rb` (4 readers and the `task_id` accessor), 4 in `buffer_requests.rb`, 3 each in `file_requests.rb` and `plugin_events.rb`, 2 in `plugin_syntax.rb`, and 1 each in `program_read.rb`, `commit_listener.rb` (an accessor), `container_answer.rb`, and `container_log_view.rb`. Part 1 changed `plugin_host.rb` (three path use cases by keyword) and `editor_assembly.rb` only; the plan's sites in the other files hold at their lines. The reads by another class in production code are the plan's: `@plugins.syntax` twice in the assembly, `@file_requests.files` in `PluginHost#prepare_all` and `@programs.files` in `GitRequests#mark_changed`, `@events.buffers` in `GitRequests#mark_changed`, `@read.failure` in `PluginTask`, `plugin_name` and `task_id` (read 8 times, written once) by `PluginTasks` and `TaskRequests`, `job_id` of `CommitListener` (2 writes, 2 reads) by `GitRequests`, `job_id` of `ContainerAnswer` (2 reads) and of `ContainerLogView` (4 reads) by `ContainerRequests`. The test files read the readers too; the task that removes a reader rewrites those reads in the same commit pair.
+
+## Goals / Non-Goals
+
+Goals: no `attr_reader` or `attr_accessor` in `carat/use_cases/plugins/`; every holder the guard checks today still checked; a fix for each read by another class, none of them a public method that only answers the variable; `lh` 26.0, `j` 27.0, and `insert` 26.0 allocations (the plan's figures at ab20f4ee; at the pin 22c7b3d3 main allocates 21.0, 22.0, and 24.0) held.
+
+Non-goals: `carat/use_cases/concerns/` (`Guarded` and its registry reader), the concern rules of `test/lint.rb`, `docs/architecture.md`, and `docs/conventions.md`; the language and core use cases (parts 3 and 4); the adapters beyond the assembly's own wiring, the drivers, and the domain. No edit to `tools/`, the workflow, or the Makefile. The counts, ratio, and budgets are never raised.
+
+## Decisions
+
+### Theme 1: the host and its parts (tasks 1.1 to 1.3)
+
+**PluginHost (tasks 1.1 and 1.2).** The host built its registry, router, events, request families, and `PluginSyntax` from the editor's own objects and exposed all of them; nothing outside the guard and the tests read them except the assembly's two reads of `@plugins.syntax`. `EditorAssembly`, the only place that wires the core, builds the parts now, in the order the host built them, right before the host: the `PluginTasks` the registry and the task requests share (a local, no one else holds it), `@registry`, `@router`, `@events`, `@buffer_requests`, `@window_requests`, `@file_requests` (with its `ListTree`), `@ui_requests`, `@task_requests`, `@git_requests`, `@container_requests`, then `@registry.hold_work(@container_requests)` and `@syntax = PluginSyntax.new(registry: @registry)`. The assembly keeps each part, but the router, in an adapters reader of its own (`registry`, `events`, `buffer_requests`, `window_requests`, `file_requests`, `ui_requests`, `task_requests`, `git_requests`, `container_requests`, `syntax`), and the three path use cases it builds for the host in readers too (`make_path`, `rename_path`, `delete_path`); the tests read those. The router has no reader: no test reads it and the guard never checked it. `PluginHost.new` takes `plugin_ui:`, `registry:`, `router:`, `events:`, and the seven request families, each stored as `@name = name` with a `# @rbs` line; it holds no `state`, `probe_path`, `make_path`, `rename_path`, or `delete_path` of its own any more, since it read none of them (nothing in `PluginHost` reads `@state` or `@probe_path`; `follow_prompt` takes the state it is called with). `HighlightView` and `FormatDocs` take `@syntax`, the assembly's own variable, in place of `@plugins.syntax`. The guard rows that read `host.state` and `host.probe_path` go with the two variables the host never used: the objects they stood for are still checked in every part that does hold them (the `state` rows of the registry, events, buffer, window, and UI requests; the `probe_path` rows of the path use cases and of `FileRequests`). The other guard rows keep their label and move from `host.part.reader` to `a.part.reader` (task 1.1, the parts still hold their readers) and to `w.held("part", "slot")` as each part loses them (tasks 2.x, 3.x, and 4.1); the host's own rows (`plugin_ui`, and the seven request families and the registry, router, and events it holds) read `w.held("plugins", slot)`. The tests that build a host without the assembly (`test/use_cases_plugins.rb`, `test/use_cases_ex.rb`) take a `Carat::Doubles::PluginParts`, a double in `carat/doubles/` that builds the same parts from the same objects and holds them in readers, so each of those tests reads a part as the assembly's tests read `a.window_requests`. Alternative: the host keeps building its parts and exposes them through a method per part; rejected, a reader by another name. Alternative: a `PluginParts` use case builds them for both; rejected, a record of readers in the use-case layer is what the user asked to remove.
+
+Task 1.1 moves the construction and adds the assembly's readers and the guard rows that read them, the host still keeping its readers (typed from the keywords it now takes); task 1.2 lists `carat/use_cases/plugins/plugin_host.rb` in `READERLESS_DIRS` first, so `make lint` fails on its 16 readers, then removes them and the host's own variables the host never read, records the host's parts in the ledger, and rewrites every test read (99 in nine test files, 21 in the guard) to the assembly's readers.
+
+**PluginSyntax (task 1.3).** `registry` becomes a private method answering `@registry` with the comment "The concern's reader." and its `#: () -> PluginRegistry` signature, as `PluginEvents` and `PluginRouter` have; `tokens` becomes `# @rbs @tokens: Array[Integer]`, read by no other class. `Guarded`, the other concerns, and the concern rules of `test/lint.rb` are unchanged. `carat/use_cases/plugins/plugin_syntax.rb` joins `READERLESS_DIRS` as a file path first, and the guard row of the registry reads `w.held("syntax", "registry")`.
+
+### Theme 2: reads by the request families (tasks 2.1 to 2.3)
+
+**FileRequests (task 2.1).** `PluginHost#prepare_all` decided trust from `@file_requests.files`: the host takes the `Ports::FilePort` by keyword (`files:`, stored `@files = files`, recorded in the ledger as `plugins.files`) and reads `@files.cwd` and `@files.home`. `GitRequests#mark_changed` read `@programs.files.cwd`: it takes the one `Ports::FilePort` by keyword too (`files:`) and reads `@files.cwd`. The 3 readers of `FileRequests` (`files`, `probe_path`, `processes`) become `# @rbs` lines, read by no other class after that; the test that read `requests.files` reaches the port through the harness's `files`.
+
+**PluginEvents (task 2.2).** `GitRequests` takes the one `Domain::BufferList` by keyword (`buffers:`) and reads `@buffers` in place of `@events.buffers`; the 3 readers of `PluginEvents` (`state`, `buffers`, `tabs`) become `# @rbs` lines.
+
+**ProgramRead (task 2.3).** `PluginTask#program` read the reason the last read failed right after the read. `ProgramRead#read` takes the task as a `ReadNote` the task defines for it (the task's own `failed(why)` receives the reason as the read ends), so the task is told once, in the one call, and `ProgramRead` keeps its reason in `@failure`. The tests that read `read.failure` ask what the task reports through the plugin's task result.
+
+### Theme 3: reads by the job holders (tasks 3.1 to 3.4)
+
+**PluginTask (task 3.1).** `PluginTasks` and `TaskRequests` asked a task for its owner, its id, and its failure. The task answers `owned_by?(owner)`, `matches?(id, owner)` (an id and an owner), `numbered(id)` (given once, by `hold_job`), `cancelled_on(port)` (the task cancels itself on the port it is handed), and `report_to(router, text)` (the task reports its result to the router, with its owner, id, and failure). `kind` and `milliseconds` are read by no other class and become `# @rbs` lines with the rest. `task_id` is no accessor any more: `numbered` writes it once.
+
+**CommitListener (task 3.2).** The listener is given its job id once (`numbered(id)`) and answers `runs?(id, name)`, whether it is the running job with that id for that owner; `GitRequests#cancel` and `#transport?` ask that. `@job_id` has a `# @rbs @job_id: Integer` line.
+
+**ContainerAnswer and ContainerLogView (tasks 3.3 and 3.4).** Each answers `runs?(id, name)` (an unfinished job of the owner with the id) and `cancel_on(tasks)` (cancels its job on the port it is handed); the log view also answers `logs_response` (the response of a log request already running, built from its id and buffer). `ContainerRequests` asks those in place of `job_id`.
+
+### Theme 4: the directory (task 4.1)
+
+The four holders left (`BufferRequests`, `PluginRegistry`, `UiRequests`, `WindowRequests`, 23 readers) become `# @rbs @name: Type` lines, `carat/use_cases/plugins/` takes the place of the file paths in `READERLESS_DIRS`, every shared object of each holder the assembly keeps in a reader is recorded after its construction, the guard reads it with `held`, and every holder the guard checks today stays checked. A read by another class found on the way gets its own fix here.
+
+## Edge cases
+
+No behavior changes: the readers were read only by the guard and the tests, apart from the sites above, which keep their results. A plugin outside a trusted root still runs no program, a cancel of another plugin's or a finished job is still refused, and a raising plugin is still disabled by the guard.
+
+## Risks / Trade-offs
+
+- The ledger grows by one record per shared object of the directory, written once at start, never on a key.
+- The assembly gains 13 readers (the parts and the path use cases), one line each, and the double `PluginParts` repeats the host's wiring for the tests that do not build the assembly.
+- A test that read a removed reader is rewritten in the same pair of commits, with its label and assertions kept.
+
+## Measurements
+
+To be written with the last task of the part: Spinel 22c7b3d3, main at 3fa6747d against the branch, `make build`, `dev-build`, `test-build`, `bench-budget`, and `metrics` on each side, analysis time and rounds of both compile roots, the binary's size, and time per key, as part 1 did.
