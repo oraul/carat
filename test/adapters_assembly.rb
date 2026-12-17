@@ -100,8 +100,8 @@ module AdaptersAssemblyTest
       ["buffer_requests", host.buffer_requests.state], ["window_requests", host.window_requests.state], ["ui_requests", host.ui_requests.state]
     ]), "the editor state")
     t.assert_equal([], strangers(a.registers, [
-      ["operate", a.operate.registers], ["put_register", a.put_register.registers], ["delete_selection", a.delete_selection.registers],
-      ["yank_selection", a.yank_selection.registers], ["change_selection", a.change_selection.registers], ["put_over_selection", a.put_over_selection.registers],
+      ["operate", a.operate.registers], ["put_register", a.put_register.registers], ["delete_selection", w.held("delete_selection", "registers")],
+      ["yank_selection", w.held("yank_selection", "registers")], ["change_selection", w.held("change_selection", "registers")], ["put_over_selection", w.held("put_over_selection", "registers")],
       ["execute_command_line", a.execute_command_line.registers], ["leave_insert", a.repeat_last.leave_insert.registers], ["substitute_lines", w.held("substitute_lines", "registers")],
       ["global_command", w.held("global_command", "registers")], ["delete_lines", a.delete_lines.registers], ["find_match", w.held("find_match", "registers")]
     ]), "the registers")
