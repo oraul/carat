@@ -12,7 +12,7 @@ SPINEL_REF stays at 22c7b3d3 until 1.5 holds. The gate is measured with the tool
 - [x] 1.4 Lower the rows of tools/escape_budget.txt to the figures at the new pin where they fall, never raise one [sprint 1] (test: sh tools/spinel_pin_test.sh escape-rows)
 - [x] 1.5 Gate the bump: make analysis-budget and make metrics-compare pass at the new pin with their bounds as they stand, and every verify step takes 600 s or less, the figures in this design with the pin they were measured at; else SPINEL_REF stays at 22c7b3d3, docs/deferred.md gets the regression with its figures at both pins, and the run stops to ask the user [sprint 1] (test: sh tools/spinel_pin_test.sh gate)
 - [x] 1.6 Pin SPINEL_REF at the commit 1.1 records, only after 1.5 holds, and move the pin test and its tools_test rows to the new and old pins [sprint 1] (test: sh tools/spinel_pin_test.sh pin)
-- [ ] 1.7 Confirm at the new pin that Spinel's header generator is unchanged, so make spinel-header leaves the vendored header as it is, and say so in the comment of the ported generator [sprint 1] (test: sh tools/spinel_pin_test.sh header)
+- [x] 1.7 Confirm at the new pin that Spinel's header generator is unchanged, so make spinel-header leaves the vendored header as it is, and say so in the comment of the ported generator [sprint 1] (test: sh tools/spinel_pin_test.sh header)
 
 ## 2. The slot where a ProgramJob and an AsyncTask meet
 
