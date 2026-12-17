@@ -63,3 +63,7 @@
 
 - [x] 12.1 Concurrency paragraph loses the MainLoop clause beyond the three trims the design names (finding: Concurrency paragraph loses the MainLoop clause beyond the three trims the design names) [review] (test: sh tools/deferred_test.sh concurrency-clause)
 - [x] 12.2 Header comments rewrapped badly in fiber_task.rb and fiber_runner.rb (finding: Header comments rewrapped badly in fiber_task.rb and fiber_runner.rb) [review] (test: sh tools/deferred_test.sh fiber-comments)
+
+## 13. CI of the pull request
+
+- [ ] 13.1 The palette scenario allocates no more per key than main, the filter keeping each name without its colons (test: make test-one T=test/editor_palette_filter_allocs.rb)

@@ -1283,6 +1283,7 @@ Rules: docs/conventions.md Testing.
 - `test/plugins_dockerfile_tokens.rb`
 - `test/plugins_dockerfile_state.rb`
 - `test/editor_dockerfile.rb`
+- `test/editor_palette_filter_allocs.rb`
 
 ### Plugin tests
 
