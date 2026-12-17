@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds when-const support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -765,6 +765,50 @@ group_workarounds() {
   done
 }
 
+# group_when_const: the `when CONST` pitfall is gone at the new pin, so
+# Mode.visual_kind is a case on the constants again, with no comment that
+# calls the case a miscompilation; the note of docs/spinel-notes.md says it is
+# a fact now, and the backlog entry of the versioned entries no longer names
+# the case constants or Mode.visual_kind.
+group_when_const() {
+  mode=carat/domain/mode.rb
+  body=$(awk '/def self[.]visual_kind/ { p = 1 } p { print } p && /^      end$/ { exit }' "$mode" 2> /dev/null)
+  if [ -z "$body" ]; then
+    echo "fail: $mode holds no Mode.visual_kind"
+    fail=1
+  else
+    for want in 'case mode' 'when VISUAL then' 'when VISUAL_LINE then' 'when VISUAL_BLOCK then'; do
+      case $body in
+        *"$want"*) ;;
+        *) echo "fail: Mode.visual_kind of $mode has no: $want"; fail=1 ;;
+      esac
+    done
+    case $body in
+      *"mode == VISUAL"*) echo "fail: Mode.visual_kind of $mode still compares with ==, the workaround of the pitfall gone at $NEW_SHORT"; fail=1 ;;
+    esac
+  fi
+  if grep -q -F -- 'folds `when VISUAL` to false' "$mode" 2> /dev/null; then
+    echo "fail: $mode still says Spinel folds when VISUAL to false"
+    fail=1
+  fi
+  line=$(note_line 'a `when CONST` whose bare name')
+  case $line in
+    "") echo "fail: docs/spinel-notes.md holds no note with: a \`when CONST\` whose bare name"; fail=1 ;;
+    *"which rewrites this note"*) echo "fail: the note of the when CONST pitfall still says the removal will rewrite it"; fail=1 ;;
+    *'`Mode.visual_kind` is a `case`'*) ;;
+    *) echo "fail: the note of the when CONST pitfall does not say: \`Mode.visual_kind\` is a \`case\`"; fail=1 ;;
+  esac
+  entries=docs/backlog/docs/spinel-notes.md.md
+  if ! grep -q -x -F -- '## Spinel f34005bf miscompiles versioned entries' "$entries" 2> /dev/null; then
+    echo "fail: $entries has no entry titled: Spinel f34005bf miscompiles versioned entries"
+    fail=1
+  fi
+  if grep -q -E 'case constants|visual_kind' "$entries" 2> /dev/null; then
+    echo "fail: $entries still names the case constants or visual_kind of the half that is gone"
+    fail=1
+  fi
+}
+
 # group_program_job_slot: the design of the change (spinel-bump-four) holds,
 # under "## The slot of a ProgramJob and an AsyncTask", the pin in full and
 # the finding of make widen-origins and make build at the pin: a line
@@ -1375,7 +1419,7 @@ group_upstream_pin() {
   done
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds when-const support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -1401,6 +1445,7 @@ for g in $groups; do
     sprint-tags) group_sprint_tags ;;
     program-job-slot) group_program_job_slot ;;
     workarounds) group_workarounds ;;
+    when-const) group_when_const ;;
     support-probes) group_support_probes ;;
     adopt-places) group_adopt_places ;;
     bench-signatures) group_bench_signatures ;;

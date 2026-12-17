@@ -2289,6 +2289,50 @@ expect "spinel pin: a directory without the change's tasks fails the sprint-tags
 
 expect "spinel pin: a directory without the change's design fails the workarounds group" 1 '^fail: no design[.]md for the change spinel-bump-four$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 
+# The workarounds group: the design lists each workaround of the notes on a
+# line of its own, removed or kept, with its probe and the pin it was judged at.
+wk_pin=26bc71e318914867f966ed1af0d9c94d7526c007
+wk_keys='Mode.visual_kind|KeyNotation|Config#merge_runs|HandleKey|Utf8.boundary|public_class_method|Position.sure|super()|SPINEL_SLAB_HUGE|Utf8.lower|CompletionPort|AsyncPort#submit|ListTree#listing|ListTree#walk|SmokeEditorTest.plain_run|LineSplice|FakeContainers#keep|DiskFiles#read_open|PluginTasks#hold_job|PluginEntry#attach|Host#stat|CommandContainers#submit|InputController#submit|ReadingRebuild#submit|FakeContainers#submit|Explorer::Tree#lower|line slices|destructured|string returns|lint rules'
+mkdir -p "$work/spinel_wk_ok/openspec/changes/spinel-bump-four" "$work/spinel_wk_nopin/openspec/changes/spinel-bump-four" "$work/spinel_wk_missing/openspec/changes/spinel-bump-four" "$work/spinel_wk_noprobe/openspec/changes/spinel-bump-four"
+for kind in ok nopin missing noprobe; do
+  {
+    printf '# Design\n\n## Workaround judgments\n\nJudged at %s.\n\n' "$wk_pin"
+    printf '%s\n' "$wk_keys" | tr '|' '\n' | while IFS= read -r name; do
+      case $kind:$name in
+        missing:'HandleKey') ;;
+        nopin:'LineSplice') printf -- '- `%s`: kept. The probe: a struct printed 4.\n' "$name" ;;
+        noprobe:'LineSplice') printf -- '- `%s`: kept at 26bc71e3, as it was.\n' "$name" ;;
+        *) printf -- '- `%s`: kept at 26bc71e3. The probe: a reduced program printed 4.\n' "$name" ;;
+      esac
+    done
+  } > "$work/spinel_wk_$kind/openspec/changes/spinel-bump-four/design.md"
+done
+expect "spinel pin: a design judging every workaround at the pin passes the workarounds group" 0 '^ok   spinel pin: workarounds$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_wk_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a workaround with no line fails the workarounds group" 1 '^fail: .* judges no workaround named: HandleKey$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_wk_missing" "$here/spinel_pin_test.sh"
+expect "spinel pin: a judgment that names no pin fails the workarounds group" 1 '^fail: the judgment of LineSplice does not name the pin 26bc71e3$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_wk_nopin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a judgment that names no probe fails the workarounds group" 1 '^fail: the judgment of LineSplice names no probe$' sh -c 'cd "$1" && sh "$2" workarounds' _ "$work/spinel_wk_noprobe" "$here/spinel_pin_test.sh"
+
+# The when-const group: Mode.visual_kind is a case on the constants again, the
+# note of the pitfall is a fact, and the backlog entry keeps the versioned
+# entries alone.
+expect "spinel pin: a directory without Mode fails the when-const group" 1 '^fail: carat/domain/mode[.]rb holds no Mode[.]visual_kind$' sh -c 'cd "$1" && sh "$2" when-const' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_wc_ok/carat/domain" "$work/spinel_wc_chain/carat/domain" "$work/spinel_wc_ok/docs/backlog/docs" "$work/spinel_wc_chain/docs/backlog/docs"
+for kind in ok chain; do
+  if [ "$kind" = ok ]; then
+    printf '      #: (Symbol) -> Symbol\n      def self.visual_kind(mode)\n        case mode\n        when VISUAL then :charwise\n        when VISUAL_LINE then :linewise\n        when VISUAL_BLOCK then :blockwise\n        else :none\n        end\n      end\n' > "$work/spinel_wc_$kind/carat/domain/mode.rb"
+    printf -- '- Gone at 26bc71e3: a `when CONST` whose bare name another scope defines read the wrong constant; `Mode.visual_kind` is a `case` again.\n' > "$work/spinel_wc_$kind/docs/spinel-notes.md"
+    printf '## Spinel f34005bf miscompiles versioned entries\n\n- Where: carat/plugin_api.rb\n' > "$work/spinel_wc_$kind/docs/backlog/docs/spinel-notes.md.md"
+  else
+    printf '      # than a case: Spinel f34005bf folds `when VISUAL` to false\n      def self.visual_kind(mode)\n        return :charwise if mode == VISUAL\n        :none\n      end\n' > "$work/spinel_wc_$kind/carat/domain/mode.rb"
+    printf -- '- Gone at 26bc71e3: a `when CONST` whose bare name another scope defines; the removal which rewrites this note.\n' > "$work/spinel_wc_$kind/docs/spinel-notes.md"
+    printf '## Spinel f34005bf miscompiles versioned entries and case constants\n\n- Where: carat/domain/mode.rb (`visual_kind`)\n' > "$work/spinel_wc_$kind/docs/backlog/docs/spinel-notes.md.md"
+  fi
+done
+expect "spinel pin: a case form, its fact note, and the entry of the versioned entries pass the when-const group" 0 '^ok   spinel pin: when-const$' sh -c 'cd "$1" && sh "$2" when-const' _ "$work/spinel_wc_ok" "$here/spinel_pin_test.sh"
+expect "spinel pin: a visual_kind that still compares with == fails the when-const group" 1 '^fail: Mode[.]visual_kind of carat/domain/mode[.]rb still compares with ==, the workaround of the pitfall gone at 26bc71e3$' sh -c 'cd "$1" && sh "$2" when-const' _ "$work/spinel_wc_chain" "$here/spinel_pin_test.sh"
+expect "spinel pin: a note that still says the removal rewrites it fails the when-const group" 1 '^fail: the note of the when CONST pitfall still says the removal will rewrite it$' sh -c 'cd "$1" && sh "$2" when-const' _ "$work/spinel_wc_chain" "$here/spinel_pin_test.sh"
+expect "spinel pin: an entry that still names the case constants fails the when-const group" 1 '^fail: docs/backlog/docs/spinel-notes[.]md[.]md has no entry titled: Spinel f34005bf miscompiles versioned entries$' sh -c 'cd "$1" && sh "$2" when-const' _ "$work/spinel_wc_chain" "$here/spinel_pin_test.sh"
+
 # The gate group: the design of the change records, under ## The gate, the
 # analysis budget, the metrics comparison, and the seconds of every verify
 # step at one commit, and a verdict; SPINEL_REF may leave the old pin only
