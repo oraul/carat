@@ -158,6 +158,10 @@ module DriversReadingRebuildTest
     runner.tick(0.0)
     t.assert_equal([false, "notes.md"], [runner.take_applied, state.buffer.path.to_s], "and nothing is applied")
 
+    # The task goes to the port as its own kind: the private submit that
+    # handed it over as the base task is gone at the pinned Spinel.
+    t.assert_equal(false, Carat::Adapters::ReadingRebuild.private_method_defined?(:submit), "no private submit hands the task to the port as its base")
+
     t.finish
   end
 end
