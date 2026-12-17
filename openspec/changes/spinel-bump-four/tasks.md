@@ -38,7 +38,7 @@ SPINEL_REF stays at 22c7b3d3 until 1.5 holds. The gate is measured with the tool
 - [x] 5.3 Drop the private submit of CommandContainers that hands a task to the port as its base, the pitfall of the entries being gone at the new pin [sprint 3] (test: make test-one T=test/adapters_command_containers.rb)
 - [x] 5.4 Drop the private submit of FakeContainers that hands a call to the port as its base [sprint 3] (test: make test-one T=test/doubles_fake_containers.rb)
 - [x] 5.5 Drop the private submit of InputController that hands the idle task to the port as its base [sprint 3] (test: make test-one T=test/adapters_input_controller_background.rb)
-- [ ] 5.6 Drop the private submit of ReadingRebuild that hands a task to the port as its base [sprint 3] (test: make test-one T=test/drivers_reading_rebuild.rb)
+- [x] 5.6 Drop the private submit of ReadingRebuild that hands a task to the port as its base [sprint 3] (test: make test-one T=test/drivers_reading_rebuild.rb)
 
 ## 6. The new Spinel support
 
