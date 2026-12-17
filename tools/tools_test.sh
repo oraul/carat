@@ -2377,7 +2377,7 @@ expect "spinel pin: a design naming the commit short fails the newest group" 1 "
 expect "spinel pin: a directory without the change's design fails the alias-cc group" 1 '^fail: no design[.]md for the change spinel-bump-four$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_pin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design with no section ## The cc failures at the pin fails the alias-cc group" 1 '^fail: .* holds no section ## The cc failures at the pin$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
 mkdir -p "$work/spinel_cc_ok" "$work/spinel_cc_bare"
-cc_pin=22c7b3d31bb98d5a77fa637f91d336e591135688
+cc_pin=26bc71e318914867f966ed1af0d9c94d7526c007
 for kind in ok bare; do
   mkdir -p "$work/spinel_cc_$kind/openspec/changes/spinel-bump-four"
   {
@@ -2394,7 +2394,7 @@ sed -i "s/$cc_pin/0123456789abcdef0123456789abcdef01234567/" "$work/spinel_cc_ba
 printf 'spinel-rev:\n\t@echo %s\n' "$cc_pin" > "$work/spinel_cc_ok/Makefile"
 expect "spinel pin: a design recording both cc failures passes the alias-cc group" 0 '^ok   spinel pin: alias-cc$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_ok" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design without the MessageHistory line fails the alias-cc group" 1 "^fail: ## The cc failures at the pin has no line '- MessageHistory: ...' naming sp_MessageHistory_initialize_entry1$" sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
-expect "spinel pin: a design that does not name the pin fails the alias-cc group" 1 '^fail: ## The cc failures at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design that does not name the pin fails the alias-cc group" 1 '^fail: ## The cc failures at the pin does not name the pin 26bc71e318914867f966ed1af0d9c94d7526c007 in full$' sh -c 'cd "$1" && sh "$2" alias-cc' _ "$work/spinel_cc_bare" "$here/spinel_pin_test.sh"
 
 # The facts group: the notes say each dated fact was rechecked at the new pin
 # with a probe, the FIFO note holds what changed, and the design records what
@@ -2403,20 +2403,20 @@ mkdir -p "$work/spinel_facts_ok/docs" "$work/spinel_facts_stale/docs" "$work/spi
 for kind in ok stale nodesign; do
   mkdir -p "$work/spinel_facts_$kind/openspec/changes/spinel-bump-four"
   {
-    printf -- '- `open3` compiles, its bundled `tmpdir` package warns. Rechecked at 22c7b3d3: a probe printed the warning.\n'
-    printf -- '- `Symbol#to_s` allocates. Rechecked at 22c7b3d3: a probe printed false.\n'
-    printf -- '- `String#inspect` and `#dump` escape. Rechecked at 22c7b3d3: a probe printed the escape.\n'
-    printf -- '- A `Process.wait` of a child inside a `Fiber` answers. Rechecked at 22c7b3d3: a probe printed 3.\n'
-    printf -- '- `private_constant` compiled and is enforced. Rechecked at 22c7b3d3: a probe raised NameError.\n'
+    printf -- '- `open3` compiles, its bundled `tmpdir` package warns. Rechecked at 26bc71e3: a probe printed the warning.\n'
+    printf -- '- `Symbol#to_s` allocates. Rechecked at 26bc71e3: a probe printed false.\n'
+    printf -- '- `String#inspect` and `#dump` escape. Rechecked at 26bc71e3: a probe printed the escape.\n'
+    printf -- '- A `Process.wait` of a child inside a `Fiber` answers. Rechecked at 26bc71e3: a probe printed 3.\n'
+    printf -- '- `private_constant` compiled and is enforced. Rechecked at 26bc71e3: a probe raised NameError.\n'
     if [ "$kind" = stale ]; then
-      printf -- '- `File.file?` answers true for a FIFO. A File.open of a FIFO waits whatever `O_NONBLOCK` asked. A `File::Stat` holds its path, not the answer. Rechecked at 22c7b3d3: a probe printed it.\n'
+      printf -- '- `File.file?` answers true for a FIFO. A File.open of a FIFO waits whatever `O_NONBLOCK` asked. A `File::Stat` holds its path, not the answer. Rechecked at 26bc71e3: a probe printed it.\n'
     else
-      printf -- '- `File.file?` answers true for a FIFO. A File.open with `O_NONBLOCK` answers at once; File#stat is the fstat of the descriptor. Rechecked at 22c7b3d3: a probe printed it.\n'
+      printf -- '- `File.file?` answers true for a FIFO. A File.open with `O_NONBLOCK` answers at once; File#stat is the fstat of the descriptor. Rechecked at 26bc71e3: a probe printed it.\n'
     fi
-    printf -- '- Only UTF-8 and binary encodings exist. capitalize raises. Rechecked at 22c7b3d3: a probe raised.\n'
-    printf -- '- Sockets compile and run nonblocking at the pin. Rechecked at 22c7b3d3: the probe passes.\n'
-    printf -- '- Threads run in parallel with no global lock. Rechecked at 22c7b3d3: a probe of Ractor.new raised NameError.\n'
-    printf -- '- Spinel drops a method whose name nothing in the program holds. Rechecked at 22c7b3d3: a probe printed no warning.\n'
+    printf -- '- Only UTF-8 and binary encodings exist. capitalize raises. Rechecked at 26bc71e3: a probe raised.\n'
+    printf -- '- Sockets compile and run nonblocking at the pin. Rechecked at 26bc71e3: the probe passes.\n'
+    printf -- '- Threads run in parallel with no global lock. Rechecked at 26bc71e3: a probe of Ractor.new raised NameError.\n'
+    printf -- '- Spinel drops a method whose name nothing in the program holds. Rechecked at 26bc71e3: a probe printed no warning.\n'
   } > "$work/spinel_facts_$kind/docs/spinel-notes.md"
 done
 for kind in ok stale; do
@@ -2564,7 +2564,7 @@ for kind in ok nopin novote; do
   } > "$work/spinel_slice_$kind/openspec/changes/spinel-bump-four/design.md"
 done
 expect "spinel pin: a design saying none is left passes the poly-slice group" 0 '^ok   spinel pin: poly-slice$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_ok" "$here/spinel_pin_test.sh"
-expect "spinel pin: a design that does not name the pin fails the poly-slice group" 1 '^fail: ## The two-argument slices at the pin does not name the pin 22c7b3d31bb98d5a77fa637f91d336e591135688 in full$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_nopin" "$here/spinel_pin_test.sh"
+expect "spinel pin: a design that does not name the pin fails the poly-slice group" 1 '^fail: ## The two-argument slices at the pin does not name the pin 26bc71e318914867f966ed1af0d9c94d7526c007 in full$' sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_nopin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design with no verdict and no typed receiver fails the poly-slice group" 1 "^fail: ## The two-argument slices at the pin has no line '- Verdict: none is left' or '- Typed: FILE:LINE ...'$" sh -c 'cd "$1" && sh "$2" poly-slice' _ "$work/spinel_slice_novote" "$here/spinel_pin_test.sh"
 
 # The support-probes group: the design records, under ## Support probes at the
