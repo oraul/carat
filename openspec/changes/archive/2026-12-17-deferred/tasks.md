@@ -61,5 +61,5 @@
 
 ## 12. Review round 1.4
 
-- [ ] 12.1 Concurrency paragraph loses the MainLoop clause beyond the three trims the design names (finding: Concurrency paragraph loses the MainLoop clause beyond the three trims the design names) [review] (test: sh tools/deferred_test.sh concurrency-clause)
-- [ ] 12.2 Header comments rewrapped badly in fiber_task.rb and fiber_runner.rb (finding: Header comments rewrapped badly in fiber_task.rb and fiber_runner.rb) [review] (test: sh tools/deferred_test.sh fiber-comments)
+- [x] 12.1 Concurrency paragraph loses the MainLoop clause beyond the three trims the design names (finding: Concurrency paragraph loses the MainLoop clause beyond the three trims the design names) [review] (test: sh tools/deferred_test.sh concurrency-clause)
+- [x] 12.2 Header comments rewrapped badly in fiber_task.rb and fiber_runner.rb (finding: Header comments rewrapped badly in fiber_task.rb and fiber_runner.rb) [review] (test: sh tools/deferred_test.sh fiber-comments)
