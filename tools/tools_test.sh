@@ -2623,10 +2623,10 @@ expect "spinel pin: a design adopting no place fails the adopt-places group" 1 '
 # The timing group: the compile-time note gives the new pin's seconds beside
 # the old pin's, measured in the same tree.
 mkdir -p "$work/spinel_timing_ok/docs" "$work/spinel_timing_bare/docs"
-printf -- '- Spinel 2440954d1 is a regression. At d6d4a5f0, make test-build took 140 s and make diagnose took 476 s. At 22c7b3d3, make test-build took 100 s against 141 s at d6d4a5f0, and make diagnose took 273 s against 480 s at d6d4a5f0.\n' > "$work/spinel_timing_ok/docs/spinel-notes.md"
-printf -- '- Spinel 2440954d1 is a regression. At d6d4a5f0, make test-build took 140 s and make diagnose took 476 s. At 22c7b3d3, make test-build took 100 s and make diagnose took 273 s.\n' > "$work/spinel_timing_bare/docs/spinel-notes.md"
+printf -- '- Spinel 2440954d1 is a regression. At 22c7b3d3, make test-build took 100 s and make diagnose took 273 s. At 26bc71e3, make test-build took 94 s against 100 s at 22c7b3d3, and make diagnose took 270 s against 273 s at 22c7b3d3.\n' > "$work/spinel_timing_ok/docs/spinel-notes.md"
+printf -- '- Spinel 2440954d1 is a regression. At 22c7b3d3, make test-build took 100 s and make diagnose took 273 s. At 26bc71e3, make test-build took 94 s and make diagnose took 270 s.\n' > "$work/spinel_timing_bare/docs/spinel-notes.md"
 expect "spinel pin: a note with each figure against the old pin's passes the timing group" 0 '^ok   spinel pin: timing$' sh -c 'cd "$1" && sh "$2" timing' _ "$work/spinel_timing_ok" "$here/spinel_pin_test.sh"
-expect "spinel pin: a note with no figure against the old pin's fails the timing group" 1 '^fail: the compile-time note gives no figure against the old pin.s: make test-build took N s against N s at d6d4a5f0 ' sh -c 'cd "$1" && sh "$2" timing' _ "$work/spinel_timing_bare" "$here/spinel_pin_test.sh"
+expect "spinel pin: a note with no figure against the old pin's fails the timing group" 1 '^fail: the compile-time note gives no figure against the old pin.s: make test-build took N s against N s at 22c7b3d3 ' sh -c 'cd "$1" && sh "$2" timing' _ "$work/spinel_timing_bare" "$here/spinel_pin_test.sh"
 
 # The baseline group: the design records, under ## The build-time baseline, a row
 # of the table for the test and the runner, cold and warm, at each pin.
