@@ -17,10 +17,9 @@ module Carat
     # screen highlights. Nothing happens outside a search prompt; a
     # pattern that does not compile shows no error until Enter.
     class PreviewSearch
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :last_search #: Domain::LastSearch
-      attr_reader :last_substitute #: Domain::LastSubstitute
-
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @last_search: Domain::LastSearch
+      # @rbs @last_substitute: Domain::LastSubstitute
       # @rbs @budget: Domain::SearchBudget
 
       #: (search_prompt: Domain::SearchPrompt, last_search: Domain::LastSearch, last_substitute: Domain::LastSubstitute) -> void

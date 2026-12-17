@@ -19,8 +19,7 @@ module Carat
     # budget of its own, for the command line to show (LastSearch#tallied);
     # anywhere else, and after a search that finds nothing, no count stands.
     class JumpToMatch
-      attr_reader :find_match #: FindMatch
-
+      # @rbs @find_match: FindMatch
       # @rbs @last_search: Domain::LastSearch
       # @rbs @budget: Domain::SearchBudget
 

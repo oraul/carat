@@ -27,12 +27,11 @@ module Carat
     # A global run by a global's command acts on the cursor row only, E147
     # with a range other than every row.
     class GlobalCommand
-      attr_reader :runner #: CommandRunner
-      attr_reader :last_search #: Domain::LastSearch
-      attr_reader :last_substitute #: Domain::LastSubstitute
-      attr_reader :registers #: Domain::Registers
-      attr_reader :search_history #: Domain::History
-
+      # @rbs @runner: CommandRunner
+      # @rbs @last_search: Domain::LastSearch
+      # @rbs @last_substitute: Domain::LastSubstitute
+      # @rbs @registers: Domain::Registers
+      # @rbs @search_history: Domain::History
       # @rbs @budget: Domain::SearchBudget
       # @rbs @busy: bool
 
