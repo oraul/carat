@@ -14,7 +14,7 @@
 
 - [x] 3.1 carat/use_cases/actions/ has no reader and its 5 handlers a register function builds are recorded [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [x] 3.2 carat/use_cases/buffers/ has no reader [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
-- [ ] 3.3 carat/use_cases/ex/ has no reader and its handlers a register function builds are recorded [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
+- [x] 3.3 carat/use_cases/ex/ has no reader and its handlers a register function builds are recorded [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [ ] 3.4 carat/use_cases/files/ has no reader [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [ ] 3.5 carat/use_cases/history/ has no reader [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [ ] 3.6 carat/use_cases/search/ has no reader [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
