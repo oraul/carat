@@ -500,8 +500,13 @@ module Carat
         @switch_tab = UseCases::SwitchTab.new(tabs: @tabs)
         @wiring.record("switch_tab", "tabs", @tabs)
         @list_buffers = UseCases::ListBuffers.new(buffers: @buffers, tabs: @tabs)
+        @wiring.record("list_buffers", "buffers", @buffers)
+        @wiring.record("list_buffers", "tabs", @tabs)
         @switch_buffer = UseCases::SwitchBuffer.new(buffers: @buffers)
+        @wiring.record("switch_buffer", "buffers", @buffers)
         @delete_buffer = UseCases::DeleteBuffer.new(buffers: @buffers, tabs: @tabs)
+        @wiring.record("delete_buffer", "buffers", @buffers)
+        @wiring.record("delete_buffer", "tabs", @tabs)
         @quit = UseCases::Quit.new(buffers: @buffers, tabs: @tabs)
         @quit_all = UseCases::QuitAll.new(buffers: @buffers)
         focus_window = UseCases::FocusWindow.new

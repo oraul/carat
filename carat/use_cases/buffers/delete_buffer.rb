@@ -20,8 +20,8 @@ module Carat
     # number of no listed file buffer, or a scratch buffer, deletes
     # nothing: E516 with the command as typed.
     class DeleteBuffer
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :tabs #: Domain::TabList
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @tabs: Domain::TabList
 
       #: (buffers: Domain::BufferList, tabs: Domain::TabList) -> void
       def initialize(buffers:, tabs:)
