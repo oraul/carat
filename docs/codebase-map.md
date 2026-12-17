@@ -567,7 +567,7 @@ Rules: `docs/architecture.md`, Use cases.
 
 ### Ex commands and files
 
-Belongs: command-line mode, the ex table and every ex handler, substitute and the global commands, and the file operations: open, save, quit, rename, delete, and the file tree listing.
+Belongs: command-line mode, the ex table and every ex handler (MessagesCommandHandler serves both listings with a clear, :messages and :tasks, one variant each), substitute and the global commands, and the file operations: open, save, quit, rename, delete, and the file tree listing.
 
 Stays out: the ex grammar (entities) and the disk (the file port).
 
@@ -602,7 +602,7 @@ Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions
 - `carat/use_cases/ex/line_command_handler.rb`: `LineCommandHandler`
 - `carat/use_cases/ex/lsp_restart_command_handler.rb`: `LspRestartCommandHandler`
 - `carat/use_cases/ex/lsp_start_command_handler.rb`: `LspStartCommandHandler`
-- `carat/use_cases/ex/messages_command_handler.rb`: `MessagesCommandHandler` (serves :messages and :tasks, one variant each)
+- `carat/use_cases/ex/messages_command_handler.rb`: `MessagesCommandHandler`
 - `carat/use_cases/ex/move_command_handler.rb`: `MoveCommandHandler`
 - `carat/use_cases/ex/normal_command_handler.rb`: `NormalCommandHandler`
 - `carat/use_cases/ex/print_command_handler.rb`: `PrintCommandHandler`
