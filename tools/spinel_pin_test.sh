@@ -983,7 +983,9 @@ group_adopt_places() {
   for key in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' \
              'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' \
              'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' 'PrintCommandHandler' \
-             'flatten!' 'Integer.sqrt' 'const_defined?'; do
+             'flatten!' 'Integer.sqrt' 'const_defined?' \
+             'Array#chunk' 'Array#slice_before' 'Process.waitall' 'Module#const_get with a path' \
+             'Struct with Comparable' '--embed-file'; do
     line=$(printf '%s\n' "$sec" | grep -F -- "- \`$key" | head -1)
     case $line in
       "") echo "fail: ## Adoption judgments at the pin has no line for: $key"; fail=1; continue ;;
@@ -1000,6 +1002,24 @@ group_adopt_places() {
   adopted=$(printf '%s\n' "$sec" | grep -F -- '- `Keymap#group_key`: adopted' | head -1)
   if [ -z "$adopted" ]; then
     echo "fail: ## Adoption judgments at the pin adopts no place: Keymap#group_key is the one the supports make plainly simpler"
+    fail=1
+  fi
+  # The place adopted at the old pin stays adopted, and its line says since
+  # which pin: a place adopted again would be a second line.
+  case $adopted in
+    "") ;;
+    *"$OLD_SHORT"*) ;;
+    *) echo "fail: the line of Keymap#group_key does not say it was adopted at $OLD_SHORT"; fail=1 ;;
+  esac
+  # A note or a lint message a supported method contradicts is rewritten:
+  # const_get with a name known only at run time compiles (a static dispatch
+  # over the program's constants), so neither may call it not compiled.
+  if grep -q -F -- 'or `const_get` with a runtime name.' docs/spinel-notes.md 2> /dev/null; then
+    echo "fail: docs/spinel-notes.md still lists const_get with a runtime name as unsupported, which compiles at the pin"
+    fail=1
+  fi
+  if grep -q -F -- 'runtime constant lookup is not compiled by Spinel' test/lint.rb 2> /dev/null; then
+    echo "fail: test/lint.rb still says a runtime constant lookup is not compiled by Spinel"
     fail=1
   fi
   keymap=carat/domain/keymap.rb

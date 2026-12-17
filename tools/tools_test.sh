@@ -2667,11 +2667,11 @@ for kind in ok loop noreason none; do
   mkdir -p "$work/spinel_adopt_$kind/openspec/changes/spinel-bump-four" "$work/spinel_adopt_$kind/carat/domain"
   {
     printf '# Design\n\n## Adoption judgments at the pin\n\nPinned at %s.\n\n' "$cc_pin"
-    for name in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' 'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' 'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' 'PrintCommandHandler' 'flatten!' 'Integer.sqrt' 'const_defined?'; do
+    for name in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' 'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' 'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' 'PrintCommandHandler' 'flatten!' 'Integer.sqrt' 'const_defined?' 'Array#chunk' 'Array#slice_before' 'Process.waitall' 'Module#const_get with a path' 'Struct with Comparable' '--embed-file'; do
       case $kind:$name in
         none:'Keymap#group_key') printf -- '- `%s`: left, because it keeps behavior.\n' "$name" ;;
         noreason:'ListTree') printf -- '- `%s`: left.\n' "$name" ;;
-        *:'Keymap#group_key') printf -- '- `%s`: adopted, because join says it in one line.\n' "$name" ;;
+        *:'Keymap#group_key') printf -- '- `%s`: adopted at 22c7b3d3, kept, because join says it in one line.\n' "$name" ;;
         *) printf -- '- `%s`: left, because the loop stops early.\n' "$name" ;;
       esac
     done
@@ -2685,6 +2685,12 @@ done
 expect "spinel pin: a design adopting the join of group_key, and the code that joins, pass the adopt-places group" 0 '^ok   spinel pin: adopt-places$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_ok" "$here/spinel_pin_test.sh"
 expect "spinel pin: a keymap that still joins by hand fails the adopt-places group" 1 '^fail: carat/domain/keymap[.]rb still joins the codes of a group key by hand: use codes.join$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_loop" "$here/spinel_pin_test.sh"
 expect "spinel pin: a place with no reason fails the adopt-places group" 1 '^fail: the line of ListTree gives no reason [(]because ...[)]$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_noreason" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_adopt_notes/docs" "$work/spinel_adopt_notes/test"
+cp -R "$work/spinel_adopt_ok/." "$work/spinel_adopt_notes/"
+printf -- '- No `eval`, or `const_get` with a runtime name.\n' > "$work/spinel_adopt_notes/docs/spinel-notes.md"
+printf '    ["const_get", "runtime constant lookup is not compiled by Spinel"],\n' > "$work/spinel_adopt_notes/test/lint.rb"
+expect "spinel pin: a note listing const_get with a runtime name as unsupported fails the adopt-places group" 1 '^fail: docs/spinel-notes[.]md still lists const_get with a runtime name as unsupported' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_notes" "$here/spinel_pin_test.sh"
+expect "spinel pin: a lint message calling the runtime constant lookup not compiled fails the adopt-places group" 1 '^fail: test/lint[.]rb still says a runtime constant lookup is not compiled by Spinel$' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_notes" "$here/spinel_pin_test.sh"
 expect "spinel pin: a design adopting no place fails the adopt-places group" 1 '^fail: ## Adoption judgments at the pin adopts no place' sh -c 'cd "$1" && sh "$2" adopt-places' _ "$work/spinel_adopt_none" "$here/spinel_pin_test.sh"
 
 # The timing group: the compile-time note gives the new pin's seconds beside
