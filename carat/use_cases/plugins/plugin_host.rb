@@ -58,6 +58,7 @@ module Carat
     # gives them to the host by keyword.
     class PluginHost
       # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @files: Ports::FilePort
       # @rbs @registry: PluginRegistry
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
@@ -74,9 +75,10 @@ module Carat
       # The parts are the editor's own, built once by the assembly, which
       # keeps each in a reader of its own; the host holds them to route
       # and deliver through them.
-      #: (plugin_ui: Domain::PluginUi, registry: PluginRegistry, router: PluginRouter, events: PluginEvents, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests, git_requests: GitRequests, container_requests: ContainerRequests) -> void
-      def initialize(plugin_ui:, registry:, router:, events:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:, git_requests:, container_requests:)
+      #: (plugin_ui: Domain::PluginUi, files: Ports::FilePort, registry: PluginRegistry, router: PluginRouter, events: PluginEvents, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests, git_requests: GitRequests, container_requests: ContainerRequests) -> void
+      def initialize(plugin_ui:, files:, registry:, router:, events:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:, git_requests:, container_requests:)
         @plugin_ui = plugin_ui
+        @files = files
         @registry = registry
         @router = router
         @events = events
@@ -107,8 +109,7 @@ module Carat
       # root of language.trusted_roots.
       #: (Domain::Config) -> void
       def prepare_all(config)
-        files = @file_requests.files
-        @file_requests.trusted = Domain::TrustedRoots.cover?(config, files.cwd, files.home)
+        @file_requests.trusted = Domain::TrustedRoots.cover?(config, @files.cwd, @files.home)
         @file_requests.roots = config
         @registry.prepare_all(config)
         flush

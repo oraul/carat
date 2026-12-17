@@ -47,17 +47,19 @@ module Carat
       # @rbs @events: PluginEvents
       # @rbs @tasks: Ports::AsyncPort
       # @rbs @processes: Ports::ProcessPort
+      # @rbs @files: Ports::FilePort
       # @rbs @programs: FileRequests
       # @rbs @commit: CommitListener?
       # @rbs @transport: CommitListener?
 
-      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, processes: Ports::ProcessPort, programs: FileRequests) -> void
-      def initialize(state:, router:, events:, tasks:, processes:, programs:)
+      #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, processes: Ports::ProcessPort, files: Ports::FilePort, programs: FileRequests) -> void
+      def initialize(state:, router:, events:, tasks:, processes:, files:, programs:)
         @state = state
         @router = router
         @events = events
         @tasks = tasks
         @processes = processes
+        @files = files
         @programs = programs
         @commit = nil
         @transport = nil
@@ -107,7 +109,7 @@ module Carat
       # of the response is how many buffers were marked.
       #: (Array[String]) -> PluginApi::Response
       def mark_changed(paths)
-        here = @programs.files.cwd
+        here = @files.cwd
         wanted = [""]
         wanted.clear
         paths.each { |path| wanted << PluginApi::Paths.absolute(here, path) }
