@@ -171,7 +171,17 @@ function syncBody(pr, state) {
 // line); the semicolon before the closing parenthesis keeps the push form
 // the runner's guard admits, which a ; or && or the end must follow.
 function wrap(command, attempt) {
-  return attempt === 1 ? `{ ${command}; }; echo "run-exit=$?"` : `( ${command}; ); echo "run-exit=$?"`
+  // every command of the runner starts by pointing git's global and system
+  // configuration at nothing, so a hooks path or an insteadOf that code of
+  // the branch wrote there acts on none of its git commands; the push still
+  // authenticates, since its credentials come from the repository's own
+  // configuration and the environment, which stay; the identity of the
+  // runner's own two commits (the merge of main, the outcome) is the
+  // trailer's, since the global one is gone
+  const who = TRAILER.replace(/^Co-Authored-By: /, '').replace(/ <.*$/, '')
+  const mail = TRAILER.replace(/^.*</, '').replace(/>.*$/, '')
+  const env = `export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=${who} GIT_AUTHOR_EMAIL=${mail} GIT_COMMITTER_NAME=${who} GIT_COMMITTER_EMAIL=${mail}`
+  return attempt === 1 ? `{ ${env}; ${command}; }; echo "run-exit=$?"` : `( ${env}; ${command}; ); echo "run-exit=$?"`
 }
 
 const RUN = {

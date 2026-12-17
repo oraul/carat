@@ -180,7 +180,7 @@ group_message() {
 
 # JS_SHARED: the shell text and helpers the detached tdd and stage commands of
 # deliver.js share, defined before whatever js names.
-JS_SHARED="GROUP_ALIVE RUN_DONE RUN_EXIT runEnded endGroup detachedStart"
+JS_SHARED="TRAILER GROUP_ALIVE RUN_DONE RUN_EXIT runEnded endGroup detachedStart"
 
 # js NAMES EXPR: prints the JSON of EXPR evaluated after the named
 # top-level functions and constants of deliver.js.
@@ -1813,7 +1813,7 @@ group_origin7() {
 group_origin8() {
   a='{"change":"c","branch":"chore/c"}'
   expect "origin8: the merge of main gates and fetches in a step of its own, before the merge" 0 '"runner: merge gates","runner: merge main"' flow2 conflict "$a"
-  expect "origin8: the merge step itself starts with git merge" 0 '[{] cd tmp/\.deliver-c && git merge -q --no-ff --no-commit origin/main' flow2 conflict "$a"
+  expect "origin8: the merge step itself starts with git merge" 0 "[{] $GITOFF cd tmp/\.deliver-c && git merge -q --no-ff --no-commit origin/main" flow2 conflict "$a"
   expect "origin8: the planner check counts only the branch's own commits" 0 '^ok$' has "$here/docs_lint.sh" '--diff-filter=A'
   expect "origin8: the workflow doc says what the runner reaches" 0 '^0$' sh -c "grep -c -F 'the runner reaches no network' '$root/docs/workflow.md'; true"
 }
@@ -2317,7 +2317,8 @@ flowcmd() {
     const r = JSON.parse(require("fs").readFileSync(0, "utf8"))
     const i = r.labels.filter((l) => /^runner: /.test(l)).indexOf(process.argv[1])
     if (i < 0) { console.log("no runner start " + process.argv[1]); process.exit(1) }
-    console.log(r.commands[i])' "$3"
+    // the preamble that turns the global git configuration off is read whole by deferred-git-config
+    console.log(r.commands[i].replace(/^([{(]) export GIT_CONFIG_GLOBAL=[^;]*; /, "$1 "))' "$3"
 }
 # runnerguard COMMAND: tools/workflow_guard.sh's runner profile on COMMAND.
 runnerguard() {
@@ -2394,9 +2395,9 @@ wrapguard() { c=$(WRAP_CMD=$2 jsstr "wrap" "wrap(process.env.WRAP_CMD, $1)") && 
 
 group_runner_brace_retry() {
   a='{"change":"c","branch":"chore/c"}'
-  expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [}]; echo \\"run-exit=\$\?\\"","[(] cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
+  expect "runner-brace-retry: an answer with bash's brace syntax error gets a second attempt in the subshell form" 0 '"[{] '"$GITOFF"' cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [}]; echo \\"run-exit=\$\?\\"","[(] '"$GITOFF"' cd tmp/\.deliver-c && sh [^"]*preflight contributor c; [)]; echo \\"run-exit=\$\?\\""' flow2 braceerr "$a"
   expect "runner-brace-retry: the run goes on with the second attempt's result" 0 '"merged: abc"' flow2 braceerr "$a"
-  expect "runner-brace-retry: the first attempt keeps the brace form" 0 '"commands":\["[{] git fetch' flow2 braceerr "$a"
+  expect "runner-brace-retry: the first attempt keeps the brace form" 0 '"commands":\["[{] '"$GITOFF"' git fetch' flow2 braceerr "$a"
   expect "runner-brace-retry: the subshell form keeps the command's exit code" 0 '^run-exit=3$' wrapped 2 'true && (exit 3)'
   expect "runner-brace-retry: a cd inside the subshell form applies to the command" 0 '^/$' wrapped 2 'cd / && pwd'
   expect "runner-brace-retry: a line of several commands runs whole in the subshell form" 0 '^a b run-exit=0 $' wrappedline 2 'echo a; echo b'
@@ -5020,6 +5021,9 @@ if [ $# -eq 0 ]; then
   exit "$status"
 fi
 
+# GITOFF: the preamble of every command of the runner (deliver.js, wrap), as a
+# pattern for the rows that match a whole command.
+GITOFF='export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=Claude GIT_AUTHOR_EMAIL=[^ ]+ GIT_COMMITTER_NAME=Claude GIT_COMMITTER_EMAIL=[^ ]+;'
 # deferred_sandbox DIR: in DIR, the bare repositories real.git and evil.git,
 # each holding a main of its own, a clone w of real.git on a branch of its
 # own, and a home whose global configuration sets a hooks path (a hook that
