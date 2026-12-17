@@ -18,7 +18,7 @@ module Carat
     # selection's start for a charwise one. PutOverSelection puts a register
     # this way and PasteText the text of a paste.
     class ReplaceSelection
-      attr_reader :registers #: Domain::Registers
+      # @rbs @registers: Domain::Registers
 
       #: (registers: Domain::Registers) -> void
       def initialize(registers:)

@@ -15,7 +15,7 @@ module Carat
     # the block and D reaches the end of every row. Naming a read-only
     # register refuses the command with E354.
     class DeleteSelection
-      attr_reader :registers #: Domain::Registers
+      # @rbs @registers: Domain::Registers
 
       #: (registers: Domain::Registers) -> void
       def initialize(registers:)

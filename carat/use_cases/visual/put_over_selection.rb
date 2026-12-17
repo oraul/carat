@@ -13,8 +13,8 @@ module Carat
     # removed text in the unnamed register, P leaves every register
     # alone. E353 when the register is empty.
     class PutOverSelection
-      attr_reader :registers #: Domain::Registers
-      attr_reader :replace_selection #: ReplaceSelection
+      # @rbs @registers: Domain::Registers
+      # @rbs @replace_selection: ReplaceSelection
 
       #: (registers: Domain::Registers, replace_selection: ReplaceSelection) -> void
       def initialize(registers:, replace_selection:)
