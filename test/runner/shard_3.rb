@@ -112,6 +112,7 @@ require_relative "../plugins_tasks_cancel"
 require_relative "../plugins_tasks_names"
 require_relative "../ports_async_cancel_raise"
 require_relative "../use_cases_ex"
+require_relative "../use_cases_ex_tasks"
 require_relative "../use_cases_git_dirs"
 require_relative "../use_cases_git_transport_env"
 require_relative "../use_cases_plugin_files"
@@ -228,6 +229,7 @@ module RunnerShard3
     when "plugins_tasks_names" then PluginsTasksNamesTest.main
     when "ports_async_cancel_raise" then PortsAsyncCancelRaiseTest.main
     when "use_cases_ex" then UseCasesExTest.main
+    when "use_cases_ex_tasks" then UseCasesExTasksTest.main
     when "use_cases_git_dirs" then UseCasesGitDirsTest.main
     when "use_cases_git_transport_env" then UseCasesGitTransportEnvTest.main
     when "use_cases_plugin_files" then UseCasesPluginFilesTest.main

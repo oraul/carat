@@ -1,0 +1,12 @@
+ok   nothing to list reads No background tasks on the message row
+ok   the rows are the message, a listing with the hit-enter prompt, and the output is not kept
+ok   one row is no listing
+ok   :tasks clear asks the port to forget and shows nothing
+ok   after the clear there is nothing to list
+ok   an argument but clear is refused
+ok   the palette lists :tasks with its description
+ok   a failure raises one notification
+ok   the next failure raises none before :tasks is opened
+ok   after :tasks is opened the next failure raises its notification
+ok   a control character of a cell is dropped and a tab is a space
+use_cases_ex_tasks: 11 passed, 0 failed
