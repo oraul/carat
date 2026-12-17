@@ -61,6 +61,22 @@ resolve() {
   printf '%s' "${r:-$2}"
 }
 
+# read_environ PROC: the environment of the process, one variable a line; the
+# 2> comes before the redirect that can fail, so its error stays silent.
+read_environ() {
+  tr '\0' '\n' 2> /dev/null < "$1/environ"
+}
+
+# ended PROC: succeeds when the process is gone or a zombie, which uses nothing.
+ended() {
+  [ -d "$1" ] || return 0
+  state=$(sed -n 's/^State:[[:space:]]*\(.\).*/\1/p' "$1/status" 2> /dev/null | head -n 1)
+  case $state in
+    Z | X | x | '') return 0 ;;
+  esac
+  return 1
+}
+
 # using_cache: prints "NAME, pid N" of the first compile process that uses the
 # cache and returns 0, or returns 1 when none does.
 using_cache() {
@@ -71,10 +87,15 @@ using_cache() {
       *) continue ;;
     esac
     pid=${p#/proc/}
-    if ! env_text=$(tr '\0' '\n' < "$p/environ" 2> /dev/null); then
-      [ -d "$p" ] || continue
-      printf '%s, pid %s' "$comm" "$pid"
-      return 0
+    if ! env_text=$(read_environ "$p"); then
+      # a process that is gone, a zombie, or ending has no environment and no cache
+      ended "$p" && continue
+      sleep 0.1
+      if ! env_text=$(read_environ "$p"); then
+        ended "$p" && continue
+        printf '%s, pid %s' "$comm" "$pid"
+        return 0
+      fi
     fi
     pick() { printf '%s\n' "$env_text" | sed -n "s/^$1=//p" | head -n 1; }
     eff=$(pick SPINEL_CACHE_DIR)
