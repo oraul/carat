@@ -81,13 +81,13 @@ module UseCasesExTasksTest
     h.tasks.fail_with("Format buffer failed: no formatter")
     h.wait
     t.assert_equal(shown + 1, notices.count, "a failure raises one notification")
-    h.tasks.fail_with("Index files failed: disk full")
+    h.tasks.fail_with("Format buffer failed: disk full")
     h.wait
-    t.assert_equal(shown + 1, notices.count, "the next failure raises none before :tasks is opened")
+    t.assert_equal(shown + 1, notices.count, "a second failure of the same task raises none before :tasks is opened")
     h.type(":tasks<CR>")
-    h.tasks.fail_with("Index files failed: disk full")
+    h.tasks.fail_with("Format buffer failed: disk full")
     h.wait
-    t.assert_equal([shown + 2, "Index files failed: disk full"], [notices.count, notices.text_at(shown + 1)], "after :tasks is opened the next failure raises its notification")
+    t.assert_equal([shown + 2, "Format buffer failed: disk full"], [notices.count, notices.text_at(shown + 1)], "after :tasks is opened a failure of that task raises its notification again")
 
     # Scenario: The text of the report is cleaned of control characters.
     h = editor
