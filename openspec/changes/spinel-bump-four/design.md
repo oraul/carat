@@ -90,3 +90,25 @@ The counts of the slots of carat's own code that `--warn-widen` prints at 26bc71
 - test/runner/shard_4.rb skip-return 0
 - test/runner/shard_4.rb abstract-return 1
 - test/runner/shard_4.rb representation 0
+
+## The gate
+
+The gate of the amendment of 2026-12-13 (task 1.5), measured at the commit 26bc71e318914867f966ed1af0d9c94d7526c007 (the pin of task 1.1), with the toolchain of this worktree (`make toolchain` at that commit, in `tmp/.toolchain` of the worktree alone), on four cores, in a scratch clone of the branch outside the worktree (the head after tasks 1.2 to 1.4, with SPINEL_REF moved to the pin in the clone's Makefile only, the toolchain and the Spinel checkout of the worktree linked read only), each step started cold, with an empty compile cache of its own. The base of the comparison is main (01d1f522) at 22c7b31bb98d5a77fa637f91d336e591135688, measured the same way in a second clone with the shared toolchain read only (dev-build 59 s, test-build 92 s, bench-budget 39 s, metrics 48 s there). No bound was raised: the ratios, ANALYSIS_ROUNDS, ANALYSIS_MS, the budgets, and the escape ratchet are as main has them.
+
+- analysis-budget at 26bc71e318914867f966ed1af0d9c94d7526c007: passed, every root within 1 re-narrowing rounds: bin/carat.rb 23765.8 ms of analysis at 7 fixpoint rounds, ratio 4.16 over an_cls_facts 5719.5 ms (bound 4.4, the old pin's 3.99); the runner 77379.0 ms at 9 fixpoint rounds, ratio 5.47 over an_cls_facts 14154.0 ms (bound 6.2, the old pin's 4.95); the widened slots counted apart, not failed: 1 made by Spinel and 114 declared untyped for bin/carat.rb, 15 made by Spinel and 681 declared untyped for the runner
+- metrics-compare at 26bc71e318914867f966ed1af0d9c94d7526c007: passed against main's measurement at 22c7b3d3, no allocation or analysis-round regression: rounds 1 and 1, total_rounds 8 and 10, settle_changed 0 and 0, write_calls 14 and 16, every allocs.* equal to main's (lh 21.0, ddp 55.7, finder 369.0, palette 209.5, grep 527.5), one warning that does not fail it, analysis_ms of the runner 65993.2 against 49271.4 (34 percent slower, above the 20 percent of TIME_TOLERANCE; carat 27947.1 against 23892.1)
+- verify docs-lint at 26bc71e318914867f966ed1af0d9c94d7526c007: 3 s
+- verify build at 26bc71e318914867f966ed1af0d9c94d7526c007: 101 s
+- verify dev-build at 26bc71e318914867f966ed1af0d9c94d7526c007: 43 s
+- verify test-build at 26bc71e318914867f966ed1af0d9c94d7526c007: 130 s
+- verify test-run at 26bc71e318914867f966ed1af0d9c94d7526c007: 60 s
+- verify bench-budget at 26bc71e318914867f966ed1af0d9c94d7526c007: 45 s
+- verify metrics at 26bc71e318914867f966ed1af0d9c94d7526c007: 49 s
+- verify tools-test at 26bc71e318914867f966ed1af0d9c94d7526c007: 474 s
+- verify gates at 26bc71e318914867f966ed1af0d9c94d7526c007: 1 s
+- verify generators-check at 26bc71e318914867f966ed1af0d9c94d7526c007: 163 s
+- Verdict: the gate holds at 26bc71e318914867f966ed1af0d9c94d7526c007
+
+What the steps showed besides their seconds: every step but tools-test passed (test-run 442 of 442; `make build` with the widen guard, no failed slot). tools-test ran 1553 rows with 7 failing, all of them rows of the tasks of this change that follow and none a regression of the gate: the five upstream probes whose Site lines the pin moved (task 4.5: upstream-sga, upstream-handed, upstream-miscompile, upstream-seeds, upstream-reachable), and the two by-name groups that read this design for the sections of tasks 4.4 and later (the concurrency facts at the pin) and the queue files, which stay red until those tasks write them. The runner's analysis time is the one figure that grew (65993.2 ms against 49271.4 in the metrics, 77379.0 ms in the budget run, whose figure at 22c7b3d3 was 77896.7 ms in the last bump), within the ratio bound over an_cls_facts, so the gate holds; the compile times are recorded by task 3.1 and 3.2.
+
+The newest commit of Spinel's default branch may have moved while the gate ran, as it does every hour; a gate is measured at the commit it pins, so the pin of this change is the commit measured (task 1.1), and a later commit is a later bump.
