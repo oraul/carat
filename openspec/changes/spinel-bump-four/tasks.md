@@ -27,7 +27,7 @@ SPINEL_REF stays at 22c7b3d3 until 1.5 holds. The gate is measured with the tool
 
 - [x] 4.1 Recheck the dated facts of docs/spinel-notes.md at the new pin [sprint 2] (test: sh tools/spinel_pin_test.sh facts)
 - [x] 4.2 Recheck the open notes of docs/spinel-notes.md at the new pin, and name each pitfall that is gone with its workaround for theme 5 [sprint 2] (test: sh tools/spinel_pin_test.sh open-notes)
-- [ ] 4.3 Leave no note citing 22c7b3d3 as the pin [sprint 2] (test: sh tools/spinel_pin_test.sh pin-cites)
+- [x] 4.3 Leave no note citing 22c7b3d3 as the pin [sprint 2] (test: sh tools/spinel_pin_test.sh pin-cites)
 - [x] 4.4 Confirm the concurrency facts of docs/architecture.md at the new pin and move the commit its lines name [sprint 2] (test: sh tools/spinel_pin_test.sh concurrency)
 - [ ] 4.5 Measure the upstream probes of docs/deferred.md (U1, U2, S1 to S5) again at the new pin: move each Site line and each band to what the probe measures [sprint 2] (test: sh tools/spinel_pin_test.sh upstream-pin)
 
