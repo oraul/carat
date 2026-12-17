@@ -2635,13 +2635,17 @@ mkdir -p "$work/spinel_rows_ok" "$work/spinel_rows_high"
 for kind in ok high; do
   mkdir -p "$work/spinel_rows_$kind/openspec/changes/spinel-bump-four" "$work/spinel_rows_$kind/tools"
   {
-    printf '# Design\n\n## The escape rows at the pin\n\nAt %s:\n\n' "$cc_pin"
+    printf '# Design\n\n## The pin\n\n- Pinned: %s (a merge), found with git ls-remote\n\n## The escape rows at the pin\n\nAt %s:\n\n' "$cc_pin" "$cc_pin"
     printf -- '- bin/carat.rb never-bound 2\n- test/runner/shard_1.rb untraced-whole 94\n'
   } > "$work/spinel_rows_$kind/openspec/changes/spinel-bump-four/design.md"
   printf '# the rows\nbin/carat.rb never-bound 2\ntest/runner/shard_1.rb untraced-whole 94\n' > "$work/spinel_rows_$kind/tools/escape_budget.txt"
 done
 printf '# the rows\nbin/carat.rb never-bound 2\ntest/runner/shard_1.rb untraced-whole 95\n' > "$work/spinel_rows_high/tools/escape_budget.txt"
 expect "spinel pin: rows equal to the recorded figures pass the escape-rows group" 0 '^ok   spinel pin: escape-rows$' sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_rows_ok" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_rows_nopin/openspec/changes/spinel-bump-four" "$work/spinel_rows_nopin/tools"
+sed 's/^- Pinned: [0-9a-f]* /- Pinned: 0123456789abcdef0123456789abcdef01234567 /' "$work/spinel_rows_ok/openspec/changes/spinel-bump-four/design.md" > "$work/spinel_rows_nopin/openspec/changes/spinel-bump-four/design.md"
+cp "$work/spinel_rows_ok/tools/escape_budget.txt" "$work/spinel_rows_nopin/tools/escape_budget.txt"
+expect "spinel pin: rows recorded at another commit than the design's pin fail the escape-rows group" 1 '^fail: ## The escape rows at the pin does not name the pin 0123456789abcdef0123456789abcdef01234567 in full$' sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_rows_nopin" "$here/spinel_pin_test.sh"
 expect "spinel pin: a row above the recorded figure fails the escape-rows group" 1 "^fail: tools/escape_budget.txt holds 'test/runner/shard_1.rb untraced-whole 95', which ## The escape rows at the pin does not record$" sh -c 'cd "$1" && sh "$2" escape-rows' _ "$work/spinel_rows_high" "$here/spinel_pin_test.sh"
 
 # The recorded-pins group: the figures tests of the typing changes check their

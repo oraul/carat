@@ -62,6 +62,13 @@ design_section() {
   awk -v h="$1" 'index($0, h) == 1 { on = 1; next } /^#/ { on = 0 } on' "$(change_design)" 2> /dev/null
 }
 
+# design_pin: the commit the design's section ## The pin pins, in full, the one
+# the figures of the change are measured at (the constant NEW names it once the
+# Makefile moves).
+design_pin() {
+  design_section '## The pin' | sed -n 's/^- Pinned: \([0-9a-f]\{40\}\)[ ,].*/\1/p' | head -1
+}
+
 # group_generator: the ported header generator compiles with --strict-rbs and
 # the warning guard's flags with the toolchain of PREFIX (default
 # tmp/.toolchain), with no warning, and run on the Spinel checkout (SPINEL_SRC,
@@ -603,8 +610,12 @@ group_escape_rows() {
     fail=1
     return
   fi
-  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
-    echo "fail: ## The escape rows at the pin does not name the pin $NEW in full"
+  pin=$(design_pin)
+  if [ -z "$pin" ]; then
+    echo "fail: $design holds no '- Pinned: COMMIT' line under ## The pin, the commit the rows are measured at"
+    fail=1
+  elif ! printf '%s\n' "$sec" | grep -q -F -- "$pin"; then
+    echo "fail: ## The escape rows at the pin does not name the pin $pin in full"
     fail=1
   fi
   budget=tools/escape_budget.txt
