@@ -1,0 +1,8 @@
+ok   a port that ran nothing has no failure
+ok   a failed task is taken once
+ok   a task with no label is named a background task
+ok   a block that raised is a task with no label
+ok   the first failure wins and only the first line of its reason is kept
+ok   a long reason is cut at the limit
+ok   a take with no failure allocates nothing
+drivers_fiber_runner_failures: 7 passed, 0 failed
