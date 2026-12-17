@@ -99,8 +99,8 @@ group_guard_tmp_ancestor() {
   check "guard-tmp-ancestor: it still writes a directory of tmp not named for a worktree" 0 '^$' bash_call $w 'mkdir -p tmp/scratch'
 
   w="$root/docs/workflow.md"
-  check "guard-tmp-ancestor: workflow.md names the directory of a worktree and tmp among the refused writes" 0 '^ok$' has "$w" 'the build directory of a worktree, the directory of a worktree tmp/.deliver-CHANGE, and tmp'
-  check "guard-tmp-ancestor: workflow.md says a worktree goes only through git worktree remove" 0 '^ok$' has "$w" 'a worktree is removed only through `git worktree remove`'
+  check "guard-tmp-ancestor: workflow.md names the directory of a worktree and tmp among the refused writes" 0 '^ok$' has "$w" 'It refuses the same writes of the directory of a worktree tmp/.deliver-CHANGE and of tmp'
+  check "guard-tmp-ancestor: workflow.md says a worktree goes only through git worktree remove" 0 '^ok$' has "$w" 'a worktree is removed only through `git worktree remove`, which stays allowed'
   check "guard-tmp-ancestor: the guard header names tmp" 0 '^ok$' has "$here/agent_guard.sh" 'nor tmp or tmp/.deliver-NAME'
 }
 
