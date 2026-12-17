@@ -40,4 +40,4 @@
 
 ## 9. Review round 1.6
 
-- [ ] 9.1 closed-change group hard-codes the current grep-paste budget and figure (finding: closed-change group hard-codes the current grep-paste budget and figure) [review] (test: sh tools/grep_speed_test.sh retuned-budget)
+- [x] 9.1 closed-change group hard-codes the current grep-paste budget and figure (finding: closed-change group hard-codes the current grep-paste budget and figure) [review] (test: sh tools/grep_speed_test.sh retuned-budget)
