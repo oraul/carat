@@ -8,7 +8,7 @@
 
 ## 2. The rule (sprint task 4)
 
-- [ ] 2.1 reader_problems refuses an attr_reader or attr_accessor after private too [sprint 4] (test: make test-one T=test/lint.rb)
+- [x] 2.1 reader_problems refuses an attr_reader or attr_accessor after private too [sprint 4] (test: make test-one T=test/lint.rb)
 
 ## 3. The directories (sprint task 4)
 
