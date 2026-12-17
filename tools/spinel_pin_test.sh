@@ -128,7 +128,7 @@ group_gate() {
     fail=1
     return
   fi
-  old_full=d6d4a5f06dde0e9d452227096c5278f04d82596a
+  old_full=22c7b3d31bb98d5a77fa637f91d336e591135688
   pins=$(printf '%s\n' "$sec" | sed -n 's/^- [A-Za-z-]* [A-Za-z -]*at \([0-9a-f]\{40\}\)[: ].*/\1/p' | sort -u)
   if [ "$(printf '%s\n' "$pins" | grep -c .)" -ne 1 ]; then
     echo "fail: the lines of ## The gate do not all name one commit in full ($(printf '%s' "$pins" | tr '\n' ' '))"

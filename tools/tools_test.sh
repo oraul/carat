@@ -2300,7 +2300,7 @@ gate_design() {
   # gate_design DIR BUILD_SECONDS VERDICT: a Makefile pinning the old Spinel
   # and a design whose gate lines name one commit, the build taking BUILD_SECONDS
   mkdir -p "$1/openspec/changes/spinel-bump-four"
-  printf 'spinel-rev:\n\t@echo d6d4a5f06dde0e9d452227096c5278f04d82596a\n' > "$1/Makefile"
+  printf 'spinel-rev:\n\t@echo 22c7b3d31bb98d5a77fa637f91d336e591135688\n' > "$1/Makefile"
   {
     printf '# Design\n\n## The gate\n\n'
     printf -- '- analysis-budget at %s: passed, every root within 1 re-narrowing rounds, ratio 3.99\n' "$gate_commit"
@@ -2319,6 +2319,10 @@ gate_design "$work/spinel_gate_slow" 700 "the gate holds at $gate_commit"
 expect "spinel pin: a verify step over 600 s fails the gate group" 1 '^fail: verify build took 700 s, over the 600 s of the gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_slow" "$here/spinel_pin_test.sh"
 gate_design "$work/spinel_gate_failed" 80 "the gate fails at $gate_commit"
 expect "spinel pin: a failed gate with no entry in docs/deferred.md fails the gate group" 1 '^fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-four failed$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_failed" "$here/spinel_pin_test.sh"
+mkdir -p "$work/spinel_gate_moved"
+gate_design "$work/spinel_gate_moved" 80 "the gate fails at $gate_commit"
+printf 'spinel-rev:\n\t@echo 0123456789abcdef0123456789abcdef01234567\n' > "$work/spinel_gate_moved/Makefile"
+expect "spinel pin: a failed gate with SPINEL_REF moved off the old pin fails the gate group" 1 '^fail: the gate failed, so SPINEL_REF stays at 22c7b3d31bb98d5a77fa637f91d336e591135688, not 0123456789abcdef0123456789abcdef01234567$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_moved" "$here/spinel_pin_test.sh"
 mkdir -p "$work/spinel_gate_bare/openspec/changes/spinel-bump-four"
 printf '# Design\n\n## Decisions\n' > "$work/spinel_gate_bare/openspec/changes/spinel-bump-four/design.md"
 expect "spinel pin: a design with no section ## The gate fails the gate group" 1 '^fail: .* holds no section ## The gate$' sh -c 'cd "$1" && sh "$2" gate' _ "$work/spinel_gate_bare" "$here/spinel_pin_test.sh"
