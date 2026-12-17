@@ -571,7 +571,7 @@ Belongs: command-line mode, the ex table and every ex handler, substitute and th
 
 Stays out: the ex grammar (entities) and the disk (the file port).
 
-Uses: Buffer and edits, Dispatch and key handling, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Moving and searching, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Syntax and themes, Windows and layout, Windows tabs and buffers
+Uses: Async and JSON, Buffer and edits, Dispatch and key handling, Editor state and messages, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Moving and searching, Operators and registers, Outcome and concerns, Plugin contract, Plugin host, Plugin records, Port interfaces, Syntax and themes, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions.
 
@@ -608,6 +608,7 @@ Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions
 - `carat/use_cases/ex/print_command_handler.rb`: `PrintCommandHandler`
 - `carat/use_cases/ex/shift_command_handler.rb`: `ShiftCommandHandler`
 - `carat/use_cases/ex/substitute_command_handler.rb`: `SubstituteCommandHandler`
+- `carat/use_cases/ex/tasks_command_handler.rb`: `TasksCommandHandler`
 - `carat/use_cases/execute_command_line.rb`: `ExecuteCommandLine`
 - `carat/use_cases/files/delete_path.rb`: `DeletePath`
 - `carat/use_cases/files/list_tree.rb`: `ListTree`

@@ -10,7 +10,7 @@ module Carat
     # by level after it came, and a serial that tells a new notice from an
     # old one at the same place. Each of one line is also kept in the message history.
     # A Struct record: mutable, with a reader and a writer per member.
-    class Notices < Struct.new(:message_history, :texts, :levels, :deadlines, :serials, :serial, keyword_init: true)
+    class Notices < Struct.new(:message_history, :texts, :levels, :deadlines, :serials, :serial, :failure_told, :failure_text, keyword_init: true)
       LIMIT = 3
       # The most rows a notice's text takes in its frame.
       ROWS = 3
@@ -22,6 +22,8 @@ module Carat
       # @rbs @deadlines: Array[Float]
       # @rbs @serials: Array[Integer]
       # @rbs @serial: Integer
+      # @rbs @failure_told: bool
+      # @rbs @failure_text: String
 
       #: (message_history: MessageHistory) -> void
       def initialize(message_history:)
@@ -32,6 +34,26 @@ module Carat
         self.deadlines = []
         self.serials = []
         self.serial = 0
+        self.failure_told = false
+        self.failure_text = ""
+      end
+
+      # Whether the notification of a failed task may be raised for the
+      # text: not while one was raised since the tasks were opened, and
+      # never the text just raised twice. Remembers the text when it may.
+      #: (String) -> bool
+      def admit_failure?(text)
+        return false if failure_told || text == failure_text
+        self.failure_told = true
+        self.failure_text = text
+        true
+      end
+
+      # The tasks were opened (:tasks): the next failure may be raised again.
+      #: () -> void
+      def reopen_failures
+        self.failure_told = false
+        nil
       end
 
       # Shows a text at a level from the clock time now, replacing the

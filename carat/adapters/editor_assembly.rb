@@ -112,6 +112,7 @@ require_relative "../use_cases/ex/buffer_command_handler"
 require_relative "../use_cases/ex/lsp_start_command_handler"
 require_relative "../use_cases/ex/lsp_restart_command_handler"
 require_relative "../use_cases/ex/messages_command_handler"
+require_relative "../use_cases/ex/tasks_command_handler"
 require_relative "../use_cases/ex/move_command_handler"
 require_relative "../use_cases/ex/copy_command_handler"
 require_relative "../use_cases/ex/join_command_handler"
@@ -644,6 +645,9 @@ module Carat
         UseCases::LspRestartCommandHandler.register(@commands, @services)
         @wiring.record("lsp_restart_command_handler", "services", @services)
         UseCases::MessagesCommandHandler.register(@commands)
+        UseCases::TasksCommandHandler.register(@commands, tasks, @notices)
+        @wiring.record("tasks_command_handler", "tasks", tasks)
+        @wiring.record("tasks_command_handler", "notices", @notices)
         UseCases::MoveCommandHandler.register(@commands)
         UseCases::CopyCommandHandler.register(@commands)
         UseCases::JoinCommandHandler.register(@commands)

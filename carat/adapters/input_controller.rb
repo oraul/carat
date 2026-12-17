@@ -82,8 +82,6 @@ module Carat
       # @rbs @idle: IdleTask?
       # @rbs @idle_id: Integer
       # @rbs @reported: String
-      # @rbs @failure_told: bool
-      # @rbs @failure_text: String
 
       #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort, slots: Domain::StatusSlots) -> void
       def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:, slots:)
@@ -114,8 +112,6 @@ module Carat
         @idle = nil
         @idle_id = 0
         @reported = terminal.background
-        @failure_told = false
-        @failure_text = ""
       end
 
       # One turn of the loop: the async port's tick in place of the wait, then
@@ -133,7 +129,7 @@ module Carat
       # The tasks were opened (:tasks): the next failure is told again.
       #: () -> void
       def tasks_opened
-        @failure_told = false
+        @notices.reopen_failures
         nil
       end
 
@@ -157,9 +153,7 @@ module Carat
       def tell_failure
         text = @tasks.take_failure
         return false if text.empty?
-        return false if @failure_told || text == @failure_text
-        @failure_told = true
-        @failure_text = text
+        return false unless @notices.admit_failure?(text)
         @notices.add(Domain::ControlText.line(text, FAILURE_NOTICE_LIMIT), Domain::MessageHistory::ERROR, @clock.now)
         true
       end
