@@ -4,7 +4,7 @@
 
 - [x] 1.1 FindMatch has no reader and JumpToMatch holds the last search itself [sprint 1] (test: make test-one T=test/adapters_assembly.rb)
 - [x] 1.2 ActionHandler has no reader and Dispatcher and ActionTable ask it [sprint 2] (test: make test-one T=test/use_cases_actions.rb)
-- [ ] 1.3 ExHandler has no reader and ExTable and CompleteCommandLine ask it [sprint 3] (test: make test-one T=test/use_cases_ex.rb)
+- [x] 1.3 ExHandler has no reader and ExTable and CompleteCommandLine ask it [sprint 3] (test: make test-one T=test/use_cases_ex.rb)
 
 ## 2. The rule (sprint task 4)
 
