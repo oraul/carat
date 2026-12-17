@@ -30,4 +30,4 @@
 ## 5. Verify fixes
 
 - [x] 5.1 The cache prune is refused by a compile that has ended and is not yet reaped [sprint 4] (test: sh tools/verify_speed_test.sh prune-zombie)
-- [ ] 5.2 Header still says a compile whose environment cannot be read always refuses the prune (finding: Header still says a compile whose environment cannot be read always refuses the prune) [review] (test: sh tools/verify_speed_test.sh prune-header)
+- [x] 5.2 Header still says a compile whose environment cannot be read always refuses the prune (finding: Header still says a compile whose environment cannot be read always refuses the prune) [review] (test: sh tools/verify_speed_test.sh prune-header)
