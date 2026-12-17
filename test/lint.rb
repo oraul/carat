@@ -731,24 +731,21 @@ module LintTest
     "carat/use_cases/outcome.rb"
   ]
 
-  # The use-case directories whose use cases expose no reader: they read
-  # their collaborators as instance variables, a private reader only
-  # where a concern needs one, and the assembly test reads what they were
-  # handed in the wiring ledger. Each part of the use-case surface change
-  # adds its area.
+  # The use-case directories whose use cases have no reader, public or
+  # private: they read their collaborators as instance variables, and the
+  # assembly test reads what they were handed in the wiring ledger. Each
+  # part of the use-case surface change adds its area.
   READERLESS_DIRS = ["carat/use_cases/discovery/", "carat/use_cases/windows/", "carat/use_cases/search/find_match.rb", "carat/use_cases/actions/action_handler.rb", "carat/use_cases/ex/ex_handler.rb"]
 
-  # The public attr_readers and attr_accessors of a use case of a
-  # readerless directory, each as a problem; one after private is allowed.
+  # The attr_readers and attr_accessors of a use case of a readerless
+  # directory, each as a problem, whether public or after private.
   #: (Array[String]) -> Array[String]
   def self.reader_problems(lines)
     problems = []
-    hidden = false
     lines.each do |line|
       stripped = line.to_s.strip
-      hidden = true if stripped == "private"
-      next if hidden || !(stripped.start_with?("attr_reader ") || stripped.start_with?("attr_accessor "))
-      problems << "a use case of a readerless directory has no public reader (#{stripped.split(" ")[1]})"
+      next unless stripped.start_with?("attr_reader ") || stripped.start_with?("attr_accessor ")
+      problems << "a use case of a readerless directory has no reader (#{stripped.split(" ")[1]})"
     end
     problems
   end

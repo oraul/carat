@@ -23,7 +23,7 @@ ok   the shared holder rule takes a ledger record of the object the construction
 ok   a readerless holder stores each keyword its signature types shared under its own name, with a ledger record
 ok   a readerless holder checks each keyword once, by its signature, and any other holder by its # @rbs line
 ok   a readerless holder reports a keyword of def initialize its one-line signature does not type
-ok   the readerless directory rule refuses a public reader or accessor
+ok   the readerless directory rule refuses a public or private reader or accessor
 ok   the double require rule
 ok   the production require graph names no double
 ok   the keyword_init rule
