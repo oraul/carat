@@ -387,6 +387,8 @@ module LintTest
     "wake_idle" => "activates the plugins that declare no trigger, answering whether one woke",
     "expire" => "drops the notifications whose time has come, answering whether any went",
     "pump" => "reads and handles the keys that are ready",
+    "turn" => "one turn of the input controller before its failure notice, answering whether the state may have changed",
+    "tell_failure" => "raises the notification of a failed task, answering whether it raised one",
     "show" => "shows a language server on the bar, answering whether the slot changed",
     "hold" => "shows a language server waiting for :LspStart on the bar, answering whether the slot changed",
     "drain" => "handles the queued messages of the language servers, answering whether any",

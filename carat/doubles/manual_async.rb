@@ -16,6 +16,7 @@ module Carat
       # @rbs @passes: Integer
       # @rbs @since: Array[Float]
       # @rbs @cancels: Array[Integer]
+      # @rbs @failure: String
 
       # The timeout of each tick, in order.
       attr_reader :ticks #: Array[Float]
@@ -40,6 +41,7 @@ module Carat
         @passes = 0
         @since = []
         @cancels = []
+        @failure = Ports::AsyncPort::NO_FAILURE
         @now = 0.0
       end
 
@@ -159,10 +161,20 @@ module Carat
         taken
       end
 
-      # "": the double runs no task that fails.
+      # What the next take_failure answers, set by a test as a failed task
+      # would; the double runs no task that fails by itself.
+      #: (String) -> void
+      def fail_with(text)
+        @failure = text
+        nil
+      end
+
+      # The text a test set with fail_with, once, "" when none.
       #: () -> String
       def take_failure
-        Ports::AsyncPort::NO_FAILURE
+        text = @failure
+        @failure = Ports::AsyncPort::NO_FAILURE
+        text
       end
 
       #: () -> Float
