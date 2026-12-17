@@ -20,7 +20,7 @@
 ## 4. The guard (sprint task 5)
 
 - [x] 4.1 The contributor profile refuses a write target that is build, build/workflow, or build/workflow/NAME [sprint 5] (test: sh tools/deferred_test.sh guard-message-parents)
-- [ ] 4.2 docs/workflow.md says what the guard refuses of the message file and its parent directories [sprint 5] (test: sh tools/deferred_test.sh guard-message-docs)
+- [x] 4.2 docs/workflow.md says what the guard refuses of the message file and its parent directories [sprint 5] (test: sh tools/deferred_test.sh guard-message-docs)
 
 ## 5. The failure notice (sprint task 6, first half)
 
