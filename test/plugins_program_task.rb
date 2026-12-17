@@ -103,14 +103,16 @@ module PluginsProgramTaskTest
   # larger than the pipe the double holds.
   class Spill < Carat::Ports::ProcessPort
     # @rbs @text: String
-    # @rbs @killed: Array[bool]
+    # @rbs @reaped: Array[bool]
 
-    attr_reader :killed #: Array[bool]
+    # Not named killed, as the double of the process port is: that reader
+    # widened to untyped in the compile of this test beside it.
+    attr_reader :reaped #: Array[bool]
 
     #: (String) -> void
     def initialize(text)
       @text = text
-      @killed = []
+      @reaped = []
     end
 
     #: (Array[String], Hash[String, String]) -> IO?
@@ -123,7 +125,7 @@ module PluginsProgramTaskTest
     #: (IO, bool) -> void
     def end_capture(output, kill)
       output.close
-      @killed << kill
+      @reaped << kill
       nil
     end
   end
@@ -182,7 +184,7 @@ module PluginsProgramTaskTest
   def self.killed_by(text)
     spill = Spill.new(text)
     read_spill(spill)
-    spill.killed.length == 1 && spill.killed[0]
+    spill.reaped.length == 1 && spill.reaped[0]
   end
 
   # Reads through the real runner and the given Spill port.

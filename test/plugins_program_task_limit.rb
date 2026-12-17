@@ -20,7 +20,12 @@ module PluginsProgramTaskLimitTest
     # @rbs @text: String
     # @rbs @killed: Array[bool]
 
-    attr_reader :killed #: Array[bool]
+    # Written out and signed: as an attr_reader the empty array widened to
+    # untyped in the compile of the whole runner (docs/spinel-notes.md).
+    #: () -> Array[bool]
+    def killed
+      @killed
+    end
 
     #: (String) -> void
     def initialize(text)
