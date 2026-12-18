@@ -50,7 +50,7 @@
 ## 8. The load rows held (the council's decision, while the user was away)
 
 - [ ] 8.1 Take the log state off Domain::Buffer: the log classes nested in Container, kept per buffer id in a store, beside tabbed bools [sprint 6] (test: make test-one T=test/domain_buffer_logged.rb)
-- [ ] 8.2 Nest LogRebuild and LogTask in ReadingRebuild, which rebuilds reading pages, so no file is new [sprint 6] (test: make test-one T=test/adapters_assembly.rb)
+- [x] 8.2 Nest LogRebuild and LogTask in ReadingRebuild, which rebuilds reading pages, so no file is new [sprint 6] (test: make test-one T=test/adapters_assembly.rb)
 - [ ] 8.3 Nest ContainerNames and ContainerText in ContainerLogView [sprint 6] (test: make test-one T=test/plugins_container_requests.rb)
 - [ ] 8.4 Nest LogLines in FakeContainers, the double that pushes the lines [sprint 6] (test: make test-one T=test/editor_containers_log_tally.rb)
 - [ ] 8.5 Nest HintsHandler in PaletteHandler, the other discovery handler [sprint 6] (test: make test-one T=test/editor_key_hints_window.rb)
