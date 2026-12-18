@@ -56,8 +56,8 @@ module Carat
       WINDOW_FOOTER = "Esc close"
       WINDOW_ACTION = "hints.window"
       NO_KEYS = "No keys of its own here"
-      LOG_ACTIONS = ["cursor.buffer_end", "search.forward", "search.next", "search.previous", "search.token_forward", "search.token_backward", "scroll.half_page_down", "scroll.half_page_up", "buffer.delete", "logs.filter", "logs.clear", "logs.next_error", "logs.previous_error", "logs.next_warning", "logs.previous_warning", "logs.open"]
-      LOG_LABELS = ["Follow", "Search", "Next match", "Previous match", "Search token", "Search token back", "Page down", "Page up", "Close", "Filter", "Clear", "Next error", "Previous error", "Next warning", "Previous warning", "Open file:line"]
+      LOG_ACTIONS = ["cursor.buffer_end", "search.forward", "search.next", "search.previous", "search.token_forward", "search.token_backward", "scroll.half_page_down", "scroll.half_page_up", "buffer.delete", "logs.filter", "logs.clear", "logs.next_error", "logs.previous_error", "logs.next_warning", "logs.previous_warning", "logs.open", "logs.restart", "logs.yank"]
+      LOG_LABELS = ["Follow", "Search", "Next match", "Previous match", "Search token", "Search token back", "Page down", "Page up", "Close", "Filter", "Clear", "Next error", "Previous error", "Next warning", "Previous warning", "Open file:line", "Restart", "Copy record"]
       private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER, :WINDOW_FOOTER, :WINDOW_ACTION, :NO_KEYS, :LOG_ACTIONS, :LOG_LABELS
 
       # @rbs @keymap: Domain::Keymap

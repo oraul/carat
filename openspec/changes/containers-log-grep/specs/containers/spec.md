@@ -204,3 +204,10 @@ The host SHALL bind `y` in normal mode in a container's log tab (`keymap.logs`, 
 #### Scenario: Outside the log tab y keeps its meaning
 - **WHEN** `yy` is pressed in a file
 - **THEN** the register holds the line
+
+### Requirement: The dock lists the restart and copy keys
+The key hints dock `?` opens over a container's log tab SHALL list `r` and `y` with the labels Restart and Copy record, none cut at 80, 120, or 160 columns, and the rows of `logs.restart` and `logs.yank` in docs/actions.md SHALL name the keys, the head row's `restarting…` and the message of the restart, and the copy's lines-copied message.
+
+#### Scenario: The dock lists the restart and copy keys
+- **WHEN** `?` is pressed in the log tab at 80x24, 120x36, or 160x48
+- **THEN** the dock shows `r  Restart` and `y  Copy record`, none of its labels cut
