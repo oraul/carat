@@ -186,11 +186,13 @@ module Carat
           NONE
         end
 
-        # The start of the first bracketed request id at or after from, -1
-        # for none.
-        #: (String, Integer) -> Integer
-        def self.request_at(text, from)
+        # The start of the first bracketed request id at or after from and
+        # before stop, -1 for none: the scan ends at the row's end, so a long
+        # line costs each of its rows its own bytes, not the rest of the line.
+        #: (String, Integer, Integer) -> Integer
+        def self.request_at(text, from, stop)
           last = text.bytesize - ID_BYTES
+          last = stop - 1 if stop - 1 < last
           i = from < 0 ? 0 : from
           while i <= last
             return i if text.getbyte(i) == OPEN && request_id?(text, i)
@@ -233,10 +235,10 @@ module Carat
             clip(row, offset, stop, ws, we, word_group(level), tokens)
             floor = we
           end
-          at = request_at(source, floor > offset - ID_BYTES ? floor : offset - ID_BYTES)
+          at = request_at(source, floor > offset - ID_BYTES ? floor : offset - ID_BYTES, stop)
           while at >= 0 && at < stop
             clip(row, offset, stop, at, at + ID_BYTES, Highlight::MARKUP_MINOR, tokens)
-            at = request_at(source, at + ID_BYTES)
+            at = request_at(source, at + ID_BYTES, stop)
           end
           return SyntaxLine::NONE if tokens.empty?
           SyntaxLine.new(text: row, start: 0, tokens: tokens, end_state: 0)

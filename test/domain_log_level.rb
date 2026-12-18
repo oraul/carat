@@ -79,7 +79,7 @@ module DomainLogLevelTest
       ["a non hex id is none", "[0b7e4d19-3a2c-4f81-b6e5-d29c7a0f1e3g]", -1],
       ["a bracket with no id is none", "[ERROR] [a-b]", -1]
     ]) do |text|
-      L.request_at(text.to_s, 0)
+      L.request_at(text.to_s, 0, text.to_s.bytesize)
     end
 
     t.finish
