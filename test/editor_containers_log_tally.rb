@@ -36,7 +36,7 @@ module EditorContainersLogTallyTest
     h.wait
     i = 0
     while i < 10_000
-      h.containers.push_line(ID, Carat::Doubles::LogLines.line(i))
+      h.containers.push_line(ID, Carat::Doubles::FakeContainers::LogLines.line(i))
       i += 1
     end
     h.wait

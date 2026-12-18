@@ -119,7 +119,7 @@ COLS = 200
 # Markdown file of headings, paragraphs, and tables, in its reading view
 # with the cursor line on, and walks the row ruler down it; the logs
 # scenario opens the containers plugin's log tab over a fake container,
-# pushes LINES lines of Carat::Doubles::LogLines into it, most of them
+# pushes LINES lines of Carat::Doubles::FakeContainers::LogLines into it, most of them
 # wrapped over several rows, and types j, k, a search, and n in it)
 SCENARIOS = [
   ["lh", "lh", 10_000, 10_000, "NG", "code", "none"],
@@ -367,7 +367,7 @@ def run(scenario, count, size)
     assembly.render(ROWS, COLS)
     i = 0
     while i < lines
-      containers.push_line(LOGS_CONTAINER, Carat::Doubles::LogLines.line(i))
+      containers.push_line(LOGS_CONTAINER, Carat::Doubles::FakeContainers::LogLines.line(i))
       i += 1
     end
     assembly.controller.pump(assembly.state)
