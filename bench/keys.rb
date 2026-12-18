@@ -120,7 +120,8 @@ COLS = 200
 # with the cursor line on, and walks the row ruler down it; the logs
 # scenario opens the containers plugin's log tab over a fake container,
 # pushes LINES lines of Carat::Doubles::FakeContainers::LogLines into it, most of them
-# wrapped over several rows, and types j, k, a search, and n in it)
+# wrapped over several rows, filters the page by ERROR with its setup keys,
+# and types j, k, a search, n, & and Esc in it)
 SCENARIOS = [
   ["lh", "lh", 10_000, 10_000, "NG", "code", "none"],
   ["j", "j", 9_000, 10_000, "gg", "code", "none"],
@@ -164,7 +165,7 @@ SCENARIOS = [
   ["grep", "count<BS><BS><BS><BS><BS>", 100, 1_000, " fg", "code", "grep"],
   ["grep-paste", "paste:Report12<C-w>", 100, 1_000, " fg", "code", "grep"],
   ["reading", "j", 3_000, 3_000, " dr:set cursorline<CR>", "reading", "none"],
-  ["logs", "jk/ERROR<CR>n", 3_000, 10_000, "/ERROR<CR>", "code", "logs"]
+  ["logs", "jk/ERROR<CR>n&<Esc>", 3_000, 10_000, "&ERROR<CR>", "code", "logs"]
 ]
 LOGS_CONTAINER = "0123456789ab"
 FINDER_FILES = 10_000
