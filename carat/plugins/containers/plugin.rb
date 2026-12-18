@@ -98,12 +98,12 @@ module Carat
             api_version: Carat::PluginApi::VERSION,
             actions: {
               "plugin.containers.panel" => "Open the containers panel listing each container's name, image, and state",
-              "plugin.containers.refresh" => "List the containers again",
-              "plugin.containers.start" => "Start the container under the cursor",
-              "plugin.containers.stop" => "Stop the container under the cursor",
-              "plugin.containers.restart" => "Restart the container under the cursor",
-              "plugin.containers.logs" => "Follow the logs of the container under the cursor in a read-only buffer",
-              "plugin.containers.close" => "Close the containers panel"
+              "plugin.containers.refresh" => "Refresh the list",
+              "plugin.containers.start" => "Start container",
+              "plugin.containers.stop" => "Stop container",
+              "plugin.containers.restart" => "Restart container",
+              "plugin.containers.logs" => "Open logs",
+              "plugin.containers.close" => "Close panel"
             },
             commands: { "Containers" => "" },
             bindings: ["keymap.normal <leader>cc plugin.containers.panel"],
@@ -178,7 +178,7 @@ module Carat
         # keys it must find a row for.
         #: () -> Array[String]
         def panel_keymap
-          ["keymap.normal s plugin.containers.start", "keymap.normal x plugin.containers.stop", "keymap.normal r plugin.containers.restart", "keymap.normal L plugin.containers.logs", "keymap.normal <CR> plugin.containers.logs", "keymap.normal R plugin.containers.refresh", "keymap.normal <C-d> scroll.half_page_down", "keymap.normal <C-u> scroll.half_page_up", "keymap.normal q plugin.containers.close"]
+          ["keymap.normal <CR> plugin.containers.logs", "keymap.normal s plugin.containers.start", "keymap.normal x plugin.containers.stop", "keymap.normal r plugin.containers.restart", "keymap.normal L plugin.containers.logs", "keymap.normal R plugin.containers.refresh", "keymap.normal <C-d> scroll.half_page_down", "keymap.normal <C-u> scroll.half_page_up", "keymap.normal q plugin.containers.close", "keymap.normal ? hints.window"]
         end
 
         # The list arrived, or a start, a stop, or a restart ended: the panel
