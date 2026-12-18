@@ -32,8 +32,11 @@ ALLOC_BUDGET ?= 24
 # reading, command-line popup, and logs scenarios may allocate, as name:maximum
 # pairs: the float's, the palette's, the reading's, the command line's, and the
 # logs' are about 1.6 times their figures at the commit that set them (21.0,
-# 287.5, 21.8, 79.5, logs 75.0, the keys j, k, a search, and n over a log page
-# of 10000 lines that wrap), so a doubled figure fails; the finder's is one
+# 287.5, 21.8, 79.5, and 75.0 for the keys j, k, a search, and n over a log
+# page of 10000 lines that wrap), so a doubled figure fails; the logs'
+# logs:120 was set at 75.0 before task 8.10 and kept, since the scenario
+# measures logs 66.8 at Spinel 26bc71e3 now, so 120 is 1.8 times it and a
+# doubled figure of 133.6 still fails; the finder's is one
 # above its figure of 383.0, since the rows it styles must not cost more than
 # main's, the grep's one above its 527.5, since grep-speed (the search keeps
 # what a backspace takes back) lowered it from 1100, and the grep-paste's one

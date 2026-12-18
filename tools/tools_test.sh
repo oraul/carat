@@ -2195,7 +2195,7 @@ EOF
 chmod +x "$work/bin/fake-keys"
 printf 'a 10\nb 10\n' > "$work/budget/figures"
 printf 'a 30\nb 10\n' > "$work/budget/figures_a_high"
-printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\ngrep 527.5\ncmdline-tab 79.5\ngrep-paste 320.5\nlogs 75.0\n' > "$work/budget/picker_figures"
+printf 'lh-float 25.0\nfinder 376.0\npalette 280.5\ngrep 527.5\ncmdline-tab 79.5\ngrep-paste 320.5\nlogs 66.8\n' > "$work/budget/picker_figures"
 # The benchmark runner, found from the tools directory's parent.
 bench_sh="$here/../bench/run.sh"
 # bench_run ARGS...: the runner over the fake at the keys make bench-budget
@@ -2230,7 +2230,7 @@ expect "make bench-budget: a doubled palette figure fails" 1 "exceeded: palette 
 expect "make bench-budget: a doubled grep figure fails" 1 "exceeded: grep allocates 1055[.]0 objects" bench_run --budgets "$picker_budgets"
 expect "make bench-budget: a doubled cmdline-tab figure fails" 1 "exceeded: cmdline-tab allocates 159[.]0 objects" bench_run --budgets "$picker_budgets"
 expect "make bench-budget: a doubled grep-paste figure fails" 1 "exceeded: grep-paste allocates 641[.]0 objects" bench_run --budgets "$picker_budgets"
-expect "make bench-budget: a doubled logs figure fails" 1 "exceeded: logs allocates 150[.]0 objects" bench_run --budgets "$picker_budgets"
+expect "make bench-budget: a doubled logs figure fails" 1 "exceeded: logs allocates 133[.]6 objects" bench_run --budgets "$picker_budgets"
 MULT=1
 
 # The workflow (docs/workflow.md): its own tests run as one case here,

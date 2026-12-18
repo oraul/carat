@@ -324,7 +324,7 @@ group_scenario() {
   budgets=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -s --no-print-directory -C "$repo" bench-budget 2> /dev/null | sed -n 's/.*--budgets "\([^"]*\)".*/\1/p')
   same "the maximum of the logs scenario is still 120, none raised" 120 "$(printf '%s\n' "$budgets" | tr ' ' '\n' | awk -F: '$1 == "logs" { print $2 }')"
   same "the fixture of the tools test holds the figure the scenario measures" 1 "$(grep -c "^printf '.*logs $LOGS_FIGURE.n' > \"\$work/budget/picker_figures\"\$" "$here/tools_test.sh")"
-  same "the doubled logs figure of the tools test is the doubled figure" 1 "$(grep -c 'a doubled logs figure fails" 1 "exceeded: logs allocates 133[.]6 objects"' "$here/tools_test.sh")"
+  same "the doubled logs figure of the tools test is the doubled figure" 1 "$(grep -c -F 'a doubled logs figure fails" 1 "exceeded: logs allocates 133[.]6 objects"' "$here/tools_test.sh")"
 }
 
 groups=${*:-library budget domain rest generator scenario}
