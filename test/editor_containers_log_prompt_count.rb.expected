@@ -1,0 +1,13 @@
+ok   the count of 80 columns is on cols 73 to 78, dim, one cell before the edge
+ok   the typed text stays on the left of it
+ok   the count of 120 columns is on cols 113 to 118, dim, one cell before the edge
+ok   the typed text stays on the left of it
+ok   the count of 160 columns is on cols 153 to 158, dim, one cell before the edge
+ok   the typed text stays on the left of it
+ok   a shorter text counts the same matches
+ok   a text no line holds shows no count
+ok   an empty text shows no count
+ok   enter leaves the count at the cursor's match
+ok   n goes to the next match and counts it
+ok   a long text leaves the count out
+editor_containers_log_prompt_count: 12 passed, 0 failed
