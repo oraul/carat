@@ -77,6 +77,7 @@ require_relative "../editor_containers_log_delete"
 require_relative "../editor_containers_log_forget"
 require_relative "../editor_containers_log_keys"
 require_relative "../editor_containers_log_paging"
+require_relative "../editor_containers_log_refollow"
 require_relative "../editor_containers_log_tab"
 require_relative "../editor_containers_log_titles"
 require_relative "../editor_containers_panel"
@@ -208,6 +209,7 @@ module RunnerShard1
     when "editor_containers_log_forget" then EditorContainersLogForgetTest.main
     when "editor_containers_log_keys" then EditorContainersLogKeysTest.main
     when "editor_containers_log_paging" then EditorContainersLogPagingTest.main
+    when "editor_containers_log_refollow" then EditorContainersLogRefollowTest.main
     when "editor_containers_log_tab" then EditorContainersLogTabTest.main
     when "editor_containers_log_titles" then EditorContainersLogTitlesTest.main
     when "editor_containers_panel" then EditorContainersPanelTest.main
