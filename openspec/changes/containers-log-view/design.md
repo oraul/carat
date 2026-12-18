@@ -25,3 +25,11 @@ The sprint file `docs/sprints/sprint.20261209T091140Z.md` has six tasks (`log-ta
 
 - The page is large: the head row, the wrap, the follow, the levels, and the `?` dock each touch the frame presenter. A task that cannot close in a start is left open and goes to `docs/sprints/deferred.md` by the workflow, never half done.
 - The dock's labels and the plugin's action descriptions are cut today; the shortened labels of task 6 change `docs/actions.md` text the table test reads.
+
+## After the load rows: what nesting and the merge asked
+
+- The shared holder rule of `test/lint.rb` read a file whole, so the readers of the log rebuild nested in the reading rebuild were taken for the reading rebuild's own. A file's class is now read without its nested classes, and a nested class an assembly reader names is read as a holder of its own, checked by the same rule (task 8.7).
+- `test/plugins_container_log_place.rb` required the whole test support (480 files); it now requires the files it names (421), its row at that figure (task 8.8).
+- The rows of `tools/workflow_test.sh` that read the planner's proposal of each planned change (`skip_specs: true`, at most 14 lines) hold for a change the planner's proposal still stands for. A change that a delivery gave delta specs holds its own proposal: no `skip_specs` in its `.openspec.yaml` (the archive syncs the specs), at most 40 lines, and the same naming of the change, its plan, and its branch (task 8.9).
+- Main's search match became a typed record (a `SearchMatch` and two arrays per match) after the logs scenario's budget was set, so a key of the scenario allocated 133.1 objects at Spinel 26bc71e3 against its budget of 120 and the 61.9 it took before main's change. The highlight of a screen now reads each match as a span written into one hit the presenter reuses (`Search.span_at`), and a key allocates 66.8 objects. No budget moved: `SCENARIO_BUDGETS` still reads `logs:120` (task 8.10).
+- The plugin API version of main is 2.26 and this change takes 2.27, the next.
