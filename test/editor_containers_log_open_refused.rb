@@ -84,10 +84,10 @@ module EditorContainersLogOpenRefusedTest
   end
 
   # What the editor holds: the tab count, the listed buffers, whether the
-  # log shows, and the cursor row.
-  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # a row of cells of several types
+  # log shows, and the cursor row, joined by a bar.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.held(h)
-    [h.tab_count, h.buffer_paths.length, h.buffer.logged, h.cursor[0]]
+    [h.tab_count, h.buffer_paths.length, h.buffer.logged, h.cursor[0]].join("|")
   end
 
   #: () -> void

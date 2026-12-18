@@ -103,11 +103,11 @@ module EditorContainersLogOpenTest
     nil
   end
 
-  # What the editor shows after the key: [tab count, tab index, the file's
-  # path, the cursor row, the cursor col].
-  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # a row of cells of several types
+  # What the editor shows after the key: the tab count, the tab index, the
+  # file's path, the cursor row, and the cursor col, joined by a bar.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.shown(h)
-    [h.tab_count, h.tab_index, h.buffer.path_text, h.cursor[0], h.cursor[1]]
+    [h.tab_count, h.tab_index, h.buffer.path_text, h.cursor[0], h.cursor[1]].join("|")
   end
 
   #: () -> void
@@ -125,7 +125,7 @@ module EditorContainersLogOpenTest
         t.assert_equal([3, offset], [page(h).source_at(h.cursor[0]), offset], "the cursor is on row #{offset} of the frame's source line")
         t.assert_equal(true, offset == 0 || page(h).continued?(h.cursor[0]), "the second row of the frame's line continues it")
         h.type(key)
-        t.assert_equal([1, 1, CLIENT, 87, 2], shown(h), "#{key} on row #{offset} of the frame opens line 88 in a new tab")
+        t.assert_equal("1|1|#{CLIENT}|87|2", shown(h), "#{key} on row #{offset} of the frame opens line 88 in a new tab")
         h.type("gT")
         t.assert_equal([1, 1, true], [h.tab_count, h.tab_index, h.buffer.logged], "gT comes back to the log tab after #{key} on row #{offset}")
       end
