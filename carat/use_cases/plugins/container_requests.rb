@@ -127,9 +127,13 @@ module Carat
       end
 
       # Cancels the plugin's own request with the id on the async port: it
-      # tells nothing more. Failed with "No task N" for any other id.
+      # tells nothing more. Failed with "No task N" for any other id. The
+      # plugin cancels a log's job as the buffer_close event names its
+      # buffer, so the head and the page of each log closed by then are let
+      # go first, whatever the id is.
       #: (String, Integer) -> PluginApi::Response
       def cancel(name, id)
+        forget_closed
         view = find_view(name, id)
         unless view.nil?
           @tasks.cancel(id)
@@ -149,6 +153,7 @@ module Carat
       # port and stops each, as the plugin is disabled or deactivated.
       #: (String) -> void
       def cancel_all(owner)
+        forget_closed
         i = 0
         while i < @running.length
           answer = @running[i]
@@ -292,8 +297,10 @@ module Carat
       end
 
       # Lets go of the head and the page of each log whose buffer is no
-      # longer listed (closed with its tab or its window), so no closed log's
-      # page is held.
+      # longer listed (closed with its tab or its window). It runs as the
+      # plugin cancels the job of a closed buffer, and as the next log opens,
+      # so a closed log's page is held until the plugin's buffer_close event
+      # comes and never past the next open.
       #: () -> void
       def forget_closed
         ids = @logs.log_ids.dup

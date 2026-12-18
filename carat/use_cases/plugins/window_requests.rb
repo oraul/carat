@@ -449,8 +449,8 @@ module Carat
 
       private
 
-      # Lets go of the panel head of each buffer that is no longer listed,
-      # so no closed panel's head is held.
+      # Lets go of the panel head of each buffer that is no longer listed;
+      # a closed panel's head is held only until the next head is set.
       #: () -> void
       def forget_closed_panels
         ids = @logs.panel_ids.dup

@@ -722,7 +722,10 @@ module Carat
       # presenter) reads it by the buffer's id. An id that was never kept
       # answers the shared NO_HEAD, NO_PAGE, or NO_PANEL, which draw nothing
       # and are never changed. The builders forget the ids of buffers that
-      # were closed, so no closed log's page is held. A few logs at most, so
+      # were closed: the container requests when the plugin cancels a job
+      # (it does as a log's buffer closes) and when a log opens, the window
+      # requests when a panel opens, so a closed log's page is held only
+      # until the plugin's buffer_close event is served. A few logs at most, so
       # a lookup is a short scan that allocates nothing.
       class LogViews
         # The head of every buffer that is no log, shared.
