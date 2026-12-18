@@ -12,8 +12,8 @@ module Carat
     # <C-w>), and everything before it (:line, as <C-u>). The last two do
     # nothing on an empty line. A search prompt previews what is left.
     class DeleteCommandLineText
-      attr_reader :erase_command_line #: EraseCommandLine
-      attr_reader :preview_search #: PreviewSearch
+      # @rbs @erase_command_line: EraseCommandLine
+      # @rbs @preview_search: PreviewSearch
 
       #: (erase_command_line: EraseCommandLine, preview_search: PreviewSearch) -> void
       def initialize(erase_command_line:, preview_search:)

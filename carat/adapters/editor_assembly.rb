@@ -331,6 +331,8 @@ module Carat
       attr_reader :enter_command_line #: UseCases::EnterCommandLine
       attr_reader :edit_command_line #: UseCases::EditCommandLine
       attr_reader :cancel_command_line #: UseCases::CancelCommandLine
+      attr_reader :erase_command_line #: UseCases::EraseCommandLine
+      attr_reader :delete_command_line_text #: UseCases::DeleteCommandLineText
       attr_reader :execute_command_line #: UseCases::ExecuteCommandLine
       attr_reader :dispatcher #: UseCases::Dispatcher
       attr_reader :handle_key #: UseCases::HandleKey
@@ -473,6 +475,11 @@ module Carat
         @wiring.record("global_command", "search_history", @search_history)
         @delete_lines = UseCases::DeleteLines.new(registers: @registers)
         @recall_history = UseCases::RecallHistory.new(search_prompt: @search_prompt, command_history: @command_history, search_history: @search_history, plugin_ui: @plugin_ui, preview_search: @preview_search)
+        @wiring.record("recall_history", "search_prompt", @search_prompt)
+        @wiring.record("recall_history", "command_history", @command_history)
+        @wiring.record("recall_history", "search_history", @search_history)
+        @wiring.record("recall_history", "plugin_ui", @plugin_ui)
+        @wiring.record("recall_history", "preview_search", @preview_search)
         @operate = UseCases::Operate.new(registers: @registers, last_find: @last_find, find_match: @find_match)
         @put_register = UseCases::PutRegister.new(registers: @registers)
         @insert_text = UseCases::InsertText.new(last_change: @last_change)
@@ -787,6 +794,7 @@ module Carat
         @wiring.record("walk_jumps", "buffers", @buffers)
 
         @edit_command_line = UseCases::EditCommandLine.new(preview_search: @preview_search)
+        @wiring.record("edit_command_line", "preview_search", @preview_search)
         @hide_key_hints = UseCases::HideKeyHints.new(hints: @key_hints, close_float: @close_float)
         @wiring.record("hide_key_hints", "hints", @key_hints)
         @wiring.record("hide_key_hints", "close_float", @close_float)
@@ -795,6 +803,8 @@ module Carat
         @wiring.record("follow_palette", "open_float", @open_float)
         @wiring.record("follow_palette", "close_float", @close_float)
         @close_cmdline_menu = UseCases::CloseCmdlineMenu.new(menu: @cmdline_menu, close_float: @close_float)
+        @wiring.record("close_cmdline_menu", "menu", @cmdline_menu)
+        @wiring.record("close_cmdline_menu", "close_float", @close_float)
         @dispatcher = UseCases::Dispatcher.new(actions: @actions, last_change: @last_change, clock: clock, feed: @buffers.feed)
         @paste_text = UseCases::PasteText.new(replace_selection: @replace_selection, clock: clock, feed: @buffers.feed)
         @handle_key = UseCases::HandleKey.new(keymap: @keymap, input: @input, actions: @actions, dispatcher: @dispatcher, insert_text: @insert_text, command_line: @edit_command_line, completion: @completion_menu, show_completion: @show_completion, close_completion: @close_completion, plugins: @plugins, arrange_view: @arrange_view, search_prompt: @search_prompt, open_search_prompt: @open_search_prompt, follow_hover: @follow_hover, hover: @hover, definition: @definition, follow_definition: @follow_definition, request_signature: @request_signature, follow_signature: @follow_signature, signature: @signature, hide_key_hints: @hide_key_hints, palette: @palette, follow_palette: @follow_palette, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu, plugin_ui: @plugin_ui, paste_text: @paste_text)
@@ -869,9 +879,27 @@ module Carat
         @plugins.prepare_all(value)
 
         @enter_command_line = UseCases::EnterCommandLine.new(plugin_ui: @plugin_ui, search_prompt: @search_prompt, command_history: @command_history)
+        @wiring.record("enter_command_line", "plugin_ui", @plugin_ui)
+        @wiring.record("enter_command_line", "search_prompt", @search_prompt)
+        @wiring.record("enter_command_line", "command_history", @command_history)
         @cancel_command_line = UseCases::CancelCommandLine.new(plugins: @plugins, plugin_ui: @plugin_ui, search_prompt: @search_prompt, last_search: @last_search)
+        @wiring.record("cancel_command_line", "plugins", @plugins)
+        @wiring.record("cancel_command_line", "plugin_ui", @plugin_ui)
+        @wiring.record("cancel_command_line", "search_prompt", @search_prompt)
+        @wiring.record("cancel_command_line", "last_search", @last_search)
         @execute_command_line = UseCases::ExecuteCommandLine.new(runner: @runner, plugins: @plugins, plugin_ui: @plugin_ui, registers: @registers, search_prompt: @search_prompt, last_search: @last_search, command_history: @command_history, search_history: @search_history, palette: @palette)
-        erase_command_line = UseCases::EraseCommandLine.new(cancel_command_line: @cancel_command_line, preview_search: @preview_search)
+        @wiring.record("execute_command_line", "runner", @runner)
+        @wiring.record("execute_command_line", "plugins", @plugins)
+        @wiring.record("execute_command_line", "plugin_ui", @plugin_ui)
+        @wiring.record("execute_command_line", "registers", @registers)
+        @wiring.record("execute_command_line", "search_prompt", @search_prompt)
+        @wiring.record("execute_command_line", "last_search", @last_search)
+        @wiring.record("execute_command_line", "command_history", @command_history)
+        @wiring.record("execute_command_line", "search_history", @search_history)
+        @wiring.record("execute_command_line", "palette", @palette)
+        @erase_command_line = UseCases::EraseCommandLine.new(cancel_command_line: @cancel_command_line, preview_search: @preview_search)
+        @wiring.record("erase_command_line", "cancel_command_line", @cancel_command_line)
+        @wiring.record("erase_command_line", "preview_search", @preview_search)
         start_visual = UseCases::StartVisual.new
         reselect_visual = UseCases::ReselectVisual.new
         extend_visual = UseCases::ExtendVisual.new
@@ -889,7 +917,7 @@ module Carat
         UseCases::VisualModeHandler.register(@actions, start_visual: start_visual, reselect_visual: reselect_visual)
         UseCases::SelectionHandler.register(@actions, delete_selection: @delete_selection, yank_selection: @yank_selection, change_selection: @change_selection, join_selection: UseCases::JoinSelection.new, recase_selection: @recase_selection, insert_at_selection: UseCases::InsertAtSelection.new, put_over_selection: @put_over_selection, swap_visual_ends: swap_visual_ends)
         @wiring.record("selection_handler", "recase_selection", @recase_selection)
-        UseCases::CommandLineHandler.register(@actions, enter_command_line: @enter_command_line, execute_command_line: @execute_command_line, erase_command_line: erase_command_line, recall_history: @recall_history)
+        UseCases::CommandLineHandler.register(@actions, enter_command_line: @enter_command_line, execute_command_line: @execute_command_line, erase_command_line: @erase_command_line, recall_history: @recall_history)
         UseCases::InsertTextHandler.register(@actions, break_line: @break_line, erase_character: @erase_character, insert_tab: @insert_tab)
         UseCases::MessageHandler.register(@actions)
         UseCases::HistoryHandler.register(@actions, undo_step: @undo_step, redo_step: @redo_step, restore_line: UseCases::RestoreLine.new, travel_history: @travel_history, repeat_last: @repeat_last)
@@ -918,9 +946,19 @@ module Carat
         UseCases::PaletteHandler.register(@actions, open_palette: @open_palette, palette: @palette)
         UseCases::LayoutHandler.register(@actions, toggle_slot: @toggle_slot)
         UseCases::FoldHandler.register(@actions, operate: @operate, change_folds: UseCases::ChangeFolds.new)
-        delete_command_line_text = UseCases::DeleteCommandLineText.new(erase_command_line: erase_command_line, preview_search: @preview_search)
-        UseCases::CommandLineEditHandler.register(@actions, move_command_line_cursor: UseCases::MoveCommandLineCursor.new, delete_command_line_text: delete_command_line_text)
+        @delete_command_line_text = UseCases::DeleteCommandLineText.new(erase_command_line: @erase_command_line, preview_search: @preview_search)
+        @wiring.record("delete_command_line_text", "erase_command_line", @erase_command_line)
+        @wiring.record("delete_command_line_text", "preview_search", @preview_search)
+        UseCases::CommandLineEditHandler.register(@actions, move_command_line_cursor: UseCases::MoveCommandLineCursor.new, delete_command_line_text: @delete_command_line_text)
         @complete_command_line = UseCases::CompleteCommandLine.new(menu: @cmdline_menu, commands: @commands, files: files, palette: @palette, search_prompt: @search_prompt, plugin_ui: @plugin_ui, open_float: @open_float, close_float: @close_float)
+        @wiring.record("complete_command_line", "menu", @cmdline_menu)
+        @wiring.record("complete_command_line", "commands", @commands)
+        @wiring.record("complete_command_line", "files", files)
+        @wiring.record("complete_command_line", "palette", @palette)
+        @wiring.record("complete_command_line", "search_prompt", @search_prompt)
+        @wiring.record("complete_command_line", "plugin_ui", @plugin_ui)
+        @wiring.record("complete_command_line", "open_float", @open_float)
+        @wiring.record("complete_command_line", "close_float", @close_float)
         UseCases::CommandLineCompleteHandler.register(@actions, complete_command_line: @complete_command_line)
         UseCases::PluginActionHandler.register(@actions, plugins: @plugins)
         @wiring.record("plugin_action_handler", "plugins", @plugins)
