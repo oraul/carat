@@ -69,8 +69,9 @@ module EditorContainersHeadTest
     t = Carat::Testing.new("editor_containers_head")
     hl = Carat::Domain::Highlight
 
-    # Scenario "The panel head names the count and the keys": the same head
-    # at every size but for the keys at the right, ending on col cols - 2.
+    # Scenario "The panel head names the count and the keys".
+    # Scenario "A head names the count and the hints": the same head at every
+    # size but for the keys at the right, ending on col cols - 2.
     t.table([
       ["80x24 keys end on col 78", [24, 80], head_text(80, KEYS) + "|79"],
       ["120x36 keys end on col 118", [36, 120], head_text(120, KEYS) + "|119"],
@@ -108,6 +109,23 @@ module EditorContainersHeadTest
       i += 1
     end
     t.assert_equal(["yyyyyyyy", true, "─", false], [got, h.row(25).start_with?(" containers"), h.row(24)[5, 1], h.row(34).include?("shop")], "the eight rows stay on rows 26 to 33 under the head on row 25")
+
+    # Scenario "A refused head changes nothing": nine hints, a hint holding an
+    # escape, a count of 13 bytes, and an unknown title each fail with the
+    # reason, and the head row stays as it was.
+    h = opened(36, 120)
+    before = h.row(25)
+    requests = h.assembly.window_requests
+    nine = ["a 1", "b 2", "c 3", "d 4", "e 5", "f 6", "g 7", "h 8", "i 9"]
+    refusals = [
+      requests.set_scratch_head("containers", "containers", "8", nine),
+      requests.set_scratch_head("containers", "containers", "8", ["\e[31m red"]),
+      requests.set_scratch_head("containers", "containers", "1234567890123", ["a 1"]),
+      requests.set_scratch_head("containers", "nope", "8", ["a 1"])
+    ]
+    t.assert_equal([false, false, false, false], refusals.map { |r| r.ok }, "every refused head fails")
+    t.assert_equal(["Too many hints: at most 8", "A hint is plain text of at most 40 bytes", "The count is plain text of at most 12 bytes", "No scratch buffer nope"], refusals.map { |r| r.message }, "each refusal names its reason")
+    t.assert_equal(before, h.row(25), "the head row stays as it was")
 
     t.finish
   end

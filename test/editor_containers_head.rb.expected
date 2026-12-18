@@ -9,4 +9,7 @@ ok   50 cols drop r restart
 ok   36 cols keep two hints
 ok   28 cols keep ? keys alone
 ok   the eight rows stay on rows 26 to 33 under the head on row 25
-editor_containers_head: 11 passed, 0 failed
+ok   every refused head fails
+ok   each refusal names its reason
+ok   the head row stays as it was
+editor_containers_head: 14 passed, 0 failed
