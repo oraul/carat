@@ -68,6 +68,7 @@ require_relative "../editor_cmdline"
 require_relative "../editor_colorscheme"
 require_relative "../editor_completion_docs"
 require_relative "../editor_containers_empty"
+require_relative "../editor_containers_log_act_dock"
 require_relative "../editor_containers_log_alloc"
 require_relative "../editor_containers_log_clear"
 require_relative "../editor_containers_log_follow"
@@ -199,6 +200,7 @@ module RunnerShard3
     when "editor_colorscheme" then EditorColorschemeTest.main
     when "editor_completion_docs" then EditorCompletionDocsTest.main
     when "editor_containers_empty" then EditorContainersEmptyTest.main
+    when "editor_containers_log_act_dock" then EditorContainersLogActDockTest.main
     when "editor_containers_log_alloc" then EditorContainersLogAllocTest.main
     when "editor_containers_log_clear" then EditorContainersLogClearTest.main
     when "editor_containers_log_follow" then EditorContainersLogFollowTest.main

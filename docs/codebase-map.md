@@ -1616,6 +1616,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_log_restart.rb`
 - `test/editor_containers_log_refollow.rb`
 - `test/editor_containers_log_yank.rb`
+- `test/editor_containers_log_act_dock.rb`
 
 ### Lint smoke and runner
 

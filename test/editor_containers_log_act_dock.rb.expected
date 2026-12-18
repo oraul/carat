@@ -1,0 +1,9 @@
+ok   the dock of the log tab lists r and y at 80 columns
+ok   the labels are the short ones and none is cut at 80 columns
+ok   the dock of the log tab lists r and y at 120 columns
+ok   the labels are the short ones and none is cut at 120 columns
+ok   the dock of the log tab lists r and y at 160 columns
+ok   the labels are the short ones and none is cut at 160 columns
+ok   the row of logs.restart names its key, its head row, and its message
+ok   the row of logs.yank names its key, its message, and its kind
+editor_containers_log_act_dock: 8 passed, 0 failed
