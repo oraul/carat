@@ -8,6 +8,6 @@
 
 ## 2. The directories (sprint task 4)
 
-- [ ] 2.1 carat/use_cases/completion/ has no reader and every holder it keeps is checked with held [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
+- [x] 2.1 carat/use_cases/completion/ has no reader and every holder it keeps is checked with held [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [ ] 2.2 carat/use_cases/definitions/ has no reader and every holder it keeps is checked with held [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
 - [ ] 2.3 carat/use_cases/docs/ and syntax/ have no reader and every holder they keep is checked with held [sprint 4] (test: make test-one T=test/adapters_assembly.rb)
