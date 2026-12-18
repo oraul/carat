@@ -49,3 +49,10 @@
 - [x] 7.1 plan_slice splits a record when its later lines arrive after the plan passed its head (finding: plan_slice splits a record when its later lines arrive after the plan passed its head) [review] (test: make test-one T=test/domain_log_records_continued.rb)
 - [x] 7.2 The & placeholder reads the wrapped row, not the source line the token search reads (finding: The & placeholder reads the wrapped row, not the source line the token search reads) [review] (test: make test-one T=test/editor_containers_log_prompt_wrapped.rb)
 - [x] 7.3 A filter text over 256 bytes is dropped without a message (finding: A filter text over 256 bytes is dropped without a message) [review] (test: make test-one T=test/editor_containers_log_prompt_long.rb)
+
+## 8. Review round 1.2
+
+- [ ] 8.1 The code map does not list the classes this change adds (finding: The code map does not list the classes this change adds) [review] (test: make test-one T=test/docs_log_grep_map_review.rb)
+- [ ] 8.2 design.md names a LogFilterTask and LogRebuild#watch that are not what the code has (finding: design.md names a LogFilterTask and LogRebuild#watch that are not what the code has) [review] (test: make test-one T=test/docs_log_grep_design_review.rb)
+- [ ] 8.3 The follow_container_logs row lists only the old keymap.logs keys (finding: The follow_container_logs row lists only the old keymap.logs keys) [review] (test: make test-one T=test/docs_log_grep_keys_review.rb)
+- [ ] 8.4 The source-line column of a wrapped row is computed three times, and the token scan twice (finding: The source-line column of a wrapped row is computed three times, and the token scan twice) [review] (test: make test-one T=test/domain_log_source_col.rb)
