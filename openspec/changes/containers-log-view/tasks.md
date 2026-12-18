@@ -43,5 +43,5 @@
 
 ## 7. The window's own keys (sprint task 6)
 
-- [ ] 7.1 Add the core action hints.window that opens the dock over the focused buffer's own keys [sprint 6] (test: make test-one T=test/editor_key_hints_window.rb)
+- [x] 7.1 Add the core action hints.window that opens the dock over the focused buffer's own keys [sprint 6] (test: make test-one T=test/editor_key_hints_window.rb)
 - [ ] 7.2 Bind the question mark in the panel and the log tab, and shorten the labels the dock cuts [sprint 6] (test: make test-one T=test/editor_key_hints_panel.rb)
