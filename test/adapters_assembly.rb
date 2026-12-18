@@ -16,13 +16,6 @@ module AdaptersAssemblyTest
     out
   end
 
-  # The holder's label when the object the ledger recorded for its slot is
-  # not the expected one, by identity, so a nil answer fails too.
-  #: (Carat::Adapters::WiringLedger, untyped, String, String) -> Array[untyped] # the expected object is of any kind
-  def self.sharing(ledger, expected, holder, slot)
-    strangers(expected, [[holder, ledger.held(holder, slot)]])
-  end
-
   #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_assembly")
@@ -183,9 +176,9 @@ module AdaptersAssemblyTest
     ]), "the search prompt")
     t.assert_equal([], strangers(a.preview_search, [["recall_history", w.held("recall_history", "preview_search")], ["edit_command_line", w.held("edit_command_line", "preview_search")], ["erase_command_line", w.held("erase_command_line", "preview_search")], ["delete_command_line_text", w.held("delete_command_line_text", "preview_search")]]), "the search preview use case")
     t.assert_equal([], strangers(a.cancel_command_line, [["erase_command_line", w.held("erase_command_line", "cancel_command_line")]]), "the cancel command line use case, in the erasing of the command line")
-    t.assert_equal([], sharing(w, a.erase_command_line, "delete_command_line_text", "erase_command_line"), "the deleting of command line text holds the one EraseCommandLine")
+    t.assert_equal([], strangers(a.erase_command_line, [["delete_command_line_text", w.held("delete_command_line_text", "erase_command_line")]]), "the deleting of command line text holds the one EraseCommandLine")
     second_erase = Carat::UseCases::EraseCommandLine.new(cancel_command_line: a.cancel_command_line, preview_search: a.preview_search)
-    t.assert_equal(["delete_command_line_text"], sharing(w, second_erase, "delete_command_line_text", "erase_command_line"), "a second EraseCommandLine is not the one the deleting of command line text holds")
+    t.assert_equal(["delete_command_line_text"], strangers(second_erase, [["delete_command_line_text", w.held("delete_command_line_text", "erase_command_line")]]), "a second EraseCommandLine is not the one the deleting of command line text holds")
     t.assert_equal([], strangers(a.open_search_prompt, [["handle_key", w.held("handle_key", "open_search_prompt")]]), "the open search prompt use case")
     t.assert_equal([], strangers(a.find_match, [["jump_to_match", w.held("jump_to_match", "find_match")], ["operate", w.held("operate", "find_match")]]), "the find match use case")
     t.assert_equal([], strangers(a.walk_history, [["undo_step", w.held("undo_step", "walk_history")], ["redo_step", w.held("redo_step", "walk_history")], ["undo_to_state", w.held("undo_to_state", "walk_history")], ["travel_history", w.held("travel_history", "walk_history")]]), "the undo history walk")
