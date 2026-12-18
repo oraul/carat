@@ -864,13 +864,12 @@ Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
 - `carat/doubles/fake_container_call.rb`: `FakeContainerCall`
-- `carat/doubles/fake_containers.rb`: `FakeContainers`
+- `carat/doubles/fake_containers.rb`: `FakeContainers`, `FakeContainers::LogLines`
 - `carat/doubles/fake_language_services.rb`: `FakeLanguageServices`
 - `carat/doubles/fake_processes.rb`: `FakeProcesses`
 - `carat/doubles/fake_terminal.rb`: `FakeTerminal`
 - `carat/doubles/fixed_completions.rb`: `FixedCompletions`
 - `carat/doubles/fixed_config.rb`: `FixedConfig`
-- `carat/doubles/log_lines.rb`: `LogLines`
 - `carat/doubles/manual_async.rb`: `ManualAsync`
 - `carat/doubles/manual_clock.rb`: `ManualClock`
 - `carat/doubles/manual_signals.rb`: `ManualSignals`
