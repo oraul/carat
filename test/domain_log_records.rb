@@ -12,13 +12,14 @@ require_relative "../carat/testing"
 # whole, a source it hides holds no rows, and a line that arrives is tested
 # as it comes, a record revealed whole when a later line of it matches.
 module DomainLogRecordsTest
-  P = Carat::Domain::ContainerListener::LogPage
+  PAGE_LIMIT = Carat::Domain::ContainerListener::LogPage::LIMIT
+  PAGE_TRIM = Carat::Domain::ContainerListener::LogPage::TRIM
   LEFT = 400_000_000
 
   # A page of width 40 holding the lines.
   #: (Array[String]) -> Carat::Domain::ContainerListener::LogPage
   def self.page(lines)
-    page = P.new(width: 40)
+    page = Carat::Domain::ContainerListener::LogPage.new(width: 40)
     i = 0
     while i < lines.length
       page.add(lines[i])
@@ -120,14 +121,14 @@ module DomainLogRecordsTest
     # A page trimmed past its limit keeps the records and the flags with it.
     page = page(["ERROR first"])
     i = 0
-    while i < P::LIMIT
+    while i < PAGE_LIMIT
       page.add("  line #{i}")
       i += 1
     end
-    t.assert_equal([P::LIMIT + 1, 0], [page.source_count, page.record_of(P::LIMIT)], "a page over its limit holds the sources before it trims")
+    t.assert_equal([PAGE_LIMIT + 1, 0], [page.source_count, page.record_of(PAGE_LIMIT)], "a page over its limit holds the sources before it trims")
     dropped = page.trim
-    t.assert_equal([P::LIMIT + 1 - P::TRIM, true, 0, 0], [page.source_count, page.source_shown?(0), page.record_of(0), page.record_of(page.source_count - 1)], "a trim drops the oldest sources and their flags, the first one's record kept")
-    t.assert_equal(P::TRIM, dropped, "the trim says how many rows the sources held")
+    t.assert_equal([PAGE_LIMIT + 1 - PAGE_TRIM, true, 0, 0], [page.source_count, page.source_shown?(0), page.record_of(0), page.record_of(page.source_count - 1)], "a trim drops the oldest sources and their flags, the first one's record kept")
+    t.assert_equal(PAGE_TRIM, dropped, "the trim says how many rows the sources held")
 
     t.finish
   end
