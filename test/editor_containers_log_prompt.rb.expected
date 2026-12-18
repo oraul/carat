@@ -1,0 +1,16 @@
+ok   & opens the prompt with a bar cursor on the cell after the prompt
+ok   the token under the cursor is the placeholder
+ok   the prompt and the placeholder are dim
+ok   no filter is asked until the text changes
+ok   enter alone filters by the placeholder, the two records that hold it
+ok   a typed character replaces the placeholder and is asked at once
+ok   the change starts one paced task
+ok   a newer text cancels the older task
+ok   enter keeps the text, which is the last search
+ok   an empty text shows the dim placeholder again
+ok   escape drops the typed text and leaves the page whole
+ok   a filter stands
+ok   escape puts the filter that stood back
+ok   a blank cell has no token and no placeholder
+ok   & outside the log tab opens no prompt
+editor_containers_log_prompt: 15 passed, 0 failed

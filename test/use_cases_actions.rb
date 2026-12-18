@@ -232,7 +232,7 @@ module UseCasesActionsTest
       i += 1
     end
     t.assert_equal([], unregistered, "every action a project file may bind in a text-entry mode is registered and allowed")
-    t.assert_equal(["file.save", "hints.window", "quit.all", "quit.write_all", "window.quit"], refused.sort, "the project allowlist leaves out the writes, the quits, and hints.window")
+    t.assert_equal(["file.save", "hints.window", "logs.filter", "quit.all", "quit.write_all", "window.quit"], refused.sort, "the project allowlist leaves out the writes, the quits, hints.window, and logs.filter")
     t.assert_true(command_line > 0, "the command line has actions a project file may not bind")
     t.assert_equal([false, false, true], [D::Config.project_bindable?("plugin.explorer.delete"), D::Config.project_bindable?("window.quit_all"), D::Config.project_bindable?("window.split")], "a plugin action and an unnamed window action are refused")
 

@@ -71,6 +71,7 @@ require_relative "../editor_containers_empty"
 require_relative "../editor_containers_log_alloc"
 require_relative "../editor_containers_log_follow"
 require_relative "../editor_containers_log_levels"
+require_relative "../editor_containers_log_prompt"
 require_relative "../editor_containers_log_rebuild"
 require_relative "../editor_containers_log_tally"
 require_relative "../editor_containers_paging"
@@ -197,6 +198,7 @@ module RunnerShard3
     when "editor_containers_log_alloc" then EditorContainersLogAllocTest.main
     when "editor_containers_log_follow" then EditorContainersLogFollowTest.main
     when "editor_containers_log_levels" then EditorContainersLogLevelsTest.main
+    when "editor_containers_log_prompt" then EditorContainersLogPromptTest.main
     when "editor_containers_log_rebuild" then EditorContainersLogRebuildTest.main
     when "editor_containers_log_tally" then EditorContainersLogTallyTest.main
     when "editor_containers_paging" then EditorContainersPagingTest.main
