@@ -155,6 +155,32 @@ module Carat
         nil
       end
 
+      # The columns of the first match in text, of length code points,
+      # starting at the code point from or later, written into hit (its col
+      # and end_col) for the caller to reuse: true when there is one, false
+      # when there is none or the budget cannot pay for the scan. It is
+      # match_at with no SearchMatch and no array of groups, for the
+      # highlight of a screen, which asks once for each match it draws; the
+      # scan is charged as match_at charges it.
+      #: (SearchPattern, String, Integer, Integer, SearchBudget, SearchHit) -> bool
+      def self.span_at(pattern, text, length, from, budget, hit)
+        return false if from > length
+        size = pattern.size
+        worst = (length - from + 1) * size
+        budget.charge(length + worst)
+        return false if budget.stopped
+        found = pattern.regexp.match(text, from)
+        used = found.nil? ? length - from + 1 : found.end(0) - from + 1
+        budget.refund(worst - used * size)
+        return false if found.nil?
+        hit.col = found.begin(0).to_i
+        hit.end_col = found.end(0).to_i
+        true
+      rescue RegexpError, ArgumentError
+        budget.stop
+        false
+      end
+
       # The start of the first match in text, of length code points, from
       # the code point from or later, -1 when there is none or the budget
       # cannot pay for the scan. It reads the position only, through

@@ -163,6 +163,7 @@ module Carat
       # @rbs @none: Domain::Selection
       # @rbs @no_block: Domain::Block
       # @rbs @budget: Domain::SearchBudget
+      # @rbs @span: Domain::SearchHit
       # @rbs @pattern: Domain::SearchPattern
       # @rbs @drawn: Integer
       # @rbs @reading: bool
@@ -203,6 +204,7 @@ module Carat
         @status_bar = status_bar
         @tab_bar = tab_bar
         @budget = Domain::SearchBudget.new(left: Domain::SearchBudget::FRAME)
+        @span = Domain::SearchHit.new(row: 0, col: 0)
         @pattern = Domain::SearchPattern.none
         @drawn = 0
         @reading = false
@@ -1071,6 +1073,7 @@ module Carat
           text = Domain::Search.searchable(line)
           length = text.length
           budget = @budget
+          span = @span
           reading = @reading
           lo = 0
           hi = length + 1
@@ -1080,10 +1083,9 @@ module Carat
           end
           from = 0
           while from <= size
-            found = Domain::Search.match_at(pattern, text, length, from, budget)
-            break if found.nil?
-            first = found.begin(0)
-            last = found.end(0)
+            break unless Domain::Search.span_at(pattern, text, length, from, budget, span)
+            first = span.col
+            last = span.end_col
             break if first >= size || decoded.col(first) >= limit
             if last > first && first >= lo && first < hi
               group = cursor >= first && cursor < last ? Domain::Highlight::CURRENT_SEARCH : Domain::Highlight::SEARCH

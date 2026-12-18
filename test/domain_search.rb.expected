@@ -20,6 +20,9 @@ ok   U+FFFD matches an illegal byte
 ok   a pathological pattern on a long line
 ok   backward over characters that are not ASCII
 ok   backward on a long non-ASCII line of many matches stops
+ok   the span of the first match from a column
+ok   the span is the columns match_at answers
+ok   a span allocates less than half the bytes of a match record
 ok   a search stops when its budget cannot pay for a line
 ok   a charge within the budget is paid
 ok   a charge past it is refused and stops the budget
@@ -40,4 +43,4 @@ ok   nothing drawn before a search
 ok   a search is drawn
 ok   noh hides it
 ok   nohlsearch draws nothing
-domain_search: 42 passed, 0 failed
+domain_search: 45 passed, 0 failed
