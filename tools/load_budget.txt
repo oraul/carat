@@ -134,6 +134,7 @@ test/drivers_socket_channel_full.rb 480
 test/editor_containers_log_act_dock.rb 421
 test/editor_containers_log_clear.rb 421
 test/editor_containers_log_delete.rb 480
+test/editor_containers_log_dropped_search.rb 421
 test/editor_containers_log_filter.rb 419
 test/editor_containers_log_filter_alloc.rb 480
 test/editor_containers_log_filter_dock.rb 421
