@@ -1,4 +1,4 @@
-ok   the plugin API is 2.27
+ok   the plugin API is 2.27 or newer, now 2.28
 ok   a list is one task of the port and answers its id
 ok   the result of the list's id holds a line a container
 ok   the result is delivered once

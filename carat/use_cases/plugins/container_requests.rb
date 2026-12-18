@@ -45,7 +45,8 @@ module Carat
       TITLE_DIGITS = 12
       PANEL_TITLE = "containers"
       PLACES = ["tab", "split"]
-      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS, :PANEL_TITLE, :PLACES
+      FILTER_BYTES = 256
+      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS, :PANEL_TITLE, :PLACES, :FILTER_BYTES
 
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
@@ -118,6 +119,20 @@ module Carat
       def follow_container_logs_in(name, id, place)
         return PluginApi::LogsResponse.failure("No place #{place}: tab or split") unless PLACES.include?(place)
         follow_in(name, id, place)
+      end
+
+      # The 2.28 request: keeps the pattern on the page of the plugin's log
+      # buffer with the id and answers, nothing else (O(1) in the pattern's
+      # length, no scan: the frame starts the task that rebuilds the rows). A
+      # buffer that is no log of the plugin, and a pattern over FILTER_BYTES,
+      # fail with the reason.
+      #: (String, Integer, String) -> PluginApi::Response
+      def filter_container_logs(name, buffer, pattern)
+        target = @buffers.with_id(buffer)
+        return PluginApi::Response.failure("No log buffer #{buffer}") if target.nil? || target.owner != name || !target.logged
+        return PluginApi::Response.failure("The filter is at most #{FILTER_BYTES} bytes") if pattern.bytesize > FILTER_BYTES
+        @logs.page_of(buffer).want(pattern.dup)
+        PluginApi::Response.success("", 0)
       end
 
       # Whether the id is a container request of the plugin in flight.

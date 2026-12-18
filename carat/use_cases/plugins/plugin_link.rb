@@ -327,6 +327,14 @@ module Carat
         @containers.follow_container_logs_in(@name, id, place)
       end
 
+      # Returns a Response.
+      #: (Integer, String) -> PluginApi::Response
+      def filter_container_logs(buffer, pattern)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @containers.filter_container_logs(@name, buffer, pattern)
+      end
+
       # Returns a TextResponse.
       # @rbs name: String
       def icon(name)

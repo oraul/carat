@@ -575,7 +575,7 @@ module Carat
       # before it, and a request id, SyntaxLine::NONE for a row with none), so
       # a frame only reads them. A Struct record: mutable, with a reader and a writer
       # per member.
-      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, :heads, :shows, :plan, :filter, :folded, :visible, keyword_init: true)
+      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, :heads, :shows, :plan, :filter, :folded, :visible, :wanted, keyword_init: true)
         LIMIT = 10_000
         TRIM = 1000
         ROW_LIMIT = 40_000
@@ -593,6 +593,7 @@ module Carat
         # @rbs @filter: String
         # @rbs @folded: bool
         # @rbs @visible: Integer
+        # @rbs @wanted: String
 
         # Every member is stored through its writer after super(), so an
         # empty list takes its pinned type (docs/spinel-notes.md, Records).
@@ -615,6 +616,21 @@ module Carat
           self.filter = ""
           self.folded = true
           self.visible = 0
+          self.wanted = ""
+        end
+
+        # Keeps the text a plugin asked the page to filter by, which the
+        # frame's task shows (a text other than the filter the page shows).
+        #: (String) -> void
+        def want(text)
+          self.wanted = text
+          nil
+        end
+
+        # Whether the text asked for is not the filter the page shows.
+        #: () -> bool
+        def asked?
+          wanted != filter
         end
 
         # Whether the buffer holds a page: its window's text width is known.

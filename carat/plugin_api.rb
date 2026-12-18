@@ -8,8 +8,8 @@ module Carat
   # it cannot reach an entity, a use case, or a driver.
   module PluginApi
     MAJOR = 2
-    MINOR = 27
-    VERSION = "2.27"
+    MINOR = 28
+    VERSION = "2.28"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -974,6 +974,21 @@ module Carat
       #: (String, ?String?) -> LogsResponse
       def follow_container_logs(id, place = nil)
         raise NotImplementedError, "Host#follow_container_logs"
+      end
+
+      # Filters a container's log by record (API 2.28): the buffer is the id
+      # of one of the plugin's log buffers (a tab or a split of
+      # follow_container_logs), the pattern one literal, ASCII smartcase, of
+      # at most 256 bytes, and an empty pattern clears the filter. The host
+      # keeps only the pattern at once and answers a Response, ok; one paced
+      # task of the host then rebuilds the buffer's rows with the records
+      # that hold the pattern (a record is a line with a level plus the lines
+      # after it with none), whole, as one reload, and the pattern becomes
+      # the last search. Failed with a message for a buffer that is not one
+      # of the plugin's log buffers and for a pattern over the limit.
+      #: (Integer, String) -> Response
+      def filter_container_logs(buffer, pattern)
+        raise NotImplementedError, "Host#filter_container_logs"
       end
 
       # Returns a TextResponse with the plugin's option value as text,

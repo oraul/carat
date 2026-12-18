@@ -1,7 +1,6 @@
 require_relative "../carat/doubles/editor_harness"
 require_relative "../carat/doubles/memory_files"
 require_relative "../carat/doubles/fixed_config"
-require_relative "../carat/plugins/containers/plugin"
 require_relative "../carat/testing"
 
 # The test is this module's main. A shard of test/runner runs it by name
@@ -40,8 +39,8 @@ module PluginsContainerLogFilterTest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "filterer", version: "1.0.0", api_version: "2.28",
-        actions: { "plugin.filterer.here" => "Filter the current buffer", "plugin.filterer.there" => "Filter the buffer set" },
-        commands: {}, bindings: ["keymap.normal <leader>zf plugin.filterer.here", "keymap.normal <leader>zt plugin.filterer.there"],
+        actions: { "plugin.filterer.here" => "Filter the current buffer", "plugin.filterer.there" => "Filter the buffer set", "plugin.filterer.follow" => "Follow the logs" },
+        commands: {}, bindings: ["keymap.normal <leader>zf plugin.filterer.here", "keymap.normal <leader>zt plugin.filterer.there", "keymap.normal <leader>zl plugin.filterer.follow"],
         events: [], options: [], option_types: {}, filetypes: []
       )
     end
@@ -55,6 +54,10 @@ module PluginsContainerLogFilterTest
     def on_action(name, context)
       host = @host
       return if host.nil?
+      if name == "plugin.filterer.follow"
+        host.follow_container_logs(ID, "tab")
+        return
+      end
       buffer = name == "plugin.filterer.here" ? context.buffer : @target
       response = host.filter_container_logs(buffer, @pattern)
       @responses << (response.ok ? "ok" : "failed #{response.message}")
@@ -62,21 +65,18 @@ module PluginsContainerLogFilterTest
     end
   end
 
-  # An editor of 24 by 80 over a.txt with the containers plugin and a
-  # filterer, one container whose logs are open in a tab holding three
-  # lines.
+  # An editor of 24 by 80 over a.txt with a filterer that follows the
+  # logs of one container in a tab, holding three lines.
   #: (Filterer) -> Carat::Doubles::EditorHarness
   def self.session(filterer)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
-    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.defaults, rows: 24, cols: 80, plugins: [Carat::Plugins::Containers::Plugin.new, filterer])
+    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.defaults, rows: 24, cols: 80, plugins: [filterer])
     h.open("a.txt")
     filterer.target = h.buffer.id
     h.containers.add(ID, "web", "nginx:1", "running")
     h.containers.stream_logs(ID)
-    h.type(" cc")
-    h.wait
-    h.type("L")
+    h.type(" zl")
     h.wait
     h.containers.push_line(ID, "INFO boot")
     h.containers.push_line(ID, "ERROR boom")

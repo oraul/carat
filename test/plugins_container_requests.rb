@@ -140,7 +140,7 @@ module PluginsContainerRequestsTest
 
     # Scenario "The plugin API is 2.27": the version a plugin of an older 2.x
     # still loads under.
-    t.assert_equal("2.27", Carat::PluginApi::VERSION, "the plugin API is 2.27")
+    t.assert_equal(["2.28", true], [Carat::PluginApi::VERSION, Carat::PluginApi::MINOR >= 27], "the plugin API is 2.27 or newer, now 2.28")
 
     # Scenario "A list answers a row a container": the request answers the
     # task's id, the tick answers the list, and the result of that id holds
