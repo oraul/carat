@@ -22,12 +22,11 @@ The sprint's own list stands: K on a JSON line in a float, `:Logs since`, an err
 ## Docs left unchanged
 
 - docs/compatibility.md: unchanged, it lists Neovim's behavior and the shipped configuration, and no key or option of those changes: the new key and option belong to the containers plugin, documented in docs/actions.md and docs/plugins.md.
-- docs/architecture.md: unchanged, no layer, port, or rule changes: the log page is a use-case value built in the plugin layer's host side, the wrap a domain function.
 - CLAUDE.md: unchanged, no hard rule, workflow step, or command changes.
 - docs/conventions.md: unchanged, no make target is added or removed.
 - docs/workflow.md: unchanged, the workflow's steps are not touched.
 
 ## Impact
 
-- `carat/plugin_api.rb` (2.27), `carat/use_cases/plugins/` (container requests, the log view, window requests), `carat/plugins/containers/plugin.rb`, `carat/domain/` (buffer, buffer list, tab list, layout), `carat/adapters/` (tab bar, frame presenter, status bar), `config`, `docs/plugins.md`, `docs/actions.md`, `docs/design.md`, `docs/codebase-map.md`, `bench/keys.rb`, the `Makefile` budgets, and `test/`.
+- `carat/plugin_api.rb` (2.27), `carat/use_cases/plugins/` (container requests, the log view, window requests), `carat/plugins/containers/plugin.rb`, `carat/domain/` (buffer, buffer list, tab list, layout), `carat/adapters/` (tab bar, frame presenter, status bar), `config`, `docs/plugins.md`, `docs/actions.md`, `docs/design.md`, `docs/architecture.md` (only its scope list, which names `keymap.logs`, by finding 9.4; no layer, port, or rule changes), `docs/codebase-map.md`, `bench/keys.rb`, the `Makefile` budgets, and `test/`.
 - Delta specs: containers, plugin-host, buffer-tabs, search, key-hints.
