@@ -37,3 +37,9 @@ The sprint file `docs/sprints/sprint.20261209T091140Z.md` has six tasks (`log-ta
 ## After the review: a log tab's title is unique to its container
 
 The plugin's scratch buffers are found by owner and title, and a container's name is not unique: two names cut to 30 cells can be equal, an id the table evicted is named container, and a container can be named like the panel. ContainerRequests#log_title keeps the name as the title unless it would name another buffer: the panel's title, or the buffer of a job in flight of the plugin that follows another container; then it adds the id's first TITLE_DIGITS digits, and it reuses the buffer of that longer title when one is already held, so a second follow of the same container shows its own tab. A job that ended holds no title, its buffer is reused as before.
+
+## After the review: :bd N of a log in a split, and the logs figure
+
+DeleteBuffer#close_log_window closed a log's window only while it was the current one, so `:bd N` from the code window left the log's window showing and BufferList#withdraw put a file buffer into the right edge slot. It now closes every window of the log in the current tab page, walking the layout again after each close, and never the last window (task 9.2, test/editor_containers_log_delete.rb).
+
+The Makefile comment of SCENARIO_BUDGETS named 75.0 objects a key for the logs scenario, the figure at which logs:120 was set; task 8.10 lowered the scenario to 66.8 at Spinel 26bc71e3. The comment now says the 120 was set at 75.0 and kept, that it is 1.8 times the figure measured now, and that a doubled figure of 133.6 still fails; the fixture of the tools test holds 66.8. No budget moved (task 9.3, the scenario group of tools/narrow_loads_test.sh).
