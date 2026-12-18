@@ -199,7 +199,6 @@ require_relative "../use_cases/syntax/highlight_view"
 require_relative "key_decoder"
 require_relative "input_controller"
 require_relative "reading_rebuild"
-require_relative "log_rebuild"
 require_relative "frame_presenter"
 require_relative "screen_presenter"
 require_relative "wiring_ledger"
@@ -367,7 +366,7 @@ module Carat
       attr_reader :format_reading #: UseCases::FormatReading
       attr_reader :toggle_reading #: UseCases::ToggleReading
       attr_reader :reading_rebuild #: ReadingRebuild
-      attr_reader :log_rebuild #: LogRebuild
+      attr_reader :log_rebuild #: ReadingRebuild::LogRebuild
       attr_reader :reading_keymap #: Domain::Keymap
       attr_reader :logs_keymap #: Domain::Keymap
       attr_reader :logs #: Domain::ContainerListener::LogViews
@@ -746,7 +745,7 @@ module Carat
         @wiring.record("toggle_reading", "format_reading", @format_reading)
         @wiring.record("toggle_reading", "keymap", @reading_keymap)
         @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
-        @log_rebuild = LogRebuild.new(state: @state, tasks: tasks, logs: @logs)
+        @log_rebuild = ReadingRebuild::LogRebuild.new(state: @state, tasks: tasks, logs: @logs)
         @edit_reading_source = UseCases::EditReadingSource.new(toggle_reading: @toggle_reading, last_change: @last_change)
         @wiring.record("edit_reading_source", "toggle_reading", @toggle_reading)
         @wiring.record("edit_reading_source", "last_change", @last_change)
