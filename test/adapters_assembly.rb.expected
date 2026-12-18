@@ -124,6 +124,7 @@ ok   the plugin UI requests, in the host
 ok   the plugin task requests, in the host
 ok   the plugin git requests, in the host
 ok   the plugin container requests, in the host
+ok   the logs keymap, in the container requests
 ok   the make path use case, in the file requests
 ok   the rename path use case, in the file requests
 ok   the delete path use case, in the file requests
@@ -146,4 +147,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 148 passed, 0 failed
+adapters_assembly: 149 passed, 0 failed
