@@ -1122,6 +1122,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_keymap_leader.rb`
 - `test/domain_keymap_walk.rb`
 - `test/editor_key_hints_panel.rb`
+- `test/domain_log_source_col.rb`
 
 ### Edit undo and visual tests
 

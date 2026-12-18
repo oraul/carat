@@ -39,6 +39,7 @@ require_relative "../domain_keymap"
 require_relative "../domain_keymap_alt_lt"
 require_relative "../domain_keymap_values"
 require_relative "../domain_keys"
+require_relative "../domain_log_source_col"
 require_relative "../domain_plugin_manifest"
 require_relative "../domain_reading_footnotes"
 require_relative "../domain_reading_inline"
@@ -172,6 +173,7 @@ module RunnerShard2
     when "domain_keymap_alt_lt" then DomainKeymapAltLtTest.main
     when "domain_keymap_values" then DomainKeymapValuesTest.main
     when "domain_keys" then DomainKeysTest.main
+    when "domain_log_source_col" then DomainLogSourceColTest.main
     when "domain_plugin_manifest" then DomainPluginManifestTest.main
     when "domain_reading_footnotes" then DomainReadingFootnotesTest.main
     when "domain_reading_inline" then DomainReadingInlineTest.main
