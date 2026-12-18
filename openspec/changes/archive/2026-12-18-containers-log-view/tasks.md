@@ -68,3 +68,7 @@
 - [x] 9.4 architecture.md scope list omits the new keymap.logs scope (finding: architecture.md scope list omits the new keymap.logs scope) [review] (test: make test-one T=test/docs_keymap_scopes_review.rb)
 - [x] 9.5 A closed log's page is held until the next log is followed, though the comments say none is held (finding: A closed log's page is held until the next log is followed, though the comments say none is held) [review] (test: make test-one T=test/editor_containers_log_forget.rb)
 - [x] 9.6 Proposal says docs/architecture.md is unchanged, but the delivery changed it (finding: Proposal says docs/architecture.md is unchanged, but the delivery changed it) [review] (test: make test-one T=test/docs_log_proposal_review.rb)
+
+## 10. Findings of the review, round 2.4
+
+- [x] 10.1 LogLevel.tones rescans the whole source line for a request id on every row, so a long wrapped line costs rows times bytes (finding: LogLevel.tones rescans the whole source line for a request id on every row, so a long wrapped line costs rows times bytes) [review] (test: make test-one T=test/domain_log_scan.rb)
