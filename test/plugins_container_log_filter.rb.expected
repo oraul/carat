@@ -1,0 +1,9 @@
+ok   the plugin API is 2.28
+ok   a request of the log buffer answers ok, stores the text, and leaves the rows
+ok   the page shows no filter until the host's task ends
+ok   a buffer that is no log of the plugin is refused
+ok   a buffer that does not exist is refused
+ok   a text over 256 bytes is refused
+ok   a text of 256 bytes is taken
+ok   an empty text is taken and clears the filter
+plugins_container_log_filter: 8 passed, 0 failed

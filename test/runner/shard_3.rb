@@ -113,6 +113,7 @@ require_relative "../lint_class_methods"
 require_relative "../lint_map"
 require_relative "../lint_one_line_record"
 require_relative "../lint_untyped_reasons"
+require_relative "../plugins_container_log_filter"
 require_relative "../plugins_explorer_git"
 require_relative "../plugins_git_invisible"
 require_relative "../plugins_syntax_activate"
@@ -238,6 +239,7 @@ module RunnerShard3
     when "lint_map" then LintMapTest.main
     when "lint_one_line_record" then LintOneLineRecordTest.main
     when "lint_untyped_reasons" then LintUntypedReasonsTest.main
+    when "plugins_container_log_filter" then PluginsContainerLogFilterTest.main
     when "plugins_explorer_git" then PluginsExplorerGitTest.main
     when "plugins_git_invisible" then PluginsGitInvisibleTest.main
     when "plugins_syntax_activate" then PluginsSyntaxActivateTest.main
