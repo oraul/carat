@@ -56,6 +56,8 @@ In the Modes column, `visual` stands for the three visual maps, `visual`, `visua
 | `search.word_backward` | normal, operator_pending, visual | `#`: the previous match of that word; exclusive |
 | `search.partial_word_forward` | normal, operator_pending, visual | `g*`: as `*` without the word boundaries |
 | `search.partial_word_backward` | normal, operator_pending, visual | `g#`: as `#` without the word boundaries |
+| `search.token_forward` | normal | `*` in a container's log tab (the `keymap.logs` binding): the next match of the whole token under the cursor, the run of ASCII letters, digits, and `. : / _ -` read from the cursor's source line (a request id, or `client.rb:88:in`, whole, a token a wrap split over rows too), as a literal with a word boundary at each end that is a keyword character, so an id is not found inside a longer one; the search starts at the token's first cell, becomes the last search and a history entry, shows the count `[n/N]`, and pauses the follow when the cursor leaves the last row; a cell that is no token cell says `no token under the cursor`; outside a log it is `search.word_forward`; exclusive |
+| `search.token_backward` | normal | `#` in a container's log tab (the `keymap.logs` binding): as `search.token_forward` toward the start |
 | `operator.delete` | normal, operator_pending, visual | Delete the range into the register; doubled, count lines; in visual mode on the selection at once |
 | `operator.change` | normal, operator_pending, visual | Delete the range into the register and enter insert mode; doubled, count lines; in visual mode on the selection at once |
 | `operator.yank` | normal, operator_pending, visual | Copy the range into the register; doubled, count lines; in visual mode on the selection at once |

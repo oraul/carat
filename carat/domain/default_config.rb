@@ -297,8 +297,9 @@ module Carat
       # and ends the follow, & filters the log by record, <Esc> closes a float or
       # clears the filter and the highlight, ]e [e ]w [w jump to the next and
       # previous error and warning record, <CR> and gF open the file and line a log
-      # line names in a new tab, and ? opens the dock of these keys, so backward
-      # search is not bound there (/ then N still searches up).
+      # line names in a new tab, * and # search the whole token under the cursor
+      # forward and back, and ? opens the dock of these keys, so ? does not search
+      # backward there (/ then N still searches up).
       keymap.logs G cursor.buffer_end
       keymap.logs / search.forward
       keymap.logs n search.next
@@ -314,6 +315,8 @@ module Carat
       keymap.logs [w logs.previous_warning
       keymap.logs <CR> logs.open
       keymap.logs gF logs.open
+      keymap.logs * search.token_forward
+      keymap.logs "#" search.token_backward
       keymap.logs ? hints.window
       keymap.normal <leader>ls layout.toggle_sidebar
       keymap.normal <leader>lr layout.toggle_right_sidebar

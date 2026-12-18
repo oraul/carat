@@ -138,8 +138,9 @@ module EditorContainersLogTokenTest
     last = h.assembly.last_search
     t.assert_equal([true, true, true], [last.shown, last.pattern.include?("0b7e4d19"), last.pattern.include?("d29c7a0f1e38")], "the last search holds the whole id and its matches are shown")
 
-    # A frame is the path and the line in one, read from a continuation row
-    # of its wrapped source line, and found in the source that holds it whole.
+    # Scenario "A token split by a wrap is read from its source line": a frame
+    # is the path and the line in one, read from a continuation row of its
+    # wrapped source line, and found in the source that holds it whole.
     h = opened(24, 80)
     t.assert_equal(true, page(h).row_of(3) - page(h).row_of(2) > 1, "the frame's source line wraps at 80 columns")
     go(h, 2, 1, 0)
@@ -153,7 +154,7 @@ module EditorContainersLogTokenTest
     h.type("*")
     t.assert_equal([true, "5:5"], [h.message_row.include?("search hit BOTTOM"), at(h)], "an id with another digit finds no other line")
 
-    # A blank cell names no token: the cursor stays, the message says so.
+    # Scenario "A blank names no token": the cursor stays, the message says so.
     h = opened(24, 80)
     go(h, 7, 0, 6)
     h.type("*")
@@ -161,14 +162,14 @@ module EditorContainersLogTokenTest
     h.type("#")
     t.assert_equal([true, "7:6"], [h.message_row.include?("no token"), at(h)], "# on a blank says no token and stays")
 
-    # A jump above the last row pauses the follow.
+    # Scenario "A token search pauses the follow": a jump above the last row.
     h = opened(24, 80)
     h.type("G")
     t.assert_equal("following", h.assembly.logs.head_of(h.buffer.id).follow, "G follows")
     h.type("*")
     t.assert_equal(["paused", true], [h.assembly.logs.head_of(h.buffer.id).follow, page(h).source_at(h.cursor[0]) < 8], "* off the last row pauses the follow")
 
-    # Outside the log tab * keeps its meaning: the word of the file.
+    # Scenario "Outside the log tab the star keeps its word": the word of the file.
     h = opened(24, 80)
     h.type("gT")
     h.type("*")

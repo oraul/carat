@@ -414,7 +414,7 @@ Belongs: motions as cursor moves, search with its preview, jumping to a match, a
 
 Stays out: the definition of a motion or pattern (entities).
 
-Uses: Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Outcome and concerns, Visual selection
+Uses: Async and JSON, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Outcome and concerns, Visual selection
 
 Rules: `docs/architecture.md`, Use cases.
 

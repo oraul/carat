@@ -12,6 +12,7 @@ require_relative "../../domain/search_budget"
 require_relative "../../domain/search_hit"
 require_relative "../../domain/motions"
 require_relative "../../domain/utf8"
+require_relative "../../domain/container_listener"
 
 module Carat
   module UseCases
@@ -20,7 +21,9 @@ module Carat
     # when it is empty), "n" and "N" with the last pattern in its
     # direction or the other, and "*", "#", "g*", and "g#" with the
     # keyword under or after the cursor, which becomes the last pattern
-    # and a history entry. A new pattern is remembered with its direction
+    # and a history entry. In a container's log tab "token_forward" and
+    # "token_backward" (the log tab's * and #) take instead the whole token
+    # under the cursor, read from its source line. A new pattern is remembered with its direction
     # in the last search and the "/" register even when it is not found;
     # one that does not compile is not. The hit carries the message to
     # show: the pattern with its prompt character, the wrap message, or
@@ -31,14 +34,16 @@ module Carat
       # @rbs @registers: Domain::Registers
       # @rbs @search_history: Domain::History
       # @rbs @last_substitute: Domain::LastSubstitute
+      # @rbs @logs: Domain::ContainerListener::LogViews
       # @rbs @budget: Domain::SearchBudget
 
-      #: (last_search: Domain::LastSearch, registers: Domain::Registers, search_history: Domain::History, last_substitute: Domain::LastSubstitute) -> void
-      def initialize(last_search:, registers:, search_history:, last_substitute:)
+      #: (last_search: Domain::LastSearch, registers: Domain::Registers, search_history: Domain::History, last_substitute: Domain::LastSubstitute, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(last_search:, registers:, search_history:, last_substitute:, logs:)
         @last_search = last_search
         @registers = registers
         @search_history = search_history
         @last_substitute = last_substitute
+        @logs = logs
         @budget = Domain::SearchBudget.new(left: Domain::SearchBudget::SEARCH)
       end
 
@@ -54,6 +59,8 @@ module Carat
         when "search.word_backward" then word(state, false, true, count)
         when "search.partial_word_forward" then word(state, true, false, count)
         when "search.partial_word_backward" then word(state, false, false, count)
+        when "search.token_forward" then token(state, true, count)
+        when "search.token_backward" then token(state, false, count)
         else refuse(state, "Not implemented: #{command.action}")
         end
       end
@@ -128,6 +135,43 @@ module Carat
         remember(compiled, forward)
         @search_history.add(text)
         run(state, compiled, forward, count, cursor.row, start)
+      end
+
+      # "*" and "#" of a container's log tab: the whole token under the cursor
+      # (LogToken, read from the cursor's source line, so a token a wrap split
+      # over rows is whole) as a literal, with a word boundary at each end that
+      # is a keyword character, so an id is not found inside a longer one. The
+      # search starts at the token's first cell, as "*" does. A cell that is no
+      # token cell is refused. Outside a log it is the word search.
+      #: (Domain::EditorState, bool, Integer) -> Domain::SearchHit
+      def token(state, forward, count)
+        buffer = state.buffer
+        return word(state, forward, true, count) unless buffer.logged
+        page = @logs.page_of(buffer.id)
+        cursor = state.cursor
+        source = page.source_at(cursor.row)
+        row = page.row_of(source)
+        col = cursor.col
+        while row < cursor.row
+          col += buffer.line(row).length
+          row += 1
+        end
+        found = Domain::ContainerListener::LogToken.find(page.texts[source].to_s, col)
+        return refuse(state, Domain::Search::NO_TOKEN) unless found.found?
+        text = Domain::VimPattern.escape(found.text)
+        text = "\\<#{text}" if keyword?(found.text.getbyte(0).to_i)
+        text = "#{text}\\>" if keyword?(found.text.getbyte(found.text.bytesize - 1).to_i)
+        compiled = Domain::VimPattern.compile(text, state.options.ignorecase, false)
+        return refuse(state, compiled.error) unless compiled.ok?
+        remember(compiled, forward)
+        @search_history.add(text)
+        start_row = page.row_of(source)
+        start_col = found.from
+        while page.continued?(start_row + 1) && start_col >= buffer.line(start_row).length
+          start_col -= buffer.line(start_row).length
+          start_row += 1
+        end
+        run(state, compiled, forward, count, start_row, start_col)
       end
 
       #: (Integer) -> bool

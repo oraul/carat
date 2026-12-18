@@ -121,3 +121,30 @@ The key hints dock `?` opens over a container's log tab SHALL list `<CR>` and `g
 #### Scenario: The head row names the open key
 - **WHEN** the log tab holds no filter, or a filter
 - **THEN** the keys of the head row end with `⏎ open  ? keys`, right-aligned to the last text cell
+
+### Requirement: The token keys search the whole token of the log
+The host SHALL bind `*` and `#` in a container's log tab (`keymap.logs`, the actions `search.token_forward` and `search.token_backward`) to the search forward and backward for the whole token under the cursor: the run of ASCII letters, digits, and `. : / _ -` the cell under the cursor stands in, read from the cursor's source line, so a token a wrap split over rows is whole, and brackets and quotes are no part of it (a request id, or `app/services/payment_gateway/client.rb:88:in`, the path and the line in one, where the global `*` takes one word). The token SHALL be searched as a literal with a word boundary at each end that is a keyword character, so a request id is not found inside a longer one, from its first cell, with the count taking the count-th match; it SHALL become the last search and a history entry, so its matches are tinted, `n` and `N` continue it, and the count `[n/N]` shows; a jump off the last row SHALL pause the follow. A cell that is no token cell, a blank or a bracket, SHALL leave the cursor and the message row saying `no token under the cursor`. Outside the log tab `*` and `#` SHALL keep `search.word_forward` and `search.word_backward`. The scan is the budgeted search and nothing is allocated per key beyond the search's own.
+
+#### Scenario: A star searches the whole token
+- **WHEN** `*` is pressed with the cursor in a request id, and the page holds the id in four lines and an id with another digit after it in a fifth
+- **THEN** the cursor lands on the next line that holds the whole id, the count reads `[2/4]`, the id with the other digit is skipped, and after the last match the search wraps to the first and says so
+
+#### Scenario: A hash searches back
+- **WHEN** `#` is pressed in a request id
+- **THEN** the cursor lands on the previous line that holds the whole id, and wraps to the last one from the first
+
+#### Scenario: A token split by a wrap is read from its source line
+- **WHEN** `*` is pressed on the continuation row of a wrapped source line that holds `client.rb:88:in`
+- **THEN** the search is for the whole token and lands on the next line that holds it
+
+#### Scenario: A blank names no token
+- **WHEN** `*` or `#` is pressed on a blank cell
+- **THEN** the cursor stays and the message row says `no token under the cursor`
+
+#### Scenario: A token search pauses the follow
+- **WHEN** `*` moves the cursor off the last row of a followed log
+- **THEN** the head row reads paused
+
+#### Scenario: Outside the log tab the star keeps its word
+- **WHEN** `*` is pressed in a file
+- **THEN** the next match of the word under the cursor is found as before
