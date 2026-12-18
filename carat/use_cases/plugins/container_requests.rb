@@ -454,11 +454,23 @@ module Carat
       # key that closed the key hints, closes the topmost float when one is
       # open, else clears the filter and the highlight of the
       # last search, the task of the page keeping the cursor on its source
-      # line.
+      # line; logs.next_error, logs.previous_error, logs.next_warning, and
+      # logs.previous_warning (steps NEXT_ERROR to PREVIOUS_WARNING) move the
+      # cursor to the first row of the count-th shown record of a level
+      # after or before the cursor's record (LogPage#jump), recorded in the
+      # jump list, and say no more errors or no more warnings, leaving the
+      # cursor, when there is none; the follow pauses as for any motion,
+      # since the cursor leaves the last row.
       class LogHandler < ActionHandler
         FILTER = 0
         CLEAR = 1
-        private_constant :FILTER, :CLEAR
+        NEXT_ERROR = 2
+        PREVIOUS_ERROR = 3
+        NEXT_WARNING = 4
+        PREVIOUS_WARNING = 5
+        NO_MORE_ERRORS = "no more errors"
+        NO_MORE_WARNINGS = "no more warnings"
+        private_constant :FILTER, :CLEAR, :NEXT_ERROR, :PREVIOUS_ERROR, :NEXT_WARNING, :PREVIOUS_WARNING, :NO_MORE_ERRORS, :NO_MORE_WARNINGS
 
         # @rbs @logs: Domain::ContainerListener::LogViews
         # @rbs @ui: UiRequests
@@ -484,6 +496,7 @@ module Carat
           buffer = state.buffer
           return Outcome.none unless buffer.logged
           return clear(state, buffer) if @step == CLEAR
+          return jump(state, buffer, command) if @step >= NEXT_ERROR
           cursor = state.cursor
           hint = Domain::ContainerListener::LogFilter.token_at(buffer.line(cursor.row), cursor.col)
           opened = @ui.log_prompt(buffer.owner, buffer.id, hint, @logs.page_of(buffer.id).filter)
@@ -494,6 +507,10 @@ module Carat
         def self.register(table, logs:, ui:, last_search:, close_float:, hints:)
           table.register("logs.filter", LogHandler.new(logs: logs, ui: ui, last_search: last_search, close_float: close_float, hints: hints, step: FILTER), "Filter the log by record")
           table.register("logs.clear", LogHandler.new(logs: logs, ui: ui, last_search: last_search, close_float: close_float, hints: hints, step: CLEAR), "Clear the filter")
+          table.register("logs.next_error", LogHandler.new(logs: logs, ui: ui, last_search: last_search, close_float: close_float, hints: hints, step: NEXT_ERROR), "Next error record")
+          table.register("logs.previous_error", LogHandler.new(logs: logs, ui: ui, last_search: last_search, close_float: close_float, hints: hints, step: PREVIOUS_ERROR), "Previous error record")
+          table.register("logs.next_warning", LogHandler.new(logs: logs, ui: ui, last_search: last_search, close_float: close_float, hints: hints, step: NEXT_WARNING), "Next warning record")
+          table.register("logs.previous_warning", LogHandler.new(logs: logs, ui: ui, last_search: last_search, close_float: close_float, hints: hints, step: PREVIOUS_WARNING), "Previous warning record")
         end
 
         private
@@ -504,6 +521,21 @@ module Carat
           return @close_float.call(state, 0) if state.tab.floats.count > 0
           @logs.page_of(buffer.id).want("")
           @last_search.hide
+          Outcome.none
+        end
+
+        # Moves the cursor to the first row of the count-th record the step
+        # names, or says there is none.
+        #: (Domain::EditorState, Domain::Buffer, Domain::Command) -> Outcome
+        def jump(state, buffer, command)
+          errors = @step == NEXT_ERROR || @step == PREVIOUS_ERROR
+          level = errors ? Domain::ContainerListener::LogLevel::ERROR : Domain::ContainerListener::LogLevel::WARN
+          page = @logs.page_of(buffer.id)
+          cursor = state.cursor
+          found = page.jump(page.source_at(cursor.row), level, @step == NEXT_ERROR || @step == NEXT_WARNING, command.count_or(1))
+          return Outcome.failure(errors ? NO_MORE_ERRORS : NO_MORE_WARNINGS) if found < 0
+          state.window.record_jump
+          cursor.move_to(page.row_of(found), 0)
           Outcome.none
         end
       end

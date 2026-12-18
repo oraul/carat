@@ -61,3 +61,18 @@ The key hints dock `?` opens over a container's log tab SHALL list `&` with the 
 #### Scenario: The dock lists the filter keys
 - **WHEN** `?` is pressed in the log tab at 80x24, 120x36, or 160x48
 - **THEN** the dock shows `&  Filter` and `<Esc>  Clear`, none of its labels cut
+
+### Requirement: The level jumps move between records
+The host SHALL bind `]e`, `[e`, `]w`, and `[w` in a container's log tab (`keymap.logs`, the actions `logs.next_error`, `logs.previous_error`, `logs.next_warning`, and `logs.previous_warning`) to a jump of the cursor to the first row of the next or previous record whose level line is ERROR or FATAL (`e`) or WARN or WARNING (`w`), a record being a line with a level plus the lines after it with none, so a stack trace is passed whole. A count SHALL take the count-th record, the last one when fewer are left. The jump SHALL start from the cursor's own record, SHALL be recorded in the jump list, SHALL pause the follow as any motion that leaves the last row does, SHALL walk the records a filter shows and no other, and SHALL be an integer scan over the kept levels that allocates nothing. With no record to go to the cursor SHALL stay and the message row SHALL say `no more errors` or `no more warnings`. Outside the log tab the keys SHALL keep their meaning.
+
+#### Scenario: The jumps walk the errors and the warnings
+- **WHEN** the page holds an INFO line, an error record with its stack trace, a WARN line, and a second ERROR line, and `]e` is pressed from the first row, then `]e`, `]e`, `[w`, and `[e`
+- **THEN** the cursor lands on the first row of the first error, then of the second error, stays with `no more errors`, lands on the WARN line, and lands on the first error
+
+#### Scenario: A jump pauses the follow
+- **WHEN** a jump moves the cursor off the last row of a followed log
+- **THEN** the head row reads paused
+
+#### Scenario: The jumps walk the shown records of a filter
+- **WHEN** a filter hides the second error and the warning and `]e` or `]w` is pressed
+- **THEN** the cursor stays and the message row says `no more errors` or `no more warnings`
