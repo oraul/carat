@@ -371,7 +371,7 @@ def run(scenario, count, size)
     GC.start
     live_before = GC.stat("bytes")
   end
-  tokenized_before = assembly.highlight_view.tokenized
+  tokenized_before = assembly.row_count.tokenized
   handle = 0.0
   render = 0.0
   worst = 0.0
@@ -395,7 +395,7 @@ def run(scenario, count, size)
     done += 1
   end
   wall = now - started
-  tokenized = assembly.highlight_view.tokenized - tokenized_before
+  tokenized = assembly.row_count.tokenized - tokenized_before
   gc = (GC.total_time - gc_before) / 1_000_000_000.0
   runs = GC.stat("cycle") - runs_before
   retained = 0

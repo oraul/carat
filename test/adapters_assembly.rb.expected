@@ -102,6 +102,7 @@ ok   the notifications
 ok   the notifications and the state keep the one message history
 ok   the arrange view use case
 ok   the plugins as tokenizers
+ok   the count of rows tokenized, in the highlighter
 ok   the one documentation formatter
 ok   the plugin registry, in the tokenizer part
 ok   the plugin registry, in the host and the request families
@@ -135,4 +136,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 137 passed, 0 failed
+adapters_assembly: 138 passed, 0 failed

@@ -260,6 +260,7 @@ module Carat
       attr_reader :notices #: Domain::Notices
       attr_reader :arrange_view #: UseCases::ArrangeView
       attr_reader :highlight_view #: UseCases::HighlightView
+      attr_reader :row_count #: UseCases::HighlightView::RowCount
       attr_reader :format_docs #: UseCases::FormatDocs
       attr_reader :actions #: UseCases::ActionTable
       attr_reader :commands #: UseCases::ExTable
@@ -669,7 +670,10 @@ module Carat
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
         @wiring.record("write_quit_all", "save_all", @save_all)
         @wiring.record("write_quit_all", "quit_all", @quit_all)
-        @highlight_view = UseCases::HighlightView.new(syntax: @syntax)
+        @row_count = UseCases::HighlightView::RowCount.new(tokenized: 0)
+        @highlight_view = UseCases::HighlightView.new(syntax: @syntax, row_count: @row_count)
+        @wiring.record("highlight_view", "syntax", @syntax)
+        @wiring.record("highlight_view", "row_count", @row_count)
         @format_docs = UseCases::FormatDocs.new(syntax: @syntax)
         @reading_keymap = Domain::Keymap.new
         @format_reading = UseCases::FormatReading.new(format_docs: @format_docs, terminal: terminal)
