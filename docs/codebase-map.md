@@ -326,7 +326,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency; do
 
 - `carat/domain/async_task.rb`: `AsyncTask`
 - `carat/domain/container.rb`: `Container`
-- `carat/domain/container_listener.rb`: `ContainerListener`, `ContainerListener::LogWrap`, `ContainerListener::LogLevel`, `ContainerListener::LogHead`, `ContainerListener::PanelHead`, `ContainerListener::LogPage`, `ContainerListener::LogViews`
+- `carat/domain/container_listener.rb`: `ContainerListener`, `ContainerListener::LogWrap`, `ContainerListener::LogFilter`, `ContainerListener::LogPlace`, `ContainerListener::LogToken`, `ContainerListener::LogLevel`, `ContainerListener::LogHead`, `ContainerListener::PanelHead`, `ContainerListener::LogPage`, `ContainerListener::LogViews`
 - `carat/domain/control_text.rb`: `ControlText`
 - `carat/domain/job_listener.rb`: `JobListener`
 - `carat/domain/json.rb`: `Error`, `Parser`, `Writer`
@@ -658,7 +658,7 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 - `carat/use_cases/plugins/commit_listener.rb`: `CommitListener`
 - `carat/use_cases/plugins/container_answer.rb`: `ContainerAnswer`
 - `carat/use_cases/plugins/container_log_view.rb`: `ContainerLogView`, `ContainerLogView::ContainerText`, `ContainerLogView::ContainerNames`
-- `carat/use_cases/plugins/container_requests.rb`: `ContainerRequests`
+- `carat/use_cases/plugins/container_requests.rb`: `ContainerRequests`, `ContainerRequests::LogRestart`, `ContainerRequests::ActHandler`, `ContainerRequests::LogHandler`, `ContainerRequests::OpenHandler`
 - `carat/use_cases/plugins/file_requests.rb`: `FileRequests`
 - `carat/use_cases/plugins/git_requests.rb`: `GitRequests`
 - `carat/use_cases/plugins/pending_event.rb`: `PendingEvent`
