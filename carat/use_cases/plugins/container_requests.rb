@@ -10,6 +10,12 @@ require_relative "container_log_view"
 require_relative "window_requests"
 require_relative "ui_requests"
 require_relative "../windows/close_float"
+require_relative "../windows/open_tab"
+require_relative "../files/open_file"
+require_relative "../files/probe_path"
+require_relative "../files/resolve_inside"
+require_relative "../../domain/path_info"
+require_relative "../../domain/path_policy"
 require_relative "../../domain/last_search"
 require_relative "../../domain/key_hints"
 require_relative "../actions/action_handler"
@@ -550,18 +556,32 @@ module Carat
       # window of a log that is a tab (as :e would), else a tab page after the
       # current one, so a log in a split stays beside it. The log stays where
       # it was, one gT away, its follow going on. A line that names no place
-      # does nothing.
+      # says no file:line on this line. A place is refused, and nothing opens
+      # (no tab, no buffer), with not in this project: and the path and line cut
+      # to PLACE_CELLS cells with a … when long, when its path leaves the
+      # working directory (an absolute one, or `..`), does not exist there, or
+      # leads out of it through a link (ResolveInside), and with the message of
+      # the file's kind when it is a directory, no regular file, or too large.
       class OpenHandler < ActionHandler
+        NO_PLACE = "no file:line on this line"
+        OUTSIDE = "not in this project: "
+        PLACE_CELLS = 48
+        private_constant :NO_PLACE, :OUTSIDE, :PLACE_CELLS
+
         # @rbs @logs: Domain::ContainerListener::LogViews
         # @rbs @files: Ports::FilePort
+        # @rbs @probe_path: ProbePath
+        # @rbs @resolve_inside: ResolveInside
         # @rbs @open_file: OpenFile
         # @rbs @open_tab: OpenTab
 
-        #: (logs: Domain::ContainerListener::LogViews, files: Ports::FilePort, open_file: OpenFile, open_tab: OpenTab) -> void
-        def initialize(logs:, files:, open_file:, open_tab:)
+        #: (logs: Domain::ContainerListener::LogViews, files: Ports::FilePort, probe_path: ProbePath, resolve_inside: ResolveInside, open_file: OpenFile, open_tab: OpenTab) -> void
+        def initialize(logs:, files:, probe_path:, resolve_inside:, open_file:, open_tab:)
           super(kind: :action, repeat: false)
           @logs = logs
           @files = files
+          @probe_path = probe_path
+          @resolve_inside = resolve_inside
           @open_file = open_file
           @open_tab = open_tab
         end
@@ -575,9 +595,15 @@ module Carat
           cursor = state.cursor
           source = page.source_at(cursor.row)
           place = Domain::ContainerListener::LogPlace.find(page.texts[source].to_s, source_col(buffer, page, source, cursor))
-          return Outcome.none unless place.found?
+          return Outcome.failure(NO_PLACE) unless place.found?
           cwd = @files.cwd
-          name = Domain::PathPolicy.shown(cwd, PluginApi::Paths.absolute(cwd, place.path))
+          file = PluginApi::Paths.absolute(cwd, place.path)
+          return refused(place) unless Domain::PathPolicy.inside?(cwd, file)
+          info = @probe_path.call(file)
+          return refused(place) unless info.exists && @resolve_inside.call(cwd, file, file).ok
+          name = Domain::PathPolicy.shown(cwd, file)
+          problem = info.refusal(name, Domain::PathInfo::BUFFER_LIMIT)
+          return Outcome.failure(problem) unless problem.empty?
           opened = buffer.tabbed && state.options.gt_follows_buffers? ? @open_file.call(state, name) : @open_tab.call(state, name)
           return opened unless opened.ok
           shown = state.buffer
@@ -586,12 +612,21 @@ module Carat
           opened
         end
 
-        #: (ActionTable, logs: Domain::ContainerListener::LogViews, files: Ports::FilePort, open_file: OpenFile, open_tab: OpenTab) -> void
-        def self.register(table, logs:, files:, open_file:, open_tab:)
-          table.register("logs.open", OpenHandler.new(logs: logs, files: files, open_file: open_file, open_tab: open_tab), "Open the file the line names")
+        #: (ActionTable, logs: Domain::ContainerListener::LogViews, files: Ports::FilePort, probe_path: ProbePath, resolve_inside: ResolveInside, open_file: OpenFile, open_tab: OpenTab) -> void
+        def self.register(table, logs:, files:, probe_path:, resolve_inside:, open_file:, open_tab:)
+          table.register("logs.open", OpenHandler.new(logs: logs, files: files, probe_path: probe_path, resolve_inside: resolve_inside, open_file: open_file, open_tab: open_tab), "Open the file the line names")
         end
 
         private
+
+        # The refusal of a place: not in this project and the path and line,
+        # cut to PLACE_CELLS cells with a … when longer.
+        #: (Domain::ContainerListener::LogPlace) -> Outcome
+        def refused(place)
+          shown = "#{place.path}:#{place.line}"
+          shown = shown[0, PLACE_CELLS - 1].to_s + "…" if shown.length > PLACE_CELLS
+          Outcome.failure(OUTSIDE + shown)
+        end
 
         # The column of the cursor in its source line: the cells of the rows
         # of the source before the cursor's row, then the cursor's column.

@@ -89,7 +89,7 @@ The key hints dock `?` opens over a container's log tab SHALL list `]e`, `[e`, `
 - **THEN** the keys of the head row read `& filter  / search  ]e error  ? keys`, right-aligned to the last text cell
 
 ### Requirement: The open keys open the code a log line names
-The host SHALL bind `<CR>` and `gF` in a container's log tab (`keymap.logs`, the action `logs.open`) to opening the file a log line names at its line, in a new tab, the cursor on the line's first non-blank. The place SHALL be the `path:line` of the token under the cursor when it is one, else the first `path:line` of the cursor's source line, read from the whole source line, so a place a wrap split over rows still opens. A path SHALL be a run of letters, digits, and `. : / _ -` that holds a slash, or whose last name has an extension with a letter in it, and a line SHALL be 1 to 9 digits, so a time and a version are no place. Under `option.gt buffers` the file SHALL be a buffer tab in the log's window and under `option.gt tabpages`, or for a log in a split, a tab page after the current one. The log tab SHALL stay, `gT` SHALL come back to it, and its follow SHALL go on. Outside the log tab the keys SHALL keep their meaning.
+The host SHALL bind `<CR>` and `gF` in a container's log tab (`keymap.logs`, the action `logs.open`) to opening the file a log line names at its line, in a new tab, the cursor on the line's first non-blank. The place SHALL be the `path:line` of the token under the cursor when it is one, else the first `path:line` of the cursor's source line, read from the whole source line, so a place a wrap split over rows still opens. A path SHALL be a run of letters, digits, and `. : / _ -` that holds a slash, or whose last name has an extension with a letter in it, and a line SHALL be 1 to 9 digits, so a time and a version are no place. Under `option.gt buffers` the file SHALL be a buffer tab in the log's window and under `option.gt tabpages`, or for a log in a split, a tab page after the current one. The log tab SHALL stay, `gT` SHALL come back to it, and its follow SHALL go on. A line that names no place SHALL leave the message row saying `no file:line on this line`. A path that does not exist under the working directory, or that leaves it (an absolute path outside it, `..`, or a link that leads out, resolved as the explorer refuses them), SHALL leave the message row saying `not in this project: ` and the path and line, cut to 48 cells with a `…` when longer; a directory or a file that is no regular one SHALL say why, and none of these SHALL open a tab or a buffer. Outside the log tab the keys SHALL keep their meaning.
 
 #### Scenario: Enter and gF open the file at the line
 - **WHEN** `<CR>` or `gF` is pressed on the first row or on the continuation row of a source line that holds `app/services/payment_gateway/client.rb:88:in` in a project that holds the file of 100 lines
@@ -102,3 +102,11 @@ The host SHALL bind `<CR>` and `gF` in a container's log tab (`keymap.logs`, the
 #### Scenario: The log goes on while the file shows
 - **WHEN** a line arrives while the file shows
 - **THEN** the log page holds the line when `gT` comes back
+
+#### Scenario: A line with no place or a path of no project file is refused
+- **WHEN** `<CR>` or `gF` is pressed on a line with no `path:line`, on `lib/missing.rb:4`, on an absolute path outside the project, on `../outside.rb:7`, on a link that leads out of the project, or on a directory
+- **THEN** the message row says `no file:line on this line`, `not in this project: ` with the path and line, or that the path is a directory, and no tab or buffer is added
+
+#### Scenario: A path inside the working directory opens, however it is written
+- **WHEN** `<CR>` is pressed on an absolute path under the working directory
+- **THEN** the file opens at its line
