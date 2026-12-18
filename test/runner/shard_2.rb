@@ -94,6 +94,7 @@ require_relative "../editor_git_stage"
 require_relative "../editor_git_words"
 require_relative "../editor_grep_cut_allocs"
 require_relative "../editor_hint_borders"
+require_relative "../editor_key_hints_panel"
 require_relative "../editor_lazy_plugins"
 require_relative "../editor_messages"
 require_relative "../editor_motions"
@@ -217,6 +218,7 @@ module RunnerShard2
     when "editor_git_words" then EditorGitWordsTest.main
     when "editor_grep_cut_allocs" then EditorGrepCutAllocsTest.main
     when "editor_hint_borders" then EditorHintBordersTest.main
+    when "editor_key_hints_panel" then EditorKeyHintsPanelTest.main
     when "editor_lazy_plugins" then EditorLazyPluginsTest.main
     when "editor_messages" then EditorMessagesTest.main
     when "editor_motions" then EditorMotionsTest.main

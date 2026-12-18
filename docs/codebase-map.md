@@ -1127,6 +1127,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_keymap_alt_lt.rb`
 - `test/domain_keymap_leader.rb`
 - `test/domain_keymap_walk.rb`
+- `test/editor_key_hints_panel.rb`
 
 ### Edit undo and visual tests
 
