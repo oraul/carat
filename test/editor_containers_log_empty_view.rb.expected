@@ -1,0 +1,14 @@
+ok   a filter that matches nothing leaves the view empty
+ok   y on an empty view copies no hidden record
+ok   <CR> on an empty view opens no hidden place
+ok   gF on an empty view opens no hidden place
+ok   & on an empty view opens with the filter
+ok   & on an empty view takes no placeholder token from a hidden record
+ok   * on an empty view searches no hidden token
+ok   # on an empty view searches no hidden token
+ok   ]e on an empty view finds no record
+ok   [e on an empty view finds no record
+ok   ]w on an empty view finds no record
+ok   [w on an empty view finds no record
+ok   esc from an empty view puts the cursor back on its record
+editor_containers_log_empty_view: 13 passed, 0 failed
