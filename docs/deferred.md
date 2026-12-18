@@ -506,3 +506,12 @@ The `# @rbs skip` that stay in `carat/` and `bin/`, 8 of the 92 before this chan
 - `carat/doubles/manual_async.rb`, `running`: an override of the method above, the same list.
 - `carat/drivers/process_runner.rb`, `write_input`: it takes a `Queue`, whose pin Spinel does not apply, and answers a `Thread`.
 - `carat/drivers/process_runner.rb`, `drain`: it takes the same `Queue`.
+
+## May the whole-library load rows follow the library's file count
+
+- From: the change containers-log-view, stopped on its load rows and decided by a council while the user was away
+- Source: tools/load_budget.txt, no sprint task
+- Heading: May the whole-library load rows follow the library's file count
+- Where: tools/load_budget.txt (the rows of the programs that load the editor assembly or the whole library, 419 to 491 files) and tools/load_budget.sh
+- Accepted when: the user rules whether a feature that adds a file under carat/ may raise those rows by the files it adds, or whether each new class must be nested in an existing file as the log view's were
+- Entry: a feature of 11 new files made every domain row 5 files and every whole-library row 11 files over its figure on main, and the rule "a budget is only ever tightened, never raised" left no row to move. The council that decided it while the user was away raised no row (the precedent of the archived change deferred: "raise no row, add no new file"), cut the domain rows for real by taking the log state off the buffer, and nested each new class in the existing file whose concern it is. The user may overrule that: nesting grows files that hold several classes, while rows that follow the file count would let a feature add a file at the price of a larger analysis of every program that loads the library.
