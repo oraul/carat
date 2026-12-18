@@ -575,7 +575,7 @@ module Carat
       # before it, and a request id, SyntaxLine::NONE for a row with none), so
       # a frame only reads them. A Struct record: mutable, with a reader and a writer
       # per member.
-      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, keyword_init: true)
+      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, :heads, :shows, :plan, :filter, :folded, :visible, keyword_init: true)
         LIMIT = 10_000
         TRIM = 1000
         ROW_LIMIT = 40_000
@@ -587,6 +587,12 @@ module Carat
         # @rbs @width: Integer
         # @rbs @ranks: Array[Integer]
         # @rbs @tones: SyntaxLines
+        # @rbs @heads: Array[Integer]
+        # @rbs @shows: Array[bool]
+        # @rbs @plan: Array[bool]
+        # @rbs @filter: String
+        # @rbs @folded: bool
+        # @rbs @visible: Integer
 
         # Every member is stored through its writer after super(), so an
         # empty list takes its pinned type (docs/spinel-notes.md, Records).
@@ -600,6 +606,15 @@ module Carat
           self.width = width
           self.ranks = []
           self.tones = SyntaxLines.new
+          self.heads = [0]
+          heads.clear
+          self.shows = [true]
+          shows.clear
+          self.plan = [true]
+          plan.clear
+          self.filter = ""
+          self.folded = true
+          self.visible = 0
         end
 
         # Whether the buffer holds a page: its window's text width is known.
@@ -653,22 +668,127 @@ module Carat
         end
 
         # Adds the cleaned source line and answers its rows, which the caller
-        # splices in at the end of the buffer and does not change.
+        # splices in at the end of the buffer and does not change. Under a
+        # filter the line is tested as it comes: the first line of a record
+        # shows the record when it holds the text, a later line of a record
+        # shown joins it, and a later line of a record hidden that holds the
+        # text shows the record whole, the rows of the hidden lines before it
+        # coming first; any other line holds no rows.
         #: (String) -> Array[String]
         def add(text)
-          rows = LogWrap.rows(text, width)
           source = texts.length
-          starts << row_source.length
+          before = ranks.empty? ? LogLevel::NONE : ranks[ranks.length - 1]
+          head = (LogLevel.word_start(text) >= 0 || before == LogLevel::NONE) ? source : heads[source - 1]
+          first = source
+          show = true
+          unless filter.empty?
+            if head == source
+              show = LogFilter.found?(text, filter, folded)
+            elsif !shows[source - 1]
+              show = LogFilter.found?(text, filter, folded)
+              first = head if show
+            end
+          end
           texts << text
-          level = LogLevel.of(text, ranks.empty? ? LogLevel::NONE : ranks[ranks.length - 1])
-          ranks << level
-          tone(text, rows, level)
-          k = 0
-          while k < rows.length
-            row_source << source
+          ranks << LogLevel.of(text, before)
+          heads << head
+          shows << show
+          starts << row_source.length
+          return put(source) if show && first == source
+          rows = [""]
+          rows.clear
+          return rows unless show
+          k = first
+          while k <= source
+            shows[k] = true
+            starts[k] = row_source.length
+            each = put(k)
+            j = 0
+            while j < each.length
+              rows << each[j]
+              j += 1
+            end
             k += 1
           end
           rows
+        end
+
+        # The source's record: the first source of the record it is in.
+        #: (Integer) -> Integer
+        def record_of(source)
+          source < 0 || source >= heads.length ? source : heads[source]
+        end
+
+        # Whether the source holds rows: a filter shows its record.
+        #: (Integer) -> bool
+        def source_shown?(source)
+          source >= 0 && source < shows.length && shows[source]
+        end
+
+        # The sources the page shows.
+        #: () -> Integer
+        def shown_count
+          visible
+        end
+
+        # The sources the plan has decided.
+        #: () -> Integer
+        def planned
+          plan.length
+        end
+
+        # Starts a plan of a filter: no source is decided.
+        #: () -> void
+        def plan_start
+          self.plan = [true]
+          plan.clear
+          nil
+        end
+
+        # Decides the next records of the plan for the text, about count
+        # sources of them whole, each record shown when a line of it holds the
+        # text; a line is charged its bytes times the text's from left, the
+        # units still to spend, until a hit ends the record's scan. Answers
+        # the units left, -1 when a scan could not be paid for and the plan
+        # stopped there.
+        #: (String, Integer, Integer) -> Integer
+        def plan_slice(text, count, left)
+          fold = LogFilter.folded?(text)
+          stop = plan.length + count
+          while plan.length < texts.length && plan.length < stop
+            first = plan.length
+            last = first
+            last += 1 while last + 1 < texts.length && heads[last + 1] == first
+            hit = false
+            k = first
+            while k <= last && !hit
+              units = LogFilter.cost(texts[k], text)
+              return -1 if units > left
+              left -= units
+              hit = LogFilter.found?(texts[k], text, fold)
+              k += 1
+            end
+            k = first
+            while k <= last
+              plan << hit
+              k += 1
+            end
+          end
+          left
+        end
+
+        # Shows the sources the finished plan decided and the filter's text,
+        # and answers the rows for a window of room text cells, as rebuild
+        # does.
+        #: (Integer, String) -> Array[String]
+        def refilter(room, text)
+          self.filter = text
+          self.folded = LogFilter.folded?(text)
+          self.shows = plan
+          self.plan = [true]
+          plan.clear
+          count_shown
+          rebuild(room)
         end
 
         # Drops the oldest sources the limits ask for and answers the rows
@@ -703,12 +823,14 @@ module Carat
           firsts.clear
           owners = [0]
           owners.clear
+          none = [""]
+          none.clear
           self.tones = SyntaxLines.new
           i = 0
           while i < texts.length
             firsts << rows.length
-            each = LogWrap.rows(texts[i], room)
-            tone(texts[i], each, ranks[i])
+            each = shows[i] ? LogWrap.rows(texts[i], room) : none
+            tone(texts[i], each, ranks[i]) if shows[i]
             j = 0
             while j < each.length
               rows << each[j]
@@ -726,6 +848,33 @@ module Carat
         end
 
         private
+
+        # The rows of the source, wrapped for the page's width, put at the end
+        # of the page: its rows' owners, and their tones.
+        #: (Integer) -> Array[String]
+        def put(source)
+          each = LogWrap.rows(texts[source], width)
+          tone(texts[source], each, ranks[source])
+          j = 0
+          while j < each.length
+            row_source << source
+            j += 1
+          end
+          self.visible = visible + 1
+          each
+        end
+
+        # Counts the sources the page shows.
+        #: () -> void
+        def count_shown
+          n = 0
+          i = 0
+          while i < shows.length
+            n += 1 if shows[i]
+            i += 1
+          end
+          self.visible = n
+        end
 
         # Adds the tones of the rows of a source of the level, one entry a
         # row, each row's bytes counted from the source's start.
@@ -755,6 +904,23 @@ module Carat
           rows = rows_before(count)
           self.texts = texts[count, texts.length - count]
           self.ranks = ranks[count, ranks.length - count]
+          self.shows = shows[count, shows.length - count]
+          if plan.length > count
+            self.plan = plan[count, plan.length - count]
+          else
+            self.plan = [true]
+            plan.clear
+          end
+          moved = [0]
+          moved.clear
+          i = count
+          while i < heads.length
+            first = heads[i] - count
+            moved << (first < 0 ? 0 : first)
+            i += 1
+          end
+          self.heads = moved
+          count_shown
           kept = SyntaxLines.new
           i = rows
           while i < tones.count
