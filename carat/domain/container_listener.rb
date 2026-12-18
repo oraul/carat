@@ -105,6 +105,75 @@ module Carat
         end
       end
 
+      # The text of a log filter: one literal, ASCII smartcase, which a line
+      # holds when it holds the text's bytes (an ASCII capital in the text makes
+      # the scan case-sensitive, else an ASCII capital of the line matches its
+      # lowercase letter; no other byte is folded). The scan of a line is charged
+      # its bytes times the text's length to a search budget (cost), so a text a
+      # budget cannot pay for stops the filter before it runs. Walked by bytes,
+      # allocating nothing.
+      module LogFilter
+        CAPITAL_FIRST = 65
+        CAPITAL_LAST = 90
+        CASE_GAP = 32
+
+        # Whether the text has no ASCII capital, so the scan folds the case.
+        #: (String) -> bool
+        def self.folded?(pattern)
+          i = 0
+          size = pattern.bytesize
+          while i < size
+            code = pattern.getbyte(i).to_i
+            return false if code >= CAPITAL_FIRST && code <= CAPITAL_LAST
+            i += 1
+          end
+          true
+        end
+
+        # Whether the line holds the text, its case folded when folded says
+        # so; the empty text is held by every line.
+        #: (String, String, bool) -> bool
+        def self.found?(line, pattern, folded)
+          size = pattern.bytesize
+          return true if size == 0
+          last = line.bytesize - size
+          return false if last < 0
+          first = fold(pattern.getbyte(0).to_i, folded)
+          i = 0
+          while i <= last
+            return true if fold(line.getbyte(i).to_i, folded) == first && same_at?(line, i, pattern, folded)
+            i += 1
+          end
+          false
+        end
+
+        # The units a scan of the line for the text is charged: the line's
+        # bytes times the text's, a unit a byte for the empty text.
+        #: (String, String) -> Integer
+        def self.cost(line, pattern)
+          size = pattern.bytesize
+          line.bytesize * (size == 0 ? 1 : size)
+        end
+
+        # Whether the text's bytes after its first are the line's from at + 1.
+        #: (String, Integer, String, bool) -> bool
+        def self.same_at?(line, at, pattern, folded)
+          size = pattern.bytesize
+          k = 1
+          while k < size
+            return false if fold(line.getbyte(at + k).to_i, folded) != fold(pattern.getbyte(k).to_i, folded)
+            k += 1
+          end
+          true
+        end
+
+        # The byte, an ASCII capital as its lowercase letter when folded.
+        #: (Integer, bool) -> Integer
+        def self.fold(code, folded)
+          folded && code >= CAPITAL_FIRST && code <= CAPITAL_LAST ? code + CASE_GAP : code
+        end
+      end
+
       # The level of a container's log line, and the tones and the mark it
       # gives. The level is the word ERROR, FATAL, WARN, WARNING, INFO, or
       # DEBUG found as a whole word (a run of letters, digits, and underscores
