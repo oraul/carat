@@ -69,6 +69,7 @@ require_relative "../editor_containers_actions"
 require_relative "../editor_containers_doing"
 require_relative "../editor_containers_log_again"
 require_relative "../editor_containers_log_count"
+require_relative "../editor_containers_log_delete"
 require_relative "../editor_containers_log_keys"
 require_relative "../editor_containers_log_paging"
 require_relative "../editor_containers_log_tab"
@@ -194,6 +195,7 @@ module RunnerShard1
     when "editor_containers_doing" then EditorContainersDoingTest.main
     when "editor_containers_log_again" then EditorContainersLogAgainTest.main
     when "editor_containers_log_count" then EditorContainersLogCountTest.main
+    when "editor_containers_log_delete" then EditorContainersLogDeleteTest.main
     when "editor_containers_log_keys" then EditorContainersLogKeysTest.main
     when "editor_containers_log_paging" then EditorContainersLogPagingTest.main
     when "editor_containers_log_tab" then EditorContainersLogTabTest.main

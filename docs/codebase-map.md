@@ -1587,6 +1587,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/drivers_socket_channel_full.rb`
 - `test/editor_containers_log_tally.rb`
 - `test/editor_containers_log_titles.rb`
+- `test/editor_containers_log_delete.rb`
 
 ### Lint smoke and runner
 
