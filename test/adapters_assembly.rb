@@ -50,13 +50,17 @@ module AdaptersAssemblyTest
       ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", a.arrange_view.buffers], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", a.pin_hover.buffers], ["toggle_reading", a.toggle_reading.buffers]
     ]), "the buffer list")
     t.assert_equal([], strangers(a.completion_menu, [
-      ["handle_key", a.handle_key.completion], ["show_completion", w.held("show_completion", "menu")], ["close_completion", a.close_completion.menu], ["show_docs", w.held("show_completion", "show_docs").menu]
+      ["handle_key", a.handle_key.completion], ["show_completion", w.held("show_completion", "menu")], ["close_completion", w.held("close_completion", "menu")], ["show_docs", w.held("show_docs", "menu")],
+      ["open_popup", w.held("open_popup", "menu")], ["select_completion", w.held("select_completion", "menu")], ["accept_completion", w.held("accept_completion", "menu")], ["complete_word", w.held("complete_word", "menu")]
     ]), "the completion menu")
     t.assert_equal([true, true], [a.handle_key.show_completion.equal?(a.show_completion), w.held("show_completion", "source").equal?(h.completions)], "the key handler holds the one ShowCompletion, over the source the harness gave")
     t.assert_equal([true, true], [w.held("handle_key", "close_completion").equal?(a.close_completion), w.held("show_completion", "close_completion").equal?(a.close_completion)], "the key handler and ShowCompletion hold the one CloseCompletion")
-    t.assert_equal([], strangers(a.close_float, [["close_completion", a.close_completion.close_float]]), "the close float use case, in the completion closer")
-    t.assert_equal([true, true, true], [w.held("show_completion", "show_docs").source.equal?(h.completions), w.held("show_completion", "show_docs").open_float.equal?(w.held("show_completion", "open_popup").open_float), w.held("show_completion", "show_docs").close_float.equal?(w.held("show_completion", "open_popup").close_float)], "the documentation float shares the popup's source and float use cases")
-    t.assert_equal([true, true, true, true], [a.complete_word.open_popup.equal?(w.held("show_completion", "open_popup")), a.complete_word.menu.equal?(a.completion_menu), a.complete_word.close_completion.equal?(a.close_completion), a.complete_word.buffers.equal?(a.buffers)], "keyword completion shares the popup, its menu, its closing, and the buffer list")
+    t.assert_equal([], strangers(a.close_float, [["close_completion", w.held("close_completion", "close_float")], ["show_docs", w.held("show_docs", "close_float")], ["open_popup", w.held("open_popup", "close_float")]]), "the close float use case, in the completion closer")
+    t.assert_equal([true, true, true], [w.held("show_docs", "source").equal?(h.completions), w.held("show_docs", "open_float").equal?(w.held("open_popup", "open_float")), w.held("show_docs", "close_float").equal?(w.held("open_popup", "close_float"))], "the documentation float shares the popup's source and float use cases")
+    t.assert_equal([true, true, true, true], [w.held("complete_word", "open_popup").equal?(w.held("show_completion", "open_popup")), w.held("complete_word", "menu").equal?(a.completion_menu), w.held("complete_word", "close_completion").equal?(a.close_completion), w.held("complete_word", "buffers").equal?(a.buffers)], "keyword completion shares the popup, its menu, its closing, and the buffer list")
+    t.assert_equal([], strangers(a.close_completion, [["accept_completion", w.held("accept_completion", "close_completion")], ["open_popup", w.held("open_popup", "close_completion")]]), "the one CloseCompletion, in the acceptance and the popup")
+    t.assert_equal([], strangers(a.open_float, [["show_docs", w.held("show_docs", "open_float")], ["open_popup", w.held("open_popup", "open_float")]]), "the open float use case, in the completion floats")
+    t.assert_equal([], strangers(a.last_change, [["accept_completion", w.held("accept_completion", "last_change")]]), "the last change, in the completion acceptance")
     t.assert_equal([true, true], [a.controller.show_completion.equal?(a.show_completion), a.services.completion.equal?(h.completions.shared_request)], "the input controller holds the one ShowCompletion and the gateway the source's request")
     t.assert_equal([], strangers(a.hover, [
       ["services", a.services.hover], ["request_hover", a.request_hover.hover], ["show_hover", a.show_hover.hover],
@@ -214,7 +218,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.arrange_view, [["handle_key", a.handle_key.arrange_view]]), "the arrange view use case")
     t.assert_equal([], strangers(a.syntax, [["highlight_view", w.held("highlight_view", "syntax")], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
     t.assert_equal([], strangers(a.row_count, [["highlight_view", w.held("highlight_view", "row_count")]]), "the count of rows tokenized, in the highlighter")
-    t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", w.held("show_completion", "show_docs").format_docs], ["format_reading", a.format_reading.format_docs]]), "the one documentation formatter")
+    t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", w.held("show_docs", "format_docs")], ["format_reading", a.format_reading.format_docs]]), "the one documentation formatter")
     t.assert_equal([], strangers(a.registry, [["plugin_syntax", w.held("syntax", "registry")]]), "the plugin registry, in the tokenizer part")
 
     # The plugin host holds the parts the assembly builds for it, one
