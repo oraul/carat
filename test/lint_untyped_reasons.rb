@@ -47,6 +47,16 @@ module LintUntypedReasonsTest
       problem(line)
     end
 
+    # The programs' own count stays within the held budget: a test helper
+    # that adds a reasoned untyped takes it past PROGRAM_UNTYPED_REASONS.
+    found = 0
+    ["test/", "bench/", "bin/"].each do |root|
+      Dir.glob("#{root}**/*.rb").sort.each do |path|
+        File.read(path).lines.each { |line| found += 1 if LintTest.untyped_reasoned?(line) }
+      end
+    end
+    t.assert_equal("", LintTest.program_untyped_reasons_problem(found, LintTest::PROGRAM_UNTYPED_REASONS), "the programs hold no more reasoned untyped than the budget")
+
     t.finish
   end
 end
