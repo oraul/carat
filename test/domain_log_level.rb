@@ -56,7 +56,7 @@ module DomainLogLevelTest
       ["a word cut by the 80th byte is not", ["x" * 77 + " ERRORS", 1], 1],
       ["an empty line takes the line before it", ["", 3], 3]
     ]) do |input|
-      level(input[0], input[1])
+      level(input[0].to_s, input[1].to_i)
     end
 
     # Rows are [label, text, [start, end]] of the level word, byte offsets.
@@ -67,7 +67,7 @@ module DomainLogLevelTest
       ["no word", "plain text", [-1, -1]],
       ["a word at the 80th byte", "x" * 75 + " INFO rest", [76, 80]]
     ]) do |text|
-      word(text)
+      word(text.to_s)
     end
 
     # A request id is a bracketed 8-4-4-4-12 hex, found from a byte.

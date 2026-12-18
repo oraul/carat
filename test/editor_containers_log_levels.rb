@@ -134,7 +134,6 @@ module EditorContainersLogLevelsTest
   #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_levels")
-    hl = Carat::Domain::Highlight
     defaults = Carat::Doubles::FixedConfig.defaults
 
     # Scenario "A level has its mark and tone": the mark column of the
@@ -151,35 +150,35 @@ module EditorContainersLogLevelsTest
     # The tones of the record at 80x24: the cross red, the run before ERROR
     # dim, ERROR bold red, the id dim across the wrap, the text kept.
     h = with_lines(defaults, 24, 80, record, false)
-    t.assert_equal(hl::DIAGNOSTIC_ERROR, group(h, 2, 0), "the cross is red")
-    t.assert_equal(hl::MARKUP_MARK, group(h, 3, 0), "the wrap mark is faint")
-    t.assert_equal(same(hl::MARKUP_MINOR, 34) + "," + same(hl::NORMAL, 1) + "," + same(hl::MESSAGE_ERROR, 5), groups(h, 2, 2, 40), "the run before ERROR is dim, the space after it plain, and ERROR is bold red")
+    t.assert_equal(Carat::Domain::Highlight::DIAGNOSTIC_ERROR, group(h, 2, 0), "the cross is red")
+    t.assert_equal(Carat::Domain::Highlight::MARKUP_MARK, group(h, 3, 0), "the wrap mark is faint")
+    t.assert_equal(same(Carat::Domain::Highlight::MARKUP_MINOR, 34) + "," + same(Carat::Domain::Highlight::NORMAL, 1) + "," + same(Carat::Domain::Highlight::MESSAGE_ERROR, 5), groups(h, 2, 2, 40), "the run before ERROR is dim, the space after it plain, and ERROR is bold red")
     t.assert_equal("ERROR", h.row(2)[37, 5], "ERROR stands at cols 37 to 41")
-    t.assert_equal(same(hl::NORMAL, 2) + "," + same(hl::MARKUP_MINOR, 31), groups(h, 2, 46, 33), "the request id is dim from its start to the end of the row")
-    t.assert_equal(same(hl::MARKUP_MINOR, 7) + "," + same(hl::NORMAL, 4), groups(h, 3, 2, 11), "the rest of the request id is dim on the next row, the text after it plain")
-    t.assert_equal(same(hl::NORMAL, 20), groups(h, 4, 2, 20), "the text of a continuation row keeps its tone")
+    t.assert_equal(same(Carat::Domain::Highlight::NORMAL, 2) + "," + same(Carat::Domain::Highlight::MARKUP_MINOR, 31), groups(h, 2, 46, 33), "the request id is dim from its start to the end of the row")
+    t.assert_equal(same(Carat::Domain::Highlight::MARKUP_MINOR, 7) + "," + same(Carat::Domain::Highlight::NORMAL, 4), groups(h, 3, 2, 11), "the rest of the request id is dim on the next row, the text after it plain")
+    t.assert_equal(same(Carat::Domain::Highlight::NORMAL, 20), groups(h, 4, 2, 20), "the text of a continuation row keeps its tone")
 
     # The INFO line is dim at its word and its prefix, and has no mark; the
     # cursor line covers every row of the cursor's line, from col 0 to the
     # last col, and no row above it.
-    t.assert_equal([" ", hl::SIGN_COLUMN], [h.frame.cell(19, 0).char.to_s, group(h, 19, 0)], "an INFO line has no mark")
-    t.assert_equal(same(hl::MARKUP_MINOR, 34) + "," + same(hl::NORMAL, 2) + "," + same(hl::MARKUP_MINOR, 4), groups(h, 19, 2, 40), "INFO and its prefix are dim")
-    t.assert_equal([true, true, true, false, false], [h.frame.cell(19, 0).hl >= hl::CURSOR_LINE_LAYER, h.frame.cell(20, 40).hl >= hl::CURSOR_LINE_LAYER, h.frame.cell(21, 79).hl >= hl::CURSOR_LINE_LAYER, h.frame.cell(18, 0).hl >= hl::CURSOR_LINE_LAYER, h.frame.cell(18, 79).hl >= hl::CURSOR_LINE_LAYER], "the cursor line covers every row of its line")
+    t.assert_equal([" ", Carat::Domain::Highlight::SIGN_COLUMN], [h.frame.cell(19, 0).char.to_s, group(h, 19, 0)], "an INFO line has no mark")
+    t.assert_equal(same(Carat::Domain::Highlight::MARKUP_MINOR, 34) + "," + same(Carat::Domain::Highlight::NORMAL, 2) + "," + same(Carat::Domain::Highlight::MARKUP_MINOR, 4), groups(h, 19, 2, 40), "INFO and its prefix are dim")
+    t.assert_equal([true, true, true, false, false], [h.frame.cell(19, 0).hl >= Carat::Domain::Highlight::CURSOR_LINE_LAYER, h.frame.cell(20, 40).hl >= Carat::Domain::Highlight::CURSOR_LINE_LAYER, h.frame.cell(21, 79).hl >= Carat::Domain::Highlight::CURSOR_LINE_LAYER, h.frame.cell(18, 0).hl >= Carat::Domain::Highlight::CURSOR_LINE_LAYER, h.frame.cell(18, 79).hl >= Carat::Domain::Highlight::CURSOR_LINE_LAYER], "the cursor line covers every row of its line")
 
     # Every level at 120x36: the first rows of lines 0 to 6 are rows 2 to 8.
     h = with_lines(defaults, 36, 120, levels, false)
     t.assert_equal(" ▲▲▲ ✖✖", column(h, 0, 2, 7), "a WARN line, its stack line, and a JSON WARN line have the triangle, FATAL and error the cross, INFO and DEBUG nothing")
-    t.assert_equal([hl::DIAGNOSTIC_WARN, hl::DIAGNOSTIC_ERROR], [group(h, 3, 0), group(h, 7, 0)], "the triangle is yellow and the cross red")
-    t.assert_equal(same(hl::MESSAGE_WARNING, 4), groups(h, 3, 38, 4), "WARN is yellow")
-    t.assert_equal(same(hl::NORMAL, 2) + "," + same(hl::MARKUP_MINOR, 38), groups(h, 3, 46, 40), "the bracketed request id is dim")
-    t.assert_equal(same(hl::NORMAL, 20), groups(h, 4, 2, 20), "a line with no level word of its own is drawn plain")
+    t.assert_equal([Carat::Domain::Highlight::DIAGNOSTIC_WARN, Carat::Domain::Highlight::DIAGNOSTIC_ERROR], [group(h, 3, 0), group(h, 7, 0)], "the triangle is yellow and the cross red")
+    t.assert_equal(same(Carat::Domain::Highlight::MESSAGE_WARNING, 4), groups(h, 3, 38, 4), "WARN is yellow")
+    t.assert_equal(same(Carat::Domain::Highlight::NORMAL, 2) + "," + same(Carat::Domain::Highlight::MARKUP_MINOR, 38), groups(h, 3, 46, 40), "the bracketed request id is dim")
+    t.assert_equal(same(Carat::Domain::Highlight::NORMAL, 20), groups(h, 4, 2, 20), "a line with no level word of its own is drawn plain")
     json = levels[3]
     word = json.index("WARN").to_i
-    t.assert_equal(same(hl::MARKUP_MINOR, word) + "," + same(hl::MESSAGE_WARNING, 4) + "," + same(hl::NORMAL, 2), groups(h, 5, 2, word + 6), "the JSON level word is yellow and the run before it dim")
-    t.assert_equal(same(hl::MARKUP_MINOR, 34) + "," + same(hl::NORMAL, 1) + "," + same(hl::MARKUP_MINOR, 5) + "," + same(hl::NORMAL, 11), groups(h, 6, 2, 51), "DEBUG is dim and the text after it is not")
-    t.assert_equal(same(hl::MESSAGE_ERROR, 5) + "," + same(hl::NORMAL, 4), groups(h, 7, 2, 9), "FATAL is bold red")
-    t.assert_equal(same(hl::MARKUP_MINOR, 6) + "," + same(hl::MESSAGE_ERROR, 5) + "," + same(hl::NORMAL, 3), groups(h, 8, 2, 14), "a logfmt level word is bold red and the key before it dim")
-    t.assert_equal(same(hl::MARKUP_MINOR, 34) + "," + same(hl::NORMAL, 2) + "," + same(hl::MARKUP_MINOR, 4), groups(h, 2, 2, 40), "INFO is dim")
+    t.assert_equal(same(Carat::Domain::Highlight::MARKUP_MINOR, word) + "," + same(Carat::Domain::Highlight::MESSAGE_WARNING, 4) + "," + same(Carat::Domain::Highlight::NORMAL, 2), groups(h, 5, 2, word + 6), "the JSON level word is yellow and the run before it dim")
+    t.assert_equal(same(Carat::Domain::Highlight::MARKUP_MINOR, 34) + "," + same(Carat::Domain::Highlight::NORMAL, 1) + "," + same(Carat::Domain::Highlight::MARKUP_MINOR, 5) + "," + same(Carat::Domain::Highlight::NORMAL, 11), groups(h, 6, 2, 51), "DEBUG is dim and the text after it is not")
+    t.assert_equal(same(Carat::Domain::Highlight::MESSAGE_ERROR, 5) + "," + same(Carat::Domain::Highlight::NORMAL, 4), groups(h, 7, 2, 9), "FATAL is bold red")
+    t.assert_equal(same(Carat::Domain::Highlight::MARKUP_MINOR, 6) + "," + same(Carat::Domain::Highlight::MESSAGE_ERROR, 5) + "," + same(Carat::Domain::Highlight::NORMAL, 3), groups(h, 8, 2, 14), "a logfmt level word is bold red and the key before it dim")
+    t.assert_equal(same(Carat::Domain::Highlight::MARKUP_MINOR, 34) + "," + same(Carat::Domain::Highlight::NORMAL, 2) + "," + same(Carat::Domain::Highlight::MARKUP_MINOR, 4), groups(h, 2, 2, 40), "INFO is dim")
 
     # A resize builds the rows again and the marks and tones follow them:
     # the id of the record's first line now fits its first row.
@@ -187,19 +186,19 @@ module EditorContainersLogLevelsTest
     h.resize(24, 120)
     h.wait
     t.assert_equal(record_marks(117, "✖", "↪"), column(h, 0, 2, 13), "the marks follow a rebuild")
-    t.assert_equal(same(hl::MARKUP_MINOR, 38), groups(h, 2, 48, 38), "the request id is whole on the first row after a rebuild")
+    t.assert_equal(same(Carat::Domain::Highlight::MARKUP_MINOR, 38), groups(h, 2, 48, 38), "the request id is whole on the first row after a rebuild")
 
     # Under option.icons ascii the marks are X, !, and >, the tones kept.
     h = with_lines(Carat::Doubles::FixedConfig.with_user("option.icons ascii\n"), 24, 80, record, false)
     t.assert_equal(record_marks(77, "X", ">"), column(h, 0, 2, 20), "under option.icons ascii the marks are X and >")
-    t.assert_equal(hl::MESSAGE_ERROR, group(h, 2, 37), "the tones stay under option.icons ascii")
+    t.assert_equal(Carat::Domain::Highlight::MESSAGE_ERROR, group(h, 2, 37), "the tones stay under option.icons ascii")
     h = with_lines(Carat::Doubles::FixedConfig.with_user("option.icons ascii\n"), 36, 120, levels, false)
     t.assert_equal(" !!! XX", column(h, 0, 2, 7), "the warn mark is ! in ASCII")
 
     # Under NO_COLOR the marks are the ASCII ones and no cell has a tone.
     h = with_lines(defaults, 24, 80, record, true)
     t.assert_equal(record_marks(77, "X", ">"), column(h, 0, 2, 20), "under NO_COLOR the marks are X and >")
-    t.assert_equal(same(hl::NORMAL, 40), groups(h, 2, 2, 40), "under NO_COLOR no cell has a tone")
+    t.assert_equal(same(Carat::Domain::Highlight::NORMAL, 40), groups(h, 2, 2, 40), "under NO_COLOR no cell has a tone")
     h = with_lines(defaults, 36, 120, levels, true)
     t.assert_equal(" !!! XX", column(h, 0, 2, 7), "under NO_COLOR the warn mark is !")
 
