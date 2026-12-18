@@ -156,13 +156,13 @@ module Carat
       # Settles the host's filter prompt of the log buffer when it ends: the
       # text typed, else the placeholder the prompt showed, becomes the
       # filter on enter, and the filter that stood when the prompt opened
-      # comes back on escape.
-      #: (String, Integer, String, String, String, bool) -> void
+      # comes back on escape. Answers the request's response, so the host can
+      # say a text over FILTER_BYTES in the message row.
+      #: (String, Integer, String, String, String, bool) -> PluginApi::Response
       def finish_filter(owner, buffer, text, hint, before, cancelled)
         wanted = before
         wanted = text.empty? ? hint : text unless cancelled
         filter_container_logs(owner, buffer, wanted)
-        nil
       end
 
       # The host's restart of the container a log tab follows (the key r of

@@ -224,7 +224,8 @@ module Carat
           hint = ui.prompt_hint
           before = ui.prompt_before
           ui.close_prompt
-          @container_requests.finish_filter(owner, buffer, text, hint, before, cancelled)
+          done = @container_requests.finish_filter(owner, buffer, text, hint, before, cancelled)
+          @ui_requests.message(owner, done.message, true) unless done.ok
           return
         end
         @router.answer(text, cancelled)
