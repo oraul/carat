@@ -37,13 +37,13 @@ module Carat
       PEEK_ROWS = 12
       private_constant :PEEK_LIMIT, :PEEK_ROWS
 
-      attr_reader :definition #: Domain::DefinitionRequest
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :files #: Ports::FilePort
-      attr_reader :probe_path #: ProbePath
-      attr_reader :open_file #: OpenFile
-      attr_reader :resolve_inside #: ResolveInside
-      attr_reader :open_definition_float #: OpenDefinitionFloat
+      # @rbs @definition: Domain::DefinitionRequest
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @files: Ports::FilePort
+      # @rbs @probe_path: ProbePath
+      # @rbs @open_file: OpenFile
+      # @rbs @resolve_inside: ResolveInside
+      # @rbs @open_definition_float: OpenDefinitionFloat
 
       #: (definition: Domain::DefinitionRequest, buffers: Domain::BufferList, files: Ports::FilePort, probe_path: ProbePath, open_file: OpenFile, resolve_inside: ResolveInside, open_definition_float: OpenDefinitionFloat) -> void
       def initialize(definition:, buffers:, files:, probe_path:, open_file:, resolve_inside:, open_definition_float:)

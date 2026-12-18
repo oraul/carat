@@ -10,8 +10,8 @@ module Carat
     # mode or the cursor left where it was asked, and closes the pick list
     # once it is no longer the current window.
     class FollowDefinition
-      attr_reader :definition #: Domain::DefinitionRequest
-      attr_reader :close_float #: CloseFloat
+      # @rbs @definition: Domain::DefinitionRequest
+      # @rbs @close_float: CloseFloat
 
       #: (definition: Domain::DefinitionRequest, close_float: CloseFloat) -> void
       def initialize(definition:, close_float:)
