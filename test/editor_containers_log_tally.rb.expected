@@ -1,0 +1,5 @@
+ok   the first match of the page shows [1/2000]
+ok   n shows [2/2000]
+ok   N shows [1/2000]
+ok   a search, n, and N on the page each allocate under 40000 bytes
+editor_containers_log_tally: 4 passed, 0 failed

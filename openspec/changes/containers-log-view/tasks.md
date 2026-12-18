@@ -33,6 +33,7 @@
 - [x] 5.1 Classify a line's level from its first 80 bytes, a line with none taking the one before it [sprint 4] (test: make test-one T=test/domain_log_level.rb)
 - [x] 5.2 Mark and tone the levels, with no fill, in the unicode and ascii sets [sprint 4] (test: make test-one T=test/editor_containers_log_levels.rb)
 - [x] 5.3 Draw the match count in the log view and keep the mark column out of search [sprint 4] (test: make test-one T=test/editor_containers_log_count.rb)
+- [ ] 5.4 Count the matches of a search on a log page by position, with no record per match [sprint 4] (test: make test-one T=test/editor_containers_log_tally.rb)
 
 ## 6. The panel's head and states (sprint task 5)
 
