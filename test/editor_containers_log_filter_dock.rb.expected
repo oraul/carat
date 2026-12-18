@@ -1,0 +1,7 @@
+ok   the dock of the log tab lists & and Esc at 80 columns, none cut
+ok   the dock of the log tab lists & and Esc at 120 columns, none cut
+ok   the dock of the log tab lists & and Esc at 160 columns, none cut
+ok   the row of logs.filter names its key and the filter
+ok   the row of logs.clear names its key and what it clears
+ok   docs/design.md names the filter readout of the head row
+editor_containers_log_filter_dock: 6 passed, 0 failed
