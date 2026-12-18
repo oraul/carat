@@ -72,6 +72,7 @@ require_relative "../editor_containers_log_count"
 require_relative "../editor_containers_log_keys"
 require_relative "../editor_containers_log_paging"
 require_relative "../editor_containers_log_tab"
+require_relative "../editor_containers_log_titles"
 require_relative "../editor_containers_panel"
 require_relative "../editor_cut_finder"
 require_relative "../editor_empty_states"
@@ -196,6 +197,7 @@ module RunnerShard1
     when "editor_containers_log_keys" then EditorContainersLogKeysTest.main
     when "editor_containers_log_paging" then EditorContainersLogPagingTest.main
     when "editor_containers_log_tab" then EditorContainersLogTabTest.main
+    when "editor_containers_log_titles" then EditorContainersLogTitlesTest.main
     when "editor_containers_panel" then EditorContainersPanelTest.main
     when "editor_cut_finder" then EditorCutFinderTest.main
     when "editor_empty_states" then EditorEmptyStatesTest.main
