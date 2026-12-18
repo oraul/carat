@@ -2628,6 +2628,12 @@ module LintTest
     shared = ["ActionTable", "ClockPort", "BufferFeed"]
     named = "strangers(a.clock, [[\"dispatcher\", a.dispatcher.clock]])"
     t.assert_equal(["dispatcher stores the shared ActionTable actions without a reader or a ledger record", "test/adapters_assembly.rb never checks dispatcher.feed, a shared BufferFeed"], holder_problems("dispatcher", holder, shared, named, "", false), "the shared holder rule")
+    nest = "class H\n  attr_reader :clock #: Ports::ClockPort\n  class N\n    attr_reader :feed #: Domain::BufferFeed\n  end\n  attr_reader :cache #: Domain::LineCache\nend\n"
+    own = []
+    typed_readers(without_nested(nest)).each { |reader| own << reader.name }
+    inner = []
+    typed_readers(nested_of(nest, "N")).each { |reader| inner << reader.name }
+    t.assert_equal([["clock", "cache"], ["feed"], ""], [own, inner, nested_of(nest, "M")], "a holder's readers are its own class's, a nested class's are read as a holder of its own")
     built = "        @dispatcher = UseCases::Dispatcher.new(actions: @actions, clock: @clock, feed: @feed)\n"
     t.assert_equal([
       ["dispatcher has a ledger record of actions as @other, which its construction does not pass"],
