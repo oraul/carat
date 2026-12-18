@@ -1,9 +1,6 @@
 require_relative "position"
 require_relative "range"
 require_relative "reading_links"
-require_relative "log_head"
-require_relative "panel_head"
-require_relative "log_page"
 require_relative "markdown_text"
 require_relative "line_splice"
 require_relative "change_record"
@@ -96,14 +93,14 @@ module Carat
     # working directory the file was opened in ("" when no open named one),
     # which the recent files resolve its path against. tabbed says a scratch
     # buffer has a tab in the tab row, as a container's logs have (false for
-    # every other buffer). head is what the head row of a log tab says
-    # (NO_HEAD, which draws none, for every other buffer). page is a log's
-    # source lines and the rows they wrap into (NO_PAGE for every other
-    # buffer). panel is what the head row of a plugin's list panel says
-    # besides its title (NO_PANEL, which draws none, for every other
-    # buffer). A Struct record:
-    # mutable, with a reader and a writer per member.
-    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :levels, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, :links, :kept, :opened_in, :tabbed, :head, :page, :panel, keyword_init: true)
+    # every other buffer). logged says the buffer is a container's log view,
+    # which has a head row, a gutter of its own, and a match count; paneled
+    # says it is a plugin's list panel with a head row. What the head row
+    # says, and a log's source lines and the rows they wrap into, are not
+    # held here: ContainerListener::LogViews keeps them by the buffer's id, so the
+    # buffer requires none of the log classes. A Struct record: mutable, with
+    # a reader and a writer per member.
+    class Buffer < Struct.new(:lines, :path, :line_ending, :saved_change, :owner, :title, :keymap, :sign_layers, :changes, :id, :transaction, :last_transaction, :closed_count, :feed, :undo, :filetype, :syntax, :syntax_cache, :global_marks, :last_cursor, :diagnostics, :diagnostic_marks, :styles, :readonly, :listed, :fold_lists, :marked_folds, :marked_fold_copies, :marked_row, :outline, :levels, :sources, :figures, :locked, :refused, :built_width, :built_save, :origin, :links, :kept, :opened_in, :tabbed, :logged, :paneled, keyword_init: true)
       # @rbs @lines: Array[String]
       # @rbs @path: String?
       # @rbs @line_ending: String
@@ -146,9 +143,8 @@ module Carat
       # @rbs @kept: bool
       # @rbs @opened_in: String
       # @rbs @tabbed: bool
-      # @rbs @head: LogHead
-      # @rbs @page: LogPage
-      # @rbs @panel: PanelHead
+      # @rbs @logged: bool
+      # @rbs @paneled: bool
 
       # Every member is stored through its writer after super(), so the
       # empty sign list takes the pinned type: Spinel's keyword super of a
@@ -201,9 +197,8 @@ module Carat
         self.kept = false
         self.opened_in = ""
         self.tabbed = false
-        self.head = NO_HEAD
-        self.page = NO_PAGE
-        self.panel = NO_PANEL
+        self.logged = false
+        self.paneled = false
       end
 
       # Has splice move folds, a window's, with every edit; once only.
@@ -371,15 +366,6 @@ module Carat
       NO_FIGURES = [false]
       # The links of every buffer that is no reading view, shared.
       NO_LINKS = ReadingLinks.new
-      # The head of every buffer that is no log, shared, which draws no
-      # head row and is never changed.
-      NO_HEAD = LogHead.new(kind: "", state: "", follow: "")
-      # The page of every buffer that is no log, shared, which holds no
-      # source line and is never changed.
-      NO_PAGE = LogPage.new(width: 0)
-      # The head of every buffer that is no list panel, shared, which draws
-      # no panel head and is never changed.
-      NO_PANEL = PanelHead.new
 
       # Whether the buffer refuses every edit: it holds the message that
       # says so.
@@ -395,11 +381,11 @@ module Carat
       end
 
       # Whether a search in the buffer shows the match count `[n/N]`: a
-      # reading view and a container's log view (a buffer with a head row).
+      # reading view and a container's log view.
       #: () -> bool
       def counted?
         return true if reading?
-        head.shown?
+        logged
       end
 
       # Gives a reading view the text of a new build in place: its rows,
@@ -426,7 +412,7 @@ module Carat
       # lines are the rows, no edit is made (so no change is recorded, and
       # the lock stays), the syntax cache is dropped, and the change count
       # moves, so what reads it sees a new text; the buffer stays
-      # unmodified. The rows are the page's (LogPage#rebuild).
+      # unmodified. The rows are the page's (ContainerListener::LogPage#rebuild).
       #: (Array[String]) -> void
       def show_rows(rows)
         rows << "" if rows.empty?

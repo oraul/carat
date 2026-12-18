@@ -3,7 +3,7 @@ require_relative "../../domain/editor_state"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/tab_list"
 require_relative "../../domain/buffer"
-require_relative "../../domain/panel_head"
+require_relative "../../domain/container_listener"
 require_relative "../../domain/keymap"
 require_relative "../../domain/position"
 require_relative "../../domain/float_spec"
@@ -49,9 +49,10 @@ module Carat
       # @rbs @open_file: OpenFile
       # @rbs @open_float: OpenFloat
       # @rbs @close_float: CloseFloat
+      # @rbs @logs: Domain::ContainerListener::LogViews
 
-      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, registry: PluginRegistry, open_file: OpenFile, split_window: SplitWindow, open_tab: OpenTab, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, files: Ports::FilePort) -> void
-      def initialize(state:, buffers:, tabs:, registry:, open_file:, split_window:, open_tab:, open_side_window:, open_float:, close_float:, files:)
+      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, registry: PluginRegistry, open_file: OpenFile, split_window: SplitWindow, open_tab: OpenTab, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, files: Ports::FilePort, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(state:, buffers:, tabs:, registry:, open_file:, split_window:, open_tab:, open_side_window:, open_float:, close_float:, files:, logs:)
         @state = state
         @buffers = buffers
         @tabs = tabs
@@ -63,6 +64,7 @@ module Carat
         @open_float = open_float
         @close_float = close_float
         @files = files
+        @logs = logs
       end
 
       # Opens the plugin's scratch buffer with that title in the tab page's
@@ -136,10 +138,11 @@ module Carat
       def set_scratch_head(name, title, count, hints)
         buffer = @buffers.scratch_for(name, title)
         return PluginApi::Response.failure("No scratch buffer #{title}") if buffer.nil?
-        why = Domain::PanelHead.refusal(count, hints)
+        why = Domain::ContainerListener::PanelHead.refusal(count, hints)
         return PluginApi::Response.failure(why) unless why.empty?
-        buffer.panel = Domain::PanelHead.new if buffer.panel.equal?(Domain::Buffer::NO_PANEL)
-        buffer.panel.set(count, hints)
+        forget_closed_panels
+        @logs.panel_for(buffer.id).set(count, hints)
+        buffer.paneled = !hints.empty?
         PluginApi::Response.success("", 0)
       end
 
@@ -445,6 +448,18 @@ module Carat
       end
 
       private
+
+      # Lets go of the panel head of each buffer that is no longer listed,
+      # so no closed panel's head is held.
+      #: () -> void
+      def forget_closed_panels
+        ids = @logs.panel_ids.dup
+        i = 0
+        while i < ids.length
+          @logs.forget(ids[i]) if @buffers.with_id(ids[i]).nil?
+          i += 1
+        end
+      end
 
       # Focuses the window showing the tab buffer, in any tab page, else
       # marks the buffer tabbed and shows it: in the editing window under

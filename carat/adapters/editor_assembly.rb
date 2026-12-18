@@ -18,6 +18,7 @@ require_relative "../domain/last_substitute"
 require_relative "../domain/search_prompt"
 require_relative "../domain/history"
 require_relative "../domain/plugin_ui"
+require_relative "../domain/container_listener"
 require_relative "../domain/status_slots"
 require_relative "../domain/notices"
 require_relative "../domain/registers"
@@ -369,6 +370,7 @@ module Carat
       attr_reader :log_rebuild #: LogRebuild
       attr_reader :reading_keymap #: Domain::Keymap
       attr_reader :logs_keymap #: Domain::Keymap
+      attr_reader :logs #: Domain::ContainerListener::LogViews
       attr_reader :edit_reading_source #: UseCases::EditReadingSource
       attr_reader :definition #: Domain::DefinitionRequest
       attr_reader :resolve_inside #: UseCases::ResolveInside
@@ -445,9 +447,11 @@ module Carat
         @notices = Domain::Notices.new(message_history: @message_history)
         @language_session = LanguageSession.new(processes: processes, files: files, clock: clock, completion: completions.shared_request, hover: @hover, definition: @definition, signature: @signature, symbols: @symbols)
         @services = JsonRpcLanguageGateway.new(processes: processes, messages: messages, files: files, buffers: @buffers, config: value, slots: @status_slots, clock: clock, notices: @notices, session: @language_session, completions: CompletionClient.new(session: @language_session), hovers: HoverClient.new(session: @language_session), definitions: DefinitionClient.new(session: @language_session), signatures: SignatureClient.new(session: @language_session), outlines: SymbolClient.new(session: @language_session))
-        @arrange_view = UseCases::ArrangeView.new(cache: @cache, buffers: @buffers)
+        @logs = Domain::ContainerListener::LogViews.new
+        @arrange_view = UseCases::ArrangeView.new(cache: @cache, buffers: @buffers, logs: @logs)
         @wiring.record("arrange_view", "cache", @cache)
         @wiring.record("arrange_view", "buffers", @buffers)
+        @wiring.record("arrange_view", "logs", @logs)
         @actions = UseCases::ActionTable.new
         @commands = UseCases::ExTable.new
         @runner = UseCases::ExecuteEx.new(commands: @commands, last_search: @last_search, last_substitute: @last_substitute)
@@ -648,7 +652,7 @@ module Carat
         @wiring.record("buffer_requests", "buffers", @buffers)
         @wiring.record("buffer_requests", "registry", @registry)
         @wiring.record("buffer_requests", "files", files)
-        @window_requests = UseCases::WindowRequests.new(state: @state, buffers: @buffers, tabs: @tabs, registry: @registry, open_file: @open_file, split_window: @split_window, open_tab: @open_tab, open_side_window: @open_side_window, open_float: @open_float, close_float: @close_float, files: files)
+        @window_requests = UseCases::WindowRequests.new(logs: @logs, state: @state, buffers: @buffers, tabs: @tabs, registry: @registry, open_file: @open_file, split_window: @split_window, open_tab: @open_tab, open_side_window: @open_side_window, open_float: @open_float, close_float: @close_float, files: files)
         @wiring.record("window_requests", "state", @state)
         @wiring.record("window_requests", "buffers", @buffers)
         @wiring.record("window_requests", "tabs", @tabs)
@@ -660,6 +664,7 @@ module Carat
         @wiring.record("window_requests", "open_float", @open_float)
         @wiring.record("window_requests", "close_float", @close_float)
         @wiring.record("window_requests", "files", files)
+        @wiring.record("window_requests", "logs", @logs)
         @file_requests = UseCases::FileRequests.new(files: files, processes: processes, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, list_tree: UseCases::ListTree.new(files: files))
         @wiring.record("file_requests", "files", files)
         @wiring.record("file_requests", "processes", processes)
@@ -688,13 +693,14 @@ module Carat
         @wiring.record("git_requests", "files", files)
         @wiring.record("git_requests", "programs", @file_requests)
         @logs_keymap = Domain::Keymap.new
-        @container_requests = UseCases::ContainerRequests.new(router: router, events: @events, tasks: tasks, containers: containers, windows: @window_requests, buffers: @buffers, logs_keymap: @logs_keymap)
+        @container_requests = UseCases::ContainerRequests.new(router: router, events: @events, tasks: tasks, containers: containers, windows: @window_requests, buffers: @buffers, logs_keymap: @logs_keymap, logs: @logs)
         @wiring.record("container_requests", "events", @events)
         @wiring.record("container_requests", "tasks", tasks)
         @wiring.record("container_requests", "containers", containers)
         @wiring.record("container_requests", "windows", @window_requests)
         @wiring.record("container_requests", "buffers", @buffers)
         @wiring.record("container_requests", "logs_keymap", @logs_keymap)
+        @wiring.record("container_requests", "logs", @logs)
         @registry.hold_work(@container_requests)
         @syntax = UseCases::PluginSyntax.new(registry: @registry)
         @wiring.record("syntax", "registry", @registry)
@@ -740,7 +746,7 @@ module Carat
         @wiring.record("toggle_reading", "format_reading", @format_reading)
         @wiring.record("toggle_reading", "keymap", @reading_keymap)
         @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
-        @log_rebuild = LogRebuild.new(state: @state, tasks: tasks)
+        @log_rebuild = LogRebuild.new(state: @state, tasks: tasks, logs: @logs)
         @edit_reading_source = UseCases::EditReadingSource.new(toggle_reading: @toggle_reading, last_change: @last_change)
         @wiring.record("edit_reading_source", "toggle_reading", @toggle_reading)
         @wiring.record("edit_reading_source", "last_change", @last_change)
@@ -1018,7 +1024,7 @@ module Carat
 
         @start_screen = Domain::StartScreen.new
         @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.shared_request, show_hover: @show_hover, hover: @hover, definition: @definition, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
-        @frame_presenter = FramePresenter.new(input: @input, plugin_ui: @plugin_ui, cache: @cache, last_search: @last_search, search_prompt: @search_prompt, palette: @palette, start_screen: @start_screen, status_bar: StatusBar.new(plugin_ui: @plugin_ui, slots: @status_slots), tab_bar: TabBar.new(buffers: @buffers), winbar: Winbar.new(symbols: @symbols), float_painter: FloatPainter.new(cache: @cache, notices: @notices))
+        @frame_presenter = FramePresenter.new(logs: @logs, input: @input, plugin_ui: @plugin_ui, cache: @cache, last_search: @last_search, search_prompt: @search_prompt, palette: @palette, start_screen: @start_screen, status_bar: StatusBar.new(plugin_ui: @plugin_ui, slots: @status_slots), tab_bar: TabBar.new(buffers: @buffers), winbar: Winbar.new(symbols: @symbols), float_painter: FloatPainter.new(cache: @cache, notices: @notices))
         @screen_presenter = ScreenPresenter.new(terminal: terminal, theme: Domain::Themes.find(@state.options.theme, @state.options.background, terminal.background), colors: terminal.colors)
       end
 

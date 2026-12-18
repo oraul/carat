@@ -34,7 +34,7 @@ module Carat
       #: (Domain::EditorState, Integer, bool, String) -> Outcome
       def call(state, number, bang, typed)
         target = number == 0 ? state.buffer : @buffers.with_id(number)
-        return Outcome.failure("E516: No buffers were deleted: #{typed}") if target.nil? || (target.scratch? && !target.head.shown?)
+        return Outcome.failure("E516: No buffers were deleted: #{typed}") if target.nil? || (target.scratch? && !target.logged)
         return Outcome.failure("E89: No write since last change for buffer #{target.id} (add ! to override)") if target.modified? && !bang
         other = @buffers.replacement_for(target)
         if !target.scratch? || target.tabbed

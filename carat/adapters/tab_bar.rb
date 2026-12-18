@@ -5,8 +5,7 @@ require_relative "../domain/highlight"
 require_relative "../domain/display_width"
 require_relative "../domain/icons"
 require_relative "../domain/messages"
-require_relative "../domain/log_head"
-require_relative "../domain/panel_head"
+require_relative "../domain/container_listener"
 
 module Carat
   module Adapters
@@ -192,7 +191,7 @@ module Carat
       # when they do not fit after the count, and none when even the last
       # does not. On the sidebar's layer when lifted. Nothing is allocated:
       # the texts are the head's own strings.
-      #: (Domain::Frame, Integer, Integer, Integer, String, Domain::PanelHead, bool) -> void
+      #: (Domain::Frame, Integer, Integer, Integer, String, Domain::ContainerListener::PanelHead, bool) -> void
       def paint_panel_head(frame, row, from, to, title, head, lifted)
         frame.blank(row, from, to)
         x = frame.put_within(row, from + 1, title, Domain::Highlight::SIDEBAR_PROJECT, to)
@@ -231,7 +230,7 @@ module Carat
       # hints; hints that do not fit drop from the left, the keys of help
       # kept, and none when it does not fit either. On the sidebar's layer,
       # and nothing is allocated: the texts are the head's own strings.
-      #: (Domain::Frame, Integer, Integer, Integer, String, Domain::LogHead) -> void
+      #: (Domain::Frame, Integer, Integer, Integer, String, Domain::ContainerListener::LogHead) -> void
       def paint_log_head(frame, row, from, to, title, head)
         frame.blank(row, from, to)
         x = frame.put_within(row, from + 1, title, Domain::Highlight::MARKUP_STRONG, to)

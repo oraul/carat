@@ -372,8 +372,8 @@ def run(scenario, count, size)
     end
     assembly.controller.pump(assembly.state)
     assembly.render(ROWS, COLS)
-    unless assembly.state.buffer.page.source_count == lines
-      STDERR.puts "logs: the page holds #{assembly.state.buffer.page.source_count} source lines, not #{lines}"
+    unless assembly.logs.page_of(assembly.state.buffer.id).source_count == lines
+      STDERR.puts "logs: the page holds #{assembly.logs.page_of(assembly.state.buffer.id).source_count} source lines, not #{lines}"
       exit 1
     end
   end

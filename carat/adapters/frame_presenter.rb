@@ -28,6 +28,7 @@ require_relative "line_painter"
 require_relative "float_painter"
 require_relative "../domain/motions"
 require_relative "../domain/slot"
+require_relative "../domain/container_listener"
 
 module Carat
   module Adapters
@@ -145,6 +146,7 @@ module Carat
       attr_reader :tab_bar #: TabBar
       attr_reader :winbar #: Winbar
       attr_reader :float_painter #: FloatPainter
+      attr_reader :logs #: Domain::ContainerListener::LogViews
       attr_reader :plain #: bool
       attr_reader :basic_colors #: bool
 
@@ -184,8 +186,9 @@ module Carat
       # @rbs @mark_here: bool
       # @rbs @bar: Integer
 
-      #: (input: Domain::InputState, plugin_ui: Domain::PluginUi, cache: Domain::LineCache, last_search: Domain::LastSearch, search_prompt: Domain::SearchPrompt, palette: Domain::Palette, start_screen: Domain::StartScreen, status_bar: StatusBar, tab_bar: TabBar, winbar: Winbar, float_painter: FloatPainter) -> void
-      def initialize(input:, plugin_ui:, cache:, last_search:, search_prompt:, palette:, start_screen:, status_bar:, tab_bar:, winbar:, float_painter:)
+      #: (logs: Domain::ContainerListener::LogViews, input: Domain::InputState, plugin_ui: Domain::PluginUi, cache: Domain::LineCache, last_search: Domain::LastSearch, search_prompt: Domain::SearchPrompt, palette: Domain::Palette, start_screen: Domain::StartScreen, status_bar: StatusBar, tab_bar: TabBar, winbar: Winbar, float_painter: FloatPainter) -> void
+      def initialize(logs:, input:, plugin_ui:, cache:, last_search:, search_prompt:, palette:, start_screen:, status_bar:, tab_bar:, winbar:, float_painter:)
+        @logs = logs
         @winbar = winbar
         @float_painter = float_painter
         @plain = false
@@ -620,11 +623,11 @@ module Carat
         gutter = window.gutter_width(options)
         width = window.width
         text_width = window.text_width(options)
-        numbers = buffer.head.shown? ? Domain::Window::SIGN_WIDTH : gutter
+        numbers = buffer.logged ? Domain::Window::SIGN_WIDTH : gutter
         ascii = options.icons == "ascii"
         ascii = true if @plain
         wrap_mark = ascii ? Domain::MarkdownText::ASCII_WRAP_MARK : Domain::MarkdownText::WRAP_MARK
-        page = buffer.page
+        page = @logs.page_of(buffer.id)
         height = window.height
         top = window.top
         left = window.left
@@ -651,7 +654,7 @@ module Carat
         @figures = buffer.figures
         surface = window.fixed_width ? Domain::Highlight::SIDEBAR_LAYER : 0
         lit = current && options.cursorline && !selecting ? Domain::Highlight::CURSOR_LINE_LAYER : surface
-        listed = surface > 0 || buffer.panel.shown?
+        listed = surface > 0 || buffer.paneled
         ruled = current && options.cursorline && !selecting && !@basic_colors ? buffer.ruler_line(cursor.row) : -1
         log_from = -1
         log_to = -2
@@ -727,9 +730,9 @@ module Carat
             if page.continued?(row)
               sign = wrap_mark
               sign_group = Domain::Highlight::MARKUP_MARK
-            elsif level >= Domain::LogLevel::WARN
-              sign = Domain::LogLevel.mark(level, ascii)
-              sign_group = Domain::LogLevel.mark_group(level)
+            elsif level >= Domain::ContainerListener::LogLevel::WARN
+              sign = Domain::ContainerListener::LogLevel.mark(level, ascii)
+              sign_group = Domain::ContainerListener::LogLevel.mark_group(level)
             elsif shown >= 0
               sign_layer = buffer.layer_at(shown)
               sign = sign_layer.glyph_at(row)
@@ -742,7 +745,7 @@ module Carat
             paint_row(frame, frame_row, x, width, gutter, line, number, sign, sign_group, signs, text_width, left, tabstop, syntax, row, current, number_group(layer, cur, number, options))
             @repainted[frame_row] = 1 if @floating
             frame.lift(frame_row, x, x + width, layer) if layer > 0
-            if listed && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER && !buffer.head.shown?
+            if listed && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER && !buffer.logged
               if x == 0
                 paint_tree_row(frame, frame_row, x, width, surface, folder_row?(syntax))
               else
@@ -815,7 +818,7 @@ module Carat
       # shown one bright and the others dim, with no fill
       # (TabBar#paint_views); a left sidebar with one view reads the project
       # and branch instead (TabBar#paint_head), and a buffer with a panel
-      # head (Buffer#panel) its title, count, and keys
+      # head (Buffer#paneled) its title, count, and keys
       # (TabBar#paint_panel_head).
       #: (Domain::Frame, Domain::TabPage, String) -> void
       def paint_headers(frame, tab, set)
@@ -844,7 +847,7 @@ module Carat
             window = layout.window_at(id)
             if window.headed
               row = window.row - 1
-              @tab_bar.paint_log_head(frame, row, window.col, window.col + window.width, window.buffer.title, window.buffer.head)
+              @tab_bar.paint_log_head(frame, row, window.col, window.col + window.width, window.buffer.title, @logs.head_of(window.buffer.id))
               @repainted[row] = 1 if @floating
               @chrome << row
             end
@@ -894,8 +897,8 @@ module Carat
           @chrome << row
           return nil
         end
-        if window.buffer.panel.shown?
-          @tab_bar.paint_panel_head(frame, row, x, limit, window.buffer.title, window.buffer.panel, slot.side != :bottom)
+        if window.buffer.paneled
+          @tab_bar.paint_panel_head(frame, row, x, limit, window.buffer.title, @logs.panel_of(window.buffer.id), slot.side != :bottom)
         else
           @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom, slot.side == :right)
         end

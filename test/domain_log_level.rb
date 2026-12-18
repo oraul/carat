@@ -1,4 +1,4 @@
-require_relative "../carat/domain/container"
+require_relative "../carat/domain/container_listener"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -11,7 +11,7 @@ require_relative "../carat/testing"
 # line, ASCII case ignored; a line with none takes the level of the line
 # before it; the word's start and end are where the tones begin and end.
 module DomainLogLevelTest
-  L = Carat::Domain::Container::LogLevel
+  L = Carat::Domain::ContainerListener::LogLevel
   RID = "[0b7e4d19-3a2c-4f81-b6e5-d29c7a0f1e38]"
 
   # The level of a text after a line of the level before, through typed

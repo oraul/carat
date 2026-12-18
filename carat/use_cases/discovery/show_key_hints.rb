@@ -114,7 +114,7 @@ module Carat
         marks = Array.new(0, 0)
         texts = []
         labels = []
-        own_entries(local, node, texts, labels, marks, state.buffer.page.shown?)
+        own_entries(local, node, texts, labels, marks, state.buffer.logged)
         open(state, state.buffer.title, texts, labels, marks)
         floats = state.tab.floats
         at = floats.index_of(@hints.float_id)

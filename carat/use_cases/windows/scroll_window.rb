@@ -86,7 +86,7 @@ module Carat
       #: (Domain::EditorState, Domain::Window) -> void
       def keep_in_view(state, window)
         top = window.top
-        off = state.buffer.head.shown? || state.buffer.panel.shown? ? 0 : window.margin(state.options.scrolloff)
+        off = state.buffer.logged || state.buffer.paneled ? 0 : window.margin(state.options.scrolloff)
         low = top == 0 ? 0 : top + off
         high = top >= window.max_top(state.buffer.line_count) ? state.buffer.line_count - 1 : top + window.height - 1 - off
         row = state.cursor.row

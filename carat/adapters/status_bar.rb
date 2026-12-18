@@ -51,7 +51,7 @@ module Carat
     # a segment) takes no cells but keeps its place in the order.
     #
     # The bar of a log tab names its type after the file, dim: the word of
-    # the buffer's head (`logs`), one cell after the file's own trailing
+    # the log (`logs`), one cell after the file's own trailing
     # cell, as an independent segment of the lowest priority but the link's
     # and the plugins'.
     #
@@ -116,6 +116,9 @@ module Carat
       PILL_GAP = 2
       # What the bar of a reading view says in place of the file.
       READING_TEXT = "reading"
+      # The word the bar of a container's log tab names its type with, the
+      # kind of the log's head row.
+      LOG_TYPE = "logs"
       # The most cells of a link's target the bar shows.
       LINK_CELLS = 48
       # The cells before a segment that starts an independent group: with
@@ -265,7 +268,7 @@ module Carat
           file += 1 + text_width(Domain::Icons.glyph("modified", set)) if buffer.modified?
           add(FILE, file, -1)
         end
-        add(TYPE, text_width(buffer.head.kind) + 2, -1) if buffer.head.shown?
+        add(TYPE, text_width(LOG_TYPE) + 2, -1) if buffer.logged
         add(DIAGNOSTICS, diagnostics_width(set), -1) if slots.diagnostics? && !scratch
         add(PROGRESS, progress_width(state), -1) if slots.progress_shown?
         ui = @plugin_ui
@@ -430,7 +433,7 @@ module Carat
         elsif kind == TYPE
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)
-          x = frame.put_within(row, x, buffer.head.kind, hl, limit)
+          x = frame.put_within(row, x, LOG_TYPE, hl, limit)
         elsif kind == BRANCH
           hl = Domain::Highlight::STATUS_DIM
           x = frame.put_within(row, x, " ", hl, limit)

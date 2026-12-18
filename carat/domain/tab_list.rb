@@ -270,7 +270,7 @@ module Carat
       # that row moves onto the last line and the line's last character
       # when it is past them, and a scroll position past the end returns
       # to the top. Cursors above the row stay, since their lines did not
-      # change. A log buffer (Buffer#head) is followed: a change that put
+      # change. A log buffer (Buffer#logged) is followed: a change that put
       # rows at its end moves the cursor that was on its last row to the
       # new last row (follow_tail), removed and inserted being the rows
       # the change took out and put in; one that dropped the oldest rows
@@ -323,7 +323,7 @@ module Carat
       # cursor that was not on the last row stays (the view is paused).
       #: (Window, Buffer, Integer, Integer, Integer) -> bool
       def on_tail?(window, target, row, removed, inserted)
-        return false unless target.head.shown?
+        return false unless target.logged
         before = target.line_count - inserted + removed - 1
         inserted > 0 && row + removed > before && window.cursor.row == before
       end
@@ -332,7 +332,7 @@ module Carat
       # start were taken out and none put in.
       #: (Buffer, Integer, Integer, Integer) -> bool
       def trimmed?(target, row, removed, inserted)
-        target.head.shown? && row == 0 && removed > 0 && inserted == 0
+        target.logged && row == 0 && removed > 0 && inserted == 0
       end
 
       # Moves the cursor and the first shown row up by the rows dropped

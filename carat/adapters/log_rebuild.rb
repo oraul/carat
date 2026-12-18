@@ -1,5 +1,6 @@
 require_relative "../domain/buffer"
 require_relative "../domain/editor_state"
+require_relative "../domain/container_listener"
 require_relative "../ports/async_port"
 require_relative "log_task"
 
@@ -22,16 +23,19 @@ module Carat
 
       # @rbs @state: Domain::EditorState
       # @rbs @tasks: Ports::AsyncPort
+      # @rbs @logs: Domain::ContainerListener::LogViews
       # @rbs @jobs: Array[LogTask]
       # @rbs @ids: Array[Integer]
 
       attr_reader :state #: Domain::EditorState
       attr_reader :tasks #: Ports::AsyncPort
+      attr_reader :logs #: Domain::ContainerListener::LogViews
 
-      #: (state: Domain::EditorState, tasks: Ports::AsyncPort) -> void
-      def initialize(state:, tasks:)
+      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(state:, tasks:, logs:)
         @state = state
         @tasks = tasks
+        @logs = logs
         @jobs = []
         @ids = []
       end
@@ -47,7 +51,7 @@ module Carat
           if layout.node(id).leaf?
             window = layout.window_at(id)
             view = window.buffer
-            look(view, window.text_width(options)) if view.page.shown? && first_window?(layout, id, view)
+            look(view, window.text_width(options)) if view.logged && first_window?(layout, id, view)
           end
           id += 1
         end
@@ -127,13 +131,13 @@ module Carat
       #: (Domain::Buffer, Integer) -> void
       def look(view, width)
         at = job_of(view)
-        if view.page.width == width
+        if @logs.page_of(view.id).width == width
           drop(at) if at >= 0
           return
         end
         return if at >= 0 && job_at(at).width == width
         drop(at) if at >= 0
-        task = LogTask.new(state: @state, tasks: @tasks, view: view, width: width, delay: RESIZE_SECONDS)
+        task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, view: view, width: width, delay: RESIZE_SECONDS)
         @ids.push(@tasks.submit(task))
         @jobs.push(task)
         nil

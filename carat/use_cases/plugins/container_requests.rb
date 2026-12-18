@@ -56,9 +56,10 @@ module Carat
       # @rbs @names: ContainerNames
       # @rbs @asked: Domain::ContainerListener?
       # @rbs @logs_keymap: Domain::Keymap
+      # @rbs @logs: Domain::ContainerListener::LogViews
 
-      #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, windows: WindowRequests, buffers: Domain::BufferList, logs_keymap: Domain::Keymap) -> void
-      def initialize(router:, events:, tasks:, containers:, windows:, buffers:, logs_keymap:)
+      #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, windows: WindowRequests, buffers: Domain::BufferList, logs_keymap: Domain::Keymap, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(router:, events:, tasks:, containers:, windows:, buffers:, logs_keymap:, logs:)
         @router = router
         @events = events
         @tasks = tasks
@@ -66,6 +67,7 @@ module Carat
         @windows = windows
         @buffers = buffers
         @logs_keymap = logs_keymap
+        @logs = logs
         @running = []
         @views = []
         @names = ContainerNames.new
@@ -187,7 +189,7 @@ module Carat
           running.stop
         end
         return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
-        view = ContainerLogView.new(events: @events, owner: name, container: id.dup, names: @names)
+        view = ContainerLogView.new(events: @events, owner: name, container: id.dup, names: @names, logs: @logs)
         task = @containers.logs(id.dup, view_listener(view))
         if task <= 0
           why = view.failure
@@ -237,6 +239,7 @@ module Carat
       #: (String, String, ContainerLogView, String) -> String
       def open_logs(name, id, view, place)
         title = place == "right" ? "logs #{id[0, TITLE_DIGITS]}" : @names.name_of(id)
+        forget_closed
         old = @buffers.scratch_for(name, title)
         old.locked = "" unless old.nil?
         none = [""]
@@ -256,6 +259,19 @@ module Carat
         end
         return "" if opened.ok && !buffer.nil?
         opened.message.empty? ? "The logs could not be shown" : opened.message
+      end
+
+      # Lets go of the head and the page of each log whose buffer is no
+      # longer listed (closed with its tab or its window), so no closed log's
+      # page is held.
+      #: () -> void
+      def forget_closed
+        ids = @logs.log_ids.dup
+        i = 0
+        while i < ids.length
+          @logs.forget(ids[i]) if @buffers.with_id(ids[i]).nil?
+          i += 1
+        end
       end
 
       # The cells the text of a log row has in the window the place opens: a

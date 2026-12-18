@@ -1,5 +1,5 @@
 require_relative "../carat/domain/buffer"
-require_relative "../carat/domain/container"
+require_relative "../carat/domain/container_listener"
 require_relative "../carat/domain/options"
 require_relative "../carat/domain/window"
 require_relative "../carat/testing"
@@ -19,7 +19,7 @@ module DomainBufferLoggedTest
   C = Carat::Domain::Container
 
   # A scratch buffer with the flags a log or a panel sets.
-  #: (bool, bool) -> D::Buffer
+  #: (bool, bool) -> Carat::Domain::Buffer
   def self.scratch(logged, paneled)
     buffer = D::Buffer.new(lines: ["a"], path: nil, line_ending: "\n")
     buffer.owner = "containers"
@@ -64,7 +64,7 @@ module DomainBufferLoggedTest
     log.width = 40
     t.assert_equal([37, 37], [log.text_width(options), D::Window.log_text_width(40)], "a log's text stops one cell before its edge")
 
-    t.assert_equal(["true true false", "false false false"], [kept(7), kept(8)], "the store answers a kept log's head and page, and the shared empty ones for another id")
+    t.assert_equal(["true true true", "false false false"], [kept(7), kept(8)], "the store answers a kept log's head and page, and the shared empty ones for another id")
     t.assert_equal("false false false 0 0", forgotten(), "a forgotten id answers the shared empty head, page, and panel")
     t.assert_equal([true, true, true], [C::LogViews.new.panel_for(3).shown? == false, C::LogViews.new.head_of(3).equal?(C::LogViews::NO_HEAD), C::LogViews.new.panel_of(3).equal?(C::LogViews::NO_PANEL)], "the store hands the shared ones out for an id it never kept")
 

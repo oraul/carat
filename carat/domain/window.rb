@@ -166,11 +166,11 @@ module Carat
       # scratch buffer shows no numbers, as Neovim's tree plugins set
       # nonumber in their windows, and keeps a sign column only while it
       # has signs. A log
-      # tab (Buffer#head) has LOG_GUTTER cells: the mark column and a cell of
+      # tab (Buffer#logged) has LOG_GUTTER cells: the mark column and a cell of
       # padding, with no number.
       #: (Options) -> Integer
       def gutter_width(options)
-        return LOG_GUTTER if buffer.head.shown?
+        return LOG_GUTTER if buffer.logged
         signs = sign_column? ? SIGN_WIDTH : 0
         return signs if buffer.scratch?
         return signs unless options.number || options.relativenumber
@@ -189,14 +189,14 @@ module Carat
       # mark column is one.
       #: () -> bool
       def sign_column?
-        !buffer.scratch? || buffer.signs? || buffer.head.shown?
+        !buffer.scratch? || buffer.signs? || buffer.logged
       end
 
       # The cells the text of a row has: the window's less its gutter, and
       # less LOG_EDGE in a log tab, whose last cell stays free; at least 1.
       #: (Options) -> Integer
       def text_width(options)
-        edge = buffer.head.shown? ? LOG_EDGE : 0
+        edge = buffer.logged ? LOG_EDGE : 0
         room = width - gutter_width(options) - edge
         room < 1 ? 1 : room
       end

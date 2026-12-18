@@ -7,6 +7,7 @@ require_relative "../domain/line_cache"
 require_relative "../domain/buffer_list"
 require_relative "../domain/float_layer"
 require_relative "../domain/layout"
+require_relative "../domain/container_listener"
 
 module Carat
   module UseCases
@@ -46,11 +47,13 @@ module Carat
 
       # @rbs @cache: Domain::LineCache
       # @rbs @buffers: Domain::BufferList
+      # @rbs @logs: Domain::ContainerListener::LogViews
 
-      #: (cache: Domain::LineCache, buffers: Domain::BufferList) -> void
-      def initialize(cache:, buffers:)
+      #: (cache: Domain::LineCache, buffers: Domain::BufferList, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(cache:, buffers:, logs:)
         @cache = cache
         @buffers = buffers
+        @logs = logs
       end
 
       #: (Domain::EditorState) -> void
@@ -99,7 +102,7 @@ module Carat
         i = 0
         while i < Domain::TabPage::SLOT_COUNT
           slot = tab.slot_at(i)
-          if slot.shown?(layout) && slot.headed?(tab_row) && !slot.view_window.buffer.head.shown?
+          if slot.shown?(layout) && slot.headed?(tab_row) && !slot.view_window.buffer.logged
             window = slot.view_window
             if window.height > 1
               window.row = window.row + 1
@@ -142,7 +145,7 @@ module Carat
         end
       end
 
-      # Gives the first row of each window showing a log (Buffer#head) of
+      # Gives the first row of each window showing a log (Buffer#logged) of
       # two rows or more to its head row, as the header of a slot would
       # take it, and marks the window (Window#headed) for the presenter.
       # Every other leaf is unmarked.
@@ -152,7 +155,7 @@ module Carat
         while id < layout.node_count
           if layout.node(id).leaf?
             window = layout.window_at(id)
-            marked = window.buffer.head.shown? && window.height > 1
+            marked = window.buffer.logged && window.height > 1
             if marked
               window.row = window.row + 1
               window.height = window.height - 1
@@ -208,9 +211,9 @@ module Carat
         text_width = window.text_width(options)
         off = options.scrolloff
         off = READING_SCROLLOFF if buffer.reading? && off > READING_SCROLLOFF
-        off = 0 if buffer.panel.shown?
-        if buffer.head.shown?
-          buffer.head.settle(cursor.row >= buffer.line_count - 1)
+        off = 0 if buffer.paneled
+        if buffer.logged
+          @logs.head_of(buffer.id).settle(cursor.row >= buffer.line_count - 1)
           window.scroll_to_log_row(cursor.row, buffer.line_count)
         else
           window.scroll_to_row(cursor.row, buffer.line_count, off)

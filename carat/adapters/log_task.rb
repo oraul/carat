@@ -1,6 +1,7 @@
 require_relative "../domain/async_task"
 require_relative "../domain/buffer"
 require_relative "../domain/editor_state"
+require_relative "../domain/container_listener"
 require_relative "../ports/async_port"
 
 module Carat
@@ -8,7 +9,7 @@ module Carat
     # One rebuild of a container's log rows as a task of the async port:
     # after the pause of a resize (the port's sleep) apply wraps every source
     # line of the view's page again for the width of the window that showed
-    # it (Domain::LogPage#rebuild) and swaps the rows in on the editor
+    # it (Domain::ContainerListener::LogPage#rebuild) and swaps the rows in on the editor
     # thread, then puts each window that shows the view on the first row of
     # the source line its cursor was on, its screen row kept where the view
     # allows, or on the last row when it was on the last row (a followed
@@ -18,6 +19,7 @@ module Carat
     class LogTask < Domain::AsyncTask
       # @rbs @state: Domain::EditorState
       # @rbs @tasks: Ports::AsyncPort
+      # @rbs @logs: Domain::ContainerListener::LogViews
       # @rbs @view: Domain::Buffer
       # @rbs @width: Integer
       # @rbs @delay: Float
@@ -30,10 +32,11 @@ module Carat
       # Whether the task ended and its result was applied or dropped.
       attr_reader :done #: bool
 
-      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, view: Domain::Buffer, width: Integer, delay: Float) -> void
-      def initialize(state:, tasks:, view:, width:, delay:)
+      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews, view: Domain::Buffer, width: Integer, delay: Float) -> void
+      def initialize(state:, tasks:, logs:, view:, width:, delay:)
         @state = state
         @tasks = tasks
+        @logs = logs
         @view = view
         @width = width
         @delay = delay
@@ -63,7 +66,7 @@ module Carat
         @done = true
         tabs = @state.tabs
         return unless tabs.shown?(@view)
-        page = @view.page
+        page = @logs.page_of(@view.id)
         windows = [@state.window]
         windows.clear
         offsets = [0]

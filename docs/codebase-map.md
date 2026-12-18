@@ -127,9 +127,6 @@ Uses: Async and JSON, Configuration records, Editor state and messages, Ex gramm
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs/conventions.md Coding conventions; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/buffer.rb`: `Buffer`
-- `carat/domain/log_head.rb`: `LogHead`
-- `carat/domain/panel_head.rb`: `PanelHead`
-- `carat/domain/log_page.rb`: `LogPage`
 - `carat/domain/buffer_feed.rb`: `BufferFeed`
 - `carat/domain/buffer_list.rb`: `BufferList`
 - `carat/domain/buffer_notice.rb`: `BufferNotice`
@@ -144,7 +141,6 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs
 - `carat/domain/line_splice.rb`: `LineSplice`
 - `carat/domain/text_lines.rb`: `TextLines`
 - `carat/domain/transaction.rb`: `Transaction`
-- `test/domain_buffer_logged.rb`
 
 ### Undo history
 
@@ -243,8 +239,6 @@ Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the d
 - `carat/domain/frame.rb`: `Frame`
 - `carat/domain/identity_table.rb`: `IdentityTable`
 - `carat/domain/line_cache.rb`: `LineCache`
-- `carat/domain/log_level.rb`: `LogLevel`
-- `carat/domain/log_wrap.rb`: `LogWrap`
 - `carat/domain/start_art.rb`: `StartArt`
 - `carat/domain/start_gem.rb`: `StartGem`
 - `carat/domain/start_screen.rb`: `StartScreen`
@@ -322,17 +316,17 @@ Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the d
 
 ### Async and JSON
 
-Belongs: the async and running task records, the job listener, the container value and its listener, `Carat::Json`, and the cleaning of text that comes from outside.
+Belongs: the async and running task records, the job listener, the container value and its listener (which holds the classes of a container's logs and their per-buffer store), `Carat::Json`, and the cleaning of text that comes from outside.
 
 Stays out: starting any work (the async port and the drivers).
 
-Uses: Frame and display
+Uses: Frame and display, Syntax and themes
 
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/async_task.rb`: `AsyncTask`
 - `carat/domain/container.rb`: `Container`
-- `carat/domain/container_listener.rb`: `ContainerListener`
+- `carat/domain/container_listener.rb`: `ContainerListener`, `ContainerListener::LogWrap`, `ContainerListener::LogLevel`, `ContainerListener::LogHead`, `ContainerListener::PanelHead`, `ContainerListener::LogPage`, `ContainerListener::LogViews`
 - `carat/domain/control_text.rb`: `ControlText`
 - `carat/domain/job_listener.rb`: `JobListener`
 - `carat/domain/json.rb`: `Error`, `Parser`, `Writer`
@@ -733,7 +727,7 @@ Belongs: the editor assembly that builds every record and collaborator once and 
 
 Stays out: behavior and the construction of a driver, which the entry point does alone.
 
-Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+Uses: Async and JSON, Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Adapters; docs/conventions.md Coding conventions.
 
@@ -765,7 +759,7 @@ Belongs: painting the state into frames and rows: the screen, line, float, tab, 
 
 Stays out: changing the state and writing to the terminal (a driver).
 
-Uses: Buffer and edits, Configuration records, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Motions and search, Plugin records, Port interfaces, Selections, Syntax and themes, Windows and layout
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Motions and search, Plugin records, Port interfaces, Selections, Syntax and themes, Windows and layout
 
 Rules: `docs/architecture.md`, Adapters; docs/design.md, the binding look.
 
@@ -1136,11 +1130,12 @@ Belongs: tests of the buffer and its edits, transactions, insert mode, completio
 
 Stays out: production code.
 
-Uses: Async and JSON, Buffer and edits, Editor harness, Editor state and messages, Frame and display, Undo history, Windows and layout
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor harness, Editor state and messages, Frame and display, Undo history, Windows and layout
 
 Rules: docs/conventions.md Testing.
 
 - `test/domain_buffer.rb`
+- `test/domain_buffer_logged.rb`
 - `test/domain_buffer_list.rb`
 - `test/domain_edits.rb`
 - `test/domain_fuzzy_match.rb`

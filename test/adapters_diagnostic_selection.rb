@@ -17,8 +17,8 @@ module AdaptersDiagnosticSelectionTest
   CACHE = D::LineCache.new
   SLOTS = D::StatusSlots.new
   LISTED = D::BufferList.new(tabs: D::TabList.new(window: D::Window.new(buffer: D::Buffer.new(lines: [""], path: nil, line_ending: "\n"))))
-  ARRANGE = Carat::UseCases::ArrangeView.new(logs: Carat::Domain::Container::LogViews.new, cache: CACHE, buffers: LISTED)
-  P = Carat::Adapters::FramePresenter.new(logs: Carat::Domain::Container::LogViews.new, input: INPUT, plugin_ui: UI, cache: CACHE, last_search: D::LastSearch.new, search_prompt: D::SearchPrompt.new, palette: D::Palette.new, start_screen: D::StartScreen.new, status_bar: Carat::Adapters::StatusBar.new(plugin_ui: UI, slots: SLOTS), tab_bar: Carat::Adapters::TabBar.new(buffers: LISTED), winbar: Carat::Adapters::Winbar.new(symbols: D::SymbolRequest.new), float_painter: Carat::Adapters::FloatPainter.new(cache: CACHE, notices: D::Notices.new(message_history: D::MessageHistory.new)))
+  ARRANGE = Carat::UseCases::ArrangeView.new(logs: Carat::Domain::ContainerListener::LogViews.new, cache: CACHE, buffers: LISTED)
+  P = Carat::Adapters::FramePresenter.new(logs: Carat::Domain::ContainerListener::LogViews.new, input: INPUT, plugin_ui: UI, cache: CACHE, last_search: D::LastSearch.new, search_prompt: D::SearchPrompt.new, palette: D::Palette.new, start_screen: D::StartScreen.new, status_bar: Carat::Adapters::StatusBar.new(plugin_ui: UI, slots: SLOTS), tab_bar: Carat::Adapters::TabBar.new(buffers: LISTED), winbar: Carat::Adapters::Winbar.new(symbols: D::SymbolRequest.new), float_painter: Carat::Adapters::FloatPainter.new(cache: CACHE, notices: D::Notices.new(message_history: D::MessageHistory.new)))
 
   # A state over three lines, the second holding an error from its column 3,
   # the cursor on the first, the mode and the selection's head as given: a

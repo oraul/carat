@@ -1,3 +1,9 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-domain_buffer_logged: 2 passed, 0 failed
+ok   a buffer is no log and no panel until it is marked, and counts no match
+ok   a log counts its matches, as a reading view does
+ok   a log is tabless until the host marks it tabbed, and a panel counts no match
+ok   a window showing a log has the two cells of the log gutter and its mark column
+ok   a log's text stops one cell before its edge
+ok   the store answers a kept log's head and page, and the shared empty ones for another id
+ok   a forgotten id answers the shared empty head, page, and panel
+ok   the store hands the shared ones out for an id it never kept
+domain_buffer_logged: 8 passed, 0 failed

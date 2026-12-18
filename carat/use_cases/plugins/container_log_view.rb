@@ -5,8 +5,6 @@ require_relative "../../domain/container_listener"
 require_relative "plugin_events"
 require_relative "container_text"
 require_relative "container_names"
-require_relative "../../domain/log_head"
-require_relative "../../domain/log_page"
 
 module Carat
   module UseCases
@@ -23,14 +21,16 @@ module Carat
     # memory. A cancelled job tells nothing more. After each line the
     # events the change caused are flushed, as a task's result flushes
     # them, since no key may come for a long while. A buffer of a tab or a
-    # split has a head row (Domain::LogHead): the container's state as the
-    # host's list gave it, refreshed when a line arrives, and `following`
-    # while the job runs, `ended` after it, and a page (Domain::LogPage):
-    # the buffer holds the rows of the cleaned source lines wrapped at the
-    # window's text width (Domain::LogWrap), a line arriving put in with one
-    # set_lines of its rows, and the page's limits (10000 source lines, the
-    # oldest 1000 dropped, and a cap of rows for a narrow width) keep the
-    # buffer bounded.
+    # split has a head row (Domain::ContainerListener::LogHead): the container's
+    # state as the host's list gave it, refreshed when a line arrives, and
+    # `following` while the job runs, `ended` after it, and a page
+    # (Domain::ContainerListener::LogPage): the buffer holds the rows of the cleaned
+    # source lines wrapped at the window's text width
+    # (Domain::ContainerListener::LogWrap), a line arriving put in with one set_lines
+    # of its rows, and the page's limits (10000 source lines, the oldest 1000
+    # dropped, and a cap of rows for a narrow width) keep the buffer bounded.
+    # The head and the page are kept by the buffer's id in the LogViews store
+    # the requests share, the buffer holding only that it is a log.
     class ContainerLogView < Domain::ContainerListener
       LOCKED = "E21: Cannot make changes, 'modifiable' is off"
       LIMIT = 10_000
@@ -43,6 +43,9 @@ module Carat
       # @rbs @owner: String
       # @rbs @container: String
       # @rbs @names: ContainerNames
+      # @rbs @logs: Domain::ContainerListener::LogViews
+      # @rbs @head: Domain::ContainerListener::LogHead
+      # @rbs @page: Domain::ContainerListener::LogPage
       # @rbs @buffer: Domain::Buffer
       # @rbs @rows: Integer
       # @rbs @failure: String
@@ -50,12 +53,15 @@ module Carat
       # @rbs @done: bool
       # @rbs @job_id: Integer
 
-      #: (events: PluginEvents, owner: String, container: String, names: ContainerNames) -> void
-      def initialize(events:, owner:, container:, names:)
+      #: (events: PluginEvents, owner: String, container: String, names: ContainerNames, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(events:, owner:, container:, names:, logs:)
         @events = events
         @owner = owner
         @container = container
         @names = names
+        @logs = logs
+        @head = Domain::ContainerListener::LogViews::NO_HEAD
+        @page = Domain::ContainerListener::LogViews::NO_PAGE
         @buffer = Domain::Buffer.new(lines: [""], path: nil, line_ending: "\n")
         @rows = 0
         @failure = ""
@@ -90,9 +96,11 @@ module Carat
       # of a tab or a split.
       #: (Integer) -> void
       def show_head(room)
-        @buffer.head = Domain::LogHead.new(kind: HEAD_KIND, state: @names.state_of(@container), follow: Domain::LogHead::FOLLOWING)
-        @buffer.page = Domain::LogPage.new(width: room)
-        @buffer.styles = @buffer.page.tones
+        @head = Domain::ContainerListener::LogHead.new(kind: HEAD_KIND, state: @names.state_of(@container), follow: Domain::ContainerListener::LogHead::FOLLOWING)
+        @page = Domain::ContainerListener::LogPage.new(width: room)
+        @buffer.logged = true
+        @logs.keep_log(@buffer.id, @head, @page)
+        @buffer.styles = @page.tones
       end
 
       # Why the port refused the job, "" when it did not.
@@ -165,7 +173,7 @@ module Carat
         @done = true
         why = clean(failure)
         append(why.empty? ? "[logs ended: status #{status}]" : "[logs ended: #{why}]")
-        @buffer.head.follow = Domain::LogHead::ENDED if @buffer.head.shown?
+        @head.follow = Domain::ContainerListener::LogHead::ENDED if @head.shown?
       end
 
       # @rbs failure: String
@@ -183,15 +191,14 @@ module Carat
       #: (String) -> void
       def append(text)
         @buffer.locked = ""
-        page = @buffer.page
-        if page.shown?
-          append_rows(page, text)
+        if @page.shown?
+          append_rows(@page, text)
         else
           append_line(text)
         end
-        if @buffer.head.shown?
-          @buffer.head.state = @names.state_of(@container)
-          @buffer.head.arrived
+        if @head.shown?
+          @head.state = @names.state_of(@container)
+          @head.arrived
         end
         @buffer.mark_saved
         @buffer.locked = LOCKED
@@ -201,7 +208,7 @@ module Carat
       # The rows of the line at the end of the buffer, the first line's
       # replacing its empty row, then the oldest rows past the page's
       # limits dropped.
-      #: (Domain::LogPage, String) -> void
+      #: (Domain::ContainerListener::LogPage, String) -> void
       def append_rows(page, text)
         empty = page.row_count == 0
         rows = page.add(text)

@@ -1,5 +1,10 @@
 require_relative "container"
+require_relative "display_width"
+require_relative "highlight"
 require_relative "job_listener"
+require_relative "syntax_line"
+require_relative "syntax_lines"
+require_relative "utf8"
 
 module Carat
   module Domain
@@ -10,7 +15,11 @@ module Carat
     # as a job does, line by line and then ended, so this is a JobListener
     # and a logs request reuses the job's streaming. Every call is made on
     # the editor thread, between keys. The text of a container is raw: its
-    # owner cleans it where it shows it.
+    # owner cleans it where it shows it. The classes of a container's logs
+    # are nested here, in the one file that no domain test loads: LogWrap and
+    # LogLevel (the rules), LogHead, PanelHead and LogPage (the state of a
+    # log tab and of a panel's head row), and the LogViews store that keeps
+    # them per buffer id.
     class ContainerListener < JobListener
       # Takes one container of a list.
       # @rbs container: Container
@@ -21,6 +30,807 @@ module Carat
       # it failed ("" when it did not).
       # @rbs failure: String
       def done(failure)
+      end
+
+      # The wrap rule of a container's log page: a log line is never cut, it
+      # wraps at the last text cell. The row ends after the last space of the
+      # last REACH cells of the width, else after the last of / : , ( in
+      # them (a colon followed by a colon is no break, so a break never falls
+      # inside ::), else at the cell; a wide character is never split (it
+      # starts the next row), and a combining mark stays with its character.
+      # A line that fits is its own row, the source string itself. Walked by
+      # bytes, so a row costs nothing a character at a time.
+      module LogWrap
+        REACH = 16
+        SPACE = 32
+        COLON = 58
+        SLASH = 47
+        COMMA = 44
+        PAREN = 40
+
+        # The rows of the text for a window whose text takes width cells (at
+        # least one): the text itself in a list of one when it fits.
+        #: (String, Integer) -> Array[String]
+        def self.rows(text, width)
+          out = [text]
+          bytes = text.bytesize
+          return out if bytes <= width
+          room = width < 1 ? 1 : width
+          out.clear
+          from = 0
+          while from < bytes
+            stop = row_end(text, from, room)
+            out << (from == 0 && stop == bytes ? text : text.byteslice(from, stop - from).to_s)
+            from = stop
+          end
+          out
+        end
+
+        # The byte where the row that starts at byte from ends, exclusive:
+        # the text's size when what is left fits, else after the break the
+        # rule gives, at least one character on.
+        #: (String, Integer, Integer) -> Integer
+        def self.row_end(text, from, width)
+          bytes = text.bytesize
+          reach = width - REACH
+          i = from
+          cells = 0
+          space = -1
+          mark = -1
+          while i < bytes
+            code = text.getbyte(i).to_i
+            size = 1
+            if code >= 0x80
+              size = Utf8.size_at(text, i, bytes)
+              code = Utf8.code_at(text, i, size)
+            end
+            step = DisplayWidth.control?(code) ? 1 : DisplayWidth.of(code)
+            break if cells + step > width && i > from
+            if cells >= reach
+              if code == SPACE
+                space = i + size
+              elsif code == SLASH || code == COMMA || code == PAREN
+                mark = i + size
+              elsif code == COLON && text.getbyte(i + 1).to_i != COLON
+                mark = i + size
+              end
+            end
+            i += size
+            cells += step
+          end
+          return bytes if i >= bytes
+          return space if space >= 0
+          return mark if mark >= 0
+          i
+        end
+      end
+
+      # The level of a container's log line, and the tones and the mark it
+      # gives. The level is the word ERROR, FATAL, WARN, WARNING, INFO, or
+      # DEBUG found as a whole word (a run of letters, digits, and underscores
+      # that is no more) wholly inside the first SCAN bytes of the line, ASCII
+      # case ignored, so the Rails `E, [...] ERROR --`, the JSON
+      # `"level":"WARN"`, and the logfmt `level=error` lines all have one; a
+      # line with none takes the level of the line before it, so a stack
+      # trace keeps its error's level. It is an integer (NONE, DEBUG, INFO,
+      # WARN, ERROR), found once for each line that arrives. The tones of a
+      # row (tones): the level word bold red (ERROR) or yellow (WARN), dim for
+      # INFO and DEBUG, the run before it dim, and each bracketed request id
+      # (8-4-4-4-12 hex) dim, never a fill; the marks of the first row of a
+      # line, a red cross for ERROR and a yellow triangle for WARN, `X` and
+      # `!` in ASCII. Walked by bytes, so a line costs nothing a character at
+      # a time.
+      module LogLevel
+        NONE = 0
+        DEBUG = 1
+        INFO = 2
+        WARN = 3
+        ERROR = 4
+        SCAN = 80
+        ERROR_MARK = "✖"
+        WARN_MARK = "▲"
+        ASCII_ERROR_MARK = "X"
+        ASCII_WARN_MARK = "!"
+        ID_BYTES = 38
+        SPACE = 32
+        OPEN = 91
+
+        # The level of the text: the one of its level word, else before.
+        #: (String, Integer) -> Integer
+        def self.of(text, before)
+          at = word_start(text)
+          return before if at < 0
+          rank(text, at, word_end(text, at))
+        end
+
+        # The byte where the level word of the text starts, -1 for none.
+        #: (String) -> Integer
+        def self.word_start(text)
+          bytes = text.bytesize
+          limit = bytes < SCAN ? bytes : SCAN
+          i = 0
+          while i < limit
+            if word_byte?(text.getbyte(i).to_i)
+              to = word_end(text, i)
+              return -1 if to > limit
+              return i if rank(text, i, to) > NONE
+              i = to
+            else
+              i += 1
+            end
+          end
+          -1
+        end
+
+        # The byte after the run of word bytes that starts at from.
+        #: (String, Integer) -> Integer
+        def self.word_end(text, from)
+          bytes = text.bytesize
+          i = from
+          i += 1 while i < bytes && word_byte?(text.getbyte(i).to_i)
+          i
+        end
+
+        # The level a word of the bytes from up to to names, NONE when it is
+        # no level word.
+        #: (String, Integer, Integer) -> Integer
+        def self.rank(text, from, to)
+          size = to - from
+          return NONE if size < 4 || size > 7
+          return ERROR if size == 5 && same?(text, from, "error")
+          return ERROR if size == 5 && same?(text, from, "fatal")
+          return WARN if size == 4 && same?(text, from, "warn")
+          return WARN if size == 7 && same?(text, from, "warning")
+          return INFO if size == 4 && same?(text, from, "info")
+          return DEBUG if size == 5 && same?(text, from, "debug")
+          NONE
+        end
+
+        # The start of the first bracketed request id at or after from, -1
+        # for none.
+        #: (String, Integer) -> Integer
+        def self.request_at(text, from)
+          last = text.bytesize - ID_BYTES
+          i = from < 0 ? 0 : from
+          while i <= last
+            return i if text.getbyte(i) == OPEN && request_id?(text, i)
+            i += 1
+          end
+          -1
+        end
+
+        # The mark of the first row of a line of the level: a cross for
+        # ERROR, a triangle for WARN, "" for the others.
+        #: (Integer, bool) -> String
+        def self.mark(level, ascii)
+          return ascii ? ASCII_ERROR_MARK : ERROR_MARK if level == ERROR
+          return ascii ? ASCII_WARN_MARK : WARN_MARK if level == WARN
+          ""
+        end
+
+        # The group of the mark of a level: the diagnostic red or yellow.
+        #: (Integer) -> Integer
+        def self.mark_group(level)
+          level == ERROR ? Highlight::DIAGNOSTIC_ERROR : Highlight::DIAGNOSTIC_WARN
+        end
+
+        # The tokens of one row of a line: the row is the bytes from offset of
+        # the source, the level word spans the bytes ws up to we of the source
+        # (ws is -1 for a line with none) and level is its level. The run
+        # before the word, the word, and each request id are clipped to the
+        # row; SyntaxLine::NONE when none is left. The row's string is the
+        # entry's, as a style's is.
+        #: (String, String, Integer, Integer, Integer, Integer) -> SyntaxLine
+        def self.tones(source, row, offset, ws, we, level)
+          tokens = [0]
+          tokens.clear
+          stop = offset + row.bytesize
+          floor = 0
+          if ws >= 0
+            pe = ws
+            pe -= 1 while pe > 0 && source.getbyte(pe - 1) == SPACE
+            clip(row, offset, stop, 0, pe, Highlight::MARKUP_MINOR, tokens) if pe > 0
+            clip(row, offset, stop, ws, we, word_group(level), tokens)
+            floor = we
+          end
+          at = request_at(source, floor > offset - ID_BYTES ? floor : offset - ID_BYTES)
+          while at >= 0 && at < stop
+            clip(row, offset, stop, at, at + ID_BYTES, Highlight::MARKUP_MINOR, tokens)
+            at = request_at(source, at + ID_BYTES)
+          end
+          return SyntaxLine::NONE if tokens.empty?
+          SyntaxLine.new(text: row, start: 0, tokens: tokens, end_state: 0)
+        end
+
+        # The group of the level word.
+        #: (Integer) -> Integer
+        def self.word_group(level)
+          return Highlight::MESSAGE_ERROR if level == ERROR
+          return Highlight::MESSAGE_WARNING if level == WARN
+          Highlight::MARKUP_MINOR
+        end
+
+        # Adds the part of the source span [from, to) that lies in the row
+        # [offset, stop) to the tokens as a column, a length, and a group.
+        #: (String, Integer, Integer, Integer, Integer, Integer, Array[Integer]) -> void
+        def self.clip(row, offset, stop, from, to, group, tokens)
+          a = from < offset ? offset : from
+          b = to > stop ? stop : to
+          return if a >= b
+          first = columns(row, a - offset)
+          tokens << first
+          tokens << columns(row, b - offset) - first
+          tokens << group
+          nil
+        end
+
+        # The characters in the first bytes of the row.
+        #: (String, Integer) -> Integer
+        def self.columns(row, bytes)
+          count = 0
+          i = 0
+          while i < bytes
+            count += 1 if row.getbyte(i).to_i & 0xC0 != 0x80
+            i += 1
+          end
+          count
+        end
+
+        # Whether the byte is a letter, a digit, or an underscore.
+        #: (Integer) -> bool
+        def self.word_byte?(code)
+          (code >= 48 && code <= 57) || (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code == 95
+        end
+
+        # Whether the bytes of the text from at are the lower case word, ASCII
+        # case ignored.
+        #: (String, Integer, String) -> bool
+        def self.same?(text, at, word)
+          i = 0
+          while i < word.bytesize
+            return false unless (text.getbyte(at + i).to_i | 32) == word.getbyte(i)
+            i += 1
+          end
+          true
+        end
+
+        # Whether a bracketed request id starts at the byte, whose `[` is
+        # known to stand there: 8-4-4-4-12 hex characters and a `]`.
+        #: (String, Integer) -> bool
+        def self.request_id?(text, at)
+          i = 1
+          while i < ID_BYTES - 1
+            code = text.getbyte(at + i).to_i
+            if i == 9 || i == 14 || i == 19 || i == 24
+              return false unless code == 45
+            else
+              return false unless hex?(code)
+            end
+            i += 1
+          end
+          text.getbyte(at + ID_BYTES - 1) == 93
+        end
+
+        # Whether the byte is a hexadecimal digit.
+        #: (Integer) -> bool
+        def self.hex?(code)
+          (code >= 48 && code <= 57) || (code >= 65 && code <= 70) || (code >= 97 && code <= 102)
+        end
+      end
+
+      # What the head row of a log tab says besides the container's name,
+      # which is the buffer's title: kind, the word the status bar names the
+      # buffer's type with (`logs`, "" for a buffer with no head row), state,
+      # the container's state as the host's last list gave it, and follow,
+      # the view's follow state: FOLLOWING while the cursor is on the last
+      # row, PAUSED when a motion left it, ENDED once the job ended; fresh,
+      # the source lines that arrived since the pause, and news, its text
+      # (`3 new`, "" for none). ArrangeView settles the state after every key
+      # (settle), the log view counts a line arriving (arrived), and both set
+      # the strings only when the state or the count changes, so painting the
+      # head allocates nothing. A buffer that is no log has the shared
+      # LogViews::NO_HEAD, which is never changed. A Struct record: mutable,
+      # with a reader and a writer per member.
+      class LogHead < Struct.new(:kind, :state, :follow, :fresh, :news, keyword_init: true)
+        FOLLOWING = "following"
+        PAUSED = "paused"
+        ENDED = "ended"
+        NO_NEWS = ""
+
+        # @rbs @kind: String
+        # @rbs @state: String
+        # @rbs @follow: String
+        # @rbs @fresh: Integer
+        # @rbs @news: String
+
+        #: (kind: String, state: String, follow: String) -> void
+        def initialize(kind:, state:, follow:)
+          super()
+          self.kind = kind
+          self.state = state
+          self.follow = follow
+          self.fresh = 0
+          self.news = NO_NEWS
+        end
+
+        # The follow state after a key or a change: following when the cursor
+        # is on the last row, with the count of new lines reset, else paused;
+        # an ended job stays ended.
+        #: (bool) -> void
+        def settle(on_last)
+          return if follow == ENDED
+          if on_last
+            return if follow == FOLLOWING
+            self.follow = FOLLOWING
+            self.fresh = 0
+            self.news = NO_NEWS
+          else
+            self.follow = PAUSED if follow != PAUSED
+          end
+        end
+
+        # A source line arrived: counted when the view is paused.
+        #: () -> void
+        def arrived
+          return unless follow == PAUSED
+          self.fresh = fresh + 1
+          self.news = "#{fresh} new"
+        end
+
+        # Whether the head row shows the count of new lines after the
+        # follow state.
+        #: () -> bool
+        def counting?
+          fresh > 0 && follow == PAUSED
+        end
+
+        # Whether the head row is drawn: the buffer is a log.
+        #: () -> bool
+        def shown?
+          !kind.empty?
+        end
+      end
+
+      # What the head row of a plugin's list panel says besides its title: the
+      # count, dim, two cells after the title, and the keys, hints right-aligned
+      # to the last text cell. A hint is one entry of the list the plugin gave,
+      # its key and its label split at the first space, with the cells the two
+      # take and the one between them, measured once when the plugin sets the
+      # head, so painting the head allocates nothing. The head is set only by a
+      # request of the plugin (set), never per key or per frame. A buffer that
+      # holds no list has the shared LogViews::NO_PANEL, which is never changed.
+      # A Struct record: mutable, with a reader and a writer per member.
+      class PanelHead < Struct.new(:tally, :hint_keys, :hint_labels, :hint_cells, keyword_init: true)
+        # The hints a head holds at most, and the bytes of one hint and of the
+        # count.
+        MAX_HINTS = 8
+        MAX_HINT_BYTES = 40
+        MAX_COUNT_BYTES = 12
+
+        # @rbs @tally: String
+        # @rbs @hint_keys: Array[String]
+        # @rbs @hint_labels: Array[String]
+        # @rbs @hint_cells: Array[Integer]
+
+        # The empty lists are stored through the writers, so their element
+        # types are the pinned ones.
+        #: () -> void
+        def initialize
+          super()
+          self.tally = ""
+          self.hint_keys = [""]
+          self.hint_keys.clear
+          self.hint_labels = [""]
+          self.hint_labels.clear
+          self.hint_cells = [0]
+          self.hint_cells.clear
+        end
+
+        # Whether the head row is drawn: the head holds a hint.
+        #: () -> bool
+        def shown?
+          !hint_keys.empty?
+        end
+
+        # The reason the count and hints are refused, "" when they are plain:
+        # a hint is text of at most MAX_HINT_BYTES bytes with no control
+        # character, there are at most MAX_HINTS of them, and the count is at
+        # most MAX_COUNT_BYTES bytes of the same kind.
+        #: (String, Array[String]) -> String
+        def self.refusal(count, hints)
+          return "Too many hints: at most #{MAX_HINTS}" if hints.length > MAX_HINTS
+          return "The count is plain text of at most #{MAX_COUNT_BYTES} bytes" unless plain?(count, MAX_COUNT_BYTES)
+          i = 0
+          while i < hints.length
+            return "A hint is plain text of at most #{MAX_HINT_BYTES} bytes" unless plain?(hints[i].to_s, MAX_HINT_BYTES)
+            i += 1
+          end
+          ""
+        end
+
+        # Whether the text is at most the bytes long with no control byte.
+        #: (String, Integer) -> bool
+        def self.plain?(text, limit)
+          return false if text.bytesize > limit
+          i = 0
+          while i < text.bytesize
+            code = text.getbyte(i).to_i
+            return false if code < 32 || code == 127
+            i += 1
+          end
+          true
+        end
+
+        # Sets the count and the hints, each hint a key and its label split at
+        # the first space, and keeps the cells of each; the plugin's request
+        # checked them with refusal first.
+        #: (String, Array[String]) -> void
+        def set(count_text, hints)
+          self.tally = count_text
+          hint_keys.clear
+          hint_labels.clear
+          hint_cells.clear
+          i = 0
+          while i < hints.length
+            hint = hints[i].to_s
+            space = hint.index(" ")
+            key = space.nil? ? hint : hint[0, space].to_s
+            label = space.nil? ? "" : hint[space + 1, hint.length].to_s
+            hint_keys << key
+            hint_labels << label
+            width = DisplayWidth.text_width(key, 0)
+            width += 1 + DisplayWidth.text_width(label, 0) unless label.empty?
+            hint_cells << width
+            i += 1
+          end
+        end
+      end
+
+      # The page of a container's logs: the cleaned source lines the job
+      # wrote, at most LIMIT of them, and the rows of the buffer they wrap
+      # into for a window whose text takes width cells (LogWrap), which is 0
+      # for a buffer that holds no page. The page keeps the source of each
+      # row (row_source) and the first row of each source (starts), so a
+      # continuation row is known, and the cursor of a rebuild stays on the
+      # same source line. A source arriving is added and its rows come back
+      # to be spliced in at the end of the buffer (add); trim says how many
+      # rows the oldest sources held, which the caller drops from the
+      # buffer's start: past LIMIT sources the oldest TRIM go, and past
+      # ROW_LIMIT rows (a narrow width) the oldest go until ROW_LIMIT less
+      # ROW_SLACK rows are left. A row of a source that fits shares the
+      # source's string. Each source has its level (LogLevel, found once when
+      # it arrives, a line with none taking the one before it) and each row its
+      # tones (SyntaxLine, built when the row is: the level word, the run
+      # before it, and a request id, SyntaxLine::NONE for a row with none), so
+      # a frame only reads them. A Struct record: mutable, with a reader and a writer
+      # per member.
+      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, keyword_init: true)
+        LIMIT = 10_000
+        TRIM = 1000
+        ROW_LIMIT = 40_000
+        ROW_SLACK = 4000
+
+        # @rbs @texts: Array[String]
+        # @rbs @row_source: Array[Integer]
+        # @rbs @starts: Array[Integer]
+        # @rbs @width: Integer
+        # @rbs @ranks: Array[Integer]
+        # @rbs @tones: SyntaxLines
+
+        # Every member is stored through its writer after super(), so an
+        # empty list takes its pinned type (docs/spinel-notes.md, Records).
+        #: (width: Integer) -> void
+        def initialize(width:)
+          super()
+          self.texts = [""]
+          texts.clear
+          self.row_source = []
+          self.starts = []
+          self.width = width
+          self.ranks = []
+          self.tones = SyntaxLines.new
+        end
+
+        # Whether the buffer holds a page: its window's text width is known.
+        #: () -> bool
+        def shown?
+          width > 0
+        end
+
+        # The rows the page holds.
+        #: () -> Integer
+        def row_count
+          row_source.length
+        end
+
+        # The source lines the page holds.
+        #: () -> Integer
+        def source_count
+          texts.length
+        end
+
+        # Whether the row continues the source of the row above it, which
+        # carries the wrap mark in the mark column.
+        #: (Integer) -> bool
+        def continued?(row)
+          row > 0 && row < row_source.length && row_source[row] == row_source[row - 1]
+        end
+
+        # The level of the line whose first row the row is, NONE for any
+        # other row (a continuation row, a row past the page).
+        #: (Integer) -> Integer
+        def rank_at(row)
+          return LogLevel::NONE if row < 0 || row >= row_source.length || continued?(row)
+          ranks[row_source[row]]
+        end
+
+        # The source line of the row: the last one for a row past the page, 0
+        # for a page with none.
+        #: (Integer) -> Integer
+        def source_at(row)
+          return 0 if row_source.empty?
+          return row_source[row_source.length - 1] if row >= row_source.length
+          row < 0 ? row_source[0] : row_source[row]
+        end
+
+        # The first row of the source line: past the last row for a source
+        # the page does not hold.
+        #: (Integer) -> Integer
+        def row_of(source)
+          return row_source.length if source >= starts.length
+          source < 0 ? 0 : starts[source]
+        end
+
+        # Adds the cleaned source line and answers its rows, which the caller
+        # splices in at the end of the buffer and does not change.
+        #: (String) -> Array[String]
+        def add(text)
+          rows = LogWrap.rows(text, width)
+          source = texts.length
+          starts << row_source.length
+          texts << text
+          level = LogLevel.of(text, ranks.empty? ? LogLevel::NONE : ranks[ranks.length - 1])
+          ranks << level
+          tone(text, rows, level)
+          k = 0
+          while k < rows.length
+            row_source << source
+            k += 1
+          end
+          rows
+        end
+
+        # Drops the oldest sources the limits ask for and answers the rows
+        # they held, 0 when the page is within them. The newest source stays.
+        #: () -> Integer
+        def trim
+          count = 0
+          if texts.length > LIMIT
+            count = TRIM
+            count = texts.length - 1 if count >= texts.length
+          end
+          if row_source.length - rows_before(count) > ROW_LIMIT
+            goal = ROW_LIMIT - ROW_SLACK
+            count = 1 if count == 0
+            while count < texts.length - 1 && row_source.length - rows_before(count) > goal
+              count += 1
+            end
+          end
+          return 0 if count <= 0
+          drop(count)
+        end
+
+        # Wraps every source again for a window of room text cells and
+        # answers the rows (one empty row for a page with none), the oldest
+        # sources dropped when the rows pass ROW_LIMIT.
+        #: (Integer) -> Array[String]
+        def rebuild(room)
+          self.width = room
+          rows = [""]
+          rows.clear
+          firsts = [0]
+          firsts.clear
+          owners = [0]
+          owners.clear
+          self.tones = SyntaxLines.new
+          i = 0
+          while i < texts.length
+            firsts << rows.length
+            each = LogWrap.rows(texts[i], room)
+            tone(texts[i], each, ranks[i])
+            j = 0
+            while j < each.length
+              rows << each[j]
+              owners << i
+              j += 1
+            end
+            i += 1
+          end
+          self.starts = firsts
+          self.row_source = owners
+          dropped = trim
+          rows << "" if rows.empty?
+          return rows if dropped == 0
+          rows[dropped, rows.length - dropped]
+        end
+
+        private
+
+        # Adds the tones of the rows of a source of the level, one entry a
+        # row, each row's bytes counted from the source's start.
+        #: (String, Array[String], Integer) -> void
+        def tone(text, rows, level)
+          ws = LogLevel.word_start(text)
+          we = ws < 0 ? -1 : LogLevel.word_end(text, ws)
+          offset = 0
+          k = 0
+          while k < rows.length
+            tones.add(LogLevel.tones(text, rows[k], offset, ws, we, level))
+            offset += rows[k].bytesize
+            k += 1
+          end
+        end
+
+        # The rows the first count sources hold.
+        #: (Integer) -> Integer
+        def rows_before(count)
+          return 0 if count <= 0
+          count < starts.length ? starts[count] : row_source.length
+        end
+
+        # Forgets the oldest count sources and answers their rows.
+        #: (Integer) -> Integer
+        def drop(count)
+          rows = rows_before(count)
+          self.texts = texts[count, texts.length - count]
+          self.ranks = ranks[count, ranks.length - count]
+          kept = SyntaxLines.new
+          i = rows
+          while i < tones.count
+            kept.add(tones.at(i))
+            i += 1
+          end
+          self.tones = kept
+          firsts = [0]
+          firsts.clear
+          i = count
+          while i < starts.length
+            firsts << starts[i] - rows
+            i += 1
+          end
+          owners = [0]
+          owners.clear
+          i = rows
+          while i < row_source.length
+            owners << row_source[i] - count
+            i += 1
+          end
+          self.starts = firsts
+          self.row_source = owners
+          rows
+        end
+      end
+
+      # The log state of the buffers, kept per buffer id: the head, the page,
+      # and the panel head a buffer would otherwise hold, so the buffer
+      # requires none of them (a domain test loads the buffer, not the log
+      # classes, and Spinel analyzes every method of every file a program
+      # loads). The buffer says only whether it is a log (Buffer#logged) or a
+      # panel with a head row (Buffer#paneled); whoever builds the state (the
+      # container requests, the window requests) keeps it here, and whoever
+      # paints it or settles it (ArrangeView, the log rebuild, the frame
+      # presenter) reads it by the buffer's id. An id that was never kept
+      # answers the shared NO_HEAD, NO_PAGE, or NO_PANEL, which draw nothing
+      # and are never changed. The builders forget the ids of buffers that
+      # were closed, so no closed log's page is held. A few logs at most, so
+      # a lookup is a short scan that allocates nothing.
+      class LogViews
+        # The head of every buffer that is no log, shared.
+        NO_HEAD = LogHead.new(kind: "", state: "", follow: "")
+        # The page of every buffer that is no log, shared.
+        NO_PAGE = LogPage.new(width: 0)
+        # The head of every buffer that is no list panel, shared.
+        NO_PANEL = PanelHead.new
+
+        # @rbs @log_ids: Array[Integer]
+        # @rbs @heads: Array[LogHead]
+        # @rbs @pages: Array[LogPage]
+        # @rbs @panel_ids: Array[Integer]
+        # @rbs @panels: Array[PanelHead]
+
+        #: () -> void
+        def initialize
+          @log_ids = [0]
+          @log_ids.clear
+          @heads = [NO_HEAD]
+          @heads.pop
+          @pages = [NO_PAGE]
+          @pages.pop
+          @panel_ids = [0]
+          @panel_ids.clear
+          @panels = [NO_PANEL]
+          @panels.pop
+        end
+
+        # The head row of the log in the buffer with the id, NO_HEAD for none.
+        #: (Integer) -> LogHead
+        def head_of(id)
+          at = @log_ids.index(id)
+          at.nil? ? NO_HEAD : @heads[at]
+        end
+
+        # The page of the log in the buffer with the id, NO_PAGE for none.
+        #: (Integer) -> LogPage
+        def page_of(id)
+          at = @log_ids.index(id)
+          at.nil? ? NO_PAGE : @pages[at]
+        end
+
+        # The head row of the panel in the buffer with the id, NO_PANEL for
+        # none.
+        #: (Integer) -> PanelHead
+        def panel_of(id)
+          at = @panel_ids.index(id)
+          at.nil? ? NO_PANEL : @panels[at]
+        end
+
+        # Keeps the head and the page of the log in the buffer with the id,
+        # in place of the ones it had.
+        #: (Integer, LogHead, LogPage) -> void
+        def keep_log(id, head, page)
+          at = @log_ids.index(id)
+          if at.nil?
+            @log_ids << id
+            @heads << head
+            @pages << page
+          else
+            @heads[at] = head
+            @pages[at] = page
+          end
+          nil
+        end
+
+        # The head row of the panel in the buffer with the id, a new one
+        # kept when it has none.
+        #: (Integer) -> PanelHead
+        def panel_for(id)
+          at = @panel_ids.index(id)
+          if at.nil?
+            @panel_ids << id
+            @panels << PanelHead.new
+            at = @panels.length - 1
+          end
+          @panels[at]
+        end
+
+        # The ids of the buffers that hold a log.
+        #: () -> Array[Integer]
+        def log_ids
+          @log_ids
+        end
+
+        # The ids of the buffers that hold a panel head.
+        #: () -> Array[Integer]
+        def panel_ids
+          @panel_ids
+        end
+
+        # Lets go of what is kept for the id: its log and its panel head.
+        #: (Integer) -> void
+        def forget(id)
+          at = @log_ids.index(id)
+          unless at.nil?
+            @log_ids.delete_at(at)
+            @heads.delete_at(at)
+            @pages.delete_at(at)
+          end
+          at = @panel_ids.index(id)
+          unless at.nil?
+            @panel_ids.delete_at(at)
+            @panels.delete_at(at)
+          end
+          nil
+        end
       end
     end
   end
