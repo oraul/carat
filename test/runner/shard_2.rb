@@ -76,6 +76,7 @@ require_relative "../editor_containers_log_filter_follow"
 require_relative "../editor_containers_log_jumps"
 require_relative "../editor_containers_log_open"
 require_relative "../editor_containers_log_pause"
+require_relative "../editor_containers_log_prompt_long"
 require_relative "../editor_containers_log_readout"
 require_relative "../editor_containers_log_token"
 require_relative "../editor_containers_log_wrap"
@@ -208,6 +209,7 @@ module RunnerShard2
     when "editor_containers_log_jumps" then EditorContainersLogJumpsTest.main
     when "editor_containers_log_open" then EditorContainersLogOpenTest.main
     when "editor_containers_log_pause" then EditorContainersLogPauseTest.main
+    when "editor_containers_log_prompt_long" then EditorContainersLogPromptLongTest.main
     when "editor_containers_log_readout" then EditorContainersLogReadoutTest.main
     when "editor_containers_log_token" then EditorContainersLogTokenTest.main
     when "editor_containers_log_wrap" then EditorContainersLogWrapTest.main

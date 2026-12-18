@@ -1,0 +1,4 @@
+ok   enter on a text over the limit says the limit in the message row
+ok   a text at the limit is the filter and says nothing
+ok   escape on a text over the limit says nothing
+editor_containers_log_prompt_long: 3 passed, 0 failed

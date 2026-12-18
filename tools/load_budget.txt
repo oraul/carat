@@ -141,6 +141,7 @@ test/editor_containers_log_open_dock.rb 421
 test/editor_containers_log_open_refused.rb 421
 test/editor_containers_log_prompt.rb 421
 test/editor_containers_log_prompt_count.rb 421
+test/editor_containers_log_prompt_long.rb 421
 test/editor_containers_log_prompt_wrapped.rb 421
 test/editor_containers_log_readout.rb 421
 test/editor_containers_log_refollow.rb 421
