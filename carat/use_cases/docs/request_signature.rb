@@ -9,7 +9,7 @@ module Carat
     # innermost "(" left open before the cursor on its row, which the
     # gateway sends at an idle tick; nothing without such a "(".
     class RequestSignature
-      attr_reader :signature #: Domain::SignatureRequest
+      # @rbs @signature: Domain::SignatureRequest
 
       #: (signature: Domain::SignatureRequest) -> void
       def initialize(signature:)

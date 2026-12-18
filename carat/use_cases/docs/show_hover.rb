@@ -35,10 +35,10 @@ module Carat
       NO_INFORMATION = "No information available"
       private_constant :WIDTH, :MAX_ROWS, :Z, :NO_INFORMATION
 
-      attr_reader :hover #: Domain::HoverRequest
-      attr_reader :open_float #: OpenFloat
-      attr_reader :close_float #: CloseFloat
-      attr_reader :format_docs #: FormatDocs
+      # @rbs @hover: Domain::HoverRequest
+      # @rbs @open_float: OpenFloat
+      # @rbs @close_float: CloseFloat
+      # @rbs @format_docs: FormatDocs
 
       #: (hover: Domain::HoverRequest, open_float: OpenFloat, close_float: CloseFloat, format_docs: FormatDocs) -> void
       def initialize(hover:, open_float:, close_float:, format_docs:)
