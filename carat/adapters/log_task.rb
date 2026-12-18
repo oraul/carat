@@ -40,25 +40,25 @@ module Carat
         @done = false
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "rebuild log view"
       end
 
       # Waits out the pause of a resize.
-      # @rbs skip
+      #: () -> String
       def run
         @tasks.sleep(@delay) if @delay > 0.0
         ""
       end
 
       # Swaps the rows into the view when a window still shows it.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @done = true
         tabs = @state.tabs

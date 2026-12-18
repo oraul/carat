@@ -159,6 +159,7 @@ module Carat
         tokens << first
         tokens << columns(row, b - offset) - first
         tokens << group
+        nil
       end
 
       # The characters in the first bytes of the row.

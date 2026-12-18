@@ -89,7 +89,7 @@ module Carat
           end
           @buffers.remove(existing)
         end
-        place_side(new_scratch(name, title, lines, bindings), side, width)
+        place_side(new_scratch(name, title, lines, Domain::Keymap.from_lines(bindings, @registry.leader)), side, width)
       end
 
       # Opens the plugin's scratch buffer with that title as a tab (from
@@ -102,7 +102,7 @@ module Carat
       def open_scratch_tab(name, title, lines, bindings)
         buffer = @buffers.scratch_for(name, title)
         if buffer.nil?
-          buffer = new_scratch(name, title, lines, bindings)
+          buffer = new_scratch(name, title, lines, Domain::Keymap.from_lines(bindings, @registry.leader))
         else
           replace_lines(buffer, lines)
         end
@@ -399,6 +399,12 @@ module Carat
         PluginApi::FloatFrame.success(edge, Domain::FloatWindow::PAD, Domain::FloatWindow::MARGIN, @state.depth_step ? 1 : 0)
       end
 
+      # The screen's width in columns, which a split's log width follows.
+      #: () -> Integer
+      def screen_cols
+        @state.screen_cols
+      end
+
       # The width a sidebar opens at when the plugin asks for the default
       # (from 2.23): the slot's size option when positive, else the
       # sidebar rule over the screen's columns. The bottom slot is a height
@@ -464,16 +470,15 @@ module Carat
 
       # A new scratch buffer of the plugin with that title, the lines
       # copied, its syntax the plugin's when the plugin tokenizes that
-      # filetype, and its own keymap from the binding lines, whose errors
+      # filetype, and its own keymap, whose errors
       # are recorded for the plugin.
-      #: (String, String, Array[String], Array[String]) -> Domain::Buffer
-      def new_scratch(name, title, lines, bindings)
+      #: (String, String, Array[String], Domain::Keymap) -> Domain::Buffer
+      def new_scratch(name, title, lines, keymap)
         buffer = Domain::Buffer.new(lines: Boundary.copied_lines(lines), path: nil, line_ending: "\n")
         buffer.owner = name
         buffer.title = title
         entry = @registry.find(name)
         buffer.syntax = name if !entry.nil? && entry.tokenizes?(name)
-        keymap = Domain::Keymap.from_lines(bindings, @registry.leader)
         errors = keymap.errors
         i = 0
         while i < errors.length

@@ -101,8 +101,18 @@ module Carat
 
       #: (Integer) -> void
       def forget(index)
-        @jobs.delete_at(index)
-        @ids.delete_at(index)
+        kept = []
+        ids = []
+        i = 0
+        while i < @jobs.length
+          if i != index
+            kept << @jobs[i]
+            ids << @ids[i]
+          end
+          i += 1
+        end
+        @jobs = kept
+        @ids = ids
       end
 
       # Cancels the task at the index through the port and forgets it.
@@ -126,6 +136,7 @@ module Carat
         task = LogTask.new(state: @state, tasks: @tasks, view: view, width: width, delay: RESIZE_SECONDS)
         @ids.push(@tasks.submit(task))
         @jobs.push(task)
+        nil
       end
     end
   end

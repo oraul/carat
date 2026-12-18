@@ -134,6 +134,7 @@ module Carat
           @log_buffers.clear
           @log_tasks.clear
           forget_rows
+          nil
         end
 
         # A buffer closed: when it holds a container's logs the job that
@@ -214,10 +215,7 @@ module Carat
         # image dim, from the columns show recorded for the row's text, and
         # any other row, one sentence, dim in one token over the whole line.
         # Returns 0: a row carries no state.
-        # @rbs filetype: String
-        # @rbs text: String
-        # @rbs state: Integer
-        # @rbs tokens: Array[Integer]
+        #: (String, String, Integer, Array[Integer]) -> Integer
         def tokenize(filetype, text, state, tokens)
           return 0 if text.empty?
           spans = @spans[text]
@@ -270,6 +268,7 @@ module Carat
         #: () -> void
         def forget_rows
           @spans.clear
+          nil
         end
 
         # Asks the host for the list, as a task, cancelling the one in

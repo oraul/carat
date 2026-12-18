@@ -244,7 +244,7 @@ module Carat
         if place == "tab"
           opened = @windows.open_scratch_tab(name, title, [""], none)
         elsif place == "split"
-          opened = @windows.open_scratch(name, title, "right", Domain::Layout.log_width(@windows.state.screen_cols), [""], none)
+          opened = @windows.open_scratch(name, title, "right", Domain::Layout.log_width(@windows.screen_cols), [""], none)
         else
           opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
         end
@@ -262,7 +262,7 @@ module Carat
       # tab's is the screen's width, a split's Layout.log_width columns.
       #: (String) -> Integer
       def log_text_width(place)
-        cols = @windows.state.screen_cols
+        cols = @windows.screen_cols
         Domain::Window.log_text_width(place == "split" ? Domain::Layout.log_width(cols) : cols)
       end
 
