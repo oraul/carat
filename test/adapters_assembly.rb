@@ -16,6 +16,13 @@ module AdaptersAssemblyTest
     out
   end
 
+  # The holder's label when the object the ledger recorded for its slot is
+  # not the expected one, by identity, so a nil answer fails too.
+  #: (Carat::Adapters::WiringLedger, untyped, String, String) -> Array[untyped] # the expected object is of any kind
+  def self.sharing(ledger, expected, holder, slot)
+    strangers(expected, [[holder, ledger.held(holder, slot)]])
+  end
+
   #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_assembly")

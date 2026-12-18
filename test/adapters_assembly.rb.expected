@@ -64,7 +64,8 @@ ok   the command history
 ok   the search prompt
 ok   the search preview use case
 ok   the cancel command line use case, in the erasing of the command line
-ok   the deleting of command line text holds the erase use case
+ok   the deleting of command line text holds the one EraseCommandLine
+ok   a second EraseCommandLine is not the one the deleting of command line text holds
 ok   the open search prompt use case
 ok   the find match use case
 ok   the undo history walk
@@ -144,4 +145,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 146 passed, 0 failed
+adapters_assembly: 147 passed, 0 failed
