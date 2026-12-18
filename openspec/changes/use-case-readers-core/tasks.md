@@ -10,3 +10,7 @@
 - [x] 2.1 The command-line use cases have no reader and the guard reads what they hold with held [sprint 2] (test: make test-one T=test/adapters_assembly.rb)
 - [x] 2.2 The editing use cases have no reader and the guard reads what they hold with held [sprint 2] (test: make test-one T=test/lint.rb)
 - [x] 2.3 Lint refuses any attr_reader or attr_accessor under carat/use_cases/ and the docs say a use case has none [sprint 2] (test: make test-one T=test/lint.rb)
+
+## 3. Review findings
+
+- [ ] 3.1 The assembly test holds the one EraseCommandLine in the deleting of command line text by identity (finding: the deleting of command line text row checks only that the erase use case is held, not that it is the one) [review] (test: make test-one T=test/adapters_assembly.rb)
