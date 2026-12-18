@@ -1613,6 +1613,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/domain_log_token.rb`
 - `test/editor_containers_log_token.rb`
 - `test/editor_containers_log_token_dock.rb`
+- `test/editor_containers_log_restart.rb`
 
 ### Lint smoke and runner
 
