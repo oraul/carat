@@ -1571,6 +1571,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_log_paging.rb`
 - `test/editor_containers_log_alloc.rb`
 - `test/domain_log_level.rb`
+- `test/domain_log_scan.rb`
 - `test/editor_containers_log_levels.rb`
 - `test/editor_containers_log_count.rb`
 - `test/editor_containers_head.rb`
