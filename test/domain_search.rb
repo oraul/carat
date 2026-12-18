@@ -62,7 +62,7 @@ module DomainSearchTest
     compiled = D::VimPattern.compile(pattern, false, false)
     budget = D::SearchBudget.new(left: D::SearchBudget::SEARCH)
     hit = D::SearchHit.new(row: 0, col: 0)
-    return "none" unless D::Search.span_at(compiled, text, text.length, from, budget, hit)
+    return "none" if D::Search.span_at(compiled, text, text.length, from, budget, hit) < 0
     "#{hit.col}-#{hit.end_col}"
   end
 

@@ -1083,8 +1083,8 @@ module Carat
           end
           from = 0
           while from <= size
-            break unless Domain::Search.span_at(pattern, text, length, from, budget, span)
-            first = span.col
+            first = Domain::Search.span_at(pattern, text, length, from, budget, span)
+            break if first < 0
             last = span.end_col
             break if first >= size || decoded.col(first) >= limit
             if last > first && first >= lo && first < hi
