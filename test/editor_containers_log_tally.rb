@@ -15,7 +15,8 @@ require_relative "../carat/testing"
 module EditorContainersLogTallyTest
   ID = "0123456789ab"
   # The most bytes one search key may allocate on the page, count
-  # included: about 1.6 times the figure a key took when the budget was set.
+  # included: about twice the 20666 the dearest key took when the budget
+  # was set (Spinel 26bc71e3, through the harness).
   BYTES_PER_SEARCH = 40_000
 
   # An editor at 60x200 over plugin.rb with the containers plugin and one
