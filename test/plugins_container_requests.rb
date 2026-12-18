@@ -227,7 +227,7 @@ module PluginsContainerRequestsTest
     h = editor(Boxer.new("boxer", "x"), Boxer.new("thief", "y"))
     a = h.assembly
     router = Carat::UseCases::PluginRouter.new(state: a.state, registry: a.registry, plugin_ui: a.plugin_ui)
-    answer = Carat::UseCases::ContainerAnswer.new(router: router, events: a.events, owner: "boxer")
+    answer = Carat::UseCases::ContainerAnswer.new(router: router, events: a.events, names: Carat::UseCases::ContainerNames.new, owner: "boxer")
     answer.arm(9)
     t.assert_equal([true, false, false], [answer.runs?(9, "boxer"), answer.runs?(9, "thief"), answer.runs?(8, "boxer")], "an answer runs the request of its own id for its own plugin alone")
     answer.cancel_on(h.tasks)
