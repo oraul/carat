@@ -82,6 +82,7 @@ module EditorContainersColumnsTest
     h.frame.cell(r, 0).char + "|" + tone(h, r, 0).to_s + "|" + tone(h, r, 1).to_s + "|" + tone(h, r, 17).to_s + "|" + tone(h, r, cols - 1).to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_columns")
     hl = Carat::Domain::Highlight

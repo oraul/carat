@@ -80,6 +80,7 @@ module PluginsContainerLogPlaceTest
     placer.responses[0].to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_container_log_place")
 

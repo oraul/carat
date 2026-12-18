@@ -46,6 +46,7 @@ module EditorContainersPagingTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_paging")
     keys = ["<C-d>", "<C-d>", "<C-d>", "<C-d>", "<C-u>", "<C-u>", "<C-u>", "<C-u>", "<C-u>"]

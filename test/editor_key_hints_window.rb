@@ -171,6 +171,7 @@ module EditorKeyHintsWindowTest
     t.assert_equal(want, shape(rows, cols, surface), label)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_key_hints_window")
 

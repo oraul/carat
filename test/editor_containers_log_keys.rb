@@ -52,6 +52,7 @@ module EditorContainersLogKeysTest
     found.value.to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_keys")
     defaults = Carat::Doubles::FixedConfig.defaults

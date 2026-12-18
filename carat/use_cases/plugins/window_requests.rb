@@ -98,7 +98,7 @@ module Carat
       # buffers, or in a tab page of its own under tabpages or with no
       # editing window, and focused. The buffer the title names already has
       # its lines replaced and is shown again (show_scratch_tab).
-      #: (String, String, Array[String], untyped) -> PluginApi::WindowResponse
+      #: (String, String, Array[String], Array[String]) -> PluginApi::WindowResponse
       def open_scratch_tab(name, title, lines, bindings)
         buffer = @buffers.scratch_for(name, title)
         if buffer.nil?
@@ -466,7 +466,7 @@ module Carat
       # copied, its syntax the plugin's when the plugin tokenizes that
       # filetype, and its own keymap from the binding lines, whose errors
       # are recorded for the plugin.
-      #: (String, String, Array[String], untyped) -> Domain::Buffer
+      #: (String, String, Array[String], Array[String]) -> Domain::Buffer
       def new_scratch(name, title, lines, bindings)
         buffer = Domain::Buffer.new(lines: Boundary.copied_lines(lines), path: nil, line_ending: "\n")
         buffer.owner = name

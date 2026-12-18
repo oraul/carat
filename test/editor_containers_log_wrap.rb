@@ -18,6 +18,7 @@ module EditorContainersLogWrapTest
   ROW_CAP = 40_000
 
   # The council's error record, its 9 lines.
+  #: () -> Array[String]
   def self.record
     [
       "E, [2026-12-09T08:14:12.704916 #1] ERROR -- : #{RID} PaymentGateway::TimeoutError (gateway did not answer within 1000ms: POST /v2/charges idempotency_key=ord-48213-1 attempt=3/3):",
@@ -90,6 +91,7 @@ module EditorContainersLogWrapTest
     most
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_wrap")
 

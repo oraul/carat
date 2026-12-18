@@ -86,6 +86,7 @@ module EditorContainersLogTabTest
     [h.buffer.title, h.buffer.tabless?.to_s, h.window_count.to_s, h.row(0)[0, 24].to_s]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_tab")
     defaults = Carat::Doubles::FixedConfig.defaults

@@ -48,6 +48,7 @@ module EditorContainersLogCountTest
     h.message_row
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_count")
     hl = Carat::Domain::Highlight

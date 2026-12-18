@@ -82,6 +82,7 @@ module EditorContainersLogFollowTest
     cursor_row(h).to_s + "|" + h.row(last).rstrip + "|" + h.row(2).rstrip + "|" + blank.to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_follow")
 

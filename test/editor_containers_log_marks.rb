@@ -17,6 +17,7 @@ module EditorContainersLogMarksTest
   RID = "[0b7e4d19-3a2c-4f81-b6e5-d29c7a0f1e38]"
 
   # The council's error record, its 9 lines.
+  #: () -> Array[String]
   def self.record
     [
       "E, [2026-12-09T08:14:12.704916 #1] ERROR -- : #{RID} PaymentGateway::TimeoutError (gateway did not answer within 1000ms: POST /v2/charges idempotency_key=ord-48213-1 attempt=3/3):",
@@ -87,6 +88,7 @@ module EditorContainersLogMarksTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_marks")
     hl = Carat::Domain::Highlight

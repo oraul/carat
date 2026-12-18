@@ -17,6 +17,7 @@ module DomainLogWrapTest
 
   # The council's error record, its 9 lines: the ERROR line, its 7 frames,
   # and the Completed 504 line.
+  #: () -> Array[String]
   def self.record
     [
       "E, [2026-12-09T08:14:12.704916 #1] ERROR -- : #{RID} PaymentGateway::TimeoutError (gateway did not answer within 1000ms: POST /v2/charges idempotency_key=ord-48213-1 attempt=3/3):",
@@ -32,6 +33,7 @@ module DomainLogWrapTest
   end
 
   # The rows of the whole record at the width, in order.
+  #: (Integer) -> Array[String]
   def self.record_rows(width)
     rows = ["x"]
     rows.clear
@@ -50,6 +52,7 @@ module DomainLogWrapTest
   end
 
   # The widest row of the record at the width, in cells.
+  #: (Integer) -> Integer
   def self.widest(width)
     rows = record_rows(width)
     most = 0
@@ -63,10 +66,12 @@ module DomainLogWrapTest
   end
 
   # The rows of a text at a width, through typed values.
+  #: (String, Integer) -> Array[String]
   def self.rows_of(text, width)
     W.rows(text.to_s, width.to_i)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_log_wrap")
 

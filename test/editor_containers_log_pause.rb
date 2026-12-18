@@ -65,6 +65,7 @@ module EditorContainersLogPauseTest
     follow_text(h) + "|" + (h.cursor[0] == h.lines.length - 1).to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_pause")
     hl = Carat::Domain::Highlight

@@ -81,6 +81,7 @@ module EditorContainersLogAllocTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_alloc")
 

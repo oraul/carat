@@ -70,6 +70,7 @@ module EditorContainersLogPagingTest
     out + "|" + h.cursor[0].to_s + "," + follow_text(h)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_paging")
 

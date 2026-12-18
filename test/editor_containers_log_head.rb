@@ -49,6 +49,7 @@ module EditorContainersLogHeadTest
     h.frame.cell(1, col).hl - Carat::Domain::Highlight::SIDEBAR_LAYER
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_head")
     hl = Carat::Domain::Highlight

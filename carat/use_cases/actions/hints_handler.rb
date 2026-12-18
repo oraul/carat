@@ -3,6 +3,7 @@ require_relative "../../domain/command"
 require_relative "../outcome"
 require_relative "action_handler"
 require_relative "action_table"
+require_relative "../discovery/show_key_hints"
 
 module Carat
   module UseCases
@@ -22,7 +23,7 @@ module Carat
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)
-        text = @show_key_hints.own_keys(state)
+        text = @show_key_hints.call(state, true)
         return Outcome.none if text.empty?
         Outcome.success(text)
       end

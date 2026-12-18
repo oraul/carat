@@ -51,6 +51,7 @@ module EditorContainersLogAgainTest
     h.buffer.title + "|" + h.buffer.lines.join("/") + "|" + h.containers.calls.join(",") + "|" + titled(h, "shop-api-1").to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_again")
     defaults = Carat::Doubles::FixedConfig.defaults

@@ -43,6 +43,7 @@ module EditorContainersLogSplitTest
     [h.buffer.title, h.buffer.tabless?.to_s, logs[3].to_s, code[3].to_s, (logs[0].to_i + logs[2].to_i == rows - 2).to_s].join("|")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_split")
 

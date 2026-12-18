@@ -16,16 +16,19 @@ module DomainLogLevelTest
 
   # The level of a text after a line of the level before, through typed
   # values.
+  #: (String, Integer) -> Integer
   def self.level(text, before)
     L.of(text.to_s, before.to_i)
   end
 
   # The start and the end of the level word of a text, -1 and -1 for none.
+  #: (String) -> Array[Integer]
   def self.word(text)
     at = L.word_start(text.to_s)
     [at, at < 0 ? -1 : L.word_end(text.to_s, at)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_log_level")
 

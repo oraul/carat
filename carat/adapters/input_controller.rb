@@ -182,7 +182,7 @@ module Carat
           if @hinting && @input.pending? && @clock.now >= @hint_at
             @hinting = false
             @deadline = false
-            @show_key_hints.call(state)
+            @show_key_hints.call(state, false)
             return true
           end
           # Idle: the editor's idle work (the language services' poll, the

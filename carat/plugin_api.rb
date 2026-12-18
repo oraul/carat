@@ -634,9 +634,7 @@ module Carat
       # the reason for more than 8 hints, a hint of more than 40 bytes, a
       # count of more than 12, or a control character; a failed request
       # changes nothing. An empty hint list takes the head away.
-      # @rbs title: String
-      # @rbs count: String
-      # @rbs hints: Array[String]
+      #: (String, String, Array[String]) -> Response
       def set_scratch_head(title, count, hints)
         raise NotImplementedError, "Host#set_scratch_head"
       end

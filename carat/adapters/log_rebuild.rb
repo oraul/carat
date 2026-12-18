@@ -22,7 +22,7 @@ module Carat
 
       # @rbs @state: Domain::EditorState
       # @rbs @tasks: Ports::AsyncPort
-      # @rbs @jobs: Array[untyped]
+      # @rbs @jobs: Array[LogTask]
       # @rbs @ids: Array[Integer]
 
       attr_reader :state #: Domain::EditorState

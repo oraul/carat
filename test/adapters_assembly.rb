@@ -240,6 +240,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.task_requests, [["plugin_host", w.held("plugins", "task_requests")]]), "the plugin task requests, in the host")
     t.assert_equal([], strangers(a.git_requests, [["plugin_host", w.held("plugins", "git_requests")]]), "the plugin git requests, in the host")
     t.assert_equal([], strangers(a.container_requests, [["plugin_host", w.held("plugins", "container_requests")]]), "the plugin container requests, in the host")
+    t.assert_equal([], strangers(a.logs_keymap, [["container_requests", w.held("container_requests", "logs_keymap")]]), "the logs keymap, in the container requests")
     t.assert_equal([], strangers(a.make_path, [["file_requests", w.held("file_requests", "make_path")]]), "the make path use case, in the file requests")
     t.assert_equal([], strangers(a.rename_path, [["file_requests", w.held("file_requests", "rename_path")]]), "the rename path use case, in the file requests")
     t.assert_equal([], strangers(a.delete_path, [["file_requests", w.held("file_requests", "delete_path")]]), "the delete path use case, in the file requests")

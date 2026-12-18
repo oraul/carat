@@ -22,6 +22,7 @@ module EditorContainersLogLevelsTest
   WID = "[c41d8e02-1b6a-4f3e-9d27-80a5e6c1f4b9]"
 
   # The council's error record, its 9 lines.
+  #: () -> Array[String]
   def self.record
     [
       "E, [2026-12-09T08:14:12.704916 #1] ERROR -- : #{RID} PaymentGateway::TimeoutError (gateway did not answer within 1000ms: POST /v2/charges idempotency_key=ord-48213-1 attempt=3/3):",
@@ -37,6 +38,7 @@ module EditorContainersLogLevelsTest
   end
 
   # Lines of every level, none wrapping at 117 cells.
+  #: () -> Array[String]
   def self.levels
     [
       "I, [2026-12-09T08:14:07.402311 #1]  INFO -- : booted",
@@ -129,6 +131,7 @@ module EditorContainersLogLevelsTest
     ([id.to_s] * count).join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_levels")
     hl = Carat::Domain::Highlight

@@ -62,6 +62,7 @@ module EditorContainersLogCellsTest
     char(h, 0, x + 1) + char(h, 1, x) + char(h, 1, x + 2) + "|" + char(h, 3, x + 2) + char(h, 3, cols - 2) + char(h, 3, cols - 1) + "|" + h.frame.cursor_row.to_s + "," + h.frame.cursor_col.to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_log_cells")
     hl = Carat::Domain::Highlight

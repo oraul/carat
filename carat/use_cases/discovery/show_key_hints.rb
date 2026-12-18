@@ -36,11 +36,12 @@ module Carat
     # the editor above the status bar, with
     # `⌫ back  Esc close` in its bottom border. A hints float already
     # shown is closed first through HideKeyHints, which also closes it on
-    # the next key. The same dock opens through own_keys (hints.window) over
-    # the root of the focused buffer's own keymap in normal mode, titled with
-    # the buffer's title and with `Esc close` in its border, listing the first
-    # key of each action and none for hints.window itself; a buffer with no
-    # keymap of its own opens none.
+    # the next key. The same dock opens through call with own set
+    # (hints.window) over the root of the focused buffer's own keymap in
+    # normal mode, titled with the buffer's title and with `Esc close` in its
+    # border, listing the first key of each action and none for hints.window
+    # itself; a buffer with no keymap of its own opens none and call returns
+    # the message that says so, "" in every other case.
     class ShowKeyHints
       Z = 950
       GAP = 2
@@ -74,15 +75,16 @@ module Carat
         @hide_key_hints = hide_key_hints
       end
 
-      #: (Domain::EditorState) -> void
-      def call(state)
+      #: (Domain::EditorState, bool) -> String
+      def call(state, own)
         @hide_key_hints.call(state)
+        return own_keys(state) if own
         mode = state.mode
-        return unless Domain::Mode.grammar?(mode)
+        return "" unless Domain::Mode.grammar?(mode)
         keys = @input.pending_keys
-        return if keys.empty?
+        return "" if keys.empty?
         node = @keymap.node_at(mode, keys)
-        return if node.leaf?
+        return "" if node.leaf?
         marks = Array.new(0, 0)
         texts = []
         labels = []
@@ -91,14 +93,16 @@ module Carat
         group = @keymap.group_of(mode, keys)
         name = "#{name} #{group}" unless group.empty?
         open(state, name, texts, labels, marks)
+        ""
       end
+
+      private
 
       # Opens the dock over the root of the focused buffer's own keymap in
       # normal mode, titled with the buffer's title, and returns "" or, for
       # a buffer with no keys of its own, the message that says so.
       #: (Domain::EditorState) -> String
       def own_keys(state)
-        @hide_key_hints.call(state)
         local = state.buffer.keymap
         return NO_KEYS if local.nil?
         none = Array.new(0, 0)
@@ -114,8 +118,6 @@ module Carat
         floats.at(at).footer = String.new(WINDOW_FOOTER) if at >= 0
         ""
       end
-
-      private
 
       # The key as the screen draws it and the meaning of each child of
       # the node the keys lead to, in the order bound, into texts and
