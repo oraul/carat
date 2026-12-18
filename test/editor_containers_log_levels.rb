@@ -85,7 +85,7 @@ module EditorContainersLogLevelsTest
     lines = record
     i = 0
     while i < lines.length
-      count = Carat::Domain::LogWrap.rows(lines[i], width).length
+      count = Carat::Domain::Container::LogWrap.rows(lines[i], width).length
       out << (i < lines.length - 1 ? error : " ")
       out << wrap * (count - 1)
       i += 1

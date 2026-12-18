@@ -12,6 +12,7 @@ test/domain_buffer.rb 69
 test/domain_buffer_feed_void.rb 67
 test/domain_buffer_from_docs.rb 67
 test/domain_buffer_list.rb 71
+test/domain_buffer_logged.rb 2
 test/domain_buffer_unsaved.rb 67
 test/domain_command_line_text.rb 78
 test/domain_completion_docs.rb 3

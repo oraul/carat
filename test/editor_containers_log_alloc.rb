@@ -95,7 +95,7 @@ module EditorContainersLogAllocTest
     buffer = h.buffer
     lines = buffer.lines
     rows = lines.length
-    t.assert_equal([10_000, true], [buffer.page.source_count, rows > 10_000], "the page holds 10000 source lines, most of them over several rows")
+    t.assert_equal([10_000, true], [h.assembly.logs.page_of(buffer.id).source_count, rows > 10_000], "the page holds 10000 source lines, most of them over several rows")
     changes = buffer.changes
     sent = h.tasks.submitted
     spent = bytes_per_key(h, 220)

@@ -144,6 +144,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Edit path; docs
 - `carat/domain/line_splice.rb`: `LineSplice`
 - `carat/domain/text_lines.rb`: `TextLines`
 - `carat/domain/transaction.rb`: `Transaction`
+- `test/domain_buffer_logged.rb`
 
 ### Undo history
 

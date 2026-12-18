@@ -26,6 +26,7 @@ require_relative "../adapters_tab_bar"
 require_relative "../docs_finder_empty_review"
 require_relative "../docs_readme_progress_review"
 require_relative "../domain_buffer_list"
+require_relative "../domain_buffer_logged"
 require_relative "../domain_completion_docs"
 require_relative "../domain_filetype"
 require_relative "../domain_global"
@@ -149,6 +150,7 @@ module RunnerShard4
     when "docs_finder_empty_review" then DocsFinderEmptyReviewTest.main
     when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
     when "domain_buffer_list" then DomainBufferListTest.main
+    when "domain_buffer_logged" then DomainBufferLoggedTest.main
     when "domain_completion_docs" then DomainCompletionDocsTest.main
     when "domain_filetype" then DomainFiletypeTest.main
     when "domain_global" then DomainGlobalTest.main

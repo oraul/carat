@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/container"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -12,7 +12,7 @@ require_relative "../carat/testing"
 # split, a combining mark stays with its character, and a line that fits is
 # its own row, the source string itself.
 module DomainLogWrapTest
-  W = Carat::Domain::LogWrap
+  W = Carat::Domain::Container::LogWrap
   RID = "[0b7e4d19-3a2c-4f81-b6e5-d29c7a0f1e38]"
 
   # The council's error record, its 9 lines: the ERROR line, its 7 frames,
