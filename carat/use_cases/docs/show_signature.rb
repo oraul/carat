@@ -23,9 +23,9 @@ module Carat
       Z = 900
       private_constant :Z
 
-      attr_reader :signature #: Domain::SignatureRequest
-      attr_reader :open_float #: OpenFloat
-      attr_reader :close_float #: CloseFloat
+      # @rbs @signature: Domain::SignatureRequest
+      # @rbs @open_float: OpenFloat
+      # @rbs @close_float: CloseFloat
 
       #: (signature: Domain::SignatureRequest, open_float: OpenFloat, close_float: CloseFloat) -> void
       def initialize(signature:, open_float:, close_float:)

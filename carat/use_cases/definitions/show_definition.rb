@@ -23,12 +23,12 @@ module Carat
       NO_LOCATIONS = "No locations found"
       private_constant :NO_LOCATIONS
 
-      attr_reader :definition #: Domain::DefinitionRequest
-      attr_reader :files #: Ports::FilePort
-      attr_reader :close_float #: CloseFloat
-      attr_reader :visit_target #: VisitTarget
-      attr_reader :open_definition_float #: OpenDefinitionFloat
-      attr_reader :pick_keymap #: Domain::Keymap
+      # @rbs @definition: Domain::DefinitionRequest
+      # @rbs @files: Ports::FilePort
+      # @rbs @close_float: CloseFloat
+      # @rbs @visit_target: VisitTarget
+      # @rbs @open_definition_float: OpenDefinitionFloat
+      # @rbs @pick_keymap: Domain::Keymap
 
       #: (definition: Domain::DefinitionRequest, files: Ports::FilePort, close_float: CloseFloat, visit_target: VisitTarget, open_definition_float: OpenDefinitionFloat, pick_keymap: Domain::Keymap) -> void
       def initialize(definition:, files:, close_float:, visit_target:, open_definition_float:, pick_keymap:)

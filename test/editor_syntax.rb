@@ -185,30 +185,30 @@ module EditorSyntaxTest
     files = Carat::Doubles::MemoryFiles.new
     files.put("big.rb", ruby_source(100_000))
     h = Carat::Doubles::EditorHarness.with_plugins(files, 30, 80, [Carat::Plugins::Ruby::Plugin.new])
-    view = h.assembly.highlight_view
+    rows = h.assembly.row_count
     h.open("big.rb")
-    first = view.tokenized
+    first = rows.tokenized
     t.assert_true(first > 0 && first < 100, "opening 100,000 lines tokenizes one screen")
     h.type("G")
-    jumped = view.tokenized - first
+    jumped = rows.tokenized - first
     t.assert_true(jumped >= 99_900, "G tokenizes every row above the end once")
     t.assert_equal("Keyword:end", spans(h, 27), "and the last row is highlighted with the state carried from the top")
     h.type("gg")
-    before = view.tokenized
+    before = rows.tokenized
     h.type("G")
-    t.assert_true(view.tokenized - before <= 60, "G again tokenizes at most the rows of one screen")
+    t.assert_true(rows.tokenized - before <= 60, "G again tokenizes at most the rows of one screen")
     h.type("gg15G")
     t.assert_equal("String:   String: where id = 1", spans(h, 14), "a heredoc body row is String after its indent, which the shipped scope guides leave blank")
     h.type("i")
-    before = view.tokenized
+    before = rows.tokenized
     h.type("x")
-    t.assert_equal(1, view.tokenized - before, "typing in a heredoc tokenizes one row")
+    t.assert_equal(1, rows.tokenized - before, "typing in a heredoc tokenizes one row")
     t.assert_equal("String:x    where id = 1", spans(h, 14), "the row is String")
     h.type("<Esc>18G")
     h.type("i")
-    before = view.tokenized
+    before = rows.tokenized
     h.type("y")
-    t.assert_equal(1, view.tokenized - before, "typing in a multi-line string tokenizes one row")
+    t.assert_equal(1, rows.tokenized - before, "typing in a multi-line string tokenizes one row")
     h.type("<Esc>")
 
     # The ruby plugin places no sign: a block opener no end closes stays

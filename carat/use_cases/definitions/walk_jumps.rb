@@ -22,7 +22,7 @@ module Carat
     class WalkJumps
       # @rbs @saved: Domain::JumpList
 
-      attr_reader :buffers #: Domain::BufferList
+      # @rbs @buffers: Domain::BufferList
 
       #: (buffers: Domain::BufferList) -> void
       def initialize(buffers:)

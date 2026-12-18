@@ -11,8 +11,8 @@ module Carat
     # and closes it when the layout window, its buffer, the cursor, or
     # normal mode moved from where K was typed.
     class FollowHover
-      attr_reader :hover #: Domain::HoverRequest
-      attr_reader :close_float #: CloseFloat
+      # @rbs @hover: Domain::HoverRequest
+      # @rbs @close_float: CloseFloat
 
       #: (hover: Domain::HoverRequest, close_float: CloseFloat) -> void
       def initialize(hover:, close_float:)

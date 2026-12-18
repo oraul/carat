@@ -40,9 +40,9 @@ module Carat
       CLOSED = "The Markdown file is closed"
       private_constant :NOT_MARKDOWN, :CLOSED
 
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :format_reading #: FormatReading
-      attr_reader :keymap #: Domain::Keymap
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @format_reading: FormatReading
+      # @rbs @keymap: Domain::Keymap
 
       #: (buffers: Domain::BufferList, format_reading: FormatReading, locked: String, keymap: Domain::Keymap) -> void
       def initialize(buffers:, format_reading:, locked:, keymap:)

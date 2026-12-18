@@ -14,10 +14,10 @@ module Carat
     # when that window still shows a reading view. Anywhere else it does
     # nothing.
     class ChooseDefinition
-      attr_reader :definition #: Domain::DefinitionRequest
-      attr_reader :close_float #: CloseFloat
-      attr_reader :visit_target #: VisitTarget
-      attr_reader :land_on_heading #: LandOnHeading
+      # @rbs @definition: Domain::DefinitionRequest
+      # @rbs @close_float: CloseFloat
+      # @rbs @visit_target: VisitTarget
+      # @rbs @land_on_heading: LandOnHeading
 
       #: (definition: Domain::DefinitionRequest, close_float: CloseFloat, visit_target: VisitTarget, land_on_heading: LandOnHeading) -> void
       def initialize(definition:, close_float:, visit_target:, land_on_heading:)

@@ -28,7 +28,7 @@ module Carat
     # which: the reading view asks for its fenced blocks as a band, the
     # floats keep them flush with the prose, marked by their fill.
     class FormatDocs
-      attr_reader :syntax #: PluginSyntax
+      # @rbs @syntax: PluginSyntax
 
       #: (syntax: PluginSyntax) -> void
       def initialize(syntax:)

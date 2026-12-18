@@ -15,7 +15,7 @@ module Carat
       DEEPEST = 3
       private_constant :NOT_READING, :DEEPEST
 
-      attr_reader :land_on_heading #: LandOnHeading
+      # @rbs @land_on_heading: LandOnHeading
 
       #: (land_on_heading: LandOnHeading) -> void
       def initialize(land_on_heading:)

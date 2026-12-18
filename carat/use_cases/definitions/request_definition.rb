@@ -13,7 +13,7 @@ module Carat
       UNSUPPORTED = "method textDocument/definition is not supported by any of the servers registered for the current buffer"
       private_constant :UNSUPPORTED
 
-      attr_reader :definition #: Domain::DefinitionRequest
+      # @rbs @definition: Domain::DefinitionRequest
 
       #: (definition: Domain::DefinitionRequest) -> void
       def initialize(definition:)

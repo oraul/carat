@@ -47,47 +47,54 @@ module AdaptersAssemblyTest
       ["close_other_tabs", w.held("close_other_tabs", "buffers")], ["rename_path", w.held("rename_path", "buffers")], ["delete_path", w.held("delete_path", "buffers")],
       ["registry", w.held("registry", "buffers")], ["events", w.held("events", "buffers")], ["git_requests", w.held("git_requests", "buffers")], ["buffer_requests", w.held("buffer_requests", "buffers")],
       ["window_requests", w.held("window_requests", "buffers")], ["container_requests", w.held("container_requests", "buffers")], ["list_buffers", w.held("list_buffers", "buffers")], ["switch_buffer", w.held("switch_buffer", "buffers")],
-      ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", a.arrange_view.buffers], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", a.pin_hover.buffers], ["toggle_reading", a.toggle_reading.buffers]
+      ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", a.arrange_view.buffers], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", w.held("pin_hover", "buffers")], ["toggle_reading", w.held("toggle_reading", "buffers")]
     ]), "the buffer list")
     t.assert_equal([], strangers(a.completion_menu, [
-      ["handle_key", a.handle_key.completion], ["show_completion", a.show_completion.menu], ["close_completion", a.show_completion.close_completion.menu], ["show_docs", a.show_completion.show_docs.menu]
+      ["handle_key", a.handle_key.completion], ["show_completion", w.held("show_completion", "menu")], ["close_completion", w.held("close_completion", "menu")], ["show_docs", w.held("show_docs", "menu")],
+      ["open_popup", w.held("open_popup", "menu")], ["select_completion", w.held("select_completion", "menu")], ["accept_completion", w.held("accept_completion", "menu")], ["complete_word", w.held("complete_word", "menu")]
     ]), "the completion menu")
-    t.assert_equal([true, true], [a.handle_key.show_completion.equal?(a.show_completion), a.show_completion.source.equal?(h.completions)], "the key handler holds the one ShowCompletion, over the source the harness gave")
-    t.assert_equal([true, true, true], [a.show_completion.show_docs.source.equal?(h.completions), a.show_completion.show_docs.open_float.equal?(a.show_completion.open_popup.open_float), a.show_completion.show_docs.close_float.equal?(a.show_completion.open_popup.close_float)], "the documentation float shares the popup's source and float use cases")
-    t.assert_equal([true, true, true, true], [a.complete_word.open_popup.equal?(a.show_completion.open_popup), a.complete_word.menu.equal?(a.completion_menu), a.complete_word.close_completion.equal?(a.show_completion.close_completion), a.complete_word.buffers.equal?(a.buffers)], "keyword completion shares the popup, its menu, its closing, and the buffer list")
+    t.assert_equal([true, true], [a.handle_key.show_completion.equal?(a.show_completion), w.held("show_completion", "source").equal?(h.completions)], "the key handler holds the one ShowCompletion, over the source the harness gave")
+    t.assert_equal([true, true], [w.held("handle_key", "close_completion").equal?(a.close_completion), w.held("show_completion", "close_completion").equal?(a.close_completion)], "the key handler and ShowCompletion hold the one CloseCompletion")
+    t.assert_equal([], strangers(a.close_float, [["close_completion", w.held("close_completion", "close_float")], ["show_docs", w.held("show_docs", "close_float")], ["open_popup", w.held("open_popup", "close_float")]]), "the close float use case, in the completion closer")
+    t.assert_equal([true, true, true], [w.held("show_docs", "source").equal?(h.completions), w.held("show_docs", "open_float").equal?(w.held("open_popup", "open_float")), w.held("show_docs", "close_float").equal?(w.held("open_popup", "close_float"))], "the documentation float shares the popup's source and float use cases")
+    t.assert_equal([true, true, true, true], [w.held("complete_word", "open_popup").equal?(w.held("show_completion", "open_popup")), w.held("complete_word", "menu").equal?(a.completion_menu), w.held("complete_word", "close_completion").equal?(a.close_completion), w.held("complete_word", "buffers").equal?(a.buffers)], "keyword completion shares the popup, its menu, its closing, and the buffer list")
+    t.assert_equal([true, true, true], [w.held("show_completion", "open_popup").equal?(a.open_popup), w.held("show_completion", "show_docs").equal?(a.show_docs), w.held("complete_word", "open_popup").equal?(a.open_popup)], "ShowCompletion and CompleteWord hold the one OpenCompletionPopup, ShowCompletion the one ShowCompletionDocs")
+    t.assert_equal([], strangers(a.close_completion, [["accept_completion", w.held("accept_completion", "close_completion")], ["open_popup", w.held("open_popup", "close_completion")]]), "the one CloseCompletion, in the acceptance and the popup")
+    t.assert_equal([], strangers(a.open_float, [["show_docs", w.held("show_docs", "open_float")], ["open_popup", w.held("open_popup", "open_float")]]), "the open float use case, in the completion floats")
+    t.assert_equal([], strangers(a.last_change, [["accept_completion", w.held("accept_completion", "last_change")]]), "the last change, in the completion acceptance")
     t.assert_equal([true, true], [a.controller.show_completion.equal?(a.show_completion), a.services.completion.equal?(h.completions.shared_request)], "the input controller holds the one ShowCompletion and the gateway the source's request")
     t.assert_equal([], strangers(a.hover, [
-      ["services", a.services.hover], ["request_hover", a.request_hover.hover], ["show_hover", a.show_hover.hover],
-      ["follow_hover", a.follow_hover.hover], ["pin_hover", a.pin_hover.hover], ["handle_key", a.handle_key.hover], ["input_controller", a.controller.hover]
+      ["services", a.services.hover], ["request_hover", w.held("request_hover", "hover")], ["show_hover", w.held("show_hover", "hover")],
+      ["follow_hover", w.held("follow_hover", "hover")], ["pin_hover", w.held("pin_hover", "hover")], ["handle_key", a.handle_key.hover], ["input_controller", a.controller.hover]
     ]), "the hover request")
     t.assert_equal([], strangers(h.completions.shared_request, [["services", a.services.completion], ["input_controller", a.controller.completion_request]]), "the completion request")
     t.assert_equal([], strangers(a.symbols, [
       ["services", a.services.symbols], ["winbar", a.frame_presenter.winbar.symbols]
     ]), "the symbol request")
     t.assert_equal([], strangers(a.signature, [
-      ["services", a.services.signature], ["request_signature", a.request_signature.signature], ["show_signature", a.show_signature.signature],
-      ["follow_signature", a.follow_signature.signature], ["handle_key", a.handle_key.signature], ["controller", a.controller.signature]
+      ["services", a.services.signature], ["request_signature", w.held("request_signature", "signature")], ["show_signature", w.held("show_signature", "signature")],
+      ["follow_signature", w.held("follow_signature", "signature")], ["handle_key", a.handle_key.signature], ["controller", a.controller.signature]
     ]), "the signature request")
     t.assert_equal([true, true, true], [a.controller.show_signature.equal?(a.show_signature), a.handle_key.request_signature.equal?(a.request_signature), a.handle_key.follow_signature.equal?(a.follow_signature)], "the input controller holds the one ShowSignature and the key handler the one RequestSignature and FollowSignature")
     t.assert_equal([true, true], [a.controller.show_hover.equal?(a.show_hover), a.handle_key.follow_hover.equal?(a.follow_hover)], "the input controller holds the one ShowHover and the key handler the one FollowHover")
     t.assert_equal([], strangers(a.definition, [
-      ["services", a.services.definition], ["request_definition", a.request_definition.definition], ["visit_target", a.visit_target.definition],
-      ["show_definition", a.show_definition.definition], ["choose_definition", a.choose_definition.definition], ["follow_definition", a.follow_definition.definition],
-      ["handle_key", a.handle_key.definition]
+      ["services", a.services.definition], ["request_definition", w.held("request_definition", "definition")], ["visit_target", w.held("visit_target", "definition")],
+      ["show_definition", w.held("show_definition", "definition")], ["choose_definition", w.held("choose_definition", "definition")], ["follow_definition", w.held("follow_definition", "definition")],
+      ["handle_key", a.handle_key.definition], ["input_controller", a.controller.definition]
     ]), "the definition request")
-    t.assert_equal([true, true, true], [a.controller.show_definition.equal?(a.show_definition), a.handle_key.follow_definition.equal?(a.follow_definition), a.show_definition.visit_target.equal?(a.visit_target)], "the input controller holds the one ShowDefinition and the key handler the one FollowDefinition")
-    t.assert_true(a.show_definition.pick_keymap.equal?(a.pick_keymap), "ShowDefinition holds the one pick list keymap")
-    t.assert_equal([true, true, true, true], [a.toggle_reading.keymap.equal?(a.reading_keymap), a.toggle_reading.format_reading.equal?(a.format_reading), a.edit_reading_source.toggle_reading.equal?(a.toggle_reading), a.edit_reading_source.last_change.equal?(a.last_change)], "ToggleReading holds the one reading keymap and FormatReading, and EditReadingSource the one ToggleReading and LastChange")
+    t.assert_equal([true, true, true], [a.controller.show_definition.equal?(a.show_definition), a.handle_key.follow_definition.equal?(a.follow_definition), w.held("show_definition", "visit_target").equal?(a.visit_target)], "the input controller holds the one ShowDefinition and the key handler the one FollowDefinition")
+    t.assert_true(w.held("show_definition", "pick_keymap").equal?(a.pick_keymap), "ShowDefinition holds the one pick list keymap")
+    t.assert_equal([true, true, true, true], [w.held("toggle_reading", "keymap").equal?(a.reading_keymap), w.held("toggle_reading", "format_reading").equal?(a.format_reading), w.held("edit_reading_source", "toggle_reading").equal?(a.toggle_reading), w.held("edit_reading_source", "last_change").equal?(a.last_change)], "ToggleReading holds the one reading keymap and FormatReading, and EditReadingSource the one ToggleReading and LastChange")
     t.assert_equal([true, true, true], [a.reading_rebuild.state.equal?(a.state), a.reading_rebuild.tasks.equal?(a.tasks), a.reading_rebuild.format_reading.equal?(a.format_reading)], "ReadingRebuild holds the one state, the one async port, and the one FormatReading")
-    t.assert_equal([true, true, true, true, true], [a.jump_heading.land_on_heading.equal?(a.land_on_heading), a.choose_definition.land_on_heading.equal?(a.land_on_heading), a.show_outline.definition.equal?(a.definition), a.show_outline.open_definition_float.equal?(a.open_definition_float), a.show_outline.pick_keymap.equal?(a.pick_keymap)], "JumpHeading and ChooseDefinition hold the one LandOnHeading and ShowOutline the one request, float opener, and pick list keymap")
-    t.assert_equal([true, true, true, true, true, true, true], [a.follow_link.buffers.equal?(a.buffers), a.follow_link.files.equal?(h.files), a.follow_link.probe_path.equal?(a.probe_path), a.follow_link.open_file.equal?(a.open_file), a.follow_link.resolve_inside.equal?(a.resolve_inside), a.follow_link.toggle_reading.equal?(a.toggle_reading), a.follow_link.land_on_heading.equal?(a.land_on_heading)], "FollowLink holds the one buffer list, file port, path probe, file opener, root check, reading toggle, and heading lander")
-    t.assert_equal([], strangers(a.visit_target, [["show_definition", a.show_definition.visit_target], ["choose_definition", a.choose_definition.visit_target]]), "the one target visitor")
-    t.assert_equal([], strangers(a.open_definition_float, [["visit_target", a.visit_target.open_definition_float], ["show_definition", a.show_definition.open_definition_float]]), "the one definition float opener")
-    t.assert_equal([], strangers(a.open_float, [["open_definition_float", a.open_definition_float.open_float]]), "the open float use case, in the definitions")
-    t.assert_equal([], strangers(a.close_float, [["show_definition", a.show_definition.close_float], ["choose_definition", a.choose_definition.close_float], ["follow_definition", a.follow_definition.close_float], ["show_outline", a.show_outline.close_float]]), "the close float use case, in the definitions")
-    t.assert_equal([], strangers(a.buffers, [["visit_target", a.visit_target.buffers], ["walk_jumps", a.walk_jumps.buffers]]), "the buffer list, in the definitions")
-    t.assert_equal([], strangers(h.files, [["visit_target", a.visit_target.files], ["show_definition", a.show_definition.files], ["resolve_inside", w.held("resolve_inside", "files")]]), "the file port, in the definitions")
-    t.assert_equal([true, true, true], [a.visit_target.probe_path.equal?(a.probe_path), a.visit_target.open_file.equal?(a.open_file), a.visit_target.resolve_inside.equal?(a.resolve_inside)], "the target visitor holds the one ProbePath, OpenFile, and ResolveInside")
+    t.assert_equal([true, true, true, true, true], [w.held("jump_heading", "land_on_heading").equal?(a.land_on_heading), w.held("choose_definition", "land_on_heading").equal?(a.land_on_heading), w.held("show_outline", "definition").equal?(a.definition), w.held("show_outline", "open_definition_float").equal?(a.open_definition_float), w.held("show_outline", "pick_keymap").equal?(a.pick_keymap)], "JumpHeading and ChooseDefinition hold the one LandOnHeading and ShowOutline the one request, float opener, and pick list keymap")
+    t.assert_equal([true, true, true, true, true, true, true], [w.held("follow_link", "buffers").equal?(a.buffers), w.held("follow_link", "files").equal?(h.files), w.held("follow_link", "probe_path").equal?(a.probe_path), w.held("follow_link", "open_file").equal?(a.open_file), w.held("follow_link", "resolve_inside").equal?(a.resolve_inside), w.held("follow_link", "toggle_reading").equal?(a.toggle_reading), w.held("follow_link", "land_on_heading").equal?(a.land_on_heading)], "FollowLink holds the one buffer list, file port, path probe, file opener, root check, reading toggle, and heading lander")
+    t.assert_equal([], strangers(a.visit_target, [["show_definition", w.held("show_definition", "visit_target")], ["choose_definition", w.held("choose_definition", "visit_target")]]), "the one target visitor")
+    t.assert_equal([], strangers(a.open_definition_float, [["visit_target", w.held("visit_target", "open_definition_float")], ["show_definition", w.held("show_definition", "open_definition_float")]]), "the one definition float opener")
+    t.assert_equal([], strangers(a.open_float, [["open_definition_float", w.held("open_definition_float", "open_float")]]), "the open float use case, in the definitions")
+    t.assert_equal([], strangers(a.close_float, [["show_definition", w.held("show_definition", "close_float")], ["choose_definition", w.held("choose_definition", "close_float")], ["follow_definition", w.held("follow_definition", "close_float")], ["show_outline", w.held("show_outline", "close_float")]]), "the close float use case, in the definitions")
+    t.assert_equal([], strangers(a.buffers, [["visit_target", w.held("visit_target", "buffers")], ["walk_jumps", w.held("walk_jumps", "buffers")]]), "the buffer list, in the definitions")
+    t.assert_equal([], strangers(h.files, [["visit_target", w.held("visit_target", "files")], ["show_definition", w.held("show_definition", "files")], ["resolve_inside", w.held("resolve_inside", "files")]]), "the file port, in the definitions")
+    t.assert_equal([true, true, true], [w.held("visit_target", "probe_path").equal?(a.probe_path), w.held("visit_target", "open_file").equal?(a.open_file), w.held("visit_target", "resolve_inside").equal?(a.resolve_inside)], "the target visitor holds the one ProbePath, OpenFile, and ResolveInside")
     t.assert_equal([], strangers(a.tabs, [
       ["state", a.state.tabs], ["buffers", a.buffers.tabs], ["feed", a.buffers.feed.tabs], ["quit", w.held("quit", "tabs")],
       ["close_window", w.held("close_window", "tabs")], ["split_window", w.held("split_window", "tabs")], ["open_side_window", w.held("open_side_window", "tabs")],
@@ -132,7 +139,7 @@ module AdaptersAssemblyTest
     t.assert_true(a.runner.is_a?(Carat::UseCases::ExecuteEx), "the command runner is the ex runner")
     t.assert_equal([], strangers(a.open_file, [["split_window", w.held("split_window", "open_file")], ["open_tab", w.held("open_tab", "open_file")], ["window_requests", w.held("window_requests", "open_file")]]), "the open file use case")
     t.assert_equal([], strangers(a.open_side_window, [["window_requests", w.held("window_requests", "open_side_window")]]), "the open side window use case")
-    t.assert_equal([], strangers(a.split_window, [["window_requests", w.held("window_requests", "split_window")], ["pin_hover", a.pin_hover.split_window]]), "the split window use case")
+    t.assert_equal([], strangers(a.split_window, [["window_requests", w.held("window_requests", "split_window")], ["pin_hover", w.held("pin_hover", "split_window")]]), "the split window use case")
     t.assert_equal([], strangers(a.open_tab, [["window_requests", w.held("window_requests", "open_tab")]]), "the open tab use case")
     t.assert_equal([], strangers(a.tabs, [["open_float", w.held("open_float", "tabs")], ["close_float", w.held("close_float", "tabs")]]), "the float use cases hold the tab list")
     t.assert_equal([], strangers(a.probe_path, [["open_file", w.held("open_file", "probe_path")], ["make_path", w.held("make_path", "probe_path")], ["rename_path", w.held("rename_path", "probe_path")], ["delete_path", w.held("delete_path", "probe_path")], ["file_requests", w.held("file_requests", "probe_path")]]), "the file operations")
@@ -174,10 +181,10 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.save_file, [["save_all", w.held("save_all", "save_file")]]), "the save file use case")
     t.assert_equal([], strangers(a.save_all, [["write_quit_all", w.held("write_quit_all", "save_all")]]), "the save all use case, in write quit all")
     t.assert_equal([], strangers(a.quit_all, [["write_quit_all", w.held("write_quit_all", "quit_all")]]), "the quit all use case, in write quit all")
-    t.assert_equal([], strangers(a.open_float, [["show_hover", a.show_hover.open_float]]), "the open float use case, in the hover")
-    t.assert_equal([], strangers(a.open_float, [["show_signature", a.show_signature.open_float]]), "the open float use case, in the signature")
-    t.assert_equal([], strangers(a.close_float, [["show_signature", a.show_signature.close_float], ["follow_signature", a.follow_signature.close_float]]), "the close float use case, in the signature")
-    t.assert_equal([], strangers(a.close_float, [["show_hover", a.show_hover.close_float], ["follow_hover", a.follow_hover.close_float], ["pin_hover", a.pin_hover.close_float]]), "the close float use case, in the hover")
+    t.assert_equal([], strangers(a.open_float, [["show_hover", w.held("show_hover", "open_float")]]), "the open float use case, in the hover")
+    t.assert_equal([], strangers(a.open_float, [["show_signature", w.held("show_signature", "open_float")]]), "the open float use case, in the signature")
+    t.assert_equal([], strangers(a.close_float, [["show_signature", w.held("show_signature", "close_float")], ["follow_signature", w.held("follow_signature", "close_float")]]), "the close float use case, in the signature")
+    t.assert_equal([], strangers(a.close_float, [["show_hover", w.held("show_hover", "close_float")], ["follow_hover", w.held("follow_hover", "close_float")], ["pin_hover", w.held("pin_hover", "close_float")]]), "the close float use case, in the hover")
     t.assert_equal([], strangers(a.key_hints, [["show_key_hints", w.held("show_key_hints", "hints")], ["hide_key_hints", w.held("hide_key_hints", "hints")]]), "the key hints")
     t.assert_equal([], strangers(a.palette, [["handle_key", a.handle_key.palette], ["execute_command_line", a.execute_command_line.palette], ["frame_presenter", a.frame_presenter.palette], ["open_palette", w.held("open_palette", "palette")], ["follow_palette", w.held("follow_palette", "palette")]]), "the command palette")
     t.assert_equal([true, true, true, true], [a.handle_key.hide_key_hints.equal?(a.hide_key_hints), w.held("show_key_hints", "hide_key_hints").equal?(a.hide_key_hints), a.handle_key.follow_palette.equal?(a.follow_palette), a.controller.show_key_hints.equal?(a.show_key_hints)], "the key handler and the key hints hold the one HideKeyHints, the key handler the one FollowPalette, the input controller the one ShowKeyHints")
@@ -210,8 +217,9 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.notices, [["controller", a.controller.notices], ["float_painter", a.frame_presenter.float_painter.notices], ["services", a.services.notices], ["messages_command_handler", w.held("messages_command_handler", "notices")]]), "the notifications")
     t.assert_equal([true, true], [a.notices.message_history.equal?(a.message_history), a.state.message_history.equal?(a.message_history)], "the notifications and the state keep the one message history")
     t.assert_equal([], strangers(a.arrange_view, [["handle_key", a.handle_key.arrange_view]]), "the arrange view use case")
-    t.assert_equal([], strangers(a.syntax, [["highlight_view", a.highlight_view.syntax], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
-    t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", a.show_completion.show_docs.format_docs], ["format_reading", a.format_reading.format_docs]]), "the one documentation formatter")
+    t.assert_equal([], strangers(a.syntax, [["highlight_view", w.held("highlight_view", "syntax")], ["format_docs", w.held("format_docs", "syntax")]]), "the plugins as tokenizers")
+    t.assert_equal([], strangers(a.row_count, [["highlight_view", w.held("highlight_view", "row_count")]]), "the count of rows tokenized, in the highlighter")
+    t.assert_equal([], strangers(a.format_docs, [["show_hover", w.held("show_hover", "format_docs")], ["show_docs", w.held("show_docs", "format_docs")], ["format_reading", w.held("format_reading", "format_docs")]]), "the one documentation formatter")
     t.assert_equal([], strangers(a.registry, [["plugin_syntax", w.held("syntax", "registry")]]), "the plugin registry, in the tokenizer part")
 
     # The plugin host holds the parts the assembly builds for it, one
@@ -232,7 +240,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.close_float, [["window_requests", w.held("window_requests", "close_float")]]), "the close float use case, in the plugin window requests")
 
     # Each port is one instance too.
-    t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["format_reading", a.format_reading.terminal]]), "the terminal port")
+    t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["format_reading", w.held("format_reading", "terminal")]]), "the terminal port")
     t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", a.dispatcher.clock], ["walk_history", w.held("walk_history", "clock")], ["list_undo", w.held("list_undo", "clock")], ["services", a.services.clock]]), "the clock port")
     t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", w.held("open_file", "files")], ["complete_command_line", a.complete_command_line.files], ["save_file", w.held("save_file", "files")], ["probe_path", w.held("probe_path", "files")], ["make_path", w.held("make_path", "files")],
       ["resolve_inside", w.held("resolve_inside", "files")], ["rename_path", w.held("rename_path", "files")], ["delete_path", w.held("delete_path", "files")], ["file_requests", w.held("file_requests", "files")], ["plugin_host", w.held("plugins", "files")], ["git_requests", w.held("git_requests", "files")],

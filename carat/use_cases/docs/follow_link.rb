@@ -35,13 +35,13 @@ module Carat
       NOT_READING = "Not a reading view"
       private_constant :NOT_READING
 
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :files #: Ports::FilePort
-      attr_reader :probe_path #: ProbePath
-      attr_reader :open_file #: OpenFile
-      attr_reader :resolve_inside #: ResolveInside
-      attr_reader :toggle_reading #: ToggleReading
-      attr_reader :land_on_heading #: LandOnHeading
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @files: Ports::FilePort
+      # @rbs @probe_path: ProbePath
+      # @rbs @open_file: OpenFile
+      # @rbs @resolve_inside: ResolveInside
+      # @rbs @toggle_reading: ToggleReading
+      # @rbs @land_on_heading: LandOnHeading
 
       #: (buffers: Domain::BufferList, files: Ports::FilePort, probe_path: ProbePath, open_file: OpenFile, resolve_inside: ResolveInside, toggle_reading: ToggleReading, land_on_heading: LandOnHeading) -> void
       def initialize(buffers:, files:, probe_path:, open_file:, resolve_inside:, toggle_reading:, land_on_heading:)

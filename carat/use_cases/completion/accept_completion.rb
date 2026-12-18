@@ -17,9 +17,9 @@ module Carat
     # character taken out, a Delete per character after the cursor, and
     # the text, so the dot command makes the same edit.
     class AcceptCompletion
-      attr_reader :menu #: Domain::CompletionMenu
-      attr_reader :last_change #: Domain::LastChange
-      attr_reader :close_completion #: CloseCompletion
+      # @rbs @menu: Domain::CompletionMenu
+      # @rbs @last_change: Domain::LastChange
+      # @rbs @close_completion: CloseCompletion
 
       #: (menu: Domain::CompletionMenu, last_change: Domain::LastChange, close_completion: CloseCompletion) -> void
       def initialize(menu:, last_change:, close_completion:)

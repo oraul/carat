@@ -4,6 +4,7 @@ require_relative "../domain/notices"
 require_relative "../domain/signature_request"
 require_relative "../domain/completion_request"
 require_relative "../domain/hover_request"
+require_relative "../domain/definition_request"
 require_relative "../ports/async_port"
 require_relative "../ports/clock_port"
 require_relative "../ports/language_service_port"
@@ -36,6 +37,7 @@ module Carat
       # @rbs @completion_request: Domain::CompletionRequest
       # @rbs @show_hover: UseCases::ShowHover
       # @rbs @hover: Domain::HoverRequest
+      # @rbs @definition: Domain::DefinitionRequest
       # @rbs @show_definition: UseCases::ShowDefinition
       # @rbs @show_signature: UseCases::ShowSignature
       # @rbs @signature: Domain::SignatureRequest
@@ -49,8 +51,8 @@ module Carat
       # Whether the task ended and its result was applied.
       attr_reader :done #: bool
 
-      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, clock: Ports::ClockPort, services: Ports::LanguageServicePort, notices: Domain::Notices, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, plugins: UseCases::PluginHost) -> void
-      def initialize(state:, tasks:, clock:, services:, notices:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, plugins:)
+      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, clock: Ports::ClockPort, services: Ports::LanguageServicePort, notices: Domain::Notices, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, plugins: UseCases::PluginHost) -> void
+      def initialize(state:, tasks:, clock:, services:, notices:, show_completion:, completion_request:, show_hover:, hover:, definition:, show_definition:, show_signature:, signature:, plugins:)
         @state = state
         @tasks = tasks
         @clock = clock
@@ -60,6 +62,7 @@ module Carat
         @show_hover = show_hover
         @completion_request = completion_request
         @hover = hover
+        @definition = definition
         @show_definition = show_definition
         @show_signature = show_signature
         @signature = signature
@@ -127,7 +130,7 @@ module Carat
           serve(true)
         end
         rest
-        if @show_definition.definition.arrived
+        if @definition.arrived
           @show_definition.call(@state)
           serve(true)
         end

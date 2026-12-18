@@ -30,11 +30,11 @@ module Carat
     # selected candidate's documentation beside it; documentation the
     # request marks arrived refreshes it too.
     class ShowCompletion
-      attr_reader :menu #: Domain::CompletionMenu
-      attr_reader :source #: Ports::CompletionPort
-      attr_reader :open_popup #: OpenCompletionPopup
-      attr_reader :close_completion #: CloseCompletion
-      attr_reader :show_docs #: ShowCompletionDocs
+      # @rbs @menu: Domain::CompletionMenu
+      # @rbs @source: Ports::CompletionPort
+      # @rbs @open_popup: OpenCompletionPopup
+      # @rbs @close_completion: CloseCompletion
+      # @rbs @show_docs: ShowCompletionDocs
 
       #: (menu: Domain::CompletionMenu, source: Ports::CompletionPort, open_popup: OpenCompletionPopup, close_completion: CloseCompletion, show_docs: ShowCompletionDocs) -> void
       def initialize(menu:, source:, open_popup:, close_completion:, show_docs:)

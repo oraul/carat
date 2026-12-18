@@ -22,8 +22,8 @@ module Carat
       NOT_READING = "Not a reading view"
       private_constant :NOT_READING
 
-      attr_reader :toggle_reading #: ToggleReading
-      attr_reader :last_change #: Domain::LastChange
+      # @rbs @toggle_reading: ToggleReading
+      # @rbs @last_change: Domain::LastChange
 
       #: (toggle_reading: ToggleReading, last_change: Domain::LastChange) -> void
       def initialize(toggle_reading:, last_change:)

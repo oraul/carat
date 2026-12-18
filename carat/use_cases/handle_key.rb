@@ -14,6 +14,7 @@ require_relative "dispatcher"
 require_relative "insert_text"
 require_relative "paste_text"
 require_relative "completion/show_completion"
+require_relative "completion/close_completion"
 require_relative "edit_command_line"
 require_relative "plugins/plugin_host"
 require_relative "arrange_view"
@@ -117,12 +118,13 @@ module Carat
       attr_reader :plugin_ui #: Domain::PluginUi
       attr_reader :paste_text #: PasteText
 
+      # @rbs @close_completion: CloseCompletion
       # @rbs @replays: Integer
       # @rbs @refreshed: bool
       # @rbs @pasted: String
 
-      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi, paste_text: PasteText) -> void
-      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:, paste_text:)
+      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, close_completion: CloseCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi, paste_text: PasteText) -> void
+      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, close_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:, paste_text:)
         @hide_key_hints = hide_key_hints
         @palette = palette
         @follow_palette = follow_palette
@@ -142,6 +144,7 @@ module Carat
         @command_line = command_line
         @completion = completion
         @show_completion = show_completion
+        @close_completion = close_completion
         @plugins = plugins
         @arrange_view = arrange_view
         @search_prompt = search_prompt
@@ -221,7 +224,7 @@ module Carat
         mode = state.mode
         if mode == Domain::Mode::INSERT
           if key == Domain::Key::CR
-            @show_completion.close_completion.call(state) if @completion.showing?
+            @close_completion.call(state) if @completion.showing?
             @dispatcher.call(state, Domain::Command.plain("insert.newline"))
           else
             @insert_text.call(state, key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))

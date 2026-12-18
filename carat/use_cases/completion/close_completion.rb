@@ -9,8 +9,8 @@ module Carat
     # with the documentation float beside it, and forgets its candidates,
     # so the next word asks the source again; the mode stays.
     class CloseCompletion
-      attr_reader :menu #: Domain::CompletionMenu
-      attr_reader :close_float #: CloseFloat
+      # @rbs @menu: Domain::CompletionMenu
+      # @rbs @close_float: CloseFloat
 
       #: (menu: Domain::CompletionMenu, close_float: CloseFloat) -> void
       def initialize(menu:, close_float:)
