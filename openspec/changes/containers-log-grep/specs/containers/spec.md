@@ -185,3 +185,22 @@ When a restart asked from the log tab goes well and the tab's follow job has end
 #### Scenario: A restart while the follow runs starts no job
 - **WHEN** `r` restarts a container whose follow still runs
 - **THEN** the port is asked for no new logs and the page keeps its lines
+
+### Requirement: The yank key copies the record
+The host SHALL bind `y` in normal mode in a container's log tab (`keymap.logs`, the action `logs.yank`) to the copy of the cursor's record whole into the register the command names, the unnamed one by default, as a linewise yank: its level line and the lines after it with none, as source lines, shown or hidden by a filter, never the rows of the page nor a mark or its space, joined by newlines; the cursor SHALL stay, and the message row SHALL say how many lines it copied (`8 lines copied`, `1 line copied`). In visual mode `y` SHALL yank the selection as it does everywhere, and outside the log tab `y` SHALL keep its meaning.
+
+#### Scenario: y copies the record whole
+- **WHEN** `y` is pressed on the ERROR line of the error record, or inside its trace on a row of a frame the wrap split, at 80x24, 120x36, or 160x48
+- **THEN** the register holds the record's source lines exactly, one source line to a line, and the message row says `8 lines copied`
+
+#### Scenario: A filter keeps the record whole for y
+- **WHEN** `y` is pressed in the log tab under a filter that shows the record
+- **THEN** the register holds the whole record
+
+#### Scenario: Visual y yanks the selection
+- **WHEN** two rows are selected with `V` and `y` is pressed
+- **THEN** the register holds the two rows of the buffer
+
+#### Scenario: Outside the log tab y keeps its meaning
+- **WHEN** `yy` is pressed in a file
+- **THEN** the register holds the line

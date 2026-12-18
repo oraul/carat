@@ -18,6 +18,8 @@ require_relative "../../domain/path_info"
 require_relative "../../domain/path_policy"
 require_relative "../../domain/last_search"
 require_relative "../../domain/key_hints"
+require_relative "../../domain/registers"
+require_relative "../../domain/messages"
 require_relative "../actions/action_handler"
 require_relative "../actions/action_table"
 require_relative "../../domain/buffer_list"
@@ -667,20 +669,35 @@ module Carat
         end
       end
 
-      # The action of the log tab that restarts its container: logs.restart
-      # (bound to r by the keymap.logs lines) asks ContainerRequests#
-      # restart_log, which shows the work in the head row and says the result in
-      # the message row; a refusal is the message row's too. Outside a log the
-      # action does nothing.
+      # The actions of the log tab that act on its container and its records:
+      # logs.restart (step RESTART, bound to r by the keymap.logs lines) asks
+      # ContainerRequests#restart_log, which shows the work in the head row and
+      # says the result in the message row, a refusal being the message row's
+      # too; logs.yank (step YANK, bound to y) copies the cursor's record whole
+      # into the register the command names, the unnamed one by default: the
+      # source lines from its level line to the line before the next record's,
+      # hidden or shown, never the rows of the page nor a mark, joined by
+      # newlines as a linewise yank, and the message row says how many lines
+      # it copied. Outside a log the actions do nothing.
       class ActHandler < ActionHandler
+        RESTART = 0
+        YANK = 1
+        private_constant :RESTART, :YANK
+
         # @rbs @requests: ContainerRequests
         # @rbs @ui: UiRequests
+        # @rbs @logs: Domain::ContainerListener::LogViews
+        # @rbs @registers: Domain::Registers
+        # @rbs @step: Integer
 
-        #: (requests: ContainerRequests, ui: UiRequests) -> void
-        def initialize(requests:, ui:)
+        #: (requests: ContainerRequests, ui: UiRequests, logs: Domain::ContainerListener::LogViews, registers: Domain::Registers, step: Integer) -> void
+        def initialize(requests:, ui:, logs:, registers:, step:)
           super(kind: :action, repeat: false)
           @requests = requests
           @ui = ui
+          @logs = logs
+          @registers = registers
+          @step = step
         end
 
         # @rbs state: Domain::EditorState
@@ -688,13 +705,38 @@ module Carat
         def call(state, command)
           buffer = state.buffer
           return Outcome.none unless buffer.logged
+          return copy(state, buffer, command) if @step == YANK
           why = @requests.restart_log(buffer.owner, buffer.id, @ui)
           why.empty? ? Outcome.none : Outcome.failure(why)
         end
 
-        #: (ActionTable, requests: ContainerRequests, ui: UiRequests) -> void
-        def self.register(table, requests:, ui:)
-          table.register("logs.restart", ActHandler.new(requests: requests, ui: ui), "Restart container")
+        #: (ActionTable, requests: ContainerRequests, ui: UiRequests, logs: Domain::ContainerListener::LogViews, registers: Domain::Registers) -> void
+        def self.register(table, requests:, ui:, logs:, registers:)
+          table.register("logs.restart", ActHandler.new(requests: requests, ui: ui, logs: logs, registers: registers, step: RESTART), "Restart container")
+          table.register("logs.yank", ActHandler.new(requests: requests, ui: ui, logs: logs, registers: registers, step: YANK), "Copy record")
+        end
+
+        private
+
+        # Copies the record of the cursor's source line.
+        #: (Domain::EditorState, Domain::Buffer, Domain::Command) -> Outcome
+        def copy(state, buffer, command)
+          register = command.register
+          return Outcome.failure(Domain::Messages.read_only_register(register)) if Domain::Registers.read_only?(register)
+          page = @logs.page_of(buffer.id)
+          first = page.record_of(page.source_at(state.cursor.row))
+          last = first
+          last += 1 while last + 1 < page.source_count && page.record_of(last + 1) == first
+          picked = [""]
+          picked.clear
+          i = first
+          while i <= last
+            picked << page.texts[i].to_s
+            i += 1
+          end
+          return Outcome.none if picked.empty?
+          @registers.yank(register, Domain::RegisterEntry.lines(picked))
+          Outcome.success(picked.length == 1 ? "1 line copied" : "#{picked.length} lines copied")
         end
       end
 
