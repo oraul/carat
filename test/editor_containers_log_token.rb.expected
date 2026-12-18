@@ -1,0 +1,26 @@
+ok   * on the id lands on the id of the next line, not on a word of it
+ok   the count shows the id's place among the 4 matches
+ok   * again lands on the next id
+ok   * skips the id with another digit after it
+ok   * past the last match wraps to the first and says so
+ok   # on the id of source 3 lands on the id of source 2
+ok   the count shows the place for #
+ok   # from the first id wraps to the last
+ok   2* lands on the second next id
+ok   n goes on to the next id
+ok   N goes back to the id before
+ok   the last search holds the whole id and its matches are shown
+ok   the frame's source line wraps at 80 columns
+ok   the cursor is on the continuation row of the frame's line
+ok   * on the wrapped frame lands on its whole token in the short line
+ok   an id with another digit finds no other line
+ok   * on a blank says no token and stays
+ok   # on a blank says no token and stays
+ok   G follows
+ok   * off the last row pauses the follow
+ok   * in a file searches the word
+ok   * lands on the next id at 120 columns
+ok   # goes back at 120 columns
+ok   * lands on the next id at 160 columns
+ok   # goes back at 160 columns
+editor_containers_log_token: 25 passed, 0 failed
