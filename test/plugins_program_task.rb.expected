@@ -9,6 +9,7 @@ ok   a program runs only under a trusted root
 ok   output past 64 KiB is cut at the limit
 ok   a cut that would split a character stops before it
 ok   output under the limit is whole
+ok   a read cut at the limit ends its child as killed, a whole one does not
 ok   a silent child is waited for until the deadline
 ok   a silent child is killed at the deadline and the task ends
-plugins_program_task: 13 passed, 0 failed
+plugins_program_task: 14 passed, 0 failed

@@ -2,7 +2,7 @@
 # Tests the Spinel bump: the pin, the compile times recorded beside the old
 # pin's, and the notes and architecture text rechecked at the new pin.
 # Usage: sh tools/spinel_pin_test.sh [GROUP...]   with no group, every group runs;
-# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
+# groups: pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds when-const closed-notes support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash
 # upstream groups: upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin
 # The upstream groups run the reduced probe of an entry of docs/deferred.md (the
 # change compile-root-cause, what only Spinel can change) through the toolchain of PATH and
@@ -11,9 +11,9 @@
 # at a bump; UPSTREAM_DEFERRED names another list, for the tools tests.
 # Run from the repository root.
 set -u
-NEW=22c7b3d31bb98d5a77fa637f91d336e591135688
-NEW_SHORT=22c7b3d3
-OLD_SHORT=d6d4a5f0
+NEW=26bc71e318914867f966ed1af0d9c94d7526c007
+NEW_SHORT=26bc71e3
+OLD_SHORT=22c7b3d3
 fail=0
 
 # group_pin: make spinel-rev prints the head of Spinel's master branch.
@@ -49,17 +49,31 @@ group_header() {
     echo "fail: $gen does not say: the generator of $NEW_SHORT, which is the one of $OLD_SHORT, unchanged"
     fail=1
   fi
+  # The claim is read from the checkout too when it holds the old pin: Spinel's
+  # own two generator files are byte for byte the same at both commits.
+  old=$(git -C "$src" rev-parse --verify -q "$OLD_SHORT^{commit}" 2> /dev/null)
+  if [ -n "$old" ] && ! git -C "$src" diff --quiet "$old" "$NEW" -- tools/gen_respond_to_tables.rb tools/builtin_row_gen.rb; then
+    echo "fail: Spinel's tools/gen_respond_to_tables.rb or tools/builtin_row_gen.rb differ between $OLD_SHORT and $NEW_SHORT: port the change to $gen"
+    fail=1
+  fi
 }
 
 # change_design: the design of this change, open or archived.
 change_design() {
-  ls openspec/changes/spinel-bump-three/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-three/design.md 2> /dev/null | head -1
+  ls openspec/changes/spinel-bump-four/design.md openspec/changes/archive/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]-spinel-bump-four/design.md 2> /dev/null | head -1
 }
 
 # design_section HEADING: the lines of the change's design from the heading
 # line that starts with HEADING up to the next heading of any level.
 design_section() {
   awk -v h="$1" 'index($0, h) == 1 { on = 1; next } /^#/ { on = 0 } on' "$(change_design)" 2> /dev/null
+}
+
+# design_pin: the commit the design's section ## The pin pins, in full, the one
+# the figures of the change are measured at (the constant NEW names it once the
+# Makefile moves).
+design_pin() {
+  design_section '## The pin' | sed -n 's/^- Pinned: \([0-9a-f]\{40\}\)[ ,].*/\1/p' | head -1
 }
 
 # group_generator: the ported header generator compiles with --strict-rbs and
@@ -111,7 +125,7 @@ group_generator() {
 group_gate() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -121,7 +135,7 @@ group_gate() {
     fail=1
     return
   fi
-  old_full=d6d4a5f06dde0e9d452227096c5278f04d82596a
+  old_full=22c7b3d31bb98d5a77fa637f91d336e591135688
   pins=$(printf '%s\n' "$sec" | sed -n 's/^- [A-Za-z-]* [A-Za-z -]*at \([0-9a-f]\{40\}\)[: ].*/\1/p' | sort -u)
   if [ "$(printf '%s\n' "$pins" | grep -c .)" -ne 1 ]; then
     echo "fail: the lines of ## The gate do not all name one commit in full ($(printf '%s' "$pins" | tr '\n' ' '))"
@@ -157,8 +171,8 @@ group_gate() {
         echo "fail: the gate failed, so SPINEL_REF stays at $old_full, not $pinned"
         fail=1
       fi
-      if ! grep -q -F 'the gate of spinel-bump-three failed' docs/deferred.md 2> /dev/null; then
-        echo "fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-three failed"
+      if ! grep -q -F 'the gate of spinel-bump-four failed' docs/deferred.md 2> /dev/null; then
+        echo "fail: the gate failed and docs/deferred.md holds no entry that says: the gate of spinel-bump-four failed"
         fail=1
       fi ;;
     *) echo "fail: ## The gate has no line '- Verdict: the gate holds at COMMIT' or '- Verdict: the gate fails at COMMIT'"; fail=1 ;;
@@ -173,12 +187,12 @@ group_gate() {
 # delivery pins as "- Pinned: COMMIT (...), found with git ls-remote ...": the
 # newest commit of Spinel's default branch when the delivery measured the gate,
 # in full, never the commit of an earlier run (5d4a2888) nor the old pin
-# (d6d4a5f0); when a Spinel checkout is there (SPINEL_SRC, default tmp/.spinel)
+# (22c7b3d3, and d6d4a5f0 before it); when a Spinel checkout is there (SPINEL_SRC, default tmp/.spinel)
 # it holds that commit.
 group_newest() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -199,7 +213,7 @@ group_newest() {
     *"git ls-remote"*) ;;
     *) echo "fail: the pinned line does not say it was found with git ls-remote"; fail=1 ;;
   esac
-  for banned in 5d4a28885c4a22bf633db91e758fa282afafa9c6 d6d4a5f06dde0e9d452227096c5278f04d82596a; do
+  for banned in 5d4a28885c4a22bf633db91e758fa282afafa9c6 d6d4a5f06dde0e9d452227096c5278f04d82596a 22c7b3d31bb98d5a77fa637f91d336e591135688; do
     if [ "$commit" = "$banned" ]; then
       echo "fail: the design pins $commit, the commit of an earlier run or the old pin, not the newest"
       fail=1
@@ -222,7 +236,7 @@ group_newest() {
 group_alias_cc() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -343,7 +357,7 @@ group_facts() {
   # The design records the probe of each fact and what it printed at the pin.
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -404,7 +418,7 @@ group_open_notes() {
   # The design records the verdict of each note and the probe behind it.
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -496,7 +510,7 @@ group_concurrency() {
   # The design records the source each fact was confirmed against at the pin.
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -529,7 +543,7 @@ group_concurrency() {
 group_poly_slice() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -557,7 +571,7 @@ group_poly_slice() {
 group_baseline() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -593,7 +607,7 @@ group_baseline() {
 group_escape_rows() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -603,8 +617,12 @@ group_escape_rows() {
     fail=1
     return
   fi
-  if ! printf '%s\n' "$sec" | grep -q -F -- "$NEW"; then
-    echo "fail: ## The escape rows at the pin does not name the pin $NEW in full"
+  pin=$(design_pin)
+  if [ -z "$pin" ]; then
+    echo "fail: $design holds no '- Pinned: COMMIT' line under ## The pin, the commit the rows are measured at"
+    fail=1
+  elif ! printf '%s\n' "$sec" | grep -q -F -- "$pin"; then
+    echo "fail: ## The escape rows at the pin does not name the pin $pin in full"
     fail=1
   fi
   budget=tools/escape_budget.txt
@@ -696,14 +714,14 @@ group_sprint_tags() {
   fi
 }
 
-# group_workarounds: the design of the change (spinel-bump-three) lists, under
+# group_workarounds: the design of the change (spinel-bump-four) lists, under
 # "## Workaround judgments", one line for each workaround the notes name, which
 # says it was removed or kept at the new pin and names the probe that judged
 # it, and the placeholder the proposal left there is gone.
 group_workarounds() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -714,13 +732,27 @@ group_workarounds() {
   case $judged in
     *"Filled in by task"*) echo "fail: $design still holds the placeholder of the workaround judgments"; fail=1 ;;
   esac
+  if ! printf '%s\n' "$judged" | grep -q -F -- "$NEW"; then
+    echo "fail: ## Workaround judgments does not name the pin $NEW in full"
+    fail=1
+  fi
+  # Each workaround the notes name is a line of its own led by its name in
+  # backquotes, and the line says the pin it was judged at.
   for key in 'Mode.visual_kind' 'KeyNotation' 'Config#merge_runs' 'HandleKey' 'Utf8.boundary' \
              'public_class_method' 'Position.sure' 'super()' 'SPINEL_SLAB_HUGE' \
              'Utf8.lower' 'CompletionPort' 'AsyncPort#submit' 'ListTree#listing' \
-             'ListTree#walk' 'SmokeEditorTest.plain_run' 'LineSplice' 'FakeContainers#keep'; do
-    line=$(printf '%s\n' "$judged" | grep -F -- "$key" | head -1)
+             'ListTree#walk' 'SmokeEditorTest.plain_run' 'LineSplice' 'FakeContainers#keep' \
+             'DiskFiles#read_open' 'PluginTasks#hold_job' 'PluginEntry#attach' 'Host#stat' \
+             'CommandContainers#submit' 'InputController#submit' 'ReadingRebuild#submit' \
+             'FakeContainers#submit' 'Explorer::Tree#lower' 'line slices' 'destructured' \
+             'string returns' 'lint rules'; do
+    line=$(printf '%s\n' "$judged" | grep -F -- "- \`$key" | head -1)
     case $line in
       "") echo "fail: $design judges no workaround named: $key"; fail=1; continue ;;
+    esac
+    case $line in
+      *"$NEW_SHORT"*) ;;
+      *) echo "fail: the judgment of $key does not name the pin $NEW_SHORT"; fail=1 ;;
     esac
     case $line in
       *removed*|*kept*) ;;
@@ -733,14 +765,147 @@ group_workarounds() {
   done
 }
 
-# group_support_probes: the design of the change (spinel-bump-three) holds,
+# group_closed_notes: a question the recheck of a pin closed keeps the bullet
+# form of the root-cause note, "- Closed at SHA: the question: what was
+# measured" (tools/compile_root_cause_test.sh, group note), the SHA the 8
+# characters of the pin that closed it, and says it still holds at the new pin.
+group_closed_notes() {
+  for key in 'what makes PluginLink unreferenced' "desugar takes 3.7 s" 'whether the runner links and passes'; do
+    line=$(note_line "$key")
+    case $line in
+      "") echo "fail: docs/spinel-notes.md holds no note with: $key"; fail=1; continue ;;
+    esac
+    if ! printf '%s\n' "$line" | grep -q -E '^- Closed at [0-9a-f]{8}: [^:]*'; then
+      echo "fail: the closed note with '$key' does not read: - Closed at SHA: the question: what was measured"
+      fail=1
+    fi
+    case $line in
+      *"losed at $NEW_SHORT"*) ;;
+      *) echo "fail: the closed note with '$key' does not say it is still closed at $NEW_SHORT"; fail=1 ;;
+    esac
+  done
+}
+
+# group_when_const: the `when CONST` pitfall is gone at the new pin, so
+# Mode.visual_kind is a case on the constants again, with no comment that
+# calls the case a miscompilation; the note of docs/spinel-notes.md says it is
+# a fact now, and the backlog entry of the versioned entries no longer names
+# the case constants or Mode.visual_kind.
+group_when_const() {
+  mode=carat/domain/mode.rb
+  body=$(awk '/def self[.]visual_kind/ { p = 1 } p { print } p && /^      end$/ { exit }' "$mode" 2> /dev/null)
+  if [ -z "$body" ]; then
+    echo "fail: $mode holds no Mode.visual_kind"
+    fail=1
+  else
+    for want in 'case mode' 'when VISUAL then' 'when VISUAL_LINE then' 'when VISUAL_BLOCK then'; do
+      case $body in
+        *"$want"*) ;;
+        *) echo "fail: Mode.visual_kind of $mode has no: $want"; fail=1 ;;
+      esac
+    done
+    case $body in
+      *"mode == VISUAL"*) echo "fail: Mode.visual_kind of $mode still compares with ==, the workaround of the pitfall gone at $NEW_SHORT"; fail=1 ;;
+    esac
+  fi
+  if grep -q -F -- 'folds `when VISUAL` to false' "$mode" 2> /dev/null; then
+    echo "fail: $mode still says Spinel folds when VISUAL to false"
+    fail=1
+  fi
+  line=$(note_line 'a `when CONST` whose bare name')
+  case $line in
+    "") echo "fail: docs/spinel-notes.md holds no note with: a \`when CONST\` whose bare name"; fail=1 ;;
+    *"which rewrites this note"*) echo "fail: the note of the when CONST pitfall still says the removal will rewrite it"; fail=1 ;;
+    *'`Mode.visual_kind` is a `case`'*) ;;
+    *) echo "fail: the note of the when CONST pitfall does not say: \`Mode.visual_kind\` is a \`case\`"; fail=1 ;;
+  esac
+  entries=docs/backlog/docs/spinel-notes.md.md
+  if ! grep -q -x -F -- '## Spinel f34005bf miscompiles versioned entries' "$entries" 2> /dev/null; then
+    echo "fail: $entries has no entry titled: Spinel f34005bf miscompiles versioned entries"
+    fail=1
+  fi
+  if grep -q -E 'case constants|visual_kind' "$entries" 2> /dev/null; then
+    echo "fail: $entries still names the case constants or visual_kind of the half that is gone"
+    fail=1
+  fi
+}
+
+# group_program_job_slot: the design of the change (spinel-bump-four) holds,
+# under "## The slot of a ProgramJob and an AsyncTask", the pin in full and
+# the finding of make widen-origins and make build at the pin: a line
+# "- Slot:" naming the slot where a ProgramJob and an AsyncTask meet, its
+# file and line, and "two kinds meet", or a line "- Not widened:" saying that
+# the pin no longer widens it, naming the pin, both commands, and "two kinds
+# meet"; and one or more lines "- Printed:" with the lines the guard printed
+# there, each file and line of them one the tree holds.
+group_program_job_slot() {
+  design=$(change_design)
+  if [ -z "$design" ]; then
+    echo "fail: no design.md for the change spinel-bump-four"
+    fail=1
+    return
+  fi
+  sec=$(design_section '## The slot of a ProgramJob and an AsyncTask')
+  if [ -z "$sec" ]; then
+    echo "fail: $design holds no section ## The slot of a ProgramJob and an AsyncTask"
+    fail=1
+    return
+  fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "- Pin: $NEW"; then
+    echo "fail: ## The slot of a ProgramJob and an AsyncTask has no line '- Pin: $NEW'"
+    fail=1
+  fi
+  slot=$(printf '%s\n' "$sec" | grep -F -- '- Slot: ' | head -1)
+  gone=$(printf '%s\n' "$sec" | grep -F -- '- Not widened: ' | head -1)
+  if [ -z "$slot" ] && [ -z "$gone" ]; then
+    echo "fail: ## The slot of a ProgramJob and an AsyncTask has neither a line '- Slot:' nor a line '- Not widened:'"
+    fail=1
+  fi
+  if [ -n "$slot" ]; then
+    for key in ProgramJob AsyncTask 'two kinds meet'; do
+      case $slot in
+        *"$key"*) ;;
+        *) echo "fail: the Slot line does not name: $key"; fail=1 ;;
+      esac
+    done
+    case $slot in
+      *carat/*.rb:[0-9]*) ;;
+      *) echo "fail: the Slot line gives no file and line of the slot (carat/FILE.rb:LINE)"; fail=1 ;;
+    esac
+  fi
+  if [ -n "$gone" ]; then
+    for key in ProgramJob AsyncTask 'two kinds meet' 'make widen-origins' 'make build' "$NEW_SHORT"; do
+      case $gone in
+        *"$key"*) ;;
+        *) echo "fail: the Not widened line does not name: $key"; fail=1 ;;
+      esac
+    done
+  fi
+  printed=$(printf '%s\n' "$sec" | grep -F -- '- Printed: ')
+  if [ -z "$printed" ]; then
+    echo "fail: ## The slot of a ProgramJob and an AsyncTask has no line '- Printed:' with the lines the guard printed"
+    fail=1
+  fi
+  printf '%s\n' "$printed" | grep -o 'carat/[A-Za-z0-9_/]*[.]rb:[0-9]*' | while IFS=: read -r file line; do
+    if [ ! -f "$file" ] || [ "$line" -gt "$(wc -l < "$file")" ]; then
+      echo "fail: the Printed line names $file:$line, which the tree does not hold"
+      echo bad > "$upwork/pjs_bad"
+    fi
+  done
+  if [ -f "$upwork/pjs_bad" ]; then
+    rm -f "$upwork/pjs_bad"
+    fail=1
+  fi
+}
+
+# group_support_probes: the design of the change (spinel-bump-four) holds,
 # under "## Support probes at the pin", the pin in full and one line for each
 # support the request names, which says it is confirmed, missing, or wrong at
 # the pin and names the probe and what it printed.
 group_support_probes() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -754,8 +919,17 @@ group_support_probes() {
     echo "fail: ## Support probes at the pin does not name the pin $NEW in full"
     fail=1
   fi
+  if ! printf '%s\n' "$sec" | grep -q -F -- "$OLD_SHORT"; then
+    echo "fail: ## Support probes at the pin does not compare the pin with $OLD_SHORT"
+    fail=1
+  fi
+  # The supports that landed after the old pin each name the Spinel commit
+  # that brought them, as a hexadecimal run of eight or more characters.
+  landed='Array#chunk|Array#slice_before|Array#slice_after|Process.waitall|Module#const_get with a path|Struct with Comparable|--embed-file'
   for key in 'Array#|' 'Array#&' 'Array#-' 'Array#join' 'Array#flatten!' 'Array#compact' \
-             'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?'; do
+             'Array#transpose' 'String#gsub with a hash' 'Kernel#sprintf' 'Integer.sqrt' 'const_defined?' \
+             'Array#chunk' 'Array#slice_before' 'Array#slice_after' 'Process.waitall' \
+             'Module#const_get with a path' 'Struct with Comparable' '--embed-file'; do
     line=$(printf '%s\n' "$sec" | grep -F -- "- \`$key\`" | head -1)
     case $line in
       "") echo "fail: ## Support probes at the pin has no line for the support: $key"; fail=1; continue ;;
@@ -772,10 +946,17 @@ group_support_probes() {
       *printed*) ;;
       *) echo "fail: the line of $key says nothing of what the probe printed"; fail=1 ;;
     esac
+    case "|$landed|" in
+      *"|$key|"*)
+        if ! printf '%s\n' "$line" | grep -q -E '[0-9a-f]{8,}'; then
+          echo "fail: the line of $key names no Spinel commit that brought it"
+          fail=1
+        fi ;;
+    esac
   done
 }
 
-# group_adopt_places: the design of the change (spinel-bump-three) holds,
+# group_adopt_places: the design of the change (spinel-bump-four) holds,
 # under "## Adoption judgments at the pin", the pin in full and one line for
 # each place the support could replace and each support with no place, which
 # says it is adopted, left, or none found, with its reason; the place the
@@ -785,7 +966,7 @@ group_support_probes() {
 group_adopt_places() {
   design=$(change_design)
   if [ -z "$design" ]; then
-    echo "fail: no design.md for the change spinel-bump-three"
+    echo "fail: no design.md for the change spinel-bump-four"
     fail=1
     return
   fi
@@ -802,7 +983,9 @@ group_adopt_places() {
   for key in 'BufferList#restore_recent' 'BufferWords' 'JsonRpcLanguageGateway' 'ListTree' \
              'Explorer::Tree#visible' 'VimPattern.escape' 'Json#write_escape' 'FileUri.uri_of' \
              'LinePainter#hex_digit' 'Keymap#group_key' 'GlobalCommand#listed' 'PrintCommandHandler' \
-             'flatten!' 'Integer.sqrt' 'const_defined?'; do
+             'flatten!' 'Integer.sqrt' 'const_defined?' \
+             'Array#chunk' 'Array#slice_before' 'Process.waitall' 'Module#const_get with a path' \
+             'Struct with Comparable' '--embed-file'; do
     line=$(printf '%s\n' "$sec" | grep -F -- "- \`$key" | head -1)
     case $line in
       "") echo "fail: ## Adoption judgments at the pin has no line for: $key"; fail=1; continue ;;
@@ -819,6 +1002,24 @@ group_adopt_places() {
   adopted=$(printf '%s\n' "$sec" | grep -F -- '- `Keymap#group_key`: adopted' | head -1)
   if [ -z "$adopted" ]; then
     echo "fail: ## Adoption judgments at the pin adopts no place: Keymap#group_key is the one the supports make plainly simpler"
+    fail=1
+  fi
+  # The place adopted at the old pin stays adopted, and its line says since
+  # which pin: a place adopted again would be a second line.
+  case $adopted in
+    "") ;;
+    *"$OLD_SHORT"*) ;;
+    *) echo "fail: the line of Keymap#group_key does not say it was adopted at $OLD_SHORT"; fail=1 ;;
+  esac
+  # A note or a lint message a supported method contradicts is rewritten:
+  # const_get with a name known only at run time compiles (a static dispatch
+  # over the program's constants), so neither may call it not compiled.
+  if grep -q -F -- 'or `const_get` with a runtime name.' docs/spinel-notes.md 2> /dev/null; then
+    echo "fail: docs/spinel-notes.md still lists const_get with a runtime name as unsupported, which compiles at the pin"
+    fail=1
+  fi
+  if grep -q -F -- 'runtime constant lookup is not compiled by Spinel' test/lint.rb 2> /dev/null; then
+    echo "fail: test/lint.rb still says a runtime constant lookup is not compiled by Spinel"
     fail=1
   fi
   keymap=carat/domain/keymap.rb
@@ -1275,7 +1476,7 @@ group_upstream_pin() {
   done
 }
 
-groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags workarounds support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
+groups=${*:-pin header generator gate newest alias-cc rounds timing facts open-notes pin-cites concurrency poly-slice baseline escape-rows recorded-pins live-pin sprint-tags program-job-slot workarounds when-const closed-notes support-probes adopt-places bench-signatures bench-cc pr-text pr-text-whole notes-clash upstream-cache upstream-regression upstream-sga upstream-handed upstream-miscompile upstream-seeds upstream-reachable upstream-pin}
 cites_marker=$(mktemp)
 upwork=$(mktemp -d)
 trap 'rm -rf "$cites_marker" "$upwork"' EXIT
@@ -1299,7 +1500,10 @@ for g in $groups; do
     recorded-pins) group_recorded_pins ;;
     live-pin) group_live_pin ;;
     sprint-tags) group_sprint_tags ;;
+    program-job-slot) group_program_job_slot ;;
     workarounds) group_workarounds ;;
+    when-const) group_when_const ;;
+    closed-notes) group_closed_notes ;;
     support-probes) group_support_probes ;;
     adopt-places) group_adopt_places ;;
     bench-signatures) group_bench_signatures ;;

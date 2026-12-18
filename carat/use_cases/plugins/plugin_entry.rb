@@ -45,16 +45,6 @@ module Carat
         self.filetypes = []
       end
 
-      # Gives the entry the host its plugin is activated with. The link is
-      # typed as the API's Host, the type each plugin's activate takes,
-      # and stored through this typed parameter: Spinel f34005bf writes a
-      # PluginLink into the Host member without the upcast (spinel-notes,
-      # Known miscompilations).
-      #: (PluginApi::Host) -> void
-      def attach(host)
-        self.link = host
-      end
-
       # Whether the plugin tokenizes the filetype.
       #: (String) -> bool
       def tokenizes?(filetype)

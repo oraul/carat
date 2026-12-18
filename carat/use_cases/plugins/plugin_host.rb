@@ -99,7 +99,7 @@ module Carat
       #: (PluginApi::Plugin) -> void
       def register(plugin)
         registered = @registry.register(plugin)
-        registered.attach(PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests))
+        registered.link = PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests)
         flush
       end
 

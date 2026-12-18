@@ -290,7 +290,7 @@ group_types_rbs() {
 # docs/spinel-notes.md, whose open notes cite them.
 group_spinel_moved() {
   f=docs/backlog/docs/spinel-notes.md.md
-  moved "spinel-moved" "$f" "Spinel f34005bf miscompiles versioned entries and case constants"
+  moved "spinel-moved" "$f" "Spinel f34005bf miscompiles versioned entries"
   moved "spinel-moved" "$f" "Spinel loses the types of an array destructured inside a method"
   moved "spinel-moved" "$f" "Spinel answers a method's argument for some string returns"
 }

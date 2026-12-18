@@ -43,8 +43,8 @@ bullet() {
 
 # check_entry CODE: the entry has its heading once, the fields of every entry
 # of the file, a reproducer, the probe that runs it (its group, its ratio at
-# 22c7b3d3, the pin of the bump, and the band the ratio must stay in), its figures
-# at d6d4a5f0 and at 22c7b3d3, and what carat gains.
+# 26bc71e3, the pin of the bump, and the band the ratio must stay in), its figures
+# at d6d4a5f0, at 22c7b3d3, and at 26bc71e3, and what carat gains.
 check_entry() {
   code=$1
   text=$(entry "$code")
@@ -54,11 +54,11 @@ check_entry() {
   for label in From Source Where 'Accepted when' Entry; do
     same "($code) the entry has the bullet $label" 1 "$(count "$text" "^- $label: .{20,}")"
   done
-  for label in Reproducer 'Figures at d6d4a5f0' 'Figures at 22c7b3d3' Gain; do
+  for label in Reproducer 'Figures at d6d4a5f0' 'Figures at 22c7b3d3' 'Figures at 26bc71e3' Gain; do
     same "($code) the entry has the bullet $label" 1 "$(count "$text" "^- $label: .{40,}")"
   done
   probe=$(bullet "$text" Probe)
-  same "($code) the Probe bullet names its group, its ratio, and its band" 1 "$(printf '%s\n' "$probe" | grep -c -E '^group upstream-[a-z]+ of tools/spinel_pin_test[.]sh, ratio [0-9][0-9.]* at 22c7b3d3 [(]band [0-9][0-9.]* to [0-9][0-9.]*[)]')"
+  same "($code) the Probe bullet names its group, its ratio, and its band" 1 "$(printf '%s\n' "$probe" | grep -c -E '^group upstream-[a-z]+ of tools/spinel_pin_test[.]sh, ratio [0-9][0-9.]* at 26bc71e3 [(]band [0-9][0-9.]* to [0-9][0-9.]*[)]')"
   same "($code) the figures say seconds" 1 "$(count "$(bullet "$text" 'Figures at d6d4a5f0')" '[0-9] s')"
 }
 
@@ -117,7 +117,7 @@ group_probes() {
   done < "$work/pairs"
   # a band the measured ratio cannot be in fails the group, whatever Spinel does
   if command -v spinel > /dev/null 2>&1 && command -v spin > /dev/null 2>&1; then
-    sed 's/ratio [0-9.]* at 22c7b3d3 (band [0-9.]* to [0-9.]*)/ratio 50 at 22c7b3d3 (band 40 to 60)/' "$DEFERRED" > "$work/band.md"
+    sed 's/ratio [0-9.]* at 26bc71e3 (band [0-9.]* to [0-9.]*)/ratio 50 at 26bc71e3 (band 40 to 60)/' "$DEFERRED" > "$work/band.md"
     out=$(cd "$repo" && UPSTREAM_DEFERRED="$work/band.md" sh "$pin" upstream-cache 2>&1)
     same "upstream-cache fails outside its band" 1 "$?"
     same "upstream-cache names the band" 1 "$(printf '%s\n' "$out" | grep -c -F -- 'outside the band 40 to 60')"
@@ -137,7 +137,7 @@ group_patches() {
     check_entry "$code"
     text=$(entry "$code")
     same "($code) the entry has the figures at 3f2edb3f" 1 "$(count "$text" '^- Figures at 3f2edb3f: .{40,}')"
-    same "($code) the entry names its sites at both pins" 1 "$([ "$(count "$text" '^- Site: src/[a-z_]+[.]c:[0-9]+ at 22c7b3d3 holds `[^`]+`, at d6d4a5f0 src/[a-z_]+[.]c:[0-9]+, at 3f2edb3f src/[a-z_]+[.]c:[0-9]+: .{10,}')" -ge 1 ] && echo 1 || echo 0)"
+    same "($code) the entry names its sites at both pins" 1 "$([ "$(count "$text" '^- Site: src/[a-z_]+[.]c:[0-9]+ at 26bc71e3 holds `[^`]+`, at 22c7b3d3 src/[a-z_]+[.]c:[0-9]+, at 3f2edb3f src/[a-z_]+[.]c:[0-9]+: .{10,}')" -ge 1 ] && echo 1 || echo 0)"
     same "($code) the gain says seconds" 1 "$(count "$(bullet "$text" Gain)" '[0-9] s')"
     for word in "$@"; do
       same "($code) the entry names $word" 1 "$([ "$(count "$text" "$word")" -ge 1 ] && echo 1 || echo 0)"

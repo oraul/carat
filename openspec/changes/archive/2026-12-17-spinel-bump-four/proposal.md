@@ -7,3 +7,9 @@ On 2026-12-17 the user asked: "Put in the queue to be done after this two tasks 
 ## What Changes
 
 The plan is `openspec/changes/spinel-bump-four/plan.md`, 5 tasks, delivered on branch chore/spinel-bump-four on the recipe of spinel-bump-three: the gate and the pin at the newest commit of Spinel's default branch (with the regenerated header and the pin test moved), the notes and the concurrency facts rechecked, the workarounds the new pin no longer needs dropped, and the new Spinel support adopted where it makes carat's code simpler. The slot of task 5, where a ProgramJob and an AsyncTask meet, is fixed test first inside task 1 right after the pin moves. It changes no editor behavior, so `.openspec.yaml` holds `skip_specs: true`. No budget, ratio, cap, or guard is raised, and nothing is sent to Spinel.
+
+## Docs that stay
+
+- CLAUDE.md: unchanged, the only process file changed is the SPINEL_REF line of the Makefile, a pin value, and no rule, command or step of CLAUDE.md moves.
+- docs/conventions.md: unchanged, no command, target or convention changes with the pin.
+- docs/workflow.md: unchanged, no workflow step changes with the pin.

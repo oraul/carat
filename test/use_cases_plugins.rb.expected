@@ -122,4 +122,5 @@ ok   A disabled plugin lists no buffers: its list_buffers and recent_files are r
 ok   The listed file buffers: a.txt and b.txt in list order, the unnamed and the scratch buffer left out
 ok   recent_files answers the files most recent first through the host, b.txt kept after :bd, as in Recent files most recent first
 ok   the completion port's base raises, and no private submit_job hands a task to the port as its base
-use_cases_plugins: 124 passed, 0 failed
+ok   the plugin entry has no attach: its link is written through link=
+use_cases_plugins: 125 passed, 0 failed

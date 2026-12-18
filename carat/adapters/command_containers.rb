@@ -47,16 +47,6 @@ module Carat
         @read = false
       end
 
-      private
-
-      # Hands the task to the async port as its base type.
-      #: (Domain::AsyncTask) -> Integer
-      def submit(task)
-        @tasks.submit(task)
-      end
-
-      public
-
       #: (Domain::ContainerListener) -> Integer
       def list(listener)
         argv = tool_words(listener)
@@ -66,7 +56,7 @@ module Carat
         argv << "--no-trunc"
         argv << "--format"
         argv << LIST_FORMAT
-        submit(ContainerListing.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv))
+        @tasks.submit(ContainerListing.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv))
       end
 
       #: (String, Domain::ContainerListener) -> Integer
@@ -93,7 +83,7 @@ module Carat
         argv << "--follow"
         argv << "--"
         argv << id
-        submit(UseCases::ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv, environment: {}))
+        @tasks.submit(UseCases::ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv, environment: {}))
       end
 
       private
@@ -110,7 +100,7 @@ module Carat
         argv << "--"
         argv << id
         outcome = ContainerOutcome.new(listener: listener, tool: tool)
-        submit(UseCases::ProgramJob.new(processes: @processes, tasks: @tasks, listener: outcome, argv: argv, environment: {}))
+        @tasks.submit(UseCases::ProgramJob.new(processes: @processes, tasks: @tasks, listener: outcome, argv: argv, environment: {}))
       end
 
       # The words of the tool to run, a new array to add the verb to: the

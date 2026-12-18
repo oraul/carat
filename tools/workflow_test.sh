@@ -3640,7 +3640,7 @@ group_plan_deferred_move() {
   # PIN is the line of the From line of the 30th entry (the row below says so):
   # a line added inside the first 30 entries moves it, a line the planner
   # appends after them does not.
-  pin=413
+  pin=420
   # The planner appends entries to the end, so the pins read the first PIN lines, the 30 entries the move carried, up to the From line of the 30th.
   expect "plan-deferred-move: its first $pin lines hold its 30 entries" 0 '^30$' sh -c 'head -n "$2" "$1" | grep -c "^## "' _ "$d" "$pin"
   expect "plan-deferred-move: its entry headings are unchanged" 0 '^a2e1e30957a99ee0d7ada8a67e52c699$' sh -c 'head -n "$2" "$1" | grep "^## " | md5sum | cut -d" " -f1' _ "$d" "$pin"
@@ -4003,8 +4003,9 @@ group_plans_into_oneshot() {
 # queue_pins: the line count of a queue at main 33cf1625, the numbers of its lines
 # that cited a sprint file, and the md5 of its other lines (read from 33cf1625 when
 # taken; CI's checkout of two commits may hold no such commit). The file at main
-# 79412b66 holds one bullet more (tools-test-speed's planning, #419); queue_untouched
-# reads the file without it, so the pin of docs/queue-feature.md stays the 33cf1625 one.
+# 79412b66 holds two bullets more (tools-test-speed's planning, #419, and
+# spinel-bump-four's, #432); queue_untouched reads the file without them, so the pin
+# of docs/queue-feature.md stays the 33cf1625 one.
 queue_pins() {
   case $1 in
     queue-feature.md) echo '40|7 13 14 15 16 25 26 27 28 29 33 34 35 36 37 38|80ae60b696a7244acaa54446189f7a1e' ;;
@@ -4018,8 +4019,9 @@ queue_untouched() {
   skip=${rest%%|*}
   sum=${rest#*|}
   # Lines a later plan appended to the queue after the pinned ones (main's "Tools test speed"
-  # line, planned after 33cf1625) are not part of the pin: the file is read without them.
-  body=$(grep -v -E '^- Tools test speed [(]T2 user request' "$root/docs/$1"; true)
+  # line, planned after 33cf1625, and its "Spinel bump four" line, planned in #432) are not
+  # part of the pin: the file is read without them.
+  body=$(grep -v -E '^- (Tools test speed|Spinel bump four) [(]T2 user request' "$root/docs/$1"; true)
   n=$(printf '%s\n' "$body" | awk 'END { print NR }')
   got=$(printf '%s\n' "$body" | awk -v skip="$skip" 'BEGIN { k = split(skip, a, " "); for (i = 1; i <= k; i++) s[a[i]] = 1 } !(NR in s)' | md5sum | cut -d" " -f1)
   if [ "$n" = "$lines" ] && [ "$got" = "$sum" ]; then echo "same 0"; else echo "differs 1"; fi
@@ -4046,11 +4048,12 @@ group_plans_into_queue_feature() {
   queue_group queue-feature.md 6976 features deferred mermaid-diagrams backlog-sweep-two backlog-sweep-four backlog-sweep-five backlog-sweep-seven glass-warm-motion backlog-sweep-eight containers-log-view containers-log-grep spinel-bump-three
 }
 
-# The pin of docs/queue-feature.md counts the file at main 79412b66 less the line
-# queue_untouched drops, the Tools test speed bullet main's own fix filters out: 40 lines.
+# The pin of docs/queue-feature.md counts the file at main 79412b66 less the lines
+# queue_untouched drops, the Tools test speed and Spinel bump four bullets: 40 lines.
 group_plans_into_queue_pin() {
-  expect "plans-into-queue-pin: the pin of the feature queue is the file at main 79412b66 less its Tools test speed bullet, 40 lines" 0 '^40$' queue_pin_lines queue-feature.md
-  expect "plans-into-queue-pin: the feature queue read without that bullet keeps the pin" 0 '^same 0$' queue_untouched queue-feature.md
+  expect "plans-into-queue-pin: the pin of the feature queue is the file at main 79412b66 less its Tools test speed and Spinel bump four bullets, 40 lines" 0 '^40$' queue_pin_lines queue-feature.md
+  expect "plans-into-queue-pin: the feature queue read without its Tools test speed and Spinel bump four bullets keeps the pin" 0 '^same 0$' queue_untouched queue-feature.md
+  expect "plans-into-queue-pin: the comments and the names say both dropped bullets" 0 '^ok$' sh -c 'f="$1/workflow_test.sh"; a=$(awk "/^# The pin of docs\/queue-feature[.]md/,/^}/" "$f" | grep -c "Spinel bump ""four"); b=$(awk "/^# queue_pins:/,/^queue_pins[(][)]/" "$f" | grep -c "spinel-bump-""four"); test "$a" = 3 && test "$b" = 1 && echo ok' _ "$here"
 }
 
 group_plans_into_queue_backlog() {

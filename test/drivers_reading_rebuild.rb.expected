@@ -8,4 +8,5 @@ ok   after the pause the view is rebuilt at the new width
 ok   the rebuild is midway
 ok   leaving the view cancels it
 ok   and nothing is applied
-drivers_reading_rebuild: 10 passed, 0 failed
+ok   no private submit hands the task to the port as its base
+drivers_reading_rebuild: 11 passed, 0 failed

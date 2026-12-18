@@ -47,7 +47,7 @@ module LintTest
     ["define_method", "define_method under a runtime condition is refused by Spinel"],
     ["instance_variable_get", "computed ivar access is not compiled by Spinel"],
     ["instance_variable_set", "computed ivar access is not compiled by Spinel"],
-    ["const_get", "runtime constant lookup is not compiled by Spinel"],
+    ["const_get", "const_get answers a boxed value of any constant; carat keeps its values typed"],
     ["IO.popen", "IO.popen is refused by Spinel; use Process.spawn with IO.pipe"],
     ["require \"json\"", "use Carat::Json, Spinel bundles no json library"],
     ["require 'json'", "use Carat::Json, Spinel bundles no json library"],

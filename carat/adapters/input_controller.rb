@@ -234,19 +234,11 @@ module Carat
         if current.nil? || current.done
           current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, completion_request: @completion_request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
           @idle = current
-          @idle_id = submit(current)
+          @idle_id = @tasks.submit(current)
           @tasks.tick(0.0)
           changed = @tasks.take_applied
         end
         take_idle || changed
-      end
-
-      # Hands the job to the port as the base type: the port's entry takes the
-      # class of its call's argument (docs/spinel-notes.md), and a double or
-      # another caller passes another subclass.
-      #: (Domain::AsyncTask) -> Integer
-      def submit(job)
-        @tasks.submit(job)
       end
 
       # Whether the idle task's slices changed the state since the last call.

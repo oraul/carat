@@ -229,13 +229,7 @@ module Carat
           return 0
         end
         @calls << (id.empty? ? verb : "#{verb} #{id}")
-        submit(FakeContainerCall.new(containers: self, verb: verb, id: id, listener: listener))
-      end
-
-      # Hands the call to the async port, as its base type.
-      #: (Domain::AsyncTask) -> Integer
-      def submit(task)
-        @tasks.submit(task)
+        @tasks.submit(FakeContainerCall.new(containers: self, verb: verb, id: id, listener: listener))
       end
 
       #: () -> FakeContainerCall # the element reader of a pinned list
