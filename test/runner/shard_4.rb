@@ -71,6 +71,7 @@ require_relative "../editor_containers_log_filter_alloc"
 require_relative "../editor_containers_log_filter_dock"
 require_relative "../editor_containers_log_head"
 require_relative "../editor_containers_log_marks"
+require_relative "../editor_containers_log_open_dock"
 require_relative "../editor_containers_log_prompt_count"
 require_relative "../editor_containers_log_split"
 require_relative "../editor_containers_port"
@@ -200,6 +201,7 @@ module RunnerShard4
     when "editor_containers_log_filter_dock" then EditorContainersLogFilterDockTest.main
     when "editor_containers_log_head" then EditorContainersLogHeadTest.main
     when "editor_containers_log_marks" then EditorContainersLogMarksTest.main
+    when "editor_containers_log_open_dock" then EditorContainersLogOpenDockTest.main
     when "editor_containers_log_prompt_count" then EditorContainersLogPromptCountTest.main
     when "editor_containers_log_split" then EditorContainersLogSplitTest.main
     when "editor_containers_port" then EditorContainersPortTest.main

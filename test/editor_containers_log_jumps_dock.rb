@@ -87,7 +87,7 @@ module EditorContainersLogJumpsDockTest
     [[24, 80], [36, 120], [48, 160]].each do |size|
       h = opened(size[0].to_i, size[1].to_i)
       row = h.row(1)
-      t.assert_equal([true, true], [row.include?("& filter  / search  ]e error  ? keys"), row.rstrip.length == size[1].to_i - 1], "the head row's keys name ]e error at #{size[1]} columns")
+      t.assert_equal([true, true], [row.include?("& filter  / search  ]e error  ⏎ open  ? keys"), row.rstrip.length == size[1].to_i - 1], "the head row's keys name ]e error at #{size[1]} columns")
     end
 
     t.finish
