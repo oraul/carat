@@ -104,8 +104,10 @@ module EditorKeyHintsWindowTest
         end
         r += 1
       end
-      out += "," unless out.empty?
-      out += (3 + c * slot + least).to_s
+      unless least == 9999
+        out += "," unless out.empty?
+        out += (3 + c * slot + least).to_s
+      end
       c += 1
     end
     out
@@ -186,15 +188,15 @@ module EditorKeyHintsWindowTest
     check(t, "the panel at 80x24", "panel", 24, 80, "containers|Esc close|17-21|╰╯|3,28,53|true|8")
     check(t, "the panel at 120x36", "panel", 36, 120, "containers|Esc close|30-33|╰╯|3,32,61,90|true|8")
     check(t, "the panel at 160x48", "panel", 48, 160, "containers|Esc close|42-45|╰╯|3,42,81,120|true|8")
-    check(t, "the log tab at 80x24", "logs", 24, 80, "shop-api-1|Esc close|17-21|╰╯|3,28,53|true|8")
-    check(t, "the log tab at 120x36", "logs", 36, 120, "shop-api-1|Esc close|30-33|╰╯|3,32,61,90|true|8")
-    check(t, "the log tab at 160x48", "logs", 48, 160, "shop-api-1|Esc close|42-45|╰╯|3,42,81,120|true|8")
+    check(t, "the log tab at 80x24", "logs", 24, 80, "shop-api-1|Esc close|17-21|╰╯|3,28,53|true|9")
+    check(t, "the log tab at 120x36", "logs", 36, 120, "shop-api-1|Esc close|29-33|╰╯|3,32,61|true|9")
+    check(t, "the log tab at 160x48", "logs", 48, 160, "shop-api-1|Esc close|41-45|╰╯|3,42,81|true|9")
 
     # The dock has no back in its border, and its top border carries the
     # surface's name on the left.
     h = opened(36, 120, "logs")
     h.type(" ?")
-    t.assert_equal(true, h.row(30).include?("╭ shop-api-1 "), "the top border names the log tab")
+    t.assert_equal(true, h.row(top_row(h, 36)).include?("╭ shop-api-1 "), "the top border names the log tab")
     t.assert_equal(false, h.row(33).include?("back"), "the bottom border has no back at the root")
 
     # The next key closes the dock and runs: G goes to the last row of the

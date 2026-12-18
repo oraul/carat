@@ -130,7 +130,7 @@ module EditorKeyHintsPanelTest
     # Scenario "The log tab's keys show in the dock": `?` over the log tab
     # opens the dock titled with the container's name, with the log keys and
     # their labels.
-    logs = "G Follow,/ Search,n Next match,N Previous match,^D Page down,^U Page up,q Close,& Filter"
+    logs = "G Follow,/ Search,n Next match,N Previous match,^D Page down,^U Page up,q Close,& Filter,<Esc> Clear"
     [[24, 80], [36, 120], [48, 160]].each do |size|
       h = opened(size[0].to_i, size[1].to_i, "logs")
       h.type("?")

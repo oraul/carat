@@ -1,0 +1,15 @@
+ok   the filter shows the 11 lines with the cursor on the third
+ok   escape shows the whole log with the cursor on the same line
+ok   the highlight and the readout are gone
+ok   the keys name the filter again
+ok   a search shows its matches
+ok   escape hides the matches of a search
+ok   ? opens the dock
+ok   the first escape closes the dock and keeps the filter
+ok   the next escape clears the filter
+ok   & reopens the prompt with the text of the filter
+ok   escape in the prompt keeps the filter
+ok   an empty text with no token clears the filter
+ok   an empty text takes the token under the cursor as the filter
+ok   escape in a file leaves the mode
+editor_containers_log_clear: 14 passed, 0 failed
