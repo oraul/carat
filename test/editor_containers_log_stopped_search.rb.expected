@@ -1,0 +1,4 @@
+ok   a filter taken is the last search
+ok   a text the budget stopped leaves the shown filter the last search
+ok   a text the budget stopped over no filter shows no search
+editor_containers_log_stopped_search: 3 passed, 0 failed

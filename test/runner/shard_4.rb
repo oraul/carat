@@ -77,6 +77,7 @@ require_relative "../editor_containers_log_open_dock"
 require_relative "../editor_containers_log_prompt_count"
 require_relative "../editor_containers_log_restart"
 require_relative "../editor_containers_log_split"
+require_relative "../editor_containers_log_stopped_search"
 require_relative "../editor_containers_port"
 require_relative "../editor_cut_git"
 require_relative "../editor_ex_marks"
@@ -210,6 +211,7 @@ module RunnerShard4
     when "editor_containers_log_prompt_count" then EditorContainersLogPromptCountTest.main
     when "editor_containers_log_restart" then EditorContainersLogRestartTest.main
     when "editor_containers_log_split" then EditorContainersLogSplitTest.main
+    when "editor_containers_log_stopped_search" then EditorContainersLogStoppedSearchTest.main
     when "editor_containers_port" then EditorContainersPortTest.main
     when "editor_cut_git" then EditorCutGitTest.main
     when "editor_ex_marks" then EditorExMarksTest.main

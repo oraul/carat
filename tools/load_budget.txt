@@ -151,6 +151,7 @@ test/editor_containers_log_prompt_wrapped.rb 421
 test/editor_containers_log_readout.rb 421
 test/editor_containers_log_refollow.rb 421
 test/editor_containers_log_restart.rb 421
+test/editor_containers_log_stopped_search.rb 419
 test/editor_containers_log_tally.rb 480
 test/editor_containers_log_titles.rb 480
 test/editor_containers_log_token.rb 421
