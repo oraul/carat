@@ -1,0 +1,28 @@
+ok   the cursor starts on the first row
+ok   ]e lands on the first row of the first error
+ok   ]e lands on the first row of the next error, past the trace and the INFO line
+ok   ]e at the last error says no more errors and stays
+ok   [w lands on the WARN line
+ok   [e lands on the first error
+ok   [e at the first error says no more errors and stays
+ok   ]w lands on the WARN line
+ok   ]w at the last warning says no more warnings and stays
+ok   [w at the first warning says no more warnings and stays
+ok   the cursor is inside the error record
+ok   [e from inside the first record has no error before it
+ok   ]e from inside a trace lands on the next error
+ok   2]e lands on the second error
+ok   a count past the last error lands on it and says nothing
+ok   2[e from the last error lands on the first
+ok   G follows
+ok   [w pauses the follow
+ok   the filter shows the first error and hides the second
+ok   ]e inside the filter does not reach a hidden error
+ok   ]w inside the filter does not reach a hidden warning
+ok   [e inside the filter does not reach a hidden error
+ok   ]e in a file moves nothing
+ok   ]e twice lands on the second error at 120 columns
+ok   [e lands on the first error at 120 columns
+ok   ]e twice lands on the second error at 160 columns
+ok   [e lands on the first error at 160 columns
+editor_containers_log_jumps: 27 passed, 0 failed
