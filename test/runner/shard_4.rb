@@ -32,6 +32,7 @@ require_relative "../domain_filetype"
 require_relative "../domain_global"
 require_relative "../domain_keymap_leader"
 require_relative "../domain_log_records"
+require_relative "../domain_log_records_continued"
 require_relative "../domain_markdown_text"
 require_relative "../domain_options_config"
 require_relative "../domain_rc_parser"
@@ -163,6 +164,7 @@ module RunnerShard4
     when "domain_global" then DomainGlobalTest.main
     when "domain_keymap_leader" then DomainKeymapLeaderTest.main
     when "domain_log_records" then DomainLogRecordsTest.main
+    when "domain_log_records_continued" then DomainLogRecordsContinuedTest.main
     when "domain_markdown_text" then DomainMarkdownTextTest.main
     when "domain_options_config" then DomainOptionsConfigTest.main
     when "domain_rc_parser" then DomainRcParserTest.main

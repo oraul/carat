@@ -1,0 +1,8 @@
+ok   a line that matches after its head was planned hidden shows the record whole
+ok   a line that does not match after its head was planned shown stays in the record
+ok   a record whose lines never match stays hidden whole
+ok   the record shows whole and the records after it are decided on their own
+ok   a record that matched is not scanned again for the lines that came after it
+ok   the head is not scanned again, the new line is scanned once
+ok   a new line the budget cannot pay for stops the plan
+domain_log_records_continued: 7 passed, 0 failed
