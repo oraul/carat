@@ -7,6 +7,7 @@ require_relative "../domain/line_cache"
 require_relative "../domain/buffer_list"
 require_relative "../domain/float_layer"
 require_relative "../domain/layout"
+require_relative "../domain/container_listener"
 
 module Carat
   module UseCases
@@ -21,8 +22,10 @@ module Carat
     # (TabPage#winbar?), each file window gives its first row to its
     # winbar; a window showing a reading view gives its first two rows to
     # its winbar and a blank row under it unless the mode is never. Each window scrolls vertically to keep its cursor
-    # row visible with scrolloff (at most 2 rows in a reading view) and
-    # horizontally to keep the display
+    # row visible with scrolloff (at most 2 rows in a reading view, and
+    # none in a log view, which keeps its rows still while lines arrive:
+    # Window#scroll_to_log_row, and none in a panel with a head row, whose
+    # paging keys move half its rows) and horizontally to keep the display
     # column of its cursor visible, read from the shared line cache. The
     # floats of the tab page are then placed over the rows above the
     # message row, from the editor's top-left cell or the cursor cell of
@@ -44,11 +47,13 @@ module Carat
 
       # @rbs @cache: Domain::LineCache
       # @rbs @buffers: Domain::BufferList
+      # @rbs @logs: Domain::ContainerListener::LogViews
 
-      #: (cache: Domain::LineCache, buffers: Domain::BufferList) -> void
-      def initialize(cache:, buffers:)
+      #: (cache: Domain::LineCache, buffers: Domain::BufferList, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(cache:, buffers:, logs:)
         @cache = cache
         @buffers = buffers
+        @logs = logs
       end
 
       #: (Domain::EditorState) -> void
@@ -65,6 +70,7 @@ module Carat
         layout.arrange(tabline, 0, area, cols)
         reserve_headers(state.tab, tabline == 1)
         reserve_winbars(layout, state.tab.winbar?(options.breadcrumbs), options.breadcrumbs != "never")
+        reserve_log_heads(layout)
         id = 0
         typing = state.mode == Domain::Mode::INSERT || state.mode == Domain::Mode::REPLACE
         while id < layout.node_count
@@ -88,14 +94,15 @@ module Carat
       # Gives each shown slot window's first row to its header, as
       # Slot#headed? decides with tab_row, whether the tab row shows: the
       # window starts a row lower, a row shorter, when it has two rows or
-      # more.
+      # more. A window showing a log has the head row of the log in its
+      # place (reserve_log_heads).
       #: (Domain::TabPage, bool) -> void
       def reserve_headers(tab, tab_row)
         layout = tab.layout
         i = 0
         while i < Domain::TabPage::SLOT_COUNT
           slot = tab.slot_at(i)
-          if slot.shown?(layout) && slot.headed?(tab_row)
+          if slot.shown?(layout) && slot.headed?(tab_row) && !slot.view_window.buffer.logged
             window = slot.view_window
             if window.height > 1
               window.row = window.row + 1
@@ -133,6 +140,27 @@ module Carat
               window.height = window.height - taken
             end
             window.winbar = marked
+          end
+          id += 1
+        end
+      end
+
+      # Gives the first row of each window showing a log (Buffer#logged) of
+      # two rows or more to its head row, as the header of a slot would
+      # take it, and marks the window (Window#headed) for the presenter.
+      # Every other leaf is unmarked.
+      #: (Domain::Layout) -> void
+      def reserve_log_heads(layout)
+        id = 0
+        while id < layout.node_count
+          if layout.node(id).leaf?
+            window = layout.window_at(id)
+            marked = window.buffer.logged && window.height > 1
+            if marked
+              window.row = window.row + 1
+              window.height = window.height - 1
+            end
+            window.headed = marked
           end
           id += 1
         end
@@ -180,11 +208,16 @@ module Carat
       def scroll(window, options, tabstop)
         buffer = window.buffer
         cursor = window.cursor
-        text_width = window.width - window.gutter_width(options)
-        text_width = 1 if text_width < 1
+        text_width = window.text_width(options)
         off = options.scrolloff
         off = READING_SCROLLOFF if buffer.reading? && off > READING_SCROLLOFF
-        window.scroll_to_row(cursor.row, buffer.line_count, off)
+        off = 0 if buffer.paneled
+        if buffer.logged
+          @logs.head_of(buffer.id).settle(cursor.row >= buffer.line_count - 1)
+          window.scroll_to_log_row(cursor.row, buffer.line_count)
+        else
+          window.scroll_to_row(cursor.row, buffer.line_count, off)
+        end
         dcol = @cache.fetch(buffer.line(cursor.row), tabstop).col(cursor.col)
         window.scroll_to_col(dcol, text_width)
       end

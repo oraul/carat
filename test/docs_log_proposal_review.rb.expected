@@ -1,0 +1,4 @@
+ok   the unchanged list still names the compatibility doc
+ok   the unchanged list does not name docs/architecture.md
+ok   the impact section names docs/architecture.md
+docs_log_proposal_review: 3 passed, 0 failed

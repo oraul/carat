@@ -36,7 +36,13 @@ module Carat
     # the editor above the status bar, with
     # `⌫ back  Esc close` in its bottom border. A hints float already
     # shown is closed first through HideKeyHints, which also closes it on
-    # the next key.
+    # the next key. The same dock opens through call with own set
+    # (hints.window) over the root of the focused buffer's own keymap in
+    # normal mode, titled with the buffer's title and with `Esc close` in its
+    # border, listing the first key of each action and none for hints.window
+    # itself; a buffer with no keymap of its own opens none and call returns
+    # the message that says so, "" in every other case. In a container's log
+    # buffer the keys carry the labels of LOG_LABELS (Follow, Search, Close).
     class ShowKeyHints
       Z = 950
       GAP = 2
@@ -46,7 +52,12 @@ module Carat
       MIN_COLUMN = 16
       UNNAMED = "group"
       FOOTER = "⌫ back  Esc close"
-      private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER
+      WINDOW_FOOTER = "Esc close"
+      WINDOW_ACTION = "hints.window"
+      NO_KEYS = "No keys of its own here"
+      LOG_ACTIONS = ["cursor.buffer_end", "search.forward", "search.next", "search.previous", "scroll.half_page_down", "scroll.half_page_up", "buffer.delete"]
+      LOG_LABELS = ["Follow", "Search", "Next match", "Previous match", "Page down", "Page up", "Close"]
+      private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER, :WINDOW_FOOTER, :WINDOW_ACTION, :NO_KEYS, :LOG_ACTIONS, :LOG_LABELS
 
       # @rbs @keymap: Domain::Keymap
       # @rbs @input: Domain::InputState
@@ -67,15 +78,16 @@ module Carat
         @hide_key_hints = hide_key_hints
       end
 
-      #: (Domain::EditorState) -> void
-      def call(state)
+      #: (Domain::EditorState, bool) -> String
+      def call(state, own)
         @hide_key_hints.call(state)
+        return own_keys(state) if own
         mode = state.mode
-        return unless Domain::Mode.grammar?(mode)
+        return "" unless Domain::Mode.grammar?(mode)
         keys = @input.pending_keys
-        return if keys.empty?
+        return "" if keys.empty?
         node = @keymap.node_at(mode, keys)
-        return if node.leaf?
+        return "" if node.leaf?
         marks = Array.new(0, 0)
         texts = []
         labels = []
@@ -84,9 +96,31 @@ module Carat
         group = @keymap.group_of(mode, keys)
         name = "#{name} #{group}" unless group.empty?
         open(state, name, texts, labels, marks)
+        ""
       end
 
       private
+
+      # Opens the dock over the root of the focused buffer's own keymap in
+      # normal mode, titled with the buffer's title, and returns "" or, for
+      # a buffer with no keys of its own, the message that says so.
+      #: (Domain::EditorState) -> String
+      def own_keys(state)
+        local = state.buffer.keymap
+        return NO_KEYS if local.nil?
+        none = Array.new(0, 0)
+        node = local.node_at(Domain::Mode::NORMAL, none)
+        return NO_KEYS if node.leaf?
+        marks = Array.new(0, 0)
+        texts = []
+        labels = []
+        own_entries(local, node, texts, labels, marks, state.buffer.logged)
+        open(state, state.buffer.title, texts, labels, marks)
+        floats = state.tab.floats
+        at = floats.index_of(@hints.float_id)
+        floats.at(at).footer = String.new(WINDOW_FOOTER) if at >= 0
+        ""
+      end
 
       # The key as the screen draws it and the meaning of each child of
       # the node the keys lead to, in the order bound, into texts and
@@ -103,6 +137,43 @@ module Carat
           marks << (child.leaf? ? 0 : 1)
           i += 1
         end
+      end
+
+      # Like entries over the root of a buffer's own keymap, a key whose
+      # action an earlier key of the node already binds, and the key of
+      # hints.window, left out.
+      #: (Domain::Keymap, Domain::KeymapNode, Array[String], Array[String], Array[Integer], bool) -> void
+      def own_entries(local, node, texts, labels, marks, logs)
+        children = node.child_keys
+        seen = Array.new(0, "")
+        none = Array.new(0, 0)
+        i = 0
+        while i < children.length
+          code = children[i].to_i
+          child = node.child_named(children[i])
+          name = child.leaf? ? child.value.to_s : ""
+          unless !name.empty? && (name == WINDOW_ACTION || seen.include?(name))
+            texts << key_text(code)
+            label = meaning(child, local.group_of(Domain::Mode::NORMAL, none + [code]))
+            label = log_label(name, label) if logs
+            labels << label
+            marks << (child.leaf? ? 0 : 1)
+          end
+          seen << name unless name.empty?
+          i += 1
+        end
+      end
+
+      # The short label of a log window's key, plain for an action it has
+      # none for.
+      #: (String, String) -> String
+      def log_label(name, plain)
+        i = 0
+        while i < LOG_ACTIONS.length
+          return LOG_LABELS[i].to_s if LOG_ACTIONS[i] == name
+          i += 1
+        end
+        plain
       end
 
       # How the screen draws a key: `␣` for the space, `⏎` for Enter, `^W`

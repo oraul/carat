@@ -1,0 +1,11 @@
+ok   an id that starts before the stop is found
+ok   an id that starts at the stop is the next row's
+ok   an id that starts past the stop is the next row's
+ok   a stop at the end of the text finds the id
+ok   a stop of zero finds none
+ok   the search starts at its from
+ok   the row before the id has no token
+ok   the row that holds the id's start has its head
+ok   the row that holds the id's end has its tail
+ok   a 4096 byte line with no id has no token in its last row
+domain_log_scan: 10 passed, 0 failed

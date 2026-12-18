@@ -1,0 +1,12 @@
+ok   r on a running row
+ok   s on a running row
+ok   x on a running row
+ok   r asks the port to restart the container of the cursor's row
+ok   the rows show the list read when the task ended
+ok   restarting is yellow, its ellipsis dim, the gap after it plain
+ok   the row below keeps its own state
+ok   a held start shows its word
+ok   the word is gone when the task failed
+ok   the failure is the message
+ok   a refused request leaves the row as it was
+editor_containers_doing: 11 passed, 0 failed

@@ -14,4 +14,5 @@ ok   push_line gives each line to the open request of that id
 ok   finish_logs ends the request once and later lines are not heard
 ok   the async port records the cancel of a request that was applied
 ok   no private submit hands a call to the port as its base
-doubles_fake_containers: 16 passed, 0 failed
+ok   LogLines, nested in FakeContainers, gives the text of line i
+doubles_fake_containers: 17 passed, 0 failed

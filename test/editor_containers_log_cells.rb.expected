@@ -1,0 +1,8 @@
+ok   80x24 holds 20 rows and 77 cells
+ok   120x36 holds 32 rows and 117 cells
+ok   160x48 holds 44 rows and 157 cells
+ok   the status bar names the buffer and the type logs
+ok   the name is in the status tone and the type dim
+ok   80x24 split from col 47
+ok   120x36 split from col 61
+editor_containers_log_cells: 7 passed, 0 failed

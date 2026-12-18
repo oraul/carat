@@ -9,6 +9,9 @@ require_relative "container_answer"
 require_relative "container_log_view"
 require_relative "window_requests"
 require_relative "../../domain/buffer_list"
+require_relative "../../domain/layout"
+require_relative "../../domain/window"
+require_relative "../../domain/keymap"
 
 module Carat
   module UseCases
@@ -21,12 +24,18 @@ module Carat
     # response's number is the port's task id, which cancel_task cancels on
     # the async port. A plugin holds at most MAX_PER_PLUGIN requests in
     # flight, as it holds that many tasks. follow_container_logs is the
-    # third: it takes an id alone too, asks the port for the container's
-    # logs, and shows the job's lines in a read-only buffer of the plugin in
-    # the right slot (a ContainerLogView), titled after the id's first
-    # TITLE_DIGITS digits; a second follow of the same container shows that
-    # buffer while its job runs and starts a new job in it after the job
-    # ended. The plugin link has checked that the plugin is enabled. A
+    # third: it takes an id (and from 2.27 a place) alone too, asks the port
+    # for the container's logs, and shows the job's lines in a read-only
+    # buffer of the plugin (a ContainerLogView): in the right slot, titled
+    # after the id's first TITLE_DIGITS digits, for the 2.25 form, and as a
+    # tab named after the container (ContainerLogView::ContainerNames) for
+    # the place "tab" (a name another buffer of the plugin already bears takes
+    # the id's first TITLE_DIGITS digits after it); a
+    # second follow of the same container shows that buffer, its tab
+    # focused, while its job runs and starts a new job in it after the job
+    # ended. The buffer of a tab or a split has the editor's keymap of the
+    # keymap.logs lines (q, G, <C-d>, <C-u>, /, n, and N, bound to core
+    # actions), the 2.25 form's right slot its empty one. The plugin link has checked that the plugin is enabled. A
     # plugin disabled or deactivated has every request and view of it
     # cancelled on the async port and stopped (cancel_all), as its tasks are.
     class ContainerRequests < PluginWork
@@ -34,7 +43,9 @@ module Carat
       MAX_PER_PLUGIN = 16
       REFUSED = "The container request was refused"
       TITLE_DIGITS = 12
-      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS
+      PANEL_TITLE = "containers"
+      PLACES = ["tab", "split"]
+      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS, :PANEL_TITLE, :PLACES
 
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
@@ -44,18 +55,24 @@ module Carat
       # @rbs @buffers: Domain::BufferList
       # @rbs @running: Array[ContainerAnswer]
       # @rbs @views: Array[ContainerLogView]
+      # @rbs @names: ContainerLogView::ContainerNames
       # @rbs @asked: Domain::ContainerListener?
+      # @rbs @logs_keymap: Domain::Keymap
+      # @rbs @logs: Domain::ContainerListener::LogViews
 
-      #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, windows: WindowRequests, buffers: Domain::BufferList) -> void
-      def initialize(router:, events:, tasks:, containers:, windows:, buffers:)
+      #: (router: PluginRouter, events: PluginEvents, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, windows: WindowRequests, buffers: Domain::BufferList, logs_keymap: Domain::Keymap, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(router:, events:, tasks:, containers:, windows:, buffers:, logs_keymap:, logs:)
         @router = router
         @events = events
         @tasks = tasks
         @containers = containers
         @windows = windows
         @buffers = buffers
+        @logs_keymap = logs_keymap
+        @logs = logs
         @running = []
         @views = []
+        @names = ContainerLogView::ContainerNames.new
         @asked = nil
       end
 
@@ -64,7 +81,7 @@ module Carat
       #: (String) -> PluginApi::Response
       def list_containers(name)
         return PluginApi::Response.failure(PluginApi::TASKS_FULL) unless room?(name)
-        answer = ContainerAnswer.new(router: @router, events: @events, owner: name)
+        answer = ContainerAnswer.new(router: @router, events: @events, names: @names, owner: name)
         submitted(answer, @containers.list(as_listener(answer)))
       end
 
@@ -73,7 +90,7 @@ module Carat
       def control_container(name, verb, id)
         return PluginApi::Response.failure("No container verb #{verb}") unless VERBS.include?(verb)
         return PluginApi::Response.failure(PluginApi::TASKS_FULL) unless room?(name)
-        answer = ContainerAnswer.new(router: @router, events: @events, owner: name)
+        answer = ContainerAnswer.new(router: @router, events: @events, names: @names, owner: name)
         task = 0
         if verb == "start"
           task = @containers.start(id.dup, as_listener(answer))
@@ -91,34 +108,16 @@ module Carat
       # slot. The response carries the task's id and the buffer's id.
       #: (String, String) -> PluginApi::LogsResponse
       def follow_container_logs(name, id)
-        at = following(name, id)
-        if at >= 0
-          running = view_at(at)
-          shown = @windows.scratch_window(name, running.buffer.title).window
-          if shown > 0
-            @windows.focus_window(name, shown)
-            return running.logs_response
-          end
-          running.cancel_on(@tasks)
-          running.stop
-        end
-        return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
-        view = ContainerLogView.new(events: @events, owner: name, container: id.dup)
-        task = @containers.logs(id.dup, view_listener(view))
-        if task <= 0
-          why = view.failure
-          return PluginApi::LogsResponse.failure(why.empty? ? REFUSED : why)
-        end
-        opened = open_logs(name, id, view)
-        unless opened.empty?
-          @tasks.cancel(task)
-          view.stop
-          return PluginApi::LogsResponse.failure(opened)
-        end
-        buffer = view.buffer
-        view.arm(task, buffer)
-        @views << view
-        PluginApi::LogsResponse.success(task, buffer.id)
+        follow_in(name, id, "right")
+      end
+
+      # The 2.27 form: follows the logs in the place the plugin names, tab
+      # or split; any other word is refused with the reason and opens
+      # nothing.
+      #: (String, String, String) -> PluginApi::LogsResponse
+      def follow_container_logs_in(name, id, place)
+        return PluginApi::LogsResponse.failure("No place #{place}: tab or split") unless PLACES.include?(place)
+        follow_in(name, id, place)
       end
 
       # Whether the id is a container request of the plugin in flight.
@@ -128,9 +127,13 @@ module Carat
       end
 
       # Cancels the plugin's own request with the id on the async port: it
-      # tells nothing more. Failed with "No task N" for any other id.
+      # tells nothing more. Failed with "No task N" for any other id. The
+      # plugin cancels a log's job as the buffer_close event names its
+      # buffer, so the head and the page of each log closed by then are let
+      # go first, whatever the id is.
       #: (String, Integer) -> PluginApi::Response
       def cancel(name, id)
+        forget_closed
         view = find_view(name, id)
         unless view.nil?
           @tasks.cancel(id)
@@ -150,6 +153,7 @@ module Carat
       # port and stops each, as the plugin is disabled or deactivated.
       #: (String) -> void
       def cancel_all(owner)
+        forget_closed
         i = 0
         while i < @running.length
           answer = @running[i]
@@ -170,6 +174,44 @@ module Carat
         end
         prune
         nil
+      end
+
+      # Shows the buffer of the plugin's job following the container, or
+      # starts the job and opens its buffer in the place, "right" for the
+      # 2.25 form, "tab" or "split" for the 2.27 one.
+      #: (String, String, String) -> PluginApi::LogsResponse
+      def follow_in(name, id, place)
+        at = following(name, id)
+        if at >= 0
+          running = view_at(at)
+          shown = @windows.scratch_window(name, running.buffer.title).window
+          if shown > 0
+            @windows.focus_window(name, shown)
+            return running.logs_response
+          end
+          if running.buffer.tabbed && @windows.show_scratch_tab(name, running.buffer.title).ok
+            return running.logs_response
+          end
+          running.cancel_on(@tasks)
+          running.stop
+        end
+        return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
+        view = ContainerLogView.new(events: @events, owner: name, container: id.dup, names: @names, logs: @logs)
+        task = @containers.logs(id.dup, view_listener(view))
+        if task <= 0
+          why = view.failure
+          return PluginApi::LogsResponse.failure(why.empty? ? REFUSED : why)
+        end
+        opened = open_logs(name, id, view, place)
+        unless opened.empty?
+          @tasks.cancel(task)
+          view.stop
+          return PluginApi::LogsResponse.failure(opened)
+        end
+        buffer = view.buffer
+        view.arm(task, buffer)
+        @views << view
+        PluginApi::LogsResponse.success(task, buffer.id)
       end
 
       private
@@ -193,22 +235,88 @@ module Carat
         asked.nil? ? Domain::ContainerListener.new : asked
       end
 
-      # Opens the logs' buffer of the container in the right slot, empty,
-      # the buffer of an earlier job unlocked first so its lines can be
-      # replaced; "" when it opened, else the reason it did not. The view
-      # takes the buffer whatever came of it, locked again.
-      #: (String, String, ContainerLogView) -> String
-      def open_logs(name, id, view)
-        title = "logs #{id[0, TITLE_DIGITS]}"
+      # Opens the logs' buffer of the container in the place, empty, the
+      # buffer of an earlier job unlocked first so its lines can be
+      # replaced; "" when it opened, else the reason it did not. The place
+      # "right" is the 2.25 form's, the buffer titled "logs" and the id's
+      # first TITLE_DIGITS digits; the buffer of "tab" or "split" is titled
+      # after the container's name, as the host's lists gave it, never its
+      # id, and "split" opens it in the right edge slot of Layout.log_width
+      # columns. The view takes the buffer whatever came of it, locked again.
+      #: (String, String, ContainerLogView, String) -> String
+      def open_logs(name, id, view, place)
+        forget_closed
+        title = place == "right" ? "logs #{id[0, TITLE_DIGITS]}" : log_title(name, id)
         old = @buffers.scratch_for(name, title)
         old.locked = "" unless old.nil?
         none = [""]
         none.clear
-        opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
+        if place == "tab"
+          opened = @windows.open_scratch_tab(name, title, [""], none)
+        elsif place == "split"
+          opened = @windows.open_scratch(name, title, "right", Domain::Layout.log_width(@windows.screen_cols), [""], none)
+        else
+          opened = @windows.open_scratch(name, title, "right", @windows.side_width(name, "right").number, [""], none)
+        end
         buffer = @buffers.scratch_for(name, title)
         view.lock(buffer) unless buffer.nil?
+        if !buffer.nil? && place != "right"
+          buffer.keymap = @logs_keymap
+          view.show_head(log_text_width(place))
+        end
         return "" if opened.ok && !buffer.nil?
         opened.message.empty? ? "The logs could not be shown" : opened.message
+      end
+
+      # The title of the container's log in a tab or a split: its name as the
+      # host's lists gave it, and the id's first TITLE_DIGITS digits after it
+      # when the name alone would name another buffer: the panel's, or the
+      # buffer of a job of the plugin that follows another container, or when
+      # the buffer of the name with the digits is already this container's.
+      #: (String, String) -> String
+      def log_title(name, id)
+        base = @names.name_of(id)
+        full = "#{base} #{id[0, TITLE_DIGITS]}"
+        return full if base == PANEL_TITLE || !@buffers.scratch_for(name, full).nil?
+        held = @buffers.scratch_for(name, base)
+        return base if held.nil?
+        held_by_other?(name, id, held) ? full : base
+      end
+
+      # Whether a job in flight of the plugin that follows another container
+      # shows its lines in the buffer.
+      #: (String, String, Domain::Buffer) -> bool
+      def held_by_other?(name, id, buffer)
+        i = 0
+        while i < @views.length
+          view = @views[i]
+          return true if !view.done? && view.owned_by?(name) && !view.follows?(id) && view.buffer.id == buffer.id
+          i += 1
+        end
+        false
+      end
+
+      # Lets go of the head and the page of each log whose buffer is no
+      # longer listed (closed with its tab or its window). It runs as the
+      # plugin cancels the job of a closed buffer, and as the next log opens,
+      # so a closed log's page is held until the plugin's buffer_close event
+      # comes and never past the next open.
+      #: () -> void
+      def forget_closed
+        ids = @logs.log_ids.dup
+        i = 0
+        while i < ids.length
+          @logs.forget(ids[i]) if @buffers.with_id(ids[i]).nil?
+          i += 1
+        end
+      end
+
+      # The cells the text of a log row has in the window the place opens: a
+      # tab's is the screen's width, a split's Layout.log_width columns.
+      #: (String) -> Integer
+      def log_text_width(place)
+        cols = @windows.screen_cols
+        Domain::Window.log_text_width(place == "split" ? Domain::Layout.log_width(cols) : cols)
       end
 
       # The index of the view of a job of the plugin that follows the

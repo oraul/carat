@@ -3,6 +3,7 @@ require_relative "../../domain/editor_state"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/tab_list"
 require_relative "../../domain/buffer"
+require_relative "../../domain/container_listener"
 require_relative "../../domain/keymap"
 require_relative "../../domain/position"
 require_relative "../../domain/float_spec"
@@ -48,9 +49,10 @@ module Carat
       # @rbs @open_file: OpenFile
       # @rbs @open_float: OpenFloat
       # @rbs @close_float: CloseFloat
+      # @rbs @logs: Domain::ContainerListener::LogViews
 
-      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, registry: PluginRegistry, open_file: OpenFile, split_window: SplitWindow, open_tab: OpenTab, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, files: Ports::FilePort) -> void
-      def initialize(state:, buffers:, tabs:, registry:, open_file:, split_window:, open_tab:, open_side_window:, open_float:, close_float:, files:)
+      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, registry: PluginRegistry, open_file: OpenFile, split_window: SplitWindow, open_tab: OpenTab, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, files: Ports::FilePort, logs: Domain::ContainerListener::LogViews) -> void
+      def initialize(state:, buffers:, tabs:, registry:, open_file:, split_window:, open_tab:, open_side_window:, open_float:, close_float:, files:, logs:)
         @state = state
         @buffers = buffers
         @tabs = tabs
@@ -62,6 +64,7 @@ module Carat
         @open_float = open_float
         @close_float = close_float
         @files = files
+        @logs = logs
       end
 
       # Opens the plugin's scratch buffer with that title in the tab page's
@@ -88,20 +91,36 @@ module Carat
           end
           @buffers.remove(existing)
         end
-        buffer = Domain::Buffer.new(lines: Boundary.copied_lines(lines), path: nil, line_ending: "\n")
-        buffer.owner = name
-        buffer.title = title
-        entry = @registry.find(name)
-        buffer.syntax = name if !entry.nil? && entry.tokenizes?(name)
-        keymap = Domain::Keymap.from_lines(bindings, @registry.leader)
-        errors = keymap.errors
-        i = 0
-        while i < errors.length
-          @registry.record("plugin #{name}: binding #{errors[i]}")
-          i += 1
+        place_side(new_scratch(name, title, lines, Domain::Keymap.from_lines(bindings, @registry.leader)), side, width)
+      end
+
+      # Opens the plugin's scratch buffer with that title as a tab (from
+      # 2.27, as a container's logs open): a buffer of the tab row, the
+      # buffer's title its name, shown in the editing window under option.gt
+      # buffers, or in a tab page of its own under tabpages or with no
+      # editing window, and focused. The buffer the title names already has
+      # its lines replaced and is shown again (show_scratch_tab).
+      #: (String, String, Array[String], Array[String]) -> PluginApi::WindowResponse
+      def open_scratch_tab(name, title, lines, bindings)
+        buffer = @buffers.scratch_for(name, title)
+        if buffer.nil?
+          buffer = new_scratch(name, title, lines, Domain::Keymap.from_lines(bindings, @registry.leader))
+        else
+          replace_lines(buffer, lines)
         end
-        buffer.keymap = keymap
-        place_side(buffer, side, width)
+        show_tab(name, buffer)
+      end
+
+      # Shows the plugin's tab buffer with that title again, its lines as
+      # they are, and focuses its window: the window that shows it in any
+      # tab page, else the editing window or a tab page of its own, as
+      # open_scratch_tab shows it. Failed when the plugin holds no such
+      # buffer.
+      #: (String, String) -> PluginApi::WindowResponse
+      def show_scratch_tab(name, title)
+        buffer = @buffers.scratch_for(name, title)
+        return PluginApi::WindowResponse.failure("No scratch buffer #{title}") if buffer.nil?
+        show_tab(name, buffer)
       end
 
       #: (String, String, Array[String]) -> PluginApi::Response
@@ -110,6 +129,20 @@ module Carat
         return PluginApi::Response.failure("No scratch buffer #{title}") if buffer.nil?
         replace_lines(buffer, lines)
         buffer.marked_row = -1
+        PluginApi::Response.success("", 0)
+      end
+
+      # Gives the plugin's scratch buffer a head row, the count and the
+      # hints its header paints; no hint takes the head away.
+      #: (String, String, String, Array[String]) -> PluginApi::Response
+      def set_scratch_head(name, title, count, hints)
+        buffer = @buffers.scratch_for(name, title)
+        return PluginApi::Response.failure("No scratch buffer #{title}") if buffer.nil?
+        why = Domain::ContainerListener::PanelHead.refusal(count, hints)
+        return PluginApi::Response.failure(why) unless why.empty?
+        forget_closed_panels
+        @logs.panel_for(buffer.id).set(count, hints)
+        buffer.paneled = !hints.empty?
         PluginApi::Response.success("", 0)
       end
 
@@ -369,6 +402,12 @@ module Carat
         PluginApi::FloatFrame.success(edge, Domain::FloatWindow::PAD, Domain::FloatWindow::MARGIN, @state.depth_step ? 1 : 0)
       end
 
+      # The screen's width in columns, which a split's log width follows.
+      #: () -> Integer
+      def screen_cols
+        @state.screen_cols
+      end
+
       # The width a sidebar opens at when the plugin asks for the default
       # (from 2.23): the slot's size option when positive, else the
       # sidebar rule over the screen's columns. The bottom slot is a height
@@ -409,6 +448,61 @@ module Carat
       end
 
       private
+
+      # Lets go of the panel head of each buffer that is no longer listed;
+      # a closed panel's head is held only until the next head is set.
+      #: () -> void
+      def forget_closed_panels
+        ids = @logs.panel_ids.dup
+        i = 0
+        while i < ids.length
+          @logs.forget(ids[i]) if @buffers.with_id(ids[i]).nil?
+          i += 1
+        end
+      end
+
+      # Focuses the window showing the tab buffer, in any tab page, else
+      # marks the buffer tabbed and shows it: in the editing window under
+      # option.gt buffers, in a tab page of its own otherwise.
+      #: (String, Domain::Buffer) -> PluginApi::WindowResponse
+      def show_tab(name, buffer)
+        state = @state
+        return PluginApi::WindowResponse.success("", state.window.id) if @tabs.focus_buffer(buffer)
+        buffer.tabbed = true
+        target = state.options.gt_follows_buffers? ? editing_window(name).window : 0
+        if target > 0
+          tab_index = @tabs.window_tab(target)
+          leaf = @tabs.tab_at(tab_index).layout.leaf_of(target)
+          in_window(tab_index, leaf) { @buffers.enter(buffer) }
+          focus_at(tab_index, target)
+          return PluginApi::WindowResponse.success("", target)
+        end
+        outcome = @open_tab.call(state, "")
+        return PluginApi::WindowResponse.failure(outcome.message) unless outcome.ok
+        @buffers.enter(buffer)
+        PluginApi::WindowResponse.success("", state.window.id)
+      end
+
+      # A new scratch buffer of the plugin with that title, the lines
+      # copied, its syntax the plugin's when the plugin tokenizes that
+      # filetype, and its own keymap, whose errors
+      # are recorded for the plugin.
+      #: (String, String, Array[String], Domain::Keymap) -> Domain::Buffer
+      def new_scratch(name, title, lines, keymap)
+        buffer = Domain::Buffer.new(lines: Boundary.copied_lines(lines), path: nil, line_ending: "\n")
+        buffer.owner = name
+        buffer.title = title
+        entry = @registry.find(name)
+        buffer.syntax = name if !entry.nil? && entry.tokenizes?(name)
+        errors = keymap.errors
+        i = 0
+        while i < errors.length
+          @registry.record("plugin #{name}: binding #{errors[i]}")
+          i += 1
+        end
+        buffer.keymap = keymap
+        buffer
+      end
 
       # Opens a file window beside the scratch window leaf, the editor's
       # last, so closing the scratch window leaves it: it shows the first

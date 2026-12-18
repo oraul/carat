@@ -49,7 +49,7 @@ module UseCasesArrangeViewTest
     t = Carat::Testing.new("use_cases_arrange_view")
 
     listed = D::BufferList.new(tabs: D::TabList.new(window: D::Window.new(buffer: D::Buffer.new(lines: [""], path: nil, line_ending: "\n"))))
-    arrange = Carat::UseCases::ArrangeView.new(cache: D::LineCache.new, buffers: listed)
+    arrange = Carat::UseCases::ArrangeView.new(logs: Carat::Domain::ContainerListener::LogViews.new, cache: D::LineCache.new, buffers: listed)
 
     # Nothing happens before the size is known.
     s = state_for(numbered(40))

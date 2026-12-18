@@ -316,17 +316,17 @@ Rules: `docs/architecture.md`, Entities; docs/spinel-notes.md, What typing the d
 
 ### Async and JSON
 
-Belongs: the async and running task records, the job listener, the container value and its listener, `Carat::Json`, and the cleaning of text that comes from outside.
+Belongs: the async and running task records, the job listener, the container value and its listener (which holds the classes of a container's logs and their per-buffer store), `Carat::Json`, and the cleaning of text that comes from outside.
 
 Stays out: starting any work (the async port and the drivers).
 
-Uses: Frame and display
+Uses: Frame and display, Syntax and themes
 
 Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency; docs/spinel-notes.md, What typing the domain layer taught.
 
 - `carat/domain/async_task.rb`: `AsyncTask`
 - `carat/domain/container.rb`: `Container`
-- `carat/domain/container_listener.rb`: `ContainerListener`
+- `carat/domain/container_listener.rb`: `ContainerListener`, `ContainerListener::LogWrap`, `ContainerListener::LogLevel`, `ContainerListener::LogHead`, `ContainerListener::PanelHead`, `ContainerListener::LogPage`, `ContainerListener::LogViews`
 - `carat/domain/control_text.rb`: `ControlText`
 - `carat/domain/job_listener.rb`: `JobListener`
 - `carat/domain/json.rb`: `Error`, `Parser`, `Writer`
@@ -400,7 +400,7 @@ Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions
 - `carat/use_cases/actions/action_handler.rb`: `ActionHandler`
 - `carat/use_cases/actions/action_table.rb`: `ActionTable`
 - `carat/use_cases/actions/normal_mode_handler.rb`: `NormalModeHandler`
-- `carat/use_cases/actions/palette_handler.rb`: `PaletteHandler`
+- `carat/use_cases/actions/palette_handler.rb`: `PaletteHandler`, `PaletteHandler::HintsHandler`
 - `carat/use_cases/discovery/follow_palette.rb`: `FollowPalette`
 - `carat/use_cases/discovery/hide_key_hints.rb`: `HideKeyHints`
 - `carat/use_cases/discovery/open_palette.rb`: `OpenPalette`
@@ -657,7 +657,7 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 - `carat/use_cases/plugins/buffer_requests.rb`: `BufferRequests`
 - `carat/use_cases/plugins/commit_listener.rb`: `CommitListener`
 - `carat/use_cases/plugins/container_answer.rb`: `ContainerAnswer`
-- `carat/use_cases/plugins/container_log_view.rb`: `ContainerLogView`
+- `carat/use_cases/plugins/container_log_view.rb`: `ContainerLogView`, `ContainerLogView::ContainerText`, `ContainerLogView::ContainerNames`
 - `carat/use_cases/plugins/container_requests.rb`: `ContainerRequests`
 - `carat/use_cases/plugins/file_requests.rb`: `FileRequests`
 - `carat/use_cases/plugins/git_requests.rb`: `GitRequests`
@@ -724,7 +724,7 @@ Belongs: the editor assembly that builds every record and collaborator once and 
 
 Stays out: behavior and the construction of a driver, which the entry point does alone.
 
-Uses: Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
+Uses: Async and JSON, Buffer and edits, Configuration records, Definitions and docs, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Input and idle, Inserting and completing, Language service adapters, Language service records, Motions and search, Moving and searching, Operating on text, Operators and registers, Outcome and concerns, Plugin host, Plugin records, Port interfaces, Presenters, Syntax and options, Syntax and themes, Undo history, Undoing and repeating, Visual selection, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Adapters; docs/conventions.md Coding conventions.
 
@@ -745,7 +745,7 @@ Rules: `docs/architecture.md`, Adapters.
 - `carat/adapters/input_controller.rb`: `InputController`
 - `carat/adapters/key_decoder.rb`: `KeyDecoder`
 - `carat/adapters/reading_pacer.rb`: `ReadingPacer`
-- `carat/adapters/reading_rebuild.rb`: `ReadingRebuild`
+- `carat/adapters/reading_rebuild.rb`: `ReadingRebuild`, `ReadingRebuild::LogTask`, `ReadingRebuild::LogRebuild`
 - `carat/adapters/reading_task.rb`: `ReadingTask`
 
 ### Presenters
@@ -754,7 +754,7 @@ Belongs: painting the state into frames and rows: the screen, line, float, tab, 
 
 Stays out: changing the state and writing to the terminal (a driver).
 
-Uses: Buffer and edits, Configuration records, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Motions and search, Plugin records, Port interfaces, Selections, Syntax and themes, Windows and layout
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and messages, Frame and display, Grammar and keymap, Language service records, Motions and search, Plugin records, Port interfaces, Selections, Syntax and themes, Windows and layout
 
 Rules: `docs/architecture.md`, Adapters; docs/design.md, the binding look.
 
@@ -863,7 +863,7 @@ Uses: Async and JSON, Buffer and edits, Configuration records, Editor state and 
 Rules: `docs/architecture.md`, Layers; docs/conventions.md Testing.
 
 - `carat/doubles/fake_container_call.rb`: `FakeContainerCall`
-- `carat/doubles/fake_containers.rb`: `FakeContainers`
+- `carat/doubles/fake_containers.rb`: `FakeContainers`, `FakeContainers::LogLines`
 - `carat/doubles/fake_language_services.rb`: `FakeLanguageServices`
 - `carat/doubles/fake_processes.rb`: `FakeProcesses`
 - `carat/doubles/fake_terminal.rb`: `FakeTerminal`
@@ -1069,6 +1069,8 @@ Rules: docs/conventions.md Testing.
 - `test/domain_container_config.rb`
 - `test/docs_action_kinds_review.rb`
 - `test/docs_action_kinds_path_review.rb`
+- `test/docs_keymap_scopes_review.rb`
+- `test/docs_log_proposal_review.rb`
 
 ### Grammar motion and operator tests
 
@@ -1097,6 +1099,7 @@ Rules: docs/conventions.md Testing.
 - `test/editor_comments.rb`
 - `test/editor_grammar.rb`
 - `test/editor_key_hints.rb`
+- `test/editor_key_hints_window.rb`
 - `test/editor_key_queue.rb`
 - `test/editor_leader.rb`
 - `test/editor_motions.rb`
@@ -1115,6 +1118,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_keymap_alt_lt.rb`
 - `test/domain_keymap_leader.rb`
 - `test/domain_keymap_walk.rb`
+- `test/editor_key_hints_panel.rb`
 
 ### Edit undo and visual tests
 
@@ -1122,11 +1126,12 @@ Belongs: tests of the buffer and its edits, transactions, insert mode, completio
 
 Stays out: production code.
 
-Uses: Async and JSON, Buffer and edits, Editor harness, Editor state and messages, Frame and display, Undo history, Windows and layout
+Uses: Async and JSON, Buffer and edits, Configuration records, Editor harness, Editor state and messages, Frame and display, Undo history, Windows and layout
 
 Rules: docs/conventions.md Testing.
 
 - `test/domain_buffer.rb`
+- `test/domain_buffer_logged.rb`
 - `test/domain_buffer_list.rb`
 - `test/domain_edits.rb`
 - `test/domain_fuzzy_match.rb`
@@ -1550,6 +1555,29 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/plugins_container_requests.rb`
 - `test/editor_containers_logs.rb`
 - `test/plugins_container_requests_disable.rb`
+- `test/plugins_container_log_place.rb`
+- `test/editor_containers_log_tab.rb`
+- `test/editor_containers_log_again.rb`
+- `test/editor_containers_log_split.rb`
+- `test/editor_containers_log_keys.rb`
+- `test/editor_containers_log_head.rb`
+- `test/editor_containers_log_cells.rb`
+- `test/domain_log_wrap.rb`
+- `test/editor_containers_log_wrap.rb`
+- `test/editor_containers_log_rebuild.rb`
+- `test/editor_containers_log_marks.rb`
+- `test/editor_containers_log_follow.rb`
+- `test/editor_containers_log_pause.rb`
+- `test/editor_containers_log_paging.rb`
+- `test/editor_containers_log_alloc.rb`
+- `test/domain_log_level.rb`
+- `test/domain_log_scan.rb`
+- `test/editor_containers_log_levels.rb`
+- `test/editor_containers_log_count.rb`
+- `test/editor_containers_head.rb`
+- `test/editor_containers_columns.rb`
+- `test/editor_containers_doing.rb`
+- `test/editor_containers_paging.rb`
 - `test/drivers_ansi_terminal_clock.rb`
 - `test/drivers_ansi_terminal_held_key.rb`
 - `test/drivers_fiber_runner_writable.rb`
@@ -1560,6 +1588,10 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/drivers_fiber_runner_span.rb`
 - `test/drivers_fiber_runner_span_ms.rb`
 - `test/drivers_socket_channel_full.rb`
+- `test/editor_containers_log_tally.rb`
+- `test/editor_containers_log_titles.rb`
+- `test/editor_containers_log_delete.rb`
+- `test/editor_containers_log_forget.rb`
 
 ### Lint smoke and runner
 

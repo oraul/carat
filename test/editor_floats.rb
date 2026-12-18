@@ -451,7 +451,7 @@ module EditorFloatsTest
       i += 1
     end
     t.assert_equal("Too many floating windows", h.assembly.window_requests.open_float("test", API::FloatOptions.at(0, 0, 1, 1), ["x"]).message, "a tab page holds sixteen floats")
-    t.assert_equal("2.26", API::VERSION, "the plugin API is 2.26")
+    t.assert_equal("2.27", API::VERSION, "the plugin API is 2.27")
 
     # Scenario: An offset out of range is refused.
     h = editor

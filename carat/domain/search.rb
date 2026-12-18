@@ -155,6 +155,55 @@ module Carat
         nil
       end
 
+      # The columns of the first match in text, of length code points,
+      # starting at the code point from or later, written into hit (its col
+      # and end_col) for the caller to reuse: the start, -1 when there is
+      # none or the budget cannot pay for the scan. It is
+      # match_at with no SearchMatch and no array of groups, for the
+      # highlight of a screen, which asks once for each match it draws; the
+      # scan is charged as match_at charges it.
+      #: (SearchPattern, String, Integer, Integer, SearchBudget, SearchHit) -> Integer
+      def self.span_at(pattern, text, length, from, budget, hit)
+        return -1 if from > length
+        size = pattern.size
+        worst = (length - from + 1) * size
+        budget.charge(length + worst)
+        return -1 if budget.stopped
+        found = pattern.regexp.match(text, from)
+        used = found.nil? ? length - from + 1 : found.end(0) - from + 1
+        budget.refund(worst - used * size)
+        return -1 if found.nil?
+        hit.col = found.begin(0).to_i
+        hit.end_col = found.end(0).to_i
+        hit.col
+      rescue RegexpError, ArgumentError
+        budget.stop
+        -1
+      end
+
+      # The start of the first match in text, of length code points, from
+      # the code point from or later, -1 when there is none or the budget
+      # cannot pay for the scan. It reads the position only, through
+      # String#index, which allocates no match record: the count of a log
+      # page asks for it once per match of the page. The scan is charged as
+      # match_at charges it, refunded down to the code points up to the
+      # start.
+      #: (SearchPattern, String, Integer, Integer, SearchBudget) -> Integer
+      def self.start_at(pattern, text, length, from, budget)
+        return -1 if from > length
+        size = pattern.size
+        worst = (length - from + 1) * size
+        budget.charge(length + worst)
+        return -1 if budget.stopped
+        start = text.index(pattern.regexp, from)
+        used = start.nil? ? length - from + 1 : start - from + 1
+        budget.refund(worst - used * size)
+        start.nil? ? -1 : start
+      rescue RegexpError, ArgumentError
+        budget.stop
+        -1
+      end
+
       # The start of the last match in text, of length code points, that
       # starts before limit and that row of buffer draws, -1 when none
       # does.
@@ -190,10 +239,9 @@ module Carat
           length = text.length
           from = buffer.blank_row?(at, text) ? length + 1 : 0
           while from <= length
-            found = match_at(pattern, text, length, from, budget)
+            start = start_at(pattern, text, length, from, budget)
             return [0, 0] if budget.stopped
-            break if found.nil?
-            start = found.begin(0)
+            break if start < 0
             if buffer.drawn?(at, text, start)
               total += 1
               place = total if at < row || (at == row && resting_col(start, length) <= col)

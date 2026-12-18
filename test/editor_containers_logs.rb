@@ -7,8 +7,8 @@ require_relative "../carat/testing"
 #
 # A container's logs in a read-only buffer: L on a panel row asks the host
 # to follow the container's logs, a job of the port whose lines the host
-# puts in a buffer of the plugin in the right slot as they come, the loop
-# turning between lines, so keys are handled and frames drawn while the job
+# puts in a buffer of the plugin, a tab named after the container, as they
+# come, the loop turning between lines, so keys are handled and frames drawn while the job
 # runs. Each line is untrusted text, an escape, U+202E, and a bad byte
 # never reaching the buffer or the screen, and the buffer refuses every
 # edit. The job's end is a last line with its status; closing the buffer
@@ -19,7 +19,7 @@ require_relative "../carat/testing"
 module EditorContainersLogsTest
   ID = "0123456789ab"
   OTHER = "ba9876543210"
-  TITLE = "logs 0123456789ab"
+  TITLE = "web"
   LOCKED = "E21: Cannot make changes, 'modifiable' is off"
 
   # A test plugin that follows logs from key bindings and records each
@@ -42,7 +42,7 @@ module EditorContainersLogsTest
     #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
-        name: "prober", version: "1.0.0", api_version: "2.25",
+        name: "prober", version: "1.0.0", api_version: "2.27",
         actions: { "plugin.prober.follow" => "Follow the logs of a container", "plugin.prober.option" => "Follow the logs of an option", "plugin.prober.cancel" => "Cancel the job of the last follow" },
         commands: {}, bindings: ["keymap.normal <leader>zf plugin.prober.follow", "keymap.normal <leader>zo plugin.prober.option", "keymap.normal <leader>zc plugin.prober.cancel"],
         events: [], options: [], option_types: {}, filetypes: []
@@ -62,7 +62,7 @@ module EditorContainersLogsTest
         cancelled = host.cancel_task(@task)
         @responses << (cancelled.ok ? "cancelled #{@task}" : "failed #{cancelled.message}")
       else
-        response = host.follow_container_logs(name == "plugin.prober.follow" ? ID : "--all")
+        response = host.follow_container_logs(name == "plugin.prober.follow" ? ID : "--all", "tab")
         @task = response.task if response.ok
         @responses << (response.ok ? "ok #{response.task} #{response.buffer}" : "failed #{response.message}")
       end
@@ -132,14 +132,11 @@ module EditorContainersLogsTest
     found
   end
 
-  # Moves the focus to the panel's window.
+  # Opens the panel again: the logs tab closed it, and it lists again.
   #: (Carat::Doubles::EditorHarness) -> void
   def self.focus_panel(h)
-    i = 0
-    while i < 6 && h.buffer.title != "containers"
-      h.type("<C-w>w")
-      i += 1
-    end
+    h.type(" cc")
+    h.wait
   end
 
   # What a logs request told its listener, in order, as one word each.
@@ -208,8 +205,7 @@ module EditorContainersLogsTest
     t.assert_equal(true, drawn?(h, "first"), "a frame draws the line")
     h.containers.push_line(ID, "second")
     h.wait
-    h.type("G")
-    t.assert_equal([["first", "second"], [1, 0]], [logs_lines(h), h.cursor], "the second line follows the first and a key is handled between lines")
+    t.assert_equal([["first", "second"], [1, 0]], [logs_lines(h), h.cursor], "the second line follows the first and the cursor follows the last line")
     t.assert_equal(true, drawn?(h, "second"), "a frame draws the second line")
 
     # Scenario "A long job keeps its last lines": 10000 more lines, the
@@ -320,13 +316,13 @@ module EditorContainersLogsTest
     focus_panel(h)
     h.type("L")
     h.wait
-    t.assert_equal([["list", "logs #{ID}"], first, ["kept"], TITLE, 1], [h.containers.calls, logs_id(h), logs_lines(h), h.buffer.title, logs_count(h)], "a second follow shows the same buffer and starts no second job")
+    t.assert_equal([["list", "logs #{ID}", "list"], first, ["kept"], TITLE, 1], [h.containers.calls, logs_id(h), logs_lines(h), h.buffer.title, logs_count(h)], "a second follow shows the same buffer and starts no second job")
     h.containers.finish_logs(ID, 0)
     h.wait
     focus_panel(h)
     h.type("L")
     h.wait
-    t.assert_equal([["list", "logs #{ID}", "logs #{ID}"], first, [""], 1], [h.containers.calls, logs_id(h), logs_lines(h), logs_count(h)], "after the job ended a follow starts a new job in the same buffer, emptied")
+    t.assert_equal([["list", "logs #{ID}", "list", "list", "logs #{ID}"], first, [""], 1], [h.containers.calls, logs_id(h), logs_lines(h), logs_count(h)], "after the job ended a follow starts a new job in the same buffer, emptied")
     h.containers.push_line(ID, "again")
     h.wait
     t.assert_equal(["again"], logs_lines(h), "the new job fills the buffer")
@@ -344,7 +340,7 @@ module EditorContainersLogsTest
     focus_panel(h)
     h.type("L")
     h.wait
-    t.assert_equal([["list", "logs #{ID}", "logs #{ID}", "logs #{ID}"], true, [""]], [h.containers.calls, logs_id(h) > 0, logs_lines(h)], "a follow after the close starts a new job in a new buffer")
+    t.assert_equal([["list", "logs #{ID}", "list", "list", "logs #{ID}", "list", "logs #{ID}"], true, [""]], [h.containers.calls, logs_id(h) > 0, logs_lines(h)], "a follow after the close starts a new job in a new buffer")
 
     # Scenario "A follow is cancelled by its task id": the plugin's cancel
     # ends the job, the port's task is cancelled, and no line follows.
@@ -382,7 +378,7 @@ module EditorContainersLogsTest
     # requests read no id off it.
     h = editor(Prober.new)
     a = h.assembly
-    view = Carat::UseCases::ContainerLogView.new(events: a.events, owner: "prober", container: ID)
+    view = Carat::UseCases::ContainerLogView.new(logs: a.logs, events: a.events, owner: "prober", container: ID, names: Carat::UseCases::ContainerLogView::ContainerNames.new)
     shown = Carat::Domain::Buffer.new(lines: [""], path: nil, line_ending: "\n")
     view.arm(4, shown)
     t.assert_equal([true, false, false], [view.runs?(4, "prober"), view.runs?(4, "other"), view.runs?(5, "prober")], "a view runs the job of its own id for its own plugin alone")

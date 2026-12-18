@@ -39,6 +39,9 @@ require_relative "../domain_last_change_void"
 require_relative "../domain_layout"
 require_relative "../domain_line_delta"
 require_relative "../domain_link_target_close"
+require_relative "../domain_log_level"
+require_relative "../domain_log_scan"
+require_relative "../domain_log_wrap"
 require_relative "../domain_messages"
 require_relative "../domain_reading_band_ground"
 require_relative "../domain_reading_band_pads"
@@ -64,6 +67,15 @@ require_relative "../editor_buffers"
 require_relative "../editor_cmdline_edit"
 require_relative "../editor_completion"
 require_relative "../editor_containers_actions"
+require_relative "../editor_containers_doing"
+require_relative "../editor_containers_log_again"
+require_relative "../editor_containers_log_count"
+require_relative "../editor_containers_log_delete"
+require_relative "../editor_containers_log_forget"
+require_relative "../editor_containers_log_keys"
+require_relative "../editor_containers_log_paging"
+require_relative "../editor_containers_log_tab"
+require_relative "../editor_containers_log_titles"
 require_relative "../editor_containers_panel"
 require_relative "../editor_cut_finder"
 require_relative "../editor_empty_states"
@@ -102,6 +114,7 @@ require_relative "../lint_architecture"
 require_relative "../lint_class_methods_names"
 require_relative "../lint_headers"
 require_relative "../lint_records"
+require_relative "../plugins_container_log_place"
 require_relative "../plugins_container_requests_disable"
 require_relative "../plugins_containers_table"
 require_relative "../plugins_dockerfile_tokens"
@@ -154,6 +167,9 @@ module RunnerShard1
     when "domain_layout" then DomainLayoutTest.main
     when "domain_line_delta" then DomainLineDeltaTest.main
     when "domain_link_target_close" then DomainLinkTargetCloseTest.main
+    when "domain_log_level" then DomainLogLevelTest.main
+    when "domain_log_scan" then DomainLogScanTest.main
+    when "domain_log_wrap" then DomainLogWrapTest.main
     when "domain_messages" then DomainMessagesTest.main
     when "domain_reading_band_ground" then DomainReadingBandGroundTest.main
     when "domain_reading_band_pads" then DomainReadingBandPadsTest.main
@@ -179,6 +195,15 @@ module RunnerShard1
     when "editor_cmdline_edit" then EditorCmdlineEditTest.main
     when "editor_completion" then EditorCompletionTest.main
     when "editor_containers_actions" then EditorContainersActionsTest.main
+    when "editor_containers_doing" then EditorContainersDoingTest.main
+    when "editor_containers_log_again" then EditorContainersLogAgainTest.main
+    when "editor_containers_log_count" then EditorContainersLogCountTest.main
+    when "editor_containers_log_delete" then EditorContainersLogDeleteTest.main
+    when "editor_containers_log_forget" then EditorContainersLogForgetTest.main
+    when "editor_containers_log_keys" then EditorContainersLogKeysTest.main
+    when "editor_containers_log_paging" then EditorContainersLogPagingTest.main
+    when "editor_containers_log_tab" then EditorContainersLogTabTest.main
+    when "editor_containers_log_titles" then EditorContainersLogTitlesTest.main
     when "editor_containers_panel" then EditorContainersPanelTest.main
     when "editor_cut_finder" then EditorCutFinderTest.main
     when "editor_empty_states" then EditorEmptyStatesTest.main
@@ -217,6 +242,7 @@ module RunnerShard1
     when "lint_class_methods_names" then LintClassMethodsNamesTest.main
     when "lint_headers" then LintHeadersTest.main
     when "lint_records" then LintRecordsTest.main
+    when "plugins_container_log_place" then PluginsContainerLogPlaceTest.main
     when "plugins_container_requests_disable" then PluginsContainerRequestsDisableTest.main
     when "plugins_containers_table" then PluginsContainersTableTest.main
     when "plugins_dockerfile_tokens" then PluginsDockerfileTokensTest.main

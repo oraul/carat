@@ -1,0 +1,25 @@
+ok   the panel's dock is titled containers at 80 columns
+ok   no label of the panel's dock is cut at 80 columns
+ok   the panel's keys and labels at 80 columns
+ok   the panel's dock is titled containers at 120 columns
+ok   no label of the panel's dock is cut at 120 columns
+ok   the panel's keys and labels at 120 columns
+ok   the panel's dock is titled containers at 160 columns
+ok   no label of the panel's dock is cut at 160 columns
+ok   the panel's keys and labels at 160 columns
+ok   s closes the panel's dock
+ok   s then starts the container of the row
+ok   the log tab's dock is titled with the container at 80 columns
+ok   no label of the log tab's dock is cut at 80 columns
+ok   the log tab's keys and labels at 80 columns
+ok   the log tab's dock is titled with the container at 120 columns
+ok   no label of the log tab's dock is cut at 120 columns
+ok   the log tab's keys and labels at 120 columns
+ok   the log tab's dock is titled with the container at 160 columns
+ok   no label of the log tab's dock is cut at 160 columns
+ok   the log tab's keys and labels at 160 columns
+ok   /o finds the first line from the last row
+ok   N searches up, round to the second line
+ok   ? searches backward in a file
+ok   ? opens no dock in a file
+editor_key_hints_panel: 24 passed, 0 failed

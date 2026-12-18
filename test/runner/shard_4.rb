@@ -26,6 +26,7 @@ require_relative "../adapters_tab_bar"
 require_relative "../docs_finder_empty_review"
 require_relative "../docs_readme_progress_review"
 require_relative "../domain_buffer_list"
+require_relative "../domain_buffer_logged"
 require_relative "../domain_completion_docs"
 require_relative "../domain_filetype"
 require_relative "../domain_global"
@@ -61,6 +62,12 @@ require_relative "../editor_case_operators"
 require_relative "../editor_cmdline_scratch"
 require_relative "../editor_completion_detail"
 require_relative "../editor_containers_cells"
+require_relative "../editor_containers_columns"
+require_relative "../editor_containers_head"
+require_relative "../editor_containers_log_cells"
+require_relative "../editor_containers_log_head"
+require_relative "../editor_containers_log_marks"
+require_relative "../editor_containers_log_split"
 require_relative "../editor_containers_port"
 require_relative "../editor_cut_git"
 require_relative "../editor_ex_marks"
@@ -85,6 +92,7 @@ require_relative "../editor_grep_memo_files"
 require_relative "../editor_grep_path_column"
 require_relative "../editor_hint_columns"
 require_relative "../editor_jumps"
+require_relative "../editor_key_hints_window"
 require_relative "../editor_line_commands"
 require_relative "../editor_modal_finder_place"
 require_relative "../editor_operators"
@@ -142,6 +150,7 @@ module RunnerShard4
     when "docs_finder_empty_review" then DocsFinderEmptyReviewTest.main
     when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
     when "domain_buffer_list" then DomainBufferListTest.main
+    when "domain_buffer_logged" then DomainBufferLoggedTest.main
     when "domain_completion_docs" then DomainCompletionDocsTest.main
     when "domain_filetype" then DomainFiletypeTest.main
     when "domain_global" then DomainGlobalTest.main
@@ -177,6 +186,12 @@ module RunnerShard4
     when "editor_cmdline_scratch" then EditorCmdlineScratchTest.main
     when "editor_completion_detail" then EditorCompletionDetailTest.main
     when "editor_containers_cells" then EditorContainersCellsTest.main
+    when "editor_containers_columns" then EditorContainersColumnsTest.main
+    when "editor_containers_head" then EditorContainersHeadTest.main
+    when "editor_containers_log_cells" then EditorContainersLogCellsTest.main
+    when "editor_containers_log_head" then EditorContainersLogHeadTest.main
+    when "editor_containers_log_marks" then EditorContainersLogMarksTest.main
+    when "editor_containers_log_split" then EditorContainersLogSplitTest.main
     when "editor_containers_port" then EditorContainersPortTest.main
     when "editor_cut_git" then EditorCutGitTest.main
     when "editor_ex_marks" then EditorExMarksTest.main
@@ -201,6 +216,7 @@ module RunnerShard4
     when "editor_grep_path_column" then EditorGrepPathColumnTest.main
     when "editor_hint_columns" then EditorHintColumnsTest.main
     when "editor_jumps" then EditorJumpsTest.main
+    when "editor_key_hints_window" then EditorKeyHintsWindowTest.main
     when "editor_line_commands" then EditorLineCommandsTest.main
     when "editor_modal_finder_place" then EditorModalFinderPlaceTest.main
     when "editor_operators" then EditorOperatorsTest.main

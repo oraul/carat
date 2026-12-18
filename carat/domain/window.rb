@@ -25,12 +25,18 @@ module Carat
     # (0 for none), Neovim's alternate file, copied with the list.
     # winbar is whether ArrangeView gave the window's first row to its
     # winbar at the last arrange (false until then and for floats).
+    # headed is whether ArrangeView gave the window's first row to the head
+    # row of a log tab at the last arrange (false until then and for floats).
     # folds are the window's manual folds over its buffer, which a split
     # copies and showing another buffer drops; a closed one is one row.
     # A Struct record: mutable, with a reader and a writer per member.
-    class Window < Struct.new(:buffer, :cursor, :top, :left, :row, :col, :height, :width, :fixed_width, :fixed_height, :anchor, :last_selection, :id, :jumps, :alternate, :winbar, :folds, keyword_init: true)
+    class Window < Struct.new(:buffer, :cursor, :top, :left, :row, :col, :height, :width, :fixed_width, :fixed_height, :anchor, :last_selection, :id, :jumps, :alternate, :winbar, :headed, :folds, keyword_init: true)
       SIGN_WIDTH = 1
       NUMBER_GAP = 2
+      # The gutter of a log tab: the mark column and one cell of padding,
+      # with no number; its text stops one cell before the window's edge.
+      LOG_GUTTER = 2
+      LOG_EDGE = 1
 
       # @rbs @buffer: Buffer
       # @rbs @cursor: Cursor
@@ -48,11 +54,12 @@ module Carat
       # @rbs @jumps: JumpList
       # @rbs @alternate: Integer
       # @rbs @winbar: bool
+      # @rbs @headed: bool
       # @rbs @folds: Folds
 
       #: (buffer: Buffer) -> void
       def initialize(buffer:)
-        super(buffer: buffer, cursor: Cursor.new(row: 0, col: 0), top: 0, left: 0, row: 0, col: 0, height: 0, width: 0, fixed_width: false, fixed_height: false, anchor: Position.new(row: 0, col: 0), last_selection: Selection.none, id: 0, jumps: JumpList.new, alternate: 0, winbar: false, folds: Folds.new)
+        super(buffer: buffer, cursor: Cursor.new(row: 0, col: 0), top: 0, left: 0, row: 0, col: 0, height: 0, width: 0, fixed_width: false, fixed_height: false, anchor: Position.new(row: 0, col: 0), last_selection: Selection.none, id: 0, jumps: JumpList.new, alternate: 0, winbar: false, headed: false, folds: Folds.new)
       end
 
       # Shows another buffer from its start, forgetting the last selection,
@@ -158,9 +165,12 @@ module Carat
       # shown, so the code starts at x+6 under 1000 lines. A plugin's
       # scratch buffer shows no numbers, as Neovim's tree plugins set
       # nonumber in their windows, and keeps a sign column only while it
-      # has signs.
+      # has signs. A log
+      # tab (Buffer#logged) has LOG_GUTTER cells: the mark column and a cell of
+      # padding, with no number.
       #: (Options) -> Integer
       def gutter_width(options)
+        return LOG_GUTTER if buffer.logged
         signs = sign_column? ? SIGN_WIDTH : 0
         return signs if buffer.scratch?
         return signs unless options.number || options.relativenumber
@@ -175,10 +185,29 @@ module Carat
       end
 
       # Whether the window draws the sign column: always for an editing
-      # window, and for a scratch buffer while it has signs.
+      # window, and for a scratch buffer while it has signs; a log tab's
+      # mark column is one.
       #: () -> bool
       def sign_column?
-        !buffer.scratch? || buffer.signs?
+        !buffer.scratch? || buffer.signs? || buffer.logged
+      end
+
+      # The cells the text of a row has: the window's less its gutter, and
+      # less LOG_EDGE in a log tab, whose last cell stays free; at least 1.
+      #: (Options) -> Integer
+      def text_width(options)
+        edge = buffer.logged ? LOG_EDGE : 0
+        room = width - gutter_width(options) - edge
+        room < 1 ? 1 : room
+      end
+
+      # The cells the text of a log tab's row has in a window of the width:
+      # the width less the mark column, its padding, and the free last
+      # cell; at least 1.
+      #: (Integer) -> Integer
+      def self.log_text_width(width)
+        room = width - LOG_GUTTER - LOG_EDGE
+        room < 1 ? 1 : room
       end
 
       # Scrolls so that row is visible with scrolloff rows of context where
@@ -190,6 +219,19 @@ module Carat
         off = margin(scrolloff)
         self.top = row - off if row - off < top
         self.top = row + off - height + 1 if row + off >= top + height
+        scroll_top_to(top, line_count)
+      end
+
+      # Scrolls a log window so that row is visible, with no scrolloff, so
+      # lines arriving under a paused cursor never move the view, a paging
+      # key moves the cursor exactly its rows, and a cursor on the last row
+      # sits on the last text row, which max_top gives (the view is
+      # anchored to the bottom, with no blank row under the tail).
+      #: (Integer, Integer) -> void
+      def scroll_to_log_row(row, line_count)
+        return if height <= 0
+        self.top = row if row < top
+        self.top = row - height + 1 if row >= top + height
         scroll_top_to(top, line_count)
       end
 

@@ -1,0 +1,8 @@
+ok   80x24: 10 rows
+ok   120x36: 16 rows
+ok   160x48: 22 rows
+ok   a trim of 1000 rows moves a paused cursor up 1000 and the text under it stays
+ok   the buffer holds the 9001 rows left
+ok   a cursor in the trimmed rows goes to the first row with the view
+ok   a followed view stays on the last row
+editor_containers_log_paging: 7 passed, 0 failed

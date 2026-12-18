@@ -1,0 +1,4 @@
+ok   an open log is held with its one source line
+ok   the log closed with q is let go before any other log is followed
+ok   the log closed with :bd is let go as well
+editor_containers_log_forget: 3 passed, 0 failed

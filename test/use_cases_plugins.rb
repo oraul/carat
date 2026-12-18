@@ -121,12 +121,12 @@ module UseCasesPluginsTest
       router = Carat::UseCases::PluginRouter.new(state: state, registry: @registry, plugin_ui: plugin_ui)
       events = Carat::UseCases::PluginEvents.new(state: state, buffers: buffers, tabs: tabs, registry: @registry)
       @buffer_requests = Carat::UseCases::BufferRequests.new(state: state, buffers: buffers, registry: @registry, files: files)
-      @window_requests = Carat::UseCases::WindowRequests.new(state: state, buffers: buffers, tabs: tabs, registry: @registry, open_file: open_file, split_window: split_window, open_tab: open_tab, open_side_window: open_side_window, open_float: open_float, close_float: close_float, files: files)
+      @window_requests = Carat::UseCases::WindowRequests.new(logs: Carat::Domain::ContainerListener::LogViews.new, state: state, buffers: buffers, tabs: tabs, registry: @registry, open_file: open_file, split_window: split_window, open_tab: open_tab, open_side_window: open_side_window, open_float: open_float, close_float: close_float, files: files)
       @file_requests = Carat::UseCases::FileRequests.new(files: files, processes: processes, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, list_tree: Carat::UseCases::ListTree.new(files: files))
       @ui_requests = Carat::UseCases::UiRequests.new(state: state, registry: @registry, files: files, plugin_ui: plugin_ui, input: input, runner: runner)
       @task_requests = Carat::UseCases::TaskRequests.new(router: router, running: running, tasks: tasks, events: events, programs: @file_requests, processes: processes)
       @git_requests = Carat::UseCases::GitRequests.new(state: state, router: router, events: events, buffers: buffers, tasks: tasks, processes: processes, files: files, programs: @file_requests)
-      @container_requests = Carat::UseCases::ContainerRequests.new(router: router, events: events, tasks: tasks, containers: containers, windows: @window_requests, buffers: buffers)
+      @container_requests = Carat::UseCases::ContainerRequests.new(logs: Carat::Domain::ContainerListener::LogViews.new, router: router, events: events, tasks: tasks, containers: containers, windows: @window_requests, buffers: buffers, logs_keymap: Carat::Domain::Keymap.new)
       @registry.hold_work(@container_requests)
       @host = Carat::UseCases::PluginHost.new(plugin_ui: plugin_ui, files: files, registry: @registry, router: router, events: events, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests)
     end
@@ -255,18 +255,18 @@ module UseCasesPluginsTest
     bad = Probe.new("probe", "3.0", [], ACTIONS, {}, [])
     rig = setup([bad], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([false, "needs API 3.0, the host has 2.26"], [host.enabled?("probe"), host.reason("probe")], "a newer major version is refused with both versions")
-    t.assert_equal(["plugin probe: needs API 3.0, the host has 2.26"], host.errors, "the refusal is recorded")
+    t.assert_equal([false, "needs API 3.0, the host has 2.27"], [host.enabled?("probe"), host.reason("probe")], "a newer major version is refused with both versions")
+    t.assert_equal(["plugin probe: needs API 3.0, the host has 2.27"], host.errors, "the refusal is recorded")
     t.assert_equal([], bad.log, "a refused plugin is not activated")
 
-    minor = Probe.new("probe", "2.27", [], ACTIONS, {}, [])
+    minor = Probe.new("probe", "2.28", [], ACTIONS, {}, [])
     rig = setup([minor], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([false, "needs API 2.27, the host has 2.26"], [host.enabled?("probe"), host.reason("probe")], "a newer minor version is refused, as in A plugin written against 2.10 still loads")
+    t.assert_equal([false, "needs API 2.28, the host has 2.27"], [host.enabled?("probe"), host.reason("probe")], "a newer minor version is refused, as in A plugin written against 2.10 still loads")
     older = Probe.new("probe", "1.3", [], ACTIONS, {}, [])
     rig = setup([older], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([false, "needs API 1.3, the host has 2.26"], [host.enabled?("probe"), host.reason("probe")], "an older major version is refused")
+    t.assert_equal([false, "needs API 1.3, the host has 2.27"], [host.enabled?("probe"), host.reason("probe")], "an older major version is refused")
     same = Probe.new("probe", "2.0", [], ACTIONS, {}, [])
     rig = setup([same], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
@@ -275,12 +275,12 @@ module UseCasesPluginsTest
     last = Probe.new("probe", "2.10", [], ACTIONS, {}, [])
     rig = setup([last], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([true, "", "2.26"], [host.enabled?("probe"), host.reason("probe"), Carat::PluginApi::VERSION], "A plugin written against 2.10 still loads on the 2.26 host")
+    t.assert_equal([true, "", "2.27"], [host.enabled?("probe"), host.reason("probe"), Carat::PluginApi::VERSION], "A plugin written against 2.10 still loads on the 2.27 host")
     # Scenario: A plugin written against 2.11 still loads.
     before = Probe.new("probe", "2.11", [], ACTIONS, {}, [])
     rig = setup([before], "")
     state, host, keymap, files, ex = rig.state, rig.host, rig.keymap, rig.files, rig.ex
-    t.assert_equal([true, ""], [host.enabled?("probe"), host.reason("probe")], "A plugin written against 2.11 still loads on the 2.26 host")
+    t.assert_equal([true, ""], [host.enabled?("probe"), host.reason("probe")], "A plugin written against 2.11 still loads on the 2.27 host")
     # Scenario: A plugin written against 2.12 still loads, its border bool
     # drawn in option.winborder.
     older_api = Probe.new("probe", "2.12", [], ACTIONS, {}, [])
@@ -289,7 +289,7 @@ module UseCasesPluginsTest
     boxed = older_api.host.open_float(A::FloatOptions.at(2, 0, 1, 4), ["y"]).window
     bare = older_api.host.open_float(A::FloatOptions.new(anchor: "editor", row: 5, col: 0, height: 1, width: 4, border: false, title: "", z: 50, enter: false, wrap: false), ["z"]).window
     floats = state.tab.floats
-    t.assert_equal([true, "", [boxed > 0, "rounded", 1], [bare > 0, 0]], [host.enabled?("probe"), host.reason("probe"), [boxed > 0, floats.at(0).style_under(state.options.winborder), floats.at(0).edge], [bare > 0, floats.at(1).edge]], "A plugin written against 2.12 still loads on the 2.26 host: its bordered float in option.winborder, its unbordered one with no edge")
+    t.assert_equal([true, "", [boxed > 0, "rounded", 1], [bare > 0, 0]], [host.enabled?("probe"), host.reason("probe"), [boxed > 0, floats.at(0).style_under(state.options.winborder), floats.at(0).edge], [bare > 0, floats.at(1).edge]], "A plugin written against 2.12 still loads on the 2.27 host: its bordered float in option.winborder, its unbordered one with no edge")
     # Scenario: A plugin requests a border style.
     styler = Probe.new("probe", "2.13", [], ACTIONS, {}, [])
     rig = setup([styler], "")

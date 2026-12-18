@@ -22,6 +22,60 @@ module DomainSearchTest
     "#{hit.row},#{hit.col}-#{hit.end_col}#{hit.wrapped ? " wrapped" : ""}"
   end
 
+  # The bytes 300 calls of the first match of "b" in text took, through
+  # match_at (a SearchMatch and its arrays each) when spanned is false and
+  # through span_at (the columns written into one hit) when it is true, from
+  # a run during which no collection ran, each run started on a heap just
+  # collected; -1 when none of five runs was free of one.
+  #: (bool) -> Integer
+  def self.grown(spanned)
+    pattern = D::VimPattern.compile("b", false, false)
+    budget = D::SearchBudget.new(left: D::SearchBudget::SEARCH)
+    hit = D::SearchHit.new(row: 0, col: 0)
+    text = "aaaa b aaaa b"
+    tries = 0
+    while tries < 5
+      budget.reset(D::SearchBudget::SEARCH)
+      GC.start
+      cycles = GC.stat("cycle")
+      before = GC.stat("bytes")
+      done = 0
+      while done < 300
+        if spanned
+          D::Search.span_at(pattern, text, text.length, 0, budget, hit)
+        else
+          D::Search.match_at(pattern, text, text.length, 0, budget)
+        end
+        done += 1
+      end
+      grown = GC.stat("bytes") - before
+      return grown if GC.stat("cycle") == cycles
+      tries += 1
+    end
+    -1
+  end
+
+  # The columns span_at writes for the first match from a column, "from-to",
+  # or "none" when there is none.
+  #: (String, String, Integer) -> String
+  def self.span(text, pattern, from)
+    compiled = D::VimPattern.compile(pattern, false, false)
+    budget = D::SearchBudget.new(left: D::SearchBudget::SEARCH)
+    hit = D::SearchHit.new(row: 0, col: 0)
+    return "none" if D::Search.span_at(compiled, text, text.length, from, budget, hit) < 0
+    "#{hit.col}-#{hit.end_col}"
+  end
+
+  # The same columns through match_at.
+  #: (String, String, Integer) -> String
+  def self.matched(text, pattern, from)
+    compiled = D::VimPattern.compile(pattern, false, false)
+    budget = D::SearchBudget.new(left: D::SearchBudget::SEARCH)
+    found = D::Search.match_at(compiled, text, text.length, from, budget)
+    return "none" if found.nil?
+    "#{found.begin(0)}-#{found.end(0)}"
+  end
+
   #: () -> void
   def self.main
     t = Carat::Testing.new("domain_search")
@@ -53,6 +107,16 @@ module DomainSearchTest
     ]) do |input|
       search(input[0], input[1], input[2], input[3], input[4], input[5])
     end
+
+    # The span of the first match from a column, written into a reused hit,
+    # is the columns match_at answers, and takes no record per match: the
+    # highlight of a screen of matches asks it once for each.
+    cases = [["xab ab", "ab", 0], ["xab ab", "ab", 3], ["xab ab", "ab", 5], ["xab ab", "ab", 7], ["ab", "^", 0], ["é a é", "é", 1], ["abc", "z", 0]]
+    t.assert_equal(["1-3", "4-6", "none", "none", "0-0", "4-5", "none"], cases.map { |c| span(c[0].to_s, c[1].to_s, c[2].to_i) }, "the span of the first match from a column")
+    t.assert_equal(cases.map { |c| matched(c[0].to_s, c[1].to_s, c[2].to_i) }, cases.map { |c| span(c[0].to_s, c[1].to_s, c[2].to_i) }, "the span is the columns match_at answers")
+    spanned = grown(true)
+    matched_bytes = grown(false)
+    t.assert_equal([true, true], [spanned >= 0 && matched_bytes >= 0, spanned * 2 < matched_bytes], "a span allocates less than half the bytes of a match record")
 
     # The budget stops a search before the engine runs past it.
     buffer = D::Buffer.from_text(("a" * 100 + "\n") * 100, nil)

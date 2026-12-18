@@ -136,6 +136,11 @@ module DoublesFakeContainersTest
     # handed it over as the base task is gone at the pinned Spinel.
     t.assert_equal(false, Carat::Doubles::FakeContainers.private_method_defined?(:submit), "no private submit hands a call to the port as its base")
 
+    # The lines a test pushes into a log page are the double's own, LogLines
+    # nested in FakeContainers, so no file is new: line i is the same text
+    # for the same i.
+    t.assert_equal("I, [2026-12-09T08:14:01.000001 #1]  INFO -- : [0b7e4d19-3a2c-4f81-b6e5-d29c7a000001] Completed 200 OK in 1ms", Carat::Doubles::FakeContainers::LogLines.line(1), "LogLines, nested in FakeContainers, gives the text of line i")
+
     t.finish
   end
 end

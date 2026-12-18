@@ -16,14 +16,14 @@ require_relative "../adapters_float_count"
 require_relative "../adapters_gateway_candidates"
 require_relative "../adapters_hover"
 require_relative "../adapters_input_controller_background"
-require_relative "../adapters_task_failure_notice"
-require_relative "../adapters_task_failure_pertask"
 require_relative "../adapters_key_decoder_split"
 require_relative "../adapters_message_type"
 require_relative "../adapters_notice_wrap"
 require_relative "../adapters_popup_flip"
 require_relative "../adapters_row_fill_git"
 require_relative "../adapters_signature"
+require_relative "../adapters_task_failure_notice"
+require_relative "../adapters_task_failure_pertask"
 require_relative "../adapters_visual_calm"
 require_relative "../docs_action_kinds_path_review"
 require_relative "../docs_pr_counts_review"
@@ -67,6 +67,12 @@ require_relative "../editor_cmdline"
 require_relative "../editor_colorscheme"
 require_relative "../editor_completion_docs"
 require_relative "../editor_containers_empty"
+require_relative "../editor_containers_log_alloc"
+require_relative "../editor_containers_log_follow"
+require_relative "../editor_containers_log_levels"
+require_relative "../editor_containers_log_rebuild"
+require_relative "../editor_containers_log_tally"
+require_relative "../editor_containers_paging"
 require_relative "../editor_containers_slow"
 require_relative "../editor_cut_palette"
 require_relative "../editor_ex_offsets"
@@ -134,14 +140,14 @@ module RunnerShard3
     when "adapters_gateway_candidates" then AdaptersGatewayCandidatesTest.main
     when "adapters_hover" then AdaptersHoverTest.main
     when "adapters_input_controller_background" then AdaptersInputControllerBackgroundTest.main
-    when "adapters_task_failure_notice" then AdaptersTaskFailureNoticeTest.main
-    when "adapters_task_failure_pertask" then AdaptersTaskFailurePertaskTest.main
     when "adapters_key_decoder_split" then AdaptersKeyDecoderSplitTest.main
     when "adapters_message_type" then AdaptersMessageTypeTest.main
     when "adapters_notice_wrap" then AdaptersNoticeWrapTest.main
     when "adapters_popup_flip" then AdaptersPopupFlipTest.main
     when "adapters_row_fill_git" then AdaptersRowFillGitTest.main
     when "adapters_signature" then AdaptersSignatureTest.main
+    when "adapters_task_failure_notice" then AdaptersTaskFailureNoticeTest.main
+    when "adapters_task_failure_pertask" then AdaptersTaskFailurePertaskTest.main
     when "adapters_visual_calm" then AdaptersVisualCalmTest.main
     when "docs_action_kinds_path_review" then DocsActionKindsPathReviewTest.main
     when "docs_pr_counts_review" then DocsPrCountsReviewTest.main
@@ -185,6 +191,12 @@ module RunnerShard3
     when "editor_colorscheme" then EditorColorschemeTest.main
     when "editor_completion_docs" then EditorCompletionDocsTest.main
     when "editor_containers_empty" then EditorContainersEmptyTest.main
+    when "editor_containers_log_alloc" then EditorContainersLogAllocTest.main
+    when "editor_containers_log_follow" then EditorContainersLogFollowTest.main
+    when "editor_containers_log_levels" then EditorContainersLogLevelsTest.main
+    when "editor_containers_log_rebuild" then EditorContainersLogRebuildTest.main
+    when "editor_containers_log_tally" then EditorContainersLogTallyTest.main
+    when "editor_containers_paging" then EditorContainersPagingTest.main
     when "editor_containers_slow" then EditorContainersSlowTest.main
     when "editor_cut_palette" then EditorCutPaletteTest.main
     when "editor_ex_offsets" then EditorExOffsetsTest.main

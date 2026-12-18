@@ -1,0 +1,14 @@
+ok   80x24: the last row on 21, 20 rows above filled
+ok   120x36: the last row on 33
+ok   160x48: the last row on 45
+ok   the cursor is on the only row of the empty log
+ok   the first line has the cursor on row 2
+ok   the head reads following
+ok   three lines take rows 2 to 4 with the cursor on the last
+ok   no row under the tail holds text
+ok   40 lines show l21 to l40 and the cursor is on l40
+ok   40 lines are followed
+ok   l41 moves the view and the cursor stays on row 21
+ok   a cursor on l39 stays on l39 and the rows stay while lines arrive
+ok   a followed view stays on its last row after a rebuild
+editor_containers_log_follow: 13 passed, 0 failed

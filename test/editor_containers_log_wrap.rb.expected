@@ -1,0 +1,10 @@
+ok   the buffer holds the record's 20 rows at 80x24
+ok   the screen draws the 20 rows from col 2, rows 2 to 21
+ok   120x36 wraps the record into 13 rows of at most 117 cells
+ok   160x48 wraps the record into 12 rows of at most 157 cells
+ok   a source line of three rows arrives with one set_lines of its rows
+ok   a line that fits arrives as one row with one change
+ok   a line is cleaned to 4096 bytes and wrapped whole
+ok   the oldest 1000 sources and their rows are dropped, 9001 sources of two rows kept
+ok   the rows stay under the cap and the oldest source is dropped whole
+editor_containers_log_wrap: 9 passed, 0 failed

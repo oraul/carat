@@ -93,6 +93,14 @@ module Carat
       end
 
       # Returns a Response.
+      #: (String, String, Array[String]) -> PluginApi::Response
+      def set_scratch_head(title, count, hints)
+        why = refusal
+        return PluginApi::Response.failure(why) unless why.empty?
+        @windows.set_scratch_head(@name, title, count, hints)
+      end
+
+      # Returns a Response.
       #: (String, Integer) -> PluginApi::Response
       def mark_scratch_row(title, row)
         why = refusal
@@ -311,11 +319,12 @@ module Carat
       end
 
       # Returns a LogsResponse.
-      #: (String) -> PluginApi::LogsResponse
-      def follow_container_logs(id)
+      #: (String, ?String?) -> PluginApi::LogsResponse
+      def follow_container_logs(id, place = nil)
         why = refusal
         return PluginApi::LogsResponse.failure(why) unless why.empty?
-        @containers.follow_container_logs(@name, id)
+        return @containers.follow_container_logs(@name, id) if place.nil?
+        @containers.follow_container_logs_in(@name, id, place)
       end
 
       # Returns a TextResponse.

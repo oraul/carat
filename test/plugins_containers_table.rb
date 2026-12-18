@@ -43,15 +43,14 @@ module PluginsContainersTableTest
     ""
   end
 
-  # The key of a keymap line, "keymap.normal KEY ACTION" -> KEY, for the
-  # action; "" when no line binds it.
-  #: (Array[String], String) -> String
-  def self.key_of(lines, action)
+  # Whether a keymap line binds the key to the action.
+  #: (Array[String], String, String) -> bool
+  def self.binds?(lines, action, key)
     lines.each do |line|
       words = line.split(" ")
-      return words[1].to_s if words.length == 3 && words[2] == action
+      return true if words.length == 3 && words[2] == action && words[1] == key
     end
-    ""
+    false
   end
 
   #: () -> void
@@ -83,10 +82,16 @@ module PluginsContainersTableTest
       ["x stops", ["plugin.containers.stop", "x"], true],
       ["r restarts", ["plugin.containers.restart", "r"], true],
       ["L opens the logs", ["plugin.containers.logs", "L"], true],
+      ["enter opens the logs", ["plugin.containers.logs", "<CR>"], true],
       ["R refreshes", ["plugin.containers.refresh", "R"], true],
       ["q closes", ["plugin.containers.close", "q"], true]
-    ]) { |pair| key_of(keys, pair[0].to_s) == pair[1].to_s && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
-    t.assert_equal(7, keys.length, "the rows above name every key of the manifest and of the panel")
+    ]) { |pair| binds?(keys, pair[0].to_s, pair[1].to_s) && row(actions, pair[0].to_s).include?("`#{pair[1]}`") }
+    t.assert_equal([true, true], [binds?(keys, "hints.window", "?"), row(actions, "hints.window").include?("`?` in the containers panel")], "? shows the panel's keys, in the manifest and in the row of hints.window")
+    t.cases([
+      ["<C-d> pages down", ["scroll.half_page_down", "<C-d>"], true],
+      ["<C-u> pages up", ["scroll.half_page_up", "<C-u>"], true]
+    ]) { |pair| binds?(keys, pair[0].to_s, pair[1].to_s) && actions.include?("`<C-d>` and `<C-u>` page half the panel's rows") }
+    t.assert_equal(11, keys.length, "the rows above name every key of the manifest and of the panel")
 
     # The command is in the manifest and in the row of its action.
     t.cases([
@@ -97,16 +102,17 @@ module PluginsContainersTableTest
     # Every option is documented with its default.
     t.cases([
       ["plugin.containers.side", ["plugin.containers.side", "bottom"], true],
-      ["plugin.containers.size", ["plugin.containers.size", "0"], true]
+      ["plugin.containers.size", ["plugin.containers.size", "0"], true],
+      ["plugin.containers.logs", ["plugin.containers.logs", "tab"], true]
     ]) { |pair| manifest.options.include?("#{pair[0]} #{pair[1]}") && !option_line(actions, pair[0].to_s, pair[1].to_s).empty? }
-    t.assert_equal(2, manifest.options.length, "the rows above name every option of the manifest")
+    t.assert_equal(3, manifest.options.length, "the rows above name every option of the manifest")
 
     # The container requests: their rows in docs/plugins.md, their
     # requirements in the specs, in the change or, once archived, the specs.
     plugins = read("docs/plugins.md")
     t.assert_equal(true, plugins.include?("| `list_containers()` |"), "docs/plugins.md has the row of the list request")
     t.assert_equal(true, plugins.include?("| `control_container(verb, id)` |"), "docs/plugins.md has the row of the control request")
-    t.assert_equal(true, plugins.include?("| `follow_container_logs(id)` |"), "docs/plugins.md has the row of the logs request")
+    t.assert_equal(true, plugins.include?("| `follow_container_logs(id, place)` |"), "docs/plugins.md has the row of the logs request")
     host_spec = read("openspec/specs/plugin-host/spec.md") + read("openspec/changes/containers/specs/plugin-host/spec.md")
     panel_spec = read("openspec/specs/containers/spec.md") + read("openspec/changes/containers/specs/containers/spec.md")
     t.assert_equal(true, host_spec.include?(REQUESTS_REQUIREMENT), "the plugin-host spec has the requirement of the container requests")

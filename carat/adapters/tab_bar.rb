@@ -5,6 +5,7 @@ require_relative "../domain/highlight"
 require_relative "../domain/display_width"
 require_relative "../domain/icons"
 require_relative "../domain/messages"
+require_relative "../domain/container_listener"
 
 module Carat
   module Adapters
@@ -18,7 +19,9 @@ module Carat
     # shows while one is current) selected in TabLineSel,
     # bold on the editor's background, so the bold and the background
     # carry the selection and no glyph or accent fill separates two
-    # tabs; scratch and unlisted buffers get none. While another listed
+    # tabs; scratch and unlisted buffers get none, but a scratch buffer
+    # marked tabbed (a container's logs) gets one named by its title, with no
+    # icon. While another listed
     # file has the same last segment, the folder holding the file and its
     # slash stand dim before the name ("a/x.rb" beside "b/x.rb").
     # The row starts at the editor's first column, after a left sidebar,
@@ -38,6 +41,15 @@ module Carat
       FRAME_CELLS = 3
       HEAD_DOT = "·"
       HEAD_ASCII_DOT = "-"
+      # The keys of a log tab's head row, each hint a key and its label.
+      LOG_KEY_SEARCH = "/"
+      LOG_LABEL_SEARCH = "search"
+      LOG_KEY_HELP = "?"
+      LOG_LABEL_HELP = "keys"
+      # The cells of the two hints, and of the last alone: the key, a
+      # space, the label, and two cells between hints.
+      LOG_KEYS_FULL = 16
+      LOG_KEYS_LAST = 6
 
       attr_reader :buffers #: Domain::BufferList
       attr_reader :bare #: bool
@@ -171,7 +183,100 @@ module Carat
         frame.lift(row, from, to, Domain::Highlight::SIDEBAR_LAYER) if lifted
       end
 
+      # Paints the header of a list panel over the cells [from, to): the
+      # title bright at from + 1, the count dim two cells after it, and the
+      # hints of its head right-aligned to the last text cell, to - 2, a key
+      # in the text colour and its label dim, one cell between them and two
+      # between hints. Whole hints drop from the right, the last one kept,
+      # when they do not fit after the count, and none when even the last
+      # does not. On the sidebar's layer when lifted. Nothing is allocated:
+      # the texts are the head's own strings.
+      #: (Domain::Frame, Integer, Integer, Integer, String, Domain::ContainerListener::PanelHead, bool) -> void
+      def paint_panel_head(frame, row, from, to, title, head, lifted)
+        frame.blank(row, from, to)
+        x = frame.put_within(row, from + 1, title, Domain::Highlight::SIDEBAR_PROJECT, to)
+        x = frame.put_within(row, x + 2, head.tally, Domain::Highlight::SIDEBAR_BRANCH, to) unless head.tally.empty?
+        last = head.hint_keys.length - 1
+        kept = last
+        while kept >= 0
+          total = head.hint_cells[last].to_i
+          i = 0
+          while i < kept
+            total += head.hint_cells[i].to_i + 2
+            i += 1
+          end
+          if to - 1 - total >= x + 2
+            c = to - 1 - total
+            i = 0
+            while i <= kept
+              n = i == kept ? last : i
+              c = paint_panel_hint(frame, row, c, to, head.hint_keys[n].to_s, head.hint_labels[n].to_s)
+              c += 2
+              i += 1
+            end
+            break
+          end
+          kept -= 1
+        end
+        frame.lift(row, from, to, Domain::Highlight::SIDEBAR_LAYER) if lifted
+      end
+
+      # Paints the head row of a log tab over the cells [from, to): the
+      # name (title) bold at from + 1, two cells, the container's state in
+      # its tone, two cells, the follow state dim (a paused view then the
+      # faint `·` and the count of new lines dim), and the keys
+      # right-aligned to the last text cell, to - 2, a key in the text
+      # colour and its label dim, one cell between them and two between
+      # hints; hints that do not fit drop from the left, the keys of help
+      # kept, and none when it does not fit either. On the sidebar's layer,
+      # and nothing is allocated: the texts are the head's own strings.
+      #: (Domain::Frame, Integer, Integer, Integer, String, Domain::ContainerListener::LogHead) -> void
+      def paint_log_head(frame, row, from, to, title, head)
+        frame.blank(row, from, to)
+        x = frame.put_within(row, from + 1, title, Domain::Highlight::MARKUP_STRONG, to)
+        x = frame.put_within(row, x + 2, head.state, state_group(head.state), to)
+        x = frame.put_within(row, x + 2, head.follow, Domain::Highlight::SIDEBAR_BRANCH, to)
+        if head.counting?
+          x = frame.put_within(row, x + 1, HEAD_DOT, Domain::Highlight::SIDEBAR_DOT, to)
+          x = frame.put_within(row, x + 1, head.news, Domain::Highlight::SIDEBAR_BRANCH, to)
+        end
+        start = to - 1 - LOG_KEYS_FULL
+        if start >= x + 2
+          c = frame.put_within(row, start, LOG_KEY_SEARCH, Domain::Highlight::SIDEBAR_PROJECT, to)
+          c = frame.put_within(row, c + 1, LOG_LABEL_SEARCH, Domain::Highlight::SIDEBAR_BRANCH, to)
+          paint_log_help(frame, row, c + 2, to)
+        elsif to - 1 - LOG_KEYS_LAST >= x + 2
+          paint_log_help(frame, row, to - 1 - LOG_KEYS_LAST, to)
+        end
+        frame.lift(row, from, to, Domain::Highlight::SIDEBAR_LAYER)
+      end
+
       private
+
+      # One hint of a panel head at the column: the key in the text colour,
+      # a cell, and its label dim; returns the column after it.
+      #: (Domain::Frame, Integer, Integer, Integer, String, String) -> Integer
+      def paint_panel_hint(frame, row, col, to, key, label)
+        c = frame.put_within(row, col, key, Domain::Highlight::SIDEBAR_PROJECT, to)
+        return c if label.empty?
+        frame.put_within(row, c + 1, label, Domain::Highlight::SIDEBAR_BRANCH, to)
+      end
+
+      # The hint of the keys' help at the column.
+      #: (Domain::Frame, Integer, Integer, Integer) -> void
+      def paint_log_help(frame, row, col, to)
+        c = frame.put_within(row, col, LOG_KEY_HELP, Domain::Highlight::SIDEBAR_PROJECT, to)
+        frame.put_within(row, c + 1, LOG_LABEL_HELP, Domain::Highlight::SIDEBAR_BRANCH, to)
+      end
+
+      # The group of a container's state in a head row: restarting in the
+      # warning yellow, exited faint, every other state dim.
+      #: (String) -> Integer
+      def state_group(state)
+        return Domain::Highlight::MESSAGE_WARNING if state == "restarting"
+        return Domain::Highlight::SIDEBAR_DOT if state == "exited"
+        Domain::Highlight::SIDEBAR_BRANCH
+      end
 
       # The tab-page numbers at the right end from two tab pages, not
       # before column from; returns the column where they start, cols
@@ -206,7 +311,9 @@ module Carat
         hl = selected ? Domain::Highlight::TAB_LINE_SELECTED : quiet_group
         x = frame.put_within(0, x, " ", hl, limit)
         path = buffer.path
-        if path.nil?
+        if buffer.tabbed
+          x = frame.put_within(0, x, buffer.title, hl, limit)
+        elsif path.nil?
           x = frame.put_within(0, x, Domain::Messages::NO_NAME, hl, limit)
         elsif shares_name?(buffer)
           x = paint_parent_and_name(frame, x, limit, buffer, path, hl, selected)
@@ -339,6 +446,7 @@ module Carat
       def tab_width(buffer)
         path = buffer.path
         name = Domain::Messages::NO_NAME.length
+        name = Domain::DisplayWidth.text_width(buffer.title, 0) if buffer.tabbed
         unless path.nil?
           from = shares_name?(buffer) ? buffer.parent_start : buffer.name_start
           name = Domain::DisplayWidth.text_width(path, from)

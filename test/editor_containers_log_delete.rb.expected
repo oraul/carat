@@ -1,0 +1,4 @@
+ok   the file, the panel, and the logs show in the three windows
+ok   the logs' window closes and no file buffer takes its slot
+ok   :bd of the logs from their own window closes the slot
+editor_containers_log_delete: 3 passed, 0 failed

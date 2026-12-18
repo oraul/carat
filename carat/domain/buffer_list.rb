@@ -279,10 +279,11 @@ module Carat
 
       # Lets go of a buffer a window stopped showing: a scratch buffer no
       # window shows leaves the list unless it is kept (a reading view a
-      # link was followed from); a file buffer stays, hidden.
+      # link was followed from) or tabbed (a container's logs, whose tab
+      # stays until it is closed); a file buffer stays, hidden.
       #: (Buffer) -> void
       def release(target)
-        remove(target) if target.scratch? && !target.kept && !tabs.shown?(target)
+        remove(target) if target.scratch? && !target.kept && !target.tabbed && !tabs.shown?(target)
       end
 
       # Lets the oldest kept scratch buffers no window shows go until at

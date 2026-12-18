@@ -25,7 +25,7 @@ require_relative "../carat/testing"
 # Scenario: A wrap float shows the rows that fit.
 # Scenario: The mark of a wrap float under ascii and NO_COLOR.
 # Scenario: A float without wrap keeps its paint.
-# Scenario: The plugin API is 2.26.
+# Scenario: The plugin API is 2.27.
 module AdaptersFloatPainterTest
   D = Carat::Domain
   H = D::Highlight
@@ -270,7 +270,7 @@ module AdaptersFloatPainterTest
     t.assert_equal(boxes(["  abcdefg..."], true), shown_rows(["  abcdefghijklmn"], 12, 1, "ascii", false, false), "The mark of a cut row under option.icons ascii is three dots ending on the last text cell")
     options = Carat::PluginApi::FloatOptions.new(anchor: "editor", row: 0, col: 0, height: 1, width: 4, border: true, title: "", z: 50, enter: false, wrap: true)
     t.assert_equal([false, true], [Carat::PluginApi::FloatOptions.at(0, 0, 1, 4).wrap, options.wrap], "A float without wrap keeps its paint: FloatOptions.at has wrap false")
-    t.assert_equal("2.26", Carat::PluginApi::VERSION, "The plugin API is 2.26")
+    t.assert_equal("2.27", Carat::PluginApi::VERSION, "The plugin API is 2.27")
 
     t.finish
   end

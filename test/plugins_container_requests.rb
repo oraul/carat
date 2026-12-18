@@ -10,7 +10,7 @@ require_relative "../carat/testing"
 # over FakeContainers: a plugin gives a verb and an id and nothing else,
 # the result arrives through on_task, a refusal answers at once and
 # submits nothing, cancel_task ends a request of the plugin's own, and the
-# API's minor version is 2.26.
+# API's minor version is 2.27.
 module PluginsContainerRequestsTest
   ID = "0123456789ab"
   OTHER = "ba9876543210"
@@ -138,9 +138,9 @@ module PluginsContainerRequestsTest
   def self.main
     t = Carat::Testing.new("plugins_container_requests")
 
-    # Scenario "The plugin API is 2.25": the version a plugin of an older 2.x
+    # Scenario "The plugin API is 2.27": the version a plugin of an older 2.x
     # still loads under.
-    t.assert_equal("2.26", Carat::PluginApi::VERSION, "the plugin API is 2.26")
+    t.assert_equal("2.27", Carat::PluginApi::VERSION, "the plugin API is 2.27")
 
     # Scenario "A list answers a row a container": the request answers the
     # task's id, the tick answers the list, and the result of that id holds
@@ -227,7 +227,7 @@ module PluginsContainerRequestsTest
     h = editor(Boxer.new("boxer", "x"), Boxer.new("thief", "y"))
     a = h.assembly
     router = Carat::UseCases::PluginRouter.new(state: a.state, registry: a.registry, plugin_ui: a.plugin_ui)
-    answer = Carat::UseCases::ContainerAnswer.new(router: router, events: a.events, owner: "boxer")
+    answer = Carat::UseCases::ContainerAnswer.new(router: router, events: a.events, names: Carat::UseCases::ContainerLogView::ContainerNames.new, owner: "boxer")
     answer.arm(9)
     t.assert_equal([true, false, false], [answer.runs?(9, "boxer"), answer.runs?(9, "thief"), answer.runs?(8, "boxer")], "an answer runs the request of its own id for its own plugin alone")
     answer.cancel_on(h.tasks)

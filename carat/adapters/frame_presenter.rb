@@ -28,6 +28,7 @@ require_relative "line_painter"
 require_relative "float_painter"
 require_relative "../domain/motions"
 require_relative "../domain/slot"
+require_relative "../domain/container_listener"
 
 module Carat
   module Adapters
@@ -145,6 +146,7 @@ module Carat
       attr_reader :tab_bar #: TabBar
       attr_reader :winbar #: Winbar
       attr_reader :float_painter #: FloatPainter
+      attr_reader :logs #: Domain::ContainerListener::LogViews
       attr_reader :plain #: bool
       attr_reader :basic_colors #: bool
 
@@ -161,6 +163,7 @@ module Carat
       # @rbs @none: Domain::Selection
       # @rbs @no_block: Domain::Block
       # @rbs @budget: Domain::SearchBudget
+      # @rbs @span: Domain::SearchHit
       # @rbs @pattern: Domain::SearchPattern
       # @rbs @drawn: Integer
       # @rbs @reading: bool
@@ -184,8 +187,9 @@ module Carat
       # @rbs @mark_here: bool
       # @rbs @bar: Integer
 
-      #: (input: Domain::InputState, plugin_ui: Domain::PluginUi, cache: Domain::LineCache, last_search: Domain::LastSearch, search_prompt: Domain::SearchPrompt, palette: Domain::Palette, start_screen: Domain::StartScreen, status_bar: StatusBar, tab_bar: TabBar, winbar: Winbar, float_painter: FloatPainter) -> void
-      def initialize(input:, plugin_ui:, cache:, last_search:, search_prompt:, palette:, start_screen:, status_bar:, tab_bar:, winbar:, float_painter:)
+      #: (logs: Domain::ContainerListener::LogViews, input: Domain::InputState, plugin_ui: Domain::PluginUi, cache: Domain::LineCache, last_search: Domain::LastSearch, search_prompt: Domain::SearchPrompt, palette: Domain::Palette, start_screen: Domain::StartScreen, status_bar: StatusBar, tab_bar: TabBar, winbar: Winbar, float_painter: FloatPainter) -> void
+      def initialize(logs:, input:, plugin_ui:, cache:, last_search:, search_prompt:, palette:, start_screen:, status_bar:, tab_bar:, winbar:, float_painter:)
+        @logs = logs
         @winbar = winbar
         @float_painter = float_painter
         @plain = false
@@ -200,6 +204,7 @@ module Carat
         @status_bar = status_bar
         @tab_bar = tab_bar
         @budget = Domain::SearchBudget.new(left: Domain::SearchBudget::FRAME)
+        @span = Domain::SearchHit.new(row: 0, col: 0)
         @pattern = Domain::SearchPattern.none
         @drawn = 0
         @reading = false
@@ -307,6 +312,7 @@ module Carat
         paint_separators(back, layout, layout.root, vertical, !@plain && !@basic_colors)
         paint_joints(back, layout, layout.root, vertical, split_code(options.winborder, ascii, Domain::BorderStyle::HORIZONTAL), options.winborder, ascii)
         paint_headers(back, tab, options.icons)
+        paint_log_heads(back, tab)
         paint_winbars(back, tab, in_float, ascii, vertical)
         if bar >= tabline
           @status_bar.paint(back, bar, cols, state)
@@ -618,8 +624,12 @@ module Carat
         cursor = window.cursor
         gutter = window.gutter_width(options)
         width = window.width
-        text_width = width - gutter
-        text_width = 1 if text_width < 1
+        text_width = window.text_width(options)
+        numbers = buffer.logged ? Domain::Window::SIGN_WIDTH : gutter
+        ascii = options.icons == "ascii"
+        ascii = true if @plain
+        wrap_mark = ascii ? Domain::MarkdownText::ASCII_WRAP_MARK : Domain::MarkdownText::WRAP_MARK
+        page = @logs.page_of(buffer.id)
         height = window.height
         top = window.top
         left = window.left
@@ -646,7 +656,16 @@ module Carat
         @figures = buffer.figures
         surface = window.fixed_width ? Domain::Highlight::SIDEBAR_LAYER : 0
         lit = current && options.cursorline && !selecting ? Domain::Highlight::CURSOR_LINE_LAYER : surface
+        listed = surface > 0 || buffer.paneled
         ruled = current && options.cursorline && !selecting && !@basic_colors ? buffer.ruler_line(cursor.row) : -1
+        log_from = -1
+        log_to = -2
+        if lit == Domain::Highlight::CURSOR_LINE_LAYER && !@basic_colors && page.shown?
+          log_from = cursor.row
+          log_from -= 1 while page.continued?(log_from)
+          log_to = cursor.row
+          log_to += 1 while page.continued?(log_to + 1)
+        end
         count = buffer.line_count
         guided = @guides.on? && !buffer.scratch? && !folded
         marked = @marks.on? && !buffer.scratch?
@@ -685,7 +704,7 @@ module Carat
             shown_last = folds.last_of(fold)
             line = folds.label(fold, buffer.line(folds.first_of(fold)), text_width)
             syntax = FOLD_SYNTAX
-            number = number_shown(row, cursor.row, options, gutter, signs)
+            number = number_shown(row, cursor.row, options, numbers, signs)
             if cursor.row >= row && cursor.row <= shown_last
               cur = 0
               layer = lit
@@ -694,11 +713,13 @@ module Carat
             line = buffer.line(row)
             syntax = highlights.lookup(row, line)
             syntax = buffer.style_at(row, line) if styled
-            number = number_shown(row, cursor.row, options, gutter, signs)
+            number = number_shown(row, cursor.row, options, numbers, signs)
             if row == cursor.row
               cur = cursor.col
-              layer = surface > 0 && empty_state?(syntax, line) ? surface : lit
+              layer = listed && empty_state?(syntax, line) ? surface : lit
             elsif ruled >= 0 && buffer.ruler_line(row) == ruled
+              layer = lit
+            elsif row >= log_from && row <= log_to
               layer = lit
             end
             select_columns(selection, buffer, row, line, tabstop, block) if selecting
@@ -707,7 +728,14 @@ module Carat
           end
           if signs && row < count
             shown = buffer.shown_layer_index(row)
-            if shown >= 0
+            level = page.rank_at(row)
+            if page.continued?(row)
+              sign = wrap_mark
+              sign_group = Domain::Highlight::MARKUP_MARK
+            elsif level >= Domain::ContainerListener::LogLevel::WARN
+              sign = Domain::ContainerListener::LogLevel.mark(level, ascii)
+              sign_group = Domain::ContainerListener::LogLevel.mark_group(level)
+            elsif shown >= 0
               sign_layer = buffer.layer_at(shown)
               sign = sign_layer.glyph_at(row)
               sign_group = sign_layer.group_at(row)
@@ -719,7 +747,7 @@ module Carat
             paint_row(frame, frame_row, x, width, gutter, line, number, sign, sign_group, signs, text_width, left, tabstop, syntax, row, current, number_group(layer, cur, number, options))
             @repainted[frame_row] = 1 if @floating
             frame.lift(frame_row, x, x + width, layer) if layer > 0
-            if surface > 0 && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER
+            if listed && row == cursor.row && layer == Domain::Highlight::CURSOR_LINE_LAYER && !buffer.logged
               if x == 0
                 paint_tree_row(frame, frame_row, x, width, surface, folder_row?(syntax))
               else
@@ -791,7 +819,9 @@ module Carat
       # one: the titles of the slot's views, each between spaces, the
       # shown one bright and the others dim, with no fill
       # (TabBar#paint_views); a left sidebar with one view reads the project
-      # and branch instead (TabBar#paint_head).
+      # and branch instead (TabBar#paint_head), and a buffer with a panel
+      # head (Buffer#paneled) its title, count, and keys
+      # (TabBar#paint_panel_head).
       #: (Domain::Frame, Domain::TabPage, String) -> void
       def paint_headers(frame, tab, set)
         layout = tab.layout
@@ -801,9 +831,30 @@ module Carat
           if slot.shown?(layout)
             window = slot.view_window
             row = window.row - 1
-            paint_header(frame, slot, window, row, set) if layout.node(layout.leaf_holding(window)).row == row
+            paint_header(frame, slot, window, row, set) if !window.headed && layout.node(layout.leaf_holding(window)).row == row
           end
           i += 1
+        end
+      end
+
+      # Paints the head row of each window showing a log that ArrangeView
+      # gave one (Window#headed): the row above its text, the buffer's
+      # title and head with its keys (TabBar#paint_log_head).
+      #: (Domain::Frame, Domain::TabPage) -> void
+      def paint_log_heads(frame, tab)
+        layout = tab.layout
+        id = 0
+        while id < layout.node_count
+          if layout.node(id).leaf?
+            window = layout.window_at(id)
+            if window.headed
+              row = window.row - 1
+              @tab_bar.paint_log_head(frame, row, window.col, window.col + window.width, window.buffer.title, @logs.head_of(window.buffer.id))
+              @repainted[row] = 1 if @floating
+              @chrome << row
+            end
+          end
+          id += 1
         end
       end
 
@@ -848,7 +899,11 @@ module Carat
           @chrome << row
           return nil
         end
-        @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom, slot.side == :right)
+        if window.buffer.paneled
+          @tab_bar.paint_panel_head(frame, row, x, limit, window.buffer.title, @logs.panel_of(window.buffer.id), slot.side != :bottom)
+        else
+          @tab_bar.paint_views(frame, row, x, limit, slot.views, window.buffer.title, slot.side != :bottom, slot.side == :right)
+        end
         @repainted[row] = 1 if @floating
         @chrome << row
         nil
@@ -934,6 +989,7 @@ module Carat
         end
         decoded = @cache.fetch(line, tabstop)
         @lines.paint_text(frame, frame_row, x + gutter, decoded, text_width, left)
+        frame.blank(frame_row, x + gutter + text_width, x + width) if x + gutter + text_width < x + width
         @lines.paint_tokens(frame, frame_row, x + gutter, decoded, text_width, left, syntax.tokens, 0, false) unless syntax.tokens.empty?
         @guides.paint(frame, frame_row, @guide_row, x + gutter, text_width, left, @sel_from, @sel_to) if @guide_row >= 0
         @marks.paint(frame, frame_row, x + gutter, decoded, text_width, left) if @mark_here
@@ -1017,6 +1073,7 @@ module Carat
           text = Domain::Search.searchable(line)
           length = text.length
           budget = @budget
+          span = @span
           reading = @reading
           lo = 0
           hi = length + 1
@@ -1026,10 +1083,9 @@ module Carat
           end
           from = 0
           while from <= size
-            found = Domain::Search.match_at(pattern, text, length, from, budget)
-            break if found.nil?
-            first = found.begin(0)
-            last = found.end(0)
+            first = Domain::Search.span_at(pattern, text, length, from, budget, span)
+            break if first < 0
+            last = span.end_col
             break if first >= size || decoded.col(first) >= limit
             if last > first && first >= lo && first < hi
               group = cursor >= first && cursor < last ? Domain::Highlight::CURRENT_SEARCH : Domain::Highlight::SEARCH
@@ -1427,14 +1483,14 @@ module Carat
 
       # The place of the match the cursor stands on among the matches, dim,
       # at the right of the message row with one cell left after it: only
-      # in a reading view, while the last search's matches are shown and
-      # its count was made for the cursor's cell, and when the label does
-      # not reach the message already drawn.
+      # in a reading view or a log view, while the last search's matches
+      # are shown and its count was made for the cursor's cell, and when
+      # the label does not reach the message already drawn.
       #: (Domain::Frame, Integer, Integer, Domain::EditorState) -> void
       def paint_tally(frame, frame_row, cols, state)
         cursor = state.cursor
         search = @last_search
-        return unless search.tally_at?(cursor.row, cursor.col) && state.buffer.reading?
+        return unless search.tally_at?(cursor.row, cursor.col) && state.buffer.counted?
         label = search.tally_label
         start = cols - 1 - label.length
         return if start <= CHROME_EDGE + Domain::DisplayWidth.text_width(state.message, 0) + 1

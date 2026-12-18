@@ -1,0 +1,35 @@
+ok   a line that fits is one row
+ok   a line of exactly the width is one row
+ok   an empty line is one empty row
+ok   no break character cuts at the cell
+ok   two widths of no break character make two rows
+ok   a space in the last 16 cells breaks after it
+ok   the last space of the last 16 cells wins
+ok   a space before the last 16 cells is no break
+ok   a slash breaks after it
+ok   the last break character wins
+ok   a comma breaks after it
+ok   a paren breaks after it
+ok   a colon breaks after it
+ok   a break never falls inside two colons
+ok   a break may fall after two colons
+ok   a break character before the last 16 cells is no break
+ok   a wide character is never split
+ok   a wide character takes a row of one cell
+ok   a combining mark stays with its character
+ok   a space ends its row, never starting the next
+ok   a row of a line that fits shares the source string
+ok   the record takes exactly the 20 log rows of 80x24, each break by the rule
+ok   the record takes 13 rows at 117 cells
+ok   the record takes 12 rows at 157 cells
+ok   no row of 77 cells is wider
+ok   no row of 117 cells is wider
+ok   no row of 157 cells is wider
+ok   no row holds an ellipsis
+ok   the rows hold every character at 10 cells
+ok   the rows hold every character at 16 cells
+ok   the rows hold every character at 40 cells
+ok   the rows hold every character at 77 cells
+ok   the rows hold every character at 117 cells
+ok   the rows hold every character at 157 cells
+domain_log_wrap: 34 passed, 0 failed

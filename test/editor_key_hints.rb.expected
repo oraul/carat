@@ -49,4 +49,5 @@ ok   a delay out of range is reported
 ok   the delay stays the default
 ok   a group line without a name is reported
 ok   removing a plugin drops the group names it gave and keeps the configuration's
-editor_key_hints: 51 passed, 0 failed
+ok   hints.window is the HintsHandler nested in PaletteHandler
+editor_key_hints: 52 passed, 0 failed

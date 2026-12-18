@@ -24,6 +24,8 @@ require_relative "../adapters_status_bar"
 require_relative "../adapters_whitespace_marks"
 require_relative "../config_icons_comment_review"
 require_relative "../docs_action_kinds_review"
+require_relative "../docs_keymap_scopes_review"
+require_relative "../docs_log_proposal_review"
 require_relative "../docs_pr_review_list"
 require_relative "../docs_theme_groups_review"
 require_relative "../domain_buffer"
@@ -55,14 +57,14 @@ require_relative "../drivers_ansi_terminal"
 require_relative "../drivers_disk_files"
 require_relative "../drivers_fiber_runner_apply_raise"
 require_relative "../drivers_fiber_runner_crash_order"
-require_relative "../drivers_fiber_runner_overrun"
-require_relative "../drivers_fiber_runner_self_cancel"
 require_relative "../drivers_fiber_runner_failures"
-require_relative "../drivers_fiber_runner_told"
-require_relative "../drivers_fiber_runner_slowest"
+require_relative "../drivers_fiber_runner_overrun"
 require_relative "../drivers_fiber_runner_report"
+require_relative "../drivers_fiber_runner_self_cancel"
+require_relative "../drivers_fiber_runner_slowest"
 require_relative "../drivers_fiber_runner_span"
 require_relative "../drivers_fiber_runner_span_ms"
+require_relative "../drivers_fiber_runner_told"
 require_relative "../drivers_fiber_runner_writable"
 require_relative "../drivers_program_job"
 require_relative "../drivers_program_task"
@@ -70,6 +72,8 @@ require_relative "../editor_breadcrumbs"
 require_relative "../editor_cmdline_complete"
 require_relative "../editor_comments"
 require_relative "../editor_completion_frame"
+require_relative "../editor_containers_log_pause"
+require_relative "../editor_containers_log_wrap"
 require_relative "../editor_containers_logs"
 require_relative "../editor_cut_explorer"
 require_relative "../editor_dockerfile"
@@ -92,6 +96,7 @@ require_relative "../editor_git_stage"
 require_relative "../editor_git_words"
 require_relative "../editor_grep_cut_allocs"
 require_relative "../editor_hint_borders"
+require_relative "../editor_key_hints_panel"
 require_relative "../editor_lazy_plugins"
 require_relative "../editor_messages"
 require_relative "../editor_motions"
@@ -145,6 +150,8 @@ module RunnerShard2
     when "adapters_whitespace_marks" then AdaptersWhitespaceMarksTest.main
     when "config_icons_comment_review" then ConfigIconsCommentReviewTest.main
     when "docs_action_kinds_review" then DocsActionKindsReviewTest.main
+    when "docs_keymap_scopes_review" then DocsKeymapScopesReviewTest.main
+    when "docs_log_proposal_review" then DocsLogProposalReviewTest.main
     when "docs_pr_review_list" then DocsPrReviewListTest.main
     when "docs_theme_groups_review" then DocsThemeGroupsReviewTest.main
     when "domain_buffer" then DomainBufferTest.main
@@ -191,6 +198,8 @@ module RunnerShard2
     when "editor_cmdline_complete" then EditorCmdlineCompleteTest.main
     when "editor_comments" then EditorCommentsTest.main
     when "editor_completion_frame" then EditorCompletionFrameTest.main
+    when "editor_containers_log_pause" then EditorContainersLogPauseTest.main
+    when "editor_containers_log_wrap" then EditorContainersLogWrapTest.main
     when "editor_containers_logs" then EditorContainersLogsTest.main
     when "editor_cut_explorer" then EditorCutExplorerTest.main
     when "editor_dockerfile" then EditorDockerfileTest.main
@@ -213,6 +222,7 @@ module RunnerShard2
     when "editor_git_words" then EditorGitWordsTest.main
     when "editor_grep_cut_allocs" then EditorGrepCutAllocsTest.main
     when "editor_hint_borders" then EditorHintBordersTest.main
+    when "editor_key_hints_panel" then EditorKeyHintsPanelTest.main
     when "editor_lazy_plugins" then EditorLazyPluginsTest.main
     when "editor_messages" then EditorMessagesTest.main
     when "editor_motions" then EditorMotionsTest.main

@@ -1,0 +1,12 @@
+ok   80x24 rows
+ok   120x36 rows
+ok   160x48 rows
+ok   80x24 cursor row
+ok   120x36 cursor row
+ok   160x48 cursor row
+ok   running is dim from col 18 to 24 and its image dim from col 30
+ok   restarting is yellow from col 18 to 27
+ok   exited is faint from col 18 to 23
+ok   a row below the cursor holds no bar and its name no tone
+ok   the bar and the fill follow the cursor and the row left shows its state tone
+editor_containers_columns: 11 passed, 0 failed

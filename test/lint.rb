@@ -1790,6 +1790,55 @@ module LintTest
     readers
   end
 
+  # The text of a file's class with the classes and modules nested in it
+  # left out: a nested class is a holder of its own (nested_of), not a part
+  # of the holder of the file.
+  #: (String) -> String
+  def self.without_nested(text)
+    out = +""
+    top = -1
+    skip = -1
+    text.each_line do |line|
+      stripped = line.strip
+      indent = line[/\A */].to_s.length
+      if skip >= 0
+        skip = -1 if stripped == "end" && indent == skip
+        next
+      end
+      if top < 0
+        top = indent if stripped.start_with?("class ")
+      elsif indent == top + 2 && (stripped.start_with?("class ") || stripped.start_with?("module "))
+        skip = indent
+        next
+      end
+      out << line
+    end
+    out
+  end
+
+  # The text of the class NAME, from its line to its end, "" when the text
+  # declares none.
+  #: (String, String) -> String
+  def self.nested_of(text, name)
+    out = +""
+    inside = false
+    indent = 0
+    text.each_line do |line|
+      stripped = line.strip
+      if !inside
+        if stripped == "class #{name}" || stripped.start_with?("class #{name} ")
+          inside = true
+          indent = line[/\A */].to_s.length
+          out << line
+        end
+        next
+      end
+      out << line
+      break if stripped == "end" && line[/\A */].to_s.length == indent
+    end
+    out
+  end
+
   # One line per ledger record of an object the holder's construction
   # does not pass for the record's slot, and per record of a slot the
   # holder does not store as @slot = slot; then the problems of the
@@ -2451,10 +2500,24 @@ module LintTest
       homes[expected.base] = path if expected.declared?
     end
     named = File.read(ASSEMBLY_TEST).to_s.gsub("host.", "a.plugins.")
+    # A class nested in a file of the library (one a feature adds to the file
+    # of its concern, so no file is new) is the holder of its own readers.
+    nests = {}
+    Dir.glob("carat/**/*.rb").sort.each do |path|
+      File.read(path).to_s.each_line do |line|
+        stripped = line.strip
+        nests[stripped.sub("class ", "").split(" ")[0].to_s] = path if stripped.start_with?("class ") && line[/\A */].to_s.length >= 6
+      end
+    end
     assembly.each do |reader|
       home = homes[reader.type]
-      next if home.nil?
-      holder_problems(reader.name, File.read(home.to_s).to_s, shared, named, assembly_text, readerless?(home.to_s)).each { |problem| violations << "#{home}: #{problem}" }
+      if home.nil?
+        nest = nests[reader.type]
+        next if nest.nil?
+        holder_problems(reader.name, nested_of(File.read(nest.to_s).to_s, reader.type), shared, named, assembly_text, false).each { |problem| violations << "#{nest}: #{problem}" }
+        next
+      end
+      holder_problems(reader.name, without_nested(File.read(home.to_s).to_s), shared, named, assembly_text, readerless?(home.to_s)).each { |problem| violations << "#{home}: #{problem}" }
     end
 
     # Every handler a register function builds has its ledger records of the
@@ -2628,6 +2691,12 @@ module LintTest
     shared = ["ActionTable", "ClockPort", "BufferFeed"]
     named = "strangers(a.clock, [[\"dispatcher\", a.dispatcher.clock]])"
     t.assert_equal(["dispatcher stores the shared ActionTable actions without a reader or a ledger record", "test/adapters_assembly.rb never checks dispatcher.feed, a shared BufferFeed"], holder_problems("dispatcher", holder, shared, named, "", false), "the shared holder rule")
+    nest = "class H\n  attr_reader :clock #: Ports::ClockPort\n  class N\n    attr_reader :feed #: Domain::BufferFeed\n  end\n  attr_reader :cache #: Domain::LineCache\nend\n"
+    own = []
+    typed_readers(without_nested(nest)).each { |reader| own << reader.name }
+    inner = []
+    typed_readers(nested_of(nest, "N")).each { |reader| inner << reader.name }
+    t.assert_equal([["clock", "cache"], ["feed"], ""], [own, inner, nested_of(nest, "M")], "a holder's readers are its own class's, a nested class's are read as a holder of its own")
     built = "        @dispatcher = UseCases::Dispatcher.new(actions: @actions, clock: @clock, feed: @feed)\n"
     t.assert_equal([
       ["dispatcher has a ledger record of actions as @other, which its construction does not pass"],

@@ -3906,14 +3906,27 @@ group_plans_into_moved() {
 }
 
 # Each of the 17 changes holds a .openspec.yaml with skip_specs: true and a
-# short proposal.md that names the change, its plan, and its branch.
+# short proposal.md that names the change, its plan, and its branch; one that
+# a delivery gave delta specs holds the proposal of that delivery instead,
+# which names the same three and declares no skip_specs.
 group_plans_into_proposals() {
   into_table > "$work/into-table"
   while read -r ts ch count branch; do
     d=$(into_dir "$root" "$ch")
-    expect "plans-into-proposals: $ch holds skip_specs: true in its .openspec.yaml" 0 '^skip_specs: true$' sh -c 'cd "$1" && grep -x "skip_specs: true" "$2/.openspec.yaml"' _ "$root" "$d"
+    # A change whose delivery changes behavior holds delta specs, which the
+    # archive syncs: its .openspec.yaml declares no skip_specs and its
+    # proposal is its own, at most 40 lines; any other holds the planner's.
+    if [ -d "$root/$d/specs" ]; then
+      expect "plans-into-proposals: $ch holds delta specs and no skip_specs in its .openspec.yaml" 0 '^ok$' sh -c 'cd "$1" && ! grep -q "^skip_specs:" "$2/.openspec.yaml" && echo ok' _ "$root" "$d"
+    else
+      expect "plans-into-proposals: $ch holds skip_specs: true in its .openspec.yaml" 0 '^skip_specs: true$' sh -c 'cd "$1" && grep -x "skip_specs: true" "$2/.openspec.yaml"' _ "$root" "$d"
+    fi
     expect "plans-into-proposals: the proposal of $ch names the change, its plan, and its branch" 0 '^ok$' sh -c 'cd "$1" && p="$2/proposal.md" && head -n 1 "$p" | grep -q -F "# Proposal: $3" && grep -q -F "openspec/changes/$3/plan.md" "$p" && grep -q -F "branch $4" "$p" && echo ok' _ "$root" "$d" "$ch" "$branch"
-    expect "plans-into-proposals: the proposal of $ch is short" 0 '^ok$' sh -c 'cd "$1" && test "$(wc -l < "$2/proposal.md")" -le 14 && echo ok' _ "$root" "$d"
+    if [ -d "$root/$d/specs" ]; then
+      expect "plans-into-proposals: the proposal of $ch is short, at most 40 lines with delta specs" 0 '^ok$' sh -c 'cd "$1" && test "$(wc -l < "$2/proposal.md")" -le 40 && echo ok' _ "$root" "$d"
+    else
+      expect "plans-into-proposals: the proposal of $ch is short" 0 '^ok$' sh -c 'cd "$1" && test "$(wc -l < "$2/proposal.md")" -le 14 && echo ok' _ "$root" "$d"
+    fi
   done < "$work/into-table"
 }
 
