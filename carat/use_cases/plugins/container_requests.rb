@@ -7,7 +7,6 @@ require_relative "plugin_events"
 require_relative "plugin_work"
 require_relative "container_answer"
 require_relative "container_log_view"
-require_relative "container_names"
 require_relative "window_requests"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/layout"
@@ -29,7 +28,8 @@ module Carat
     # for the container's logs, and shows the job's lines in a read-only
     # buffer of the plugin (a ContainerLogView): in the right slot, titled
     # after the id's first TITLE_DIGITS digits, for the 2.25 form, and as a
-    # tab named after the container (ContainerNames) for the place "tab"; a
+    # tab named after the container (ContainerLogView::ContainerNames) for
+    # the place "tab"; a
     # second follow of the same container shows that buffer, its tab
     # focused, while its job runs and starts a new job in it after the job
     # ended. The buffer of a tab or a split has the editor's keymap of the
@@ -53,7 +53,7 @@ module Carat
       # @rbs @buffers: Domain::BufferList
       # @rbs @running: Array[ContainerAnswer]
       # @rbs @views: Array[ContainerLogView]
-      # @rbs @names: ContainerNames
+      # @rbs @names: ContainerLogView::ContainerNames
       # @rbs @asked: Domain::ContainerListener?
       # @rbs @logs_keymap: Domain::Keymap
       # @rbs @logs: Domain::ContainerListener::LogViews
@@ -70,7 +70,7 @@ module Carat
         @logs = logs
         @running = []
         @views = []
-        @names = ContainerNames.new
+        @names = ContainerLogView::ContainerNames.new
         @asked = nil
       end
 

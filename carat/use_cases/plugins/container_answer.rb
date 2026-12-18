@@ -3,7 +3,7 @@ require_relative "../../domain/container"
 require_relative "../../ports/async_port"
 require_relative "plugin_router"
 require_relative "plugin_events"
-require_relative "container_names"
+require_relative "container_log_view"
 
 module Carat
   module UseCases
@@ -21,7 +21,7 @@ module Carat
     class ContainerAnswer < Domain::ContainerListener
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
-      # @rbs @names: ContainerNames
+      # @rbs @names: ContainerLogView::ContainerNames
       # @rbs @owner: String
       # @rbs @text: String
       # @rbs @failure: String
@@ -29,7 +29,7 @@ module Carat
       # @rbs @done: bool
       # @rbs @job_id: Integer
 
-      #: (router: PluginRouter, events: PluginEvents, names: ContainerNames, owner: String) -> void
+      #: (router: PluginRouter, events: PluginEvents, names: ContainerLogView::ContainerNames, owner: String) -> void
       def initialize(router:, events:, names:, owner:)
         @router = router
         @events = events
