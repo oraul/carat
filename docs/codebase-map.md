@@ -1070,6 +1070,7 @@ Rules: docs/conventions.md Testing.
 - `test/docs_action_kinds_review.rb`
 - `test/docs_action_kinds_path_review.rb`
 - `test/docs_keymap_scopes_review.rb`
+- `test/docs_log_proposal_review.rb`
 
 ### Grammar motion and operator tests
 
