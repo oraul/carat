@@ -134,32 +134,34 @@ module EditorContainersLogFilterTest
     # walk the matches inside the filtered page with the count.
     last = h.assembly.last_search
     t.assert_equal(["0b7e", true], [last.pattern, last.shown], "the text became the last search, its matches shown")
-    t.assert_equal([hl::SEARCH, hl::SEARCH], [h.frame.hl_at(5, 13), h.frame.hl_at(6, 13)], "the matches of a row are tinted with the search group")
+    t.assert_equal([hl::SEARCH, true], [h.frame.hl_at(2, 13), h.frame.hl_at(6, 11) != h.frame.hl_at(6, 19)], "the matches of the page are tinted, one inside a dim run too")
     h.type("gg")
     h.type("n")
     t.assert_equal(true, h.message_row.end_with?("[1/2]"), "n finds the first match and counts it")
     h.type("n")
     t.assert_equal([true, 4], [h.message_row.end_with?("[2/2]"), h.cursor[0]], "n goes to the second match, in the filtered page")
 
-    # A newer text cancels the older task.
+    # A newer text cancels the older task: asked between two frames, as the
+    # prompt's keys are, since a key of the harness ticks the port first.
     f = Filterer.new
-    f.pattern = "0b7e"
     h = session(f, 0)
+    requests = h.assembly.container_requests
+    id = h.buffer.id
     sent = h.tasks.submitted
-    h.type(" zq")
-    f.pattern = "boom"
-    h.type(" zq")
-    t.assert_equal([1, 2], [filters(h), h.tasks.submitted - sent], "a newer text cancels the older task")
+    cancelled = h.tasks.cancels.length
+    requests.filter_container_logs("filterer", id, "0b7e")
+    h.redraw
+    requests.filter_container_logs("filterer", id, "boom")
+    h.redraw
+    t.assert_equal([1, 2, 1], [filters(h), h.tasks.submitted - sent, h.tasks.cancels.length - cancelled], "a newer text cancels the older task")
     h.wait
     t.assert_equal(["ERROR boom 0b7e", "  at app/a.rb:1", "  at app/b.rb:2"], h.buffer.lines, "the rows are those of the newer text")
 
     # A text asked back to the one the page shows leaves nothing to do.
-    f = Filterer.new
-    f.pattern = "0b7e"
-    h = session(f, 0)
-    h.type(" zq")
-    f.pattern = ""
-    h.type(" zq")
+    requests.filter_container_logs("filterer", id, "0b7e")
+    h.redraw
+    requests.filter_container_logs("filterer", id, "boom")
+    h.redraw
     t.assert_equal(0, filters(h), "a text back to the shown one cancels the pending task")
 
     # The cursor stays on its source line when that is shown, else it is on
@@ -167,7 +169,7 @@ module EditorContainersLogFilterTest
     f = Filterer.new
     f.pattern = "0b7e"
     h = session(f, 0)
-    h.type("3j")
+    h.type("gg3j")
     h.type(" zq")
     h.wait
     t.assert_equal([2, "  at app/b.rb:2"], [h.cursor[0], h.lines[h.cursor[0]]], "the cursor stays on its source line")

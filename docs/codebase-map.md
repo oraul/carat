@@ -737,7 +737,7 @@ Belongs: decoding terminal bytes into keys, the input controller, and the idle t
 
 Stays out: the keymap and the grammar (entities).
 
-Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces, Windows and layout
+Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Motions and search, Plugin host, Port interfaces, Windows and layout
 
 Rules: `docs/architecture.md`, Adapters.
 

@@ -744,7 +744,7 @@ module Carat
         @wiring.record("toggle_reading", "format_reading", @format_reading)
         @wiring.record("toggle_reading", "keymap", @reading_keymap)
         @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
-        @log_rebuild = ReadingRebuild::LogRebuild.new(state: @state, tasks: tasks, logs: @logs)
+        @log_rebuild = ReadingRebuild::LogRebuild.new(state: @state, tasks: tasks, logs: @logs, last_search: @last_search)
         @edit_reading_source = UseCases::EditReadingSource.new(toggle_reading: @toggle_reading, last_change: @last_change)
         @wiring.record("edit_reading_source", "toggle_reading", @toggle_reading)
         @wiring.record("edit_reading_source", "last_change", @last_change)

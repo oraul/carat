@@ -3,7 +3,7 @@ ok   the rows hold the whole records that hold the text
 ok   the task ended with one reload and the buffer is unmodified
 ok   the page shows 5 of its 7 kept lines
 ok   the text became the last search, its matches shown
-ok   the matches of a row are tinted with the search group
+ok   the matches of the page are tinted, one inside a dim run too
 ok   n finds the first match and counts it
 ok   n goes to the second match, in the filtered page
 ok   a newer text cancels the older task
