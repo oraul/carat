@@ -378,7 +378,7 @@ module EditorContainersLogsTest
     # requests read no id off it.
     h = editor(Prober.new)
     a = h.assembly
-    view = Carat::UseCases::ContainerLogView.new(logs: a.logs, events: a.events, owner: "prober", container: ID, names: Carat::UseCases::ContainerNames.new)
+    view = Carat::UseCases::ContainerLogView.new(logs: a.logs, events: a.events, owner: "prober", container: ID, names: Carat::UseCases::ContainerLogView::ContainerNames.new)
     shown = Carat::Domain::Buffer.new(lines: [""], path: nil, line_ending: "\n")
     view.arm(4, shown)
     t.assert_equal([true, false, false], [view.runs?(4, "prober"), view.runs?(4, "other"), view.runs?(5, "prober")], "a view runs the job of its own id for its own plugin alone")
