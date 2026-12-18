@@ -43,3 +43,9 @@ The plugin's scratch buffers are found by owner and title, and a container's nam
 DeleteBuffer#close_log_window closed a log's window only while it was the current one, so `:bd N` from the code window left the log's window showing and BufferList#withdraw put a file buffer into the right edge slot. It now closes every window of the log in the current tab page, walking the layout again after each close, and never the last window (task 9.2, test/editor_containers_log_delete.rb).
 
 The Makefile comment of SCENARIO_BUDGETS named 75.0 objects a key for the logs scenario, the figure at which logs:120 was set; task 8.10 lowered the scenario to 66.8 at Spinel 26bc71e3. The comment now says the 120 was set at 75.0 and kept, that it is 1.8 times the figure measured now, and that a doubled figure of 133.6 still fails; the fixture of the tools test holds 66.8. No budget moved (task 9.3, the scenario group of tools/narrow_loads_test.sh).
+
+## After the review: the scope list, and a closed log's page
+
+The scope list of the configuration paragraph in docs/architecture.md named keymap.pick and keymap.reading but not the keymap.logs scope of the log view; it now does (task 9.4, test/docs_keymap_scopes_review.rb).
+
+A closed log's head and page stayed in LogViews until the plugin next followed a container, though the comments said none was held. The containers plugin cancels a log's job when the buffer_close event names its buffer, so ContainerRequests#cancel and #cancel_all now let go of the logs whose buffers are gone first, and the comments of LogViews, forget_closed, and forget_closed_panels say when a page is dropped: at the plugin's cancel of the closed buffer's job, and at the latest at the next open (task 9.5, test/editor_containers_log_forget.rb). A panel's head is still forgotten when the next head is set, which the comment now says.
