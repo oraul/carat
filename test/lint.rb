@@ -719,8 +719,9 @@ module LintTest
   # ------------------------------------------------------- use cases
   #
   # A use case exposes one public instance method, call, besides
-  # initialize and the readers the shared-instance test needs; every other
-  # method is private. The rule leaves out what is not a use case: the
+  # initialize; it keeps its collaborators in instance variables with no
+  # reader (reader_problems), which the shared-instance test reads from the
+  # wiring ledger; every other method is private. The rule leaves out what is not a use case: the
   # handlers and their bases (input ports with call and a register
   # function), the two tables, the CommandRunner interface, Outcome,
   # records, concerns, and the plugin host under use_cases/plugins/, whose
@@ -735,28 +736,34 @@ module LintTest
     "carat/use_cases/outcome.rb"
   ]
 
-  # The use-case directories whose use cases have no reader, public or
-  # private: they read their collaborators as instance variables, and the
-  # assembly test reads what they were handed in the wiring ledger. Each
-  # part of the use-case surface change adds its area.
-  READERLESS_DIRS = ["carat/use_cases/handle_key.rb", "carat/use_cases/dispatcher.rb", "carat/use_cases/repeat_last.rb", "carat/use_cases/operate.rb", "carat/use_cases/paste_text.rb", "carat/use_cases/arrange_view.rb", "carat/use_cases/leave_insert.rb", "carat/use_cases/break_line.rb", "carat/use_cases/delete_lines.rb", "carat/use_cases/erase_character.rb", "carat/use_cases/insert_tab.rb", "carat/use_cases/insert_text.rb", "carat/use_cases/move.rb", "carat/use_cases/put_register.rb", "carat/use_cases/execute_command_line.rb", "carat/use_cases/complete_command_line.rb", "carat/use_cases/recall_history.rb", "carat/use_cases/cancel_command_line.rb", "carat/use_cases/enter_command_line.rb", "carat/use_cases/close_cmdline_menu.rb", "carat/use_cases/delete_command_line_text.rb", "carat/use_cases/erase_command_line.rb", "carat/use_cases/edit_command_line.rb", "carat/use_cases/docs/", "carat/use_cases/syntax/", "carat/use_cases/completion/", "carat/use_cases/definitions/", "carat/use_cases/discovery/", "carat/use_cases/windows/", "carat/use_cases/search/", "carat/use_cases/actions/", "carat/use_cases/buffers/", "carat/use_cases/ex/", "carat/use_cases/files/", "carat/use_cases/history/", "carat/use_cases/visual/", "carat/use_cases/plugins/"]
+  # The use-case paths whose use cases have no reader, public or private:
+  # they keep their collaborators in instance variables, and the assembly
+  # test reads what they were handed in the wiring ledger. Every use case
+  # under carat/use_cases/ is one, the concerns apart (readerless?).
+  READERLESS_DIRS = ["carat/use_cases/"]
 
-  # The attr_readers and attr_accessors of a use case of a readerless
-  # directory, each as a problem, whether public or after private.
+  # The concerns, which keep their own rules: Guarded reads its registry
+  # from the including class.
+  READER_EXEMPT_DIRS = ["carat/use_cases/concerns/"]
+
+  # The attr_readers and attr_accessors of a use case, each as a problem,
+  # whether public or after private.
   #: (Array[String]) -> Array[String]
   def self.reader_problems(lines)
     problems = []
     lines.each do |line|
       stripped = line.to_s.strip
       next unless stripped.start_with?("attr_reader ") || stripped.start_with?("attr_accessor ")
-      problems << "a use case of a readerless directory has no reader (#{stripped.split(" ")[1]})"
+      problems << "a use case has no reader (#{stripped.split(" ")[1]})"
     end
     problems
   end
 
-  # Whether the path is in a directory of READERLESS_DIRS.
+  # Whether the path is a use case with no reader: in READERLESS_DIRS and
+  # outside the concerns.
   #: (String) -> bool
   def self.readerless?(path)
+    READER_EXEMPT_DIRS.each { |dir| return false if path.start_with?(dir) }
     READERLESS_DIRS.each { |dir| return true if path.start_with?(dir) }
     false
   end
@@ -772,8 +779,8 @@ module LintTest
   end
 
   # The public instance methods of a use case other than initialize and
-  # call, and its public writers, each as a problem; a class method and
-  # an attr_reader are allowed.
+  # call, and its public writers, each as a problem; a class method is
+  # allowed, and a reader is refused by reader_problems.
   #: (Array[String]) -> Array[String]
   def self.one_call_problems(lines)
     problems = []
@@ -1810,7 +1817,7 @@ module LintTest
     problems
   end
 
-  # The keyword pass of a holder under READERLESS_DIRS, read from its
+  # The keyword pass of a readerless holder, read from its
   # initialize signature alone: one line per keyword of def initialize
   # the one-line #: signature does not type, and per keyword it types
   # shared that the holder does not store as @keyword = keyword or that
