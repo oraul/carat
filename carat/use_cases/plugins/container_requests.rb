@@ -539,6 +539,73 @@ module Carat
           Outcome.none
         end
       end
+
+      # The action of the log tab that opens the code a log line names:
+      # logs.open (bound to enter and gF by the keymap.logs lines) reads
+      # the place of the cursor's source line (Domain::ContainerListener::
+      # LogPlace: the token under the cursor when it is a path:line, else the
+      # first path:line of the source line, so a place a wrap split over rows
+      # is read whole) and opens the file in a new tab with the cursor on the
+      # line's first non-blank: under option.gt buffers a buffer tab in the
+      # window of a log that is a tab (as :e would), else a tab page after the
+      # current one, so a log in a split stays beside it. The log stays where
+      # it was, one gT away, its follow going on. A line that names no place
+      # does nothing.
+      class OpenHandler < ActionHandler
+        # @rbs @logs: Domain::ContainerListener::LogViews
+        # @rbs @files: Ports::FilePort
+        # @rbs @open_file: OpenFile
+        # @rbs @open_tab: OpenTab
+
+        #: (logs: Domain::ContainerListener::LogViews, files: Ports::FilePort, open_file: OpenFile, open_tab: OpenTab) -> void
+        def initialize(logs:, files:, open_file:, open_tab:)
+          super(kind: :action, repeat: false)
+          @logs = logs
+          @files = files
+          @open_file = open_file
+          @open_tab = open_tab
+        end
+
+        # @rbs state: Domain::EditorState
+        # @rbs command: Domain::Command
+        def call(state, command)
+          buffer = state.buffer
+          return Outcome.none unless buffer.logged
+          page = @logs.page_of(buffer.id)
+          cursor = state.cursor
+          source = page.source_at(cursor.row)
+          place = Domain::ContainerListener::LogPlace.find(page.texts[source].to_s, source_col(buffer, page, source, cursor))
+          return Outcome.none unless place.found?
+          cwd = @files.cwd
+          name = Domain::PathPolicy.shown(cwd, PluginApi::Paths.absolute(cwd, place.path))
+          opened = buffer.tabbed && state.options.gt_follows_buffers? ? @open_file.call(state, name) : @open_tab.call(state, name)
+          return opened unless opened.ok
+          shown = state.buffer
+          row = place.line > shown.line_count ? shown.line_count - 1 : place.line - 1
+          state.cursor.move_to(row, shown.first_nonblank(row))
+          opened
+        end
+
+        #: (ActionTable, logs: Domain::ContainerListener::LogViews, files: Ports::FilePort, open_file: OpenFile, open_tab: OpenTab) -> void
+        def self.register(table, logs:, files:, open_file:, open_tab:)
+          table.register("logs.open", OpenHandler.new(logs: logs, files: files, open_file: open_file, open_tab: open_tab), "Open the file the line names")
+        end
+
+        private
+
+        # The column of the cursor in its source line: the cells of the rows
+        # of the source before the cursor's row, then the cursor's column.
+        #: (Domain::Buffer, Domain::ContainerListener::LogPage, Integer, Domain::Cursor) -> Integer
+        def source_col(buffer, page, source, cursor)
+          col = cursor.col
+          row = page.row_of(source)
+          while row < cursor.row
+            col += buffer.line(row).length
+            row += 1
+          end
+          col
+        end
+      end
     end
   end
 end

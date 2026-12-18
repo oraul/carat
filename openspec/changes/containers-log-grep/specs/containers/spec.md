@@ -87,3 +87,18 @@ The key hints dock `?` opens over a container's log tab SHALL list `]e`, `[e`, `
 #### Scenario: The head row names the jump
 - **WHEN** the log tab holds no filter
 - **THEN** the keys of the head row read `& filter  / search  ]e error  ? keys`, right-aligned to the last text cell
+
+### Requirement: The open keys open the code a log line names
+The host SHALL bind `<CR>` and `gF` in a container's log tab (`keymap.logs`, the action `logs.open`) to opening the file a log line names at its line, in a new tab, the cursor on the line's first non-blank. The place SHALL be the `path:line` of the token under the cursor when it is one, else the first `path:line` of the cursor's source line, read from the whole source line, so a place a wrap split over rows still opens. A path SHALL be a run of letters, digits, and `. : / _ -` that holds a slash, or whose last name has an extension with a letter in it, and a line SHALL be 1 to 9 digits, so a time and a version are no place. Under `option.gt buffers` the file SHALL be a buffer tab in the log's window and under `option.gt tabpages`, or for a log in a split, a tab page after the current one. The log tab SHALL stay, `gT` SHALL come back to it, and its follow SHALL go on. Outside the log tab the keys SHALL keep their meaning.
+
+#### Scenario: Enter and gF open the file at the line
+- **WHEN** `<CR>` or `gF` is pressed on the first row or on the continuation row of a source line that holds `app/services/payment_gateway/client.rb:88:in` in a project that holds the file of 100 lines
+- **THEN** the file opens in a new tab with the cursor on the first non-blank of line 88, and `gT` comes back to the log tab
+
+#### Scenario: The token under the cursor is read first
+- **WHEN** `<CR>` is pressed on the second of two places of a source line, or on a cell that is no place
+- **THEN** the second place opens, or the first place of the line opens
+
+#### Scenario: The log goes on while the file shows
+- **WHEN** a line arrives while the file shows
+- **THEN** the log page holds the line when `gT` comes back
