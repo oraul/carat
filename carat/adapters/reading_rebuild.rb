@@ -7,6 +7,7 @@ require_relative "../domain/layout"
 require_relative "../domain/async_task"
 require_relative "../domain/container_listener"
 require_relative "../domain/search"
+require_relative "../domain/search_budget"
 require_relative "../domain/last_search"
 require_relative "../domain/vim_pattern"
 
@@ -172,6 +173,7 @@ module Carat
         # @rbs @state: Domain::EditorState
         # @rbs @tasks: Ports::AsyncPort
         # @rbs @logs: Domain::ContainerListener::LogViews
+        # @rbs @last_search: Domain::LastSearch
         # @rbs @view: Domain::Buffer
         # @rbs @width: Integer
         # @rbs @delay: Float
@@ -191,11 +193,12 @@ module Carat
         # Whether the task filters the page by its text.
         attr_reader :filtering #: bool
 
-        #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews, view: Domain::Buffer, width: Integer, delay: Float, text: String, filtering: bool) -> void
-        def initialize(state:, tasks:, logs:, view:, width:, delay:, text:, filtering:)
+        #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews, last_search: Domain::LastSearch, view: Domain::Buffer, width: Integer, delay: Float, text: String, filtering: bool) -> void
+        def initialize(state:, tasks:, logs:, last_search:, view:, width:, delay:, text:, filtering:)
           @state = state
           @tasks = tasks
           @logs = logs
+          @last_search = last_search
           @view = view
           @width = width
           @delay = delay
@@ -273,9 +276,29 @@ module Carat
             windows[i].scroll_top_to(row - offsets[i], @view.line_count)
             i += 1
           end
+          count_matches if @filtering
         end
 
         private
+
+        # Counts the matches of the filter's text in the rows shown, under a
+        # search budget of its own, and notes the place of the cursor's among
+        # them for the command line to show (LastSearch#tallied), or notes
+        # none: for the empty text, a window of another buffer, and a count
+        # the budget stops.
+        #: () -> void
+        def count_matches
+          last = @last_search
+          last.clear_tally
+          return if @text.empty?
+          window = @state.window
+          return unless window.buffer.equal?(@view)
+          cursor = window.cursor
+          budget = Domain::SearchBudget.new(left: Domain::SearchBudget::SEARCH)
+          placed = Domain::Search.tally(@view, last.compiled, cursor.row, cursor.col, budget)
+          last.tallied(cursor.row, cursor.col, placed[0], placed[1]) if placed[1] > 0
+          nil
+        end
 
         # Plans the records of the page for the text, slice by slice.
         #: () -> String
@@ -453,7 +476,7 @@ module Carat
           end
           return if at >= 0 && job_at(at).width == width
           drop(at) if at >= 0
-          task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, view: view, width: width, delay: RESIZE_SECONDS, text: "", filtering: false)
+          task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, last_search: @last_search, view: view, width: width, delay: RESIZE_SECONDS, text: "", filtering: false)
           @ids.push(@tasks.submit(task))
           @jobs.push(task)
           nil
@@ -471,7 +494,7 @@ module Carat
             @last_search.remember(Domain::VimPattern.compile_search(Domain::VimPattern.escape(text), true, true, "", false), true)
             @last_search.clear_tally
           end
-          task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, view: view, width: page.width, delay: 0.0, text: text, filtering: true)
+          task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, last_search: @last_search, view: view, width: page.width, delay: 0.0, text: text, filtering: true)
           @ids.push(@tasks.submit(task))
           @jobs.push(task)
           nil

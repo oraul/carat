@@ -33,3 +33,10 @@ The host SHALL bind `&` in a container's log tab (`keymap.logs`, the action `log
 #### Scenario: Escape leaves the filter as it was
 - **WHEN** a text is typed and escape is pressed
 - **THEN** the page holds the filter that stood when the prompt opened, none when none stood
+
+### Requirement: The & prompt shows the count of the matches
+While the `&` prompt is open and the page is filtered by the text typed, the host SHALL show the place of the cursor's match among the matches of the text as a dim `[n/N]` at the right of the command line, its last cell one cell before the edge, as a search's count; no count SHALL show for an empty text, a text no line holds, or a text that would run into it. The count SHALL stay at the cursor's cell after enter, and `n` and `N` SHALL go on from it.
+
+#### Scenario: The prompt shows the count of the matches
+- **WHEN** the text `0b7e4d19` is typed with the cursor on the third of eleven lines that hold it
+- **THEN** the command line ends with `[3/11]`, dim, and `n` after enter shows `[4/11]`

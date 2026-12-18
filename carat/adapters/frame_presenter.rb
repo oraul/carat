@@ -1497,6 +1497,20 @@ module Carat
         frame.put(frame_row, start, label, Domain::Highlight::MESSAGE_DIM)
       end
 
+      # The place of the cursor's match among the matches of the filter being
+      # typed, dim, at the right of the command line as paint_tally puts it,
+      # when it does not reach the text typed (col is the cell after it).
+      #: (Domain::Frame, Integer, Integer, Domain::EditorState, Integer) -> void
+      def paint_filter_tally(frame, frame_row, cols, state, col)
+        cursor = state.cursor
+        search = @last_search
+        return unless search.tally_at?(cursor.row, cursor.col) && state.buffer.counted?
+        label = search.tally_label
+        start = cols - 1 - label.length
+        return if start <= col
+        frame.put(frame_row, start, label, Domain::Highlight::MESSAGE_DIM)
+      end
+
       #: (Domain::Frame, Integer, Integer, Domain::EditorState) -> void
       def paint_message(frame, frame_row, cols, state)
         if state.mode == Domain::Mode::CMDLINE
@@ -1505,6 +1519,7 @@ module Carat
           col = frame.put(frame_row, col, state.cmdline, Domain::Highlight::NORMAL)
           hint = @plugin_ui.prompt_hint
           frame.put(frame_row, col, hint, Domain::Highlight::MESSAGE_DIM) if state.cmdline.empty? && !hint.empty?
+          paint_filter_tally(frame, frame_row, cols, state, col) if @plugin_ui.prompt_buffer > 0
           return
         end
         if state.list_message?
