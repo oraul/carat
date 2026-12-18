@@ -40,6 +40,7 @@ require_relative "../domain_float_window_pieces"
 require_relative "../domain_frame"
 require_relative "../domain_keymap_scopes"
 require_relative "../domain_line_cache"
+require_relative "../domain_log_filter"
 require_relative "../domain_reading_diagram"
 require_relative "../domain_reading_edges"
 require_relative "../domain_reading_headings"
@@ -164,6 +165,7 @@ module RunnerShard3
     when "domain_frame" then DomainFrameTest.main
     when "domain_keymap_scopes" then DomainKeymapScopesTest.main
     when "domain_line_cache" then DomainLineCacheTest.main
+    when "domain_log_filter" then DomainLogFilterTest.main
     when "domain_reading_diagram" then DomainReadingDiagramTest.main
     when "domain_reading_edges" then DomainReadingEdgesTest.main
     when "domain_reading_headings" then DomainReadingHeadingsTest.main

@@ -1,0 +1,29 @@
+ok   a literal inside the line is found
+ok   a request id is found whole
+ok   an id's first block alone is found
+ok   a dot is a dot and no wildcard
+ok   a dot of the line is found as a dot
+ok   brackets are literal
+ok   a lowercase pattern finds an upper case word
+ok   a capital makes the pattern case-sensitive and finds its case
+ok   a capital pattern does not find another case
+ok   a lowercase pattern finds a mixed case word
+ok   a capital in the middle makes it sensitive
+ok   a pattern longer than the line is not found
+ok   a pattern at the very end is found
+ok   a pattern at the very start is found
+ok   an empty line holds no text
+ok   the empty text is held by every line
+ok   a non-ASCII byte is compared as it is
+ok   a non-ASCII capital is not folded
+ok   a lowercase text is folded
+ok   a text with a capital is not
+ok   a digit and a symbol fold
+ok   a capital anywhere unfolds it
+ok   the empty text is folded
+ok   a non-ASCII capital does not unfold it
+ok   a scan costs the line's bytes times the text's
+ok   an empty text costs a unit a byte
+ok   an empty line costs nothing
+ok   a 4096 byte line and a 16 byte text
+domain_log_filter: 28 passed, 0 failed
