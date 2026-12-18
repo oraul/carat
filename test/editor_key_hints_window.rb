@@ -13,8 +13,9 @@ require_relative "../carat/testing"
 # in its border and no back; each key is right-aligned in the widest key of
 # its column, the columns floor((cols - 4) / n) cells from col 3 (n = 4, 3
 # under 100 columns); the next key closes the dock and runs; a buffer with
-# no keymap of its own opens none. A user binds it here with a project line,
-# the panel's and the log tab's own `?` being the next task's.
+# no keymap of its own opens none. A user binds it here with a line of the
+# user file, since a project file may not bind it; the panel's and the log
+# tab's own `?` are the next task's.
 module EditorKeyHintsWindowTest
   ID = "0123456789ab"
   BIND = "keymap.normal <leader>? hints.window\n"
@@ -26,7 +27,7 @@ module EditorKeyHintsWindowTest
   def self.opened(rows, cols, surface)
     files = Carat::Doubles::MemoryFiles.new
     files.put("plugin.rb", "puts 1\n")
-    config = Carat::Doubles::FixedConfig.with(BIND)
+    config = Carat::Doubles::FixedConfig.with_user(BIND)
     h = Carat::Doubles::EditorHarness.new(files: files, config: config, rows: rows, cols: cols, plugins: [Carat::Plugins::Containers::Plugin.new])
     h.open("plugin.rb")
     h.containers.add(ID, "shop-api-1", "registry.local/shop/api:2026.12.3", "running")
@@ -224,7 +225,7 @@ module EditorKeyHintsWindowTest
     # the message says so.
     files = Carat::Doubles::MemoryFiles.new
     files.put("plugin.rb", "puts 1\n")
-    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with(BIND), rows: 36, cols: 120, plugins: [])
+    h = Carat::Doubles::EditorHarness.new(files: files, config: Carat::Doubles::FixedConfig.with_user(BIND), rows: 36, cols: 120, plugins: [])
     h.open("plugin.rb")
     h.type(" ?")
     t.assert_equal(false, showing?(h), "a file buffer opens no dock")
