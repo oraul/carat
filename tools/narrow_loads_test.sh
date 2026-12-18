@@ -6,7 +6,7 @@
 # alone, and a test requires what it names, each under a budget of loaded
 # files that only ever tightens.
 # Usage: sh tools/narrow_loads_test.sh [GROUP...]   with no group, every group runs;
-# groups: library budget domain rest generator
+# groups: library budget domain rest generator scenario
 # The groups that compile use the toolchain of PREFIX (tmp/.toolchain when it
 # is not set), which this script puts on its own PATH, so it passes run alone
 # as well as under make.
@@ -310,7 +310,24 @@ group_generator() {
   done
 }
 
-groups=${*:-library budget domain rest generator}
+# group_scenario: the comment of SCENARIO_BUDGETS in the Makefile names the
+# figure the logs scenario measures, 66.8 objects a key at Spinel 26bc71e3
+# since the highlight of a screen reads its matches as spans (task 8.10), and
+# says the maximum of 120 was set at the 75.0 it was before and kept; the
+# fixture of the tools test holds the same figure, so a doubled one fails.
+LOGS_FIGURE=66.8
+group_scenario() {
+  note=$(sed -n '/^# The most objects one key of the float/,/^SCENARIO_BUDGETS/p' "$repo/Makefile" | sed 's/^# *//' | tr '\n' ' ')
+  named=$(printf '%s\n' "$note" | sed -n 's/.*logs \([0-9][0-9]*[.][0-9]\) at Spinel [0-9a-f]\{8\}.*/\1/p')
+  same "the comment names the figure the logs scenario measures, with its pin" "$LOGS_FIGURE" "$named"
+  same "the comment says the 120 was set before task 8.10 and kept" 1 "$(printf '%s\n' "$note" | grep -c 'logs:120 was set at 75[.]0 before task 8[.]10 and kept')"
+  budgets=$(env -u MAKEFLAGS -u MFLAGS -u MAKELEVEL make -n -s --no-print-directory -C "$repo" bench-budget 2> /dev/null | sed -n 's/.*--budgets "\([^"]*\)".*/\1/p')
+  same "the maximum of the logs scenario is still 120, none raised" 120 "$(printf '%s\n' "$budgets" | tr ' ' '\n' | awk -F: '$1 == "logs" { print $2 }')"
+  same "the fixture of the tools test holds the figure the scenario measures" 1 "$(grep -c "^printf '.*logs $LOGS_FIGURE.n' > \"\$work/budget/picker_figures\"\$" "$here/tools_test.sh")"
+  same "the doubled logs figure of the tools test is the doubled figure" 1 "$(grep -c 'a doubled logs figure fails" 1 "exceeded: logs allocates 133[.]6 objects"' "$here/tools_test.sh")"
+}
+
+groups=${*:-library budget domain rest generator scenario}
 for g in $groups; do
   case $g in
     library) group_library ;;
@@ -318,6 +335,7 @@ for g in $groups; do
     domain) group_domain ;;
     rest) group_rest ;;
     generator) group_generator ;;
+    scenario) group_scenario ;;
     *) echo "unknown group: $g"; exit 2 ;;
   esac
 done
