@@ -43,11 +43,11 @@ module EditorContainersLogPauseTest
     h.wait
   end
 
-  # The follow state of the head row: its text after the state, trailing
-  # blanks cut, which is read before the keys at the right.
+  # The follow state of the head row: its text after the state, read up to
+  # the two blanks that part it from the keys at the right.
   #: (Carat::Doubles::EditorHarness) -> String
   def self.follow_text(h)
-    h.row(1)[22, 20].strip
+    h.row(1)[22, 20].split("  ")[0].to_s.strip
   end
 
   # The highlight of a cell of the head row, less the Sidebar layer.
