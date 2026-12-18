@@ -1608,6 +1608,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_log_jumps_dock.rb`
 - `test/domain_log_path.rb`
 - `test/editor_containers_log_open.rb`
+- `test/editor_containers_log_open_refused.rb`
 
 ### Lint smoke and runner
 
