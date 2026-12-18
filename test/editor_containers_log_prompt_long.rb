@@ -50,7 +50,8 @@ module EditorContainersLogPromptLongTest
   def self.main
     t = Carat::Testing.new("editor_containers_log_prompt_long")
 
-    # A text over the limit: enter says why it is no filter.
+    # Scenario "A text over the limit says so when the prompt ends": enter
+    # says why the text is no filter.
     h = opened
     h.type("&#{"b" * (LIMIT + 1)}")
     h.type("<CR>")

@@ -64,7 +64,8 @@ module EditorContainersLogPromptWrappedTest
     t.assert_equal(true, page(h).continued?(first + 1), "the line of the id wraps")
     t.assert_equal(true, !h.buffer.line(first).include?(REQUEST_ID) && h.buffer.line(first).include?("0b7e4d19"), "the wrap splits the request id")
 
-    # From the row the id goes on in, the placeholder is the whole id.
+    # Scenario "A placeholder split by a wrap is whole": from the row the id
+    # goes on in, the placeholder is the whole id.
     h.type("#{first + 1}j")
     h.type("&")
     t.assert_equal("&#{REQUEST_ID}", line(h), "the placeholder read from the second row is the whole request id")
