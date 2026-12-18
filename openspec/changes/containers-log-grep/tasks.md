@@ -56,3 +56,8 @@
 - [x] 8.2 design.md names a LogFilterTask and LogRebuild#watch that are not what the code has (finding: design.md names a LogFilterTask and LogRebuild#watch that are not what the code has) [review] (test: make test-one T=test/docs_log_grep_design_review.rb)
 - [x] 8.3 The follow_container_logs row lists only the old keymap.logs keys (finding: The follow_container_logs row lists only the old keymap.logs keys) [review] (test: make test-one T=test/docs_log_grep_keys_review.rb)
 - [x] 8.4 The source-line column of a wrapped row is computed three times, and the token scan twice (finding: The source-line column of a wrapped row is computed three times, and the token scan twice) [review] (test: make test-one T=test/domain_log_source_col.rb)
+
+## 9. Review round 1.3
+
+- [ ] 9.1 The 2.28 docs say the containers plugin's & prompt uses filter_container_logs (finding: The 2.28 docs say the containers plugin's & prompt uses filter_container_logs) [review] (test: make test-one T=test/docs_log_grep_plugins_review.rb)
+- [ ] 9.2 A filter the budget stopped leaves its pattern as the last search (finding: A filter the budget stopped leaves its pattern as the last search) [review] (test: make test-one T=test/editor_containers_log_stopped_search.rb)
