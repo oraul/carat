@@ -31,7 +31,7 @@ module PluginsContainerLogPlaceTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "placer", version: "1.0.0", api_version: "2.27",
@@ -52,6 +52,7 @@ module PluginsContainerLogPlaceTest
       return if host.nil?
       response = name == "plugin.placer.place" ? host.follow_container_logs(ID, @place) : host.follow_container_logs(ID)
       @responses << (response.ok ? "ok" : "failed #{response.message}")
+      nil
     end
   end
 
