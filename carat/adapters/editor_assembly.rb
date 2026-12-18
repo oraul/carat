@@ -1005,7 +1005,7 @@ module Carat
         @wiring.record("show_key_hints", "open_float", @open_float)
         @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
         UseCases::PaletteHandler::HintsHandler.register(@actions, show_key_hints: @show_key_hints)
-        UseCases::ContainerRequests::LogHandler.register(@actions, logs: @logs, ui: @ui_requests)
+        UseCases::ContainerRequests::LogHandler.register(@actions, logs: @logs, ui: @ui_requests, last_search: @last_search, close_float: @close_float, hints: @key_hints)
         UseCases::PluginActionHandler.register(@actions, plugins: @plugins)
         @wiring.record("plugin_action_handler", "plugins", @plugins)
 

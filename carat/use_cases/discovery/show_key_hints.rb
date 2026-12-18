@@ -55,8 +55,8 @@ module Carat
       WINDOW_FOOTER = "Esc close"
       WINDOW_ACTION = "hints.window"
       NO_KEYS = "No keys of its own here"
-      LOG_ACTIONS = ["cursor.buffer_end", "search.forward", "search.next", "search.previous", "scroll.half_page_down", "scroll.half_page_up", "buffer.delete", "logs.filter"]
-      LOG_LABELS = ["Follow", "Search", "Next match", "Previous match", "Page down", "Page up", "Close", "Filter"]
+      LOG_ACTIONS = ["cursor.buffer_end", "search.forward", "search.next", "search.previous", "scroll.half_page_down", "scroll.half_page_up", "buffer.delete", "logs.filter", "logs.clear"]
+      LOG_LABELS = ["Follow", "Search", "Next match", "Previous match", "Page down", "Page up", "Close", "Filter", "Clear"]
       private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER, :WINDOW_FOOTER, :WINDOW_ACTION, :NO_KEYS, :LOG_ACTIONS, :LOG_LABELS
 
       # @rbs @keymap: Domain::Keymap

@@ -94,15 +94,16 @@ module Carat
 
       # Opens the host's own prompt of a container's log filter for the
       # plugin that owns the log buffer: "&" on the command line, live with
-      # no keys of its own, the hint its dim placeholder and before the
-      # filter to put back when it is cancelled. It is the host that hears
+      # no keys of its own, the hint its dim placeholder while no text is
+      # typed, and before the filter that stands, which is its text and the
+      # one to put back when it is cancelled. It is the host that hears
       # its changes and its answer (PluginHost), never the plugin.
       #: (String, Integer, String, String) -> PluginApi::Response
       def log_prompt(owner, buffer, hint, before)
-        opened = prompt(owner, FILTER_PROMPT, "&", "")
+        opened = prompt(owner, FILTER_PROMPT, "&", before)
         return opened unless opened.ok
         ui = @plugin_ui
-        ui.go_live("", Domain::Keymap.new)
+        ui.go_live(before.dup, Domain::Keymap.new)
         ui.host_filter(buffer, hint.dup, before.dup)
         opened
       end

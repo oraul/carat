@@ -9,6 +9,9 @@ require_relative "container_answer"
 require_relative "container_log_view"
 require_relative "window_requests"
 require_relative "ui_requests"
+require_relative "../windows/close_float"
+require_relative "../../domain/last_search"
+require_relative "../../domain/key_hints"
 require_relative "../actions/action_handler"
 require_relative "../actions/action_table"
 require_relative "../../domain/buffer_list"
@@ -444,18 +447,35 @@ module Carat
       end
 
       # The actions of the log tab the host answers itself, bound by the
-      # keymap.logs lines: logs.filter opens the filter prompt of the log
-      # the cursor is in (UiRequests#log_prompt), the token under the cursor
-      # its placeholder and the filter that stands the one escape puts back.
+      # keymap.logs lines: logs.filter (step FILTER) opens the filter prompt
+      # of the log the cursor is in (UiRequests#log_prompt), the token under
+      # the cursor its placeholder, the filter that stands its text and the
+      # one escape puts back; logs.clear (step CLEAR) does nothing for the
+      # key that closed the key hints, closes the topmost float when one is
+      # open, else clears the filter and the highlight of the
+      # last search, the task of the page keeping the cursor on its source
+      # line.
       class LogHandler < ActionHandler
+        FILTER = 0
+        CLEAR = 1
+        private_constant :FILTER, :CLEAR
+
         # @rbs @logs: Domain::ContainerListener::LogViews
         # @rbs @ui: UiRequests
+        # @rbs @last_search: Domain::LastSearch
+        # @rbs @close_float: CloseFloat
+        # @rbs @hints: Domain::KeyHints
+        # @rbs @step: Integer
 
-        #: (logs: Domain::ContainerListener::LogViews, ui: UiRequests) -> void
-        def initialize(logs:, ui:)
+        #: (logs: Domain::ContainerListener::LogViews, ui: UiRequests, last_search: Domain::LastSearch, close_float: CloseFloat, hints: Domain::KeyHints, step: Integer) -> void
+        def initialize(logs:, ui:, last_search:, close_float:, hints:, step:)
           super(kind: :action, repeat: false)
           @logs = logs
           @ui = ui
+          @last_search = last_search
+          @close_float = close_float
+          @hints = hints
+          @step = step
         end
 
         # @rbs state: Domain::EditorState
@@ -463,15 +483,28 @@ module Carat
         def call(state, command)
           buffer = state.buffer
           return Outcome.none unless buffer.logged
+          return clear(state, buffer) if @step == CLEAR
           cursor = state.cursor
           hint = Domain::ContainerListener::LogFilter.token_at(buffer.line(cursor.row), cursor.col)
           opened = @ui.log_prompt(buffer.owner, buffer.id, hint, @logs.page_of(buffer.id).filter)
           opened.ok ? Outcome.none : Outcome.failure(opened.message)
         end
 
-        #: (ActionTable, logs: Domain::ContainerListener::LogViews, ui: UiRequests) -> void
-        def self.register(table, logs:, ui:)
-          table.register("logs.filter", LogHandler.new(logs: logs, ui: ui), "Filter the log by record")
+        #: (ActionTable, logs: Domain::ContainerListener::LogViews, ui: UiRequests, last_search: Domain::LastSearch, close_float: CloseFloat, hints: Domain::KeyHints) -> void
+        def self.register(table, logs:, ui:, last_search:, close_float:, hints:)
+          table.register("logs.filter", LogHandler.new(logs: logs, ui: ui, last_search: last_search, close_float: close_float, hints: hints, step: FILTER), "Filter the log by record")
+          table.register("logs.clear", LogHandler.new(logs: logs, ui: ui, last_search: last_search, close_float: close_float, hints: hints, step: CLEAR), "Clear the filter")
+        end
+
+        private
+
+        #: (Domain::EditorState, Domain::Buffer) -> Outcome
+        def clear(state, buffer)
+          return Outcome.none if @hints.closed
+          return @close_float.call(state, 0) if state.tab.floats.count > 0
+          @logs.page_of(buffer.id).want("")
+          @last_search.hide
+          Outcome.none
         end
       end
     end

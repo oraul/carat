@@ -647,7 +647,7 @@ Belongs: registering plugins, routing actions, ex commands, and prompt answers t
 
 Stays out: the code of any plugin and the plugin API's own file.
 
-Uses: Async and JSON, Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Windows and layout, Windows tabs and buffers
+Uses: Async and JSON, Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 

@@ -47,3 +47,10 @@ While a filter is on, the head row of the log tab SHALL show after the container
 #### Scenario: The head row shows the filter
 - **WHEN** a log of 38 kept lines is filtered by `0b7e4d19` and 11 lines hold it, the follow paused with 3 new
 - **THEN** the head row reads the state, `& 0b7e4d19`, `11/38`, and `paused · 3 new` in that order, and the keys `Esc clear  n N match  ? keys` at the right where they fit
+
+### Requirement: Escape clears the filter and & reopens it
+`Esc` in normal mode in a container's log tab (the action `logs.clear`) SHALL close the topmost float when one is open, and do nothing more for the key that closed the key hints dock; else it SHALL clear the page's filter and hide the matches of the last search, leaving the cursor on the same source line, now in full context. `&` while a filter is on SHALL reopen the prompt with the filter's text, and an empty text with no token under the cursor SHALL clear the filter. Outside the log tab `Esc` SHALL keep its meaning.
+
+#### Scenario: Escape clears the filter and keeps the line
+- **WHEN** a filter is on, the cursor is on a source line it shows, and `Esc` is pressed
+- **THEN** the whole log is shown again, the cursor on the same source line, and the readout and the highlight are gone
