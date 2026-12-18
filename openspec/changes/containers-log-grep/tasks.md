@@ -47,5 +47,5 @@
 ## 7. Review round 1.1
 
 - [x] 7.1 plan_slice splits a record when its later lines arrive after the plan passed its head (finding: plan_slice splits a record when its later lines arrive after the plan passed its head) [review] (test: make test-one T=test/domain_log_records_continued.rb)
-- [ ] 7.2 The & placeholder reads the wrapped row, not the source line the token search reads (finding: The & placeholder reads the wrapped row, not the source line the token search reads) [review] (test: make test-one T=test/editor_containers_log_prompt_wrapped.rb)
+- [x] 7.2 The & placeholder reads the wrapped row, not the source line the token search reads (finding: The & placeholder reads the wrapped row, not the source line the token search reads) [review] (test: make test-one T=test/editor_containers_log_prompt_wrapped.rb)
 - [ ] 7.3 A filter text over 256 bytes is dropped without a message (finding: A filter text over 256 bytes is dropped without a message) [review] (test: make test-one T=test/editor_containers_log_prompt_long.rb)
