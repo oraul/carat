@@ -66,6 +66,19 @@ module Carat
           out
         end
 
+        # The code points of the bytes from from to upto, exclusive: the bytes
+        # that are no continuation of a character.
+        #: (String, Integer, Integer) -> Integer
+        def self.chars(text, from, upto)
+          n = 0
+          i = from
+          while i < upto
+            n += 1 if (text.getbyte(i).to_i & 0xC0) != 0x80
+            i += 1
+          end
+          n
+        end
+
         # The byte where the row that starts at byte from ends, exclusive:
         # the text's size when what is left fits, else after the break the
         # rule gives, at least one character on.
@@ -195,7 +208,7 @@ module Carat
 
       # The place a log line names: the path and the line of a path:line in a
       # source line (path "" and line 0 for none). The token under the cursor
-      # (LogFilter's run of token bytes) is read first, else the first token of
+      # (LogToken) is read first, else the first token of
       # the line that holds one. A token holds a place where a colon follows a
       # path and precedes 1 to 9 digits (a line, at least 1) that no letter,
       # underscore, or slash follows, so `client.rb:88:in` and `a.rb:3:5` read
@@ -230,16 +243,10 @@ module Carat
         #: (String, Integer) -> LogPlace
         def self.find(text, col)
           size = text.bytesize
-          if col >= 0 && col < text.length
-            at = text[0, col].to_s.bytesize
-            if LogFilter.token_byte?(text.getbyte(at).to_i)
-              from = at
-              from -= 1 while from > 0 && LogFilter.token_byte?(text.getbyte(from - 1).to_i)
-              upto = at
-              upto += 1 while upto < size && LogFilter.token_byte?(text.getbyte(upto).to_i)
-              under = in_token(text, from, upto)
-              return under if under.found?
-            end
+          under = LogToken.find(text, col)
+          if under.found?
+            place = in_token(under.text, 0, under.text.bytesize)
+            return place if place.found?
           end
           i = 0
           while i < size
@@ -911,6 +918,28 @@ module Carat
         def row_of(source)
           return row_source.length if source >= starts.length
           source < 0 ? 0 : starts[source]
+        end
+
+        # The column of the cell at row and col in its source line, in code
+        # points: col and the characters of the rows of the source before row,
+        # counted by the wrap rule, so a token a wrap split over rows is read
+        # whole. Allocates nothing.
+        #: (Integer, Integer, Integer) -> Integer
+        def source_col(source, row, col)
+          return col if source < 0 || source >= texts.length
+          text = texts[source]
+          room = width < 1 ? 1 : width
+          bytes = text.bytesize
+          total = col
+          at = row_of(source)
+          from = 0
+          while at < row && from < bytes
+            stop = LogWrap.row_end(text, from, room)
+            total += LogWrap.chars(text, from, stop)
+            from = stop
+            at += 1
+          end
+          total
         end
 
         # Adds the cleaned source line and answers its rows, which the caller

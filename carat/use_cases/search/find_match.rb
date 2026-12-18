@@ -150,13 +150,7 @@ module Carat
         page = @logs.page_of(buffer.id)
         cursor = state.cursor
         source = page.source_at(cursor.row)
-        row = page.row_of(source)
-        col = cursor.col
-        while row < cursor.row
-          col += buffer.line(row).length
-          row += 1
-        end
-        found = Domain::ContainerListener::LogToken.find(page.texts[source].to_s, col)
+        found = Domain::ContainerListener::LogToken.find(page.texts[source].to_s, page.source_col(source, cursor.row, cursor.col))
         return refuse(state, Domain::Search::NO_TOKEN) unless found.found?
         text = Domain::VimPattern.escape(found.text)
         text = "\\<#{text}" if keyword?(found.text.getbyte(0).to_i)
