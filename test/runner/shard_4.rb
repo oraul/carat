@@ -24,6 +24,7 @@ require_relative "../adapters_row_fill_explorer"
 require_relative "../adapters_server_completions"
 require_relative "../adapters_tab_bar"
 require_relative "../docs_finder_empty_review"
+require_relative "../docs_log_grep_design_review"
 require_relative "../docs_readme_progress_review"
 require_relative "../domain_buffer_list"
 require_relative "../domain_buffer_logged"
@@ -156,6 +157,7 @@ module RunnerShard4
     when "adapters_server_completions" then AdaptersServerCompletionsTest.main
     when "adapters_tab_bar" then AdaptersTabBarTest.main
     when "docs_finder_empty_review" then DocsFinderEmptyReviewTest.main
+    when "docs_log_grep_design_review" then DocsLogGrepDesignReviewTest.main
     when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
     when "domain_buffer_list" then DomainBufferListTest.main
     when "domain_buffer_logged" then DomainBufferLoggedTest.main

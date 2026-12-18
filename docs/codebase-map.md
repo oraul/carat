@@ -1072,6 +1072,7 @@ Rules: docs/conventions.md Testing.
 - `test/docs_keymap_scopes_review.rb`
 - `test/docs_log_proposal_review.rb`
 - `test/docs_log_grep_map_review.rb`
+- `test/docs_log_grep_design_review.rb`
 
 ### Grammar motion and operator tests
 

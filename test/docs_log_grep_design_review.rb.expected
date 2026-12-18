@@ -1,0 +1,6 @@
+ok   the design is found where the change lives, open or archived
+ok   the design names no LogFilterTask, which the code has not
+ok   the design puts the check of the wanted pattern in no LogRebuild#watch
+ok   the design names the LogTask and its filtering flag as the filter's task
+ok   the design names LogRebuild#look as the place the frame notices a wanted pattern
+docs_log_grep_design_review: 5 passed, 0 failed

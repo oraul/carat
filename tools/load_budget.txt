@@ -9,6 +9,7 @@ test/adapters_task_failure_pertask.rb 480
 test/docs_action_kinds_path_review.rb 3
 test/docs_action_kinds_review.rb 2
 test/docs_keymap_scopes_review.rb 2
+test/docs_log_grep_design_review.rb 2
 test/docs_log_grep_map_review.rb 2
 test/docs_log_proposal_review.rb 2
 test/domain_buffer.rb 69
