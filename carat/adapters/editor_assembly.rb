@@ -347,6 +347,10 @@ module Carat
       attr_reader :completion_menu #: Domain::CompletionMenu
       attr_reader :show_completion #: UseCases::ShowCompletion
       attr_reader :close_completion #: UseCases::CloseCompletion
+      attr_reader :select_completion #: UseCases::SelectCompletion
+      attr_reader :accept_completion #: UseCases::AcceptCompletion
+      attr_reader :open_popup #: UseCases::OpenCompletionPopup
+      attr_reader :show_docs #: UseCases::ShowCompletionDocs
       attr_reader :complete_word #: UseCases::CompleteWord
       attr_reader :hover #: Domain::HoverRequest
       attr_reader :symbols #: Domain::SymbolRequest
@@ -526,14 +530,20 @@ module Carat
         @wiring.record("close_float", "tabs", @tabs)
         @completion_menu = Domain::CompletionMenu.new
         @close_completion = UseCases::CloseCompletion.new(menu: @completion_menu, close_float: @close_float)
+        @wiring.record("close_completion", "menu", @completion_menu)
+        @wiring.record("close_completion", "close_float", @close_float)
         @request_hover = UseCases::RequestHover.new(hover: @hover)
         @follow_hover = UseCases::FollowHover.new(hover: @hover, close_float: @close_float)
         @pin_hover = UseCases::PinHover.new(hover: @hover, split_window: @split_window, buffers: @buffers, close_float: @close_float)
         @request_signature = UseCases::RequestSignature.new(signature: @signature)
         @show_signature = UseCases::ShowSignature.new(signature: @signature, open_float: @open_float, close_float: @close_float)
         @follow_signature = UseCases::FollowSignature.new(signature: @signature, close_float: @close_float)
-        select_completion = UseCases::SelectCompletion.new(menu: @completion_menu)
-        accept_completion = UseCases::AcceptCompletion.new(menu: @completion_menu, last_change: @last_change, close_completion: @close_completion)
+        @select_completion = UseCases::SelectCompletion.new(menu: @completion_menu)
+        @wiring.record("select_completion", "menu", @completion_menu)
+        @accept_completion = UseCases::AcceptCompletion.new(menu: @completion_menu, last_change: @last_change, close_completion: @close_completion)
+        @wiring.record("accept_completion", "menu", @completion_menu)
+        @wiring.record("accept_completion", "last_change", @last_change)
+        @wiring.record("accept_completion", "close_completion", @close_completion)
         @open_tab = UseCases::OpenTab.new(open_file: @open_file, buffers: @buffers, tabs: @tabs)
         @wiring.record("open_tab", "open_file", @open_file)
         @wiring.record("open_tab", "buffers", @buffers)
@@ -680,15 +690,28 @@ module Carat
         @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_reading: @format_reading, locked: Domain::Messages.reading_locked(leader), keymap: @reading_keymap)
         @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
         @edit_reading_source = UseCases::EditReadingSource.new(toggle_reading: @toggle_reading, last_change: @last_change)
-        show_docs = UseCases::ShowCompletionDocs.new(menu: @completion_menu, source: completions, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
-        open_popup = UseCases::OpenCompletionPopup.new(menu: @completion_menu, open_float: @open_float, close_float: @close_float, close_completion: @close_completion)
-        @show_completion = UseCases::ShowCompletion.new(menu: @completion_menu, source: completions, open_popup: open_popup, close_completion: @close_completion, show_docs: show_docs)
+        @show_docs = UseCases::ShowCompletionDocs.new(menu: @completion_menu, source: completions, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
+        @wiring.record("show_docs", "menu", @completion_menu)
+        @wiring.record("show_docs", "source", completions)
+        @wiring.record("show_docs", "open_float", @open_float)
+        @wiring.record("show_docs", "close_float", @close_float)
+        @wiring.record("show_docs", "format_docs", @format_docs)
+        @open_popup = UseCases::OpenCompletionPopup.new(menu: @completion_menu, open_float: @open_float, close_float: @close_float, close_completion: @close_completion)
+        @wiring.record("open_popup", "menu", @completion_menu)
+        @wiring.record("open_popup", "open_float", @open_float)
+        @wiring.record("open_popup", "close_float", @close_float)
+        @wiring.record("open_popup", "close_completion", @close_completion)
+        @show_completion = UseCases::ShowCompletion.new(menu: @completion_menu, source: completions, open_popup: @open_popup, close_completion: @close_completion, show_docs: @show_docs)
         @wiring.record("show_completion", "menu", @completion_menu)
         @wiring.record("show_completion", "source", completions)
-        @wiring.record("show_completion", "open_popup", open_popup)
+        @wiring.record("show_completion", "open_popup", @open_popup)
         @wiring.record("show_completion", "close_completion", @close_completion)
-        @wiring.record("show_completion", "show_docs", show_docs)
-        @complete_word = UseCases::CompleteWord.new(menu: @completion_menu, buffers: @buffers, open_popup: open_popup, close_completion: @close_completion)
+        @wiring.record("show_completion", "show_docs", @show_docs)
+        @complete_word = UseCases::CompleteWord.new(menu: @completion_menu, buffers: @buffers, open_popup: @open_popup, close_completion: @close_completion)
+        @wiring.record("complete_word", "menu", @completion_menu)
+        @wiring.record("complete_word", "buffers", @buffers)
+        @wiring.record("complete_word", "open_popup", @open_popup)
+        @wiring.record("complete_word", "close_completion", @close_completion)
         @show_hover = UseCases::ShowHover.new(hover: @hover, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
         @request_definition = UseCases::RequestDefinition.new(definition: @definition)
         @open_definition_float = UseCases::OpenDefinitionFloat.new(open_float: @open_float)
@@ -798,7 +821,7 @@ module Carat
         UseCases::FileHandler.register(@actions, save_file: @save_file, quit_all: @quit_all, write_quit_all: @write_quit_all)
         @wiring.record("file_handler", "write_quit_all", @write_quit_all)
         UseCases::BufferHandler.register(@actions, list_buffers: @list_buffers, switch_buffer: @switch_buffer, delete_buffer: @delete_buffer)
-        UseCases::CompletionHandler.register(@actions, select_completion: select_completion, accept_completion: accept_completion, close_completion: @close_completion, complete_word: @complete_word)
+        UseCases::CompletionHandler.register(@actions, select_completion: @select_completion, accept_completion: @accept_completion, close_completion: @close_completion, complete_word: @complete_word)
         UseCases::DocsHandler.register(@actions, request_hover: @request_hover, pin_hover: @pin_hover, toggle_reading: @toggle_reading, edit_reading_source: @edit_reading_source)
         UseCases::ReadingNavHandler.register(@actions, jump_heading: @jump_heading, show_outline: @show_outline)
         UseCases::ReadingLinkHandler.register(@actions, step_link: @step_link, follow_link: @follow_link)
