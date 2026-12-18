@@ -38,7 +38,7 @@ module EditorContainersLogHeadTest
   #: (Integer) -> String
   def self.head_text(cols)
     left = " shop-api-1  running  following"
-    keys = "/ search  ? keys"
+    keys = "& filter  / search  ? keys"
     left + " " * (cols - 1 - left.length - keys.length) + keys
   end
 

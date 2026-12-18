@@ -1599,6 +1599,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_log_filter_follow.rb`
 - `test/editor_containers_log_prompt.rb`
 - `test/editor_containers_log_prompt_count.rb`
+- `test/editor_containers_log_readout.rb`
 
 ### Lint smoke and runner
 

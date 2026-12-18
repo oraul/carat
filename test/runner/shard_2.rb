@@ -74,6 +74,7 @@ require_relative "../editor_comments"
 require_relative "../editor_completion_frame"
 require_relative "../editor_containers_log_filter_follow"
 require_relative "../editor_containers_log_pause"
+require_relative "../editor_containers_log_readout"
 require_relative "../editor_containers_log_wrap"
 require_relative "../editor_containers_logs"
 require_relative "../editor_cut_explorer"
@@ -201,6 +202,7 @@ module RunnerShard2
     when "editor_completion_frame" then EditorCompletionFrameTest.main
     when "editor_containers_log_filter_follow" then EditorContainersLogFilterFollowTest.main
     when "editor_containers_log_pause" then EditorContainersLogPauseTest.main
+    when "editor_containers_log_readout" then EditorContainersLogReadoutTest.main
     when "editor_containers_log_wrap" then EditorContainersLogWrapTest.main
     when "editor_containers_logs" then EditorContainersLogsTest.main
     when "editor_cut_explorer" then EditorCutExplorerTest.main
