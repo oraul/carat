@@ -212,7 +212,8 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.notices, [["controller", a.controller.notices], ["float_painter", a.frame_presenter.float_painter.notices], ["services", a.services.notices], ["messages_command_handler", w.held("messages_command_handler", "notices")]]), "the notifications")
     t.assert_equal([true, true], [a.notices.message_history.equal?(a.message_history), a.state.message_history.equal?(a.message_history)], "the notifications and the state keep the one message history")
     t.assert_equal([], strangers(a.arrange_view, [["handle_key", a.handle_key.arrange_view]]), "the arrange view use case")
-    t.assert_equal([], strangers(a.syntax, [["highlight_view", a.highlight_view.syntax], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
+    t.assert_equal([], strangers(a.syntax, [["highlight_view", w.held("highlight_view", "syntax")], ["format_docs", a.format_docs.syntax]]), "the plugins as tokenizers")
+    t.assert_equal([], strangers(a.row_count, [["highlight_view", w.held("highlight_view", "row_count")]]), "the count of rows tokenized, in the highlighter")
     t.assert_equal([], strangers(a.format_docs, [["show_hover", a.show_hover.format_docs], ["show_docs", w.held("show_completion", "show_docs").format_docs], ["format_reading", a.format_reading.format_docs]]), "the one documentation formatter")
     t.assert_equal([], strangers(a.registry, [["plugin_syntax", w.held("syntax", "registry")]]), "the plugin registry, in the tokenizer part")
 
