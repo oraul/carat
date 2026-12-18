@@ -9,4 +9,4 @@
 
 - [x] 2.1 The command-line use cases have no reader and the guard reads what they hold with held [sprint 2] (test: make test-one T=test/adapters_assembly.rb)
 - [x] 2.2 The editing use cases have no reader and the guard reads what they hold with held [sprint 2] (test: make test-one T=test/lint.rb)
-- [ ] 2.3 Lint refuses any attr_reader or attr_accessor under carat/use_cases/ and the docs say a use case has none [sprint 2] (test: make test-one T=test/lint.rb)
+- [x] 2.3 Lint refuses any attr_reader or attr_accessor under carat/use_cases/ and the docs say a use case has none [sprint 2] (test: make test-one T=test/lint.rb)
