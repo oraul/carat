@@ -23,6 +23,14 @@ The host SHALL keep, on a container's log page, a record filter: a record is a l
 - **WHEN** a filter text the budget cannot pay for is asked over a filter the page shows, or over none
 - **THEN** the last search is the filter the page shows, its matches shown, or hidden when the page shows none
 
+#### Scenario: A dropped filter task leaves the last search at the shown filter
+- **WHEN** the text the page wants returns to the filter it shows before the task asked for another text ended
+- **THEN** the task is cancelled and the last search is the filter the page shows, its matches shown, or hidden when the page shows none
+
+#### Scenario: A filter no record holds leaves no key a hidden line
+- **WHEN** a filter matches no record, so the view shows no row
+- **THEN** y copies nothing, enter and gF say no file:line on this line, & opens with no placeholder token, * and # say no token under the cursor, and Esc puts the cursor back on the place it had in the log
+
 ### Requirement: The & prompt filters the log live
 The host SHALL bind `&` in a container's log tab (`keymap.logs`, the action `logs.filter`) to a live prompt on the command line: the prompt `&` dim at col 1, a bar cursor, and the token under the cursor, the run of ASCII letters, digits, and `. : / _ -`, as a dim placeholder while no text is typed, read from the cursor's source line, so a token a wrap split over rows is whole. Enter with no text SHALL accept the placeholder and typing SHALL replace it; each change of the text SHALL ask the page's filter, and the text typed, or the placeholder accepted, SHALL stay the filter when the prompt ends. Escape SHALL end the prompt and put back the filter that stood when it opened. Outside the log tab `&` SHALL keep its global meaning.
 
