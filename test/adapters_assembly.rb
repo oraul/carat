@@ -47,7 +47,7 @@ module AdaptersAssemblyTest
       ["close_other_tabs", w.held("close_other_tabs", "buffers")], ["rename_path", w.held("rename_path", "buffers")], ["delete_path", w.held("delete_path", "buffers")],
       ["registry", w.held("registry", "buffers")], ["events", w.held("events", "buffers")], ["git_requests", w.held("git_requests", "buffers")], ["buffer_requests", w.held("buffer_requests", "buffers")],
       ["window_requests", w.held("window_requests", "buffers")], ["container_requests", w.held("container_requests", "buffers")], ["list_buffers", w.held("list_buffers", "buffers")], ["switch_buffer", w.held("switch_buffer", "buffers")],
-      ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", a.arrange_view.buffers], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", w.held("pin_hover", "buffers")], ["toggle_reading", w.held("toggle_reading", "buffers")]
+      ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", w.held("arrange_view", "buffers")], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", w.held("pin_hover", "buffers")], ["toggle_reading", w.held("toggle_reading", "buffers")]
     ]), "the buffer list")
     t.assert_equal([], strangers(a.completion_menu, [
       ["handle_key", w.held("handle_key", "completion")], ["show_completion", w.held("show_completion", "menu")], ["close_completion", w.held("close_completion", "menu")], ["show_docs", w.held("show_docs", "menu")],
@@ -107,18 +107,18 @@ module AdaptersAssemblyTest
       ["buffer_requests", w.held("buffer_requests", "state")], ["window_requests", w.held("window_requests", "state")], ["ui_requests", w.held("ui_requests", "state")], ["git_requests", w.held("git_requests", "state")]
     ]), "the editor state")
     t.assert_equal([], strangers(a.registers, [
-      ["operate", a.operate.registers], ["put_register", a.put_register.registers], ["delete_selection", w.held("delete_selection", "registers")],
+      ["operate", w.held("operate", "registers")], ["put_register", w.held("put_register", "registers")], ["delete_selection", w.held("delete_selection", "registers")],
       ["yank_selection", w.held("yank_selection", "registers")], ["change_selection", w.held("change_selection", "registers")], ["put_over_selection", w.held("put_over_selection", "registers")],
-      ["execute_command_line", w.held("execute_command_line", "registers")], ["leave_insert", a.repeat_last.leave_insert.registers], ["substitute_lines", w.held("substitute_lines", "registers")],
-      ["global_command", w.held("global_command", "registers")], ["delete_lines", a.delete_lines.registers], ["find_match", w.held("find_match", "registers")]
+      ["execute_command_line", w.held("execute_command_line", "registers")], ["leave_insert", w.held("leave_insert", "registers")], ["substitute_lines", w.held("substitute_lines", "registers")],
+      ["global_command", w.held("global_command", "registers")], ["delete_lines", w.held("delete_lines", "registers")], ["find_match", w.held("find_match", "registers")]
     ]), "the registers")
     t.assert_equal([], strangers(a.last_change, [
-      ["dispatcher", a.dispatcher.last_change], ["repeat_last", a.repeat_last.last_change],
-      ["insert_text", a.repeat_last.insert_text.last_change], ["leave_insert", a.repeat_last.leave_insert.last_change],
-      ["break_line", a.break_line.last_change], ["erase_character", a.erase_character.last_change], ["insert_tab", a.insert_tab.last_change]
+      ["dispatcher", w.held("dispatcher", "last_change")], ["repeat_last", w.held("repeat_last", "last_change")],
+      ["insert_text", w.held("insert_text", "last_change")], ["leave_insert", w.held("leave_insert", "last_change")],
+      ["break_line", w.held("break_line", "last_change")], ["erase_character", w.held("erase_character", "last_change")], ["insert_tab", w.held("insert_tab", "last_change")]
     ]), "the last change")
-    t.assert_equal([], strangers(a.buffers.feed, [["dispatcher", a.dispatcher.feed]]), "the buffer feed")
-    t.assert_equal([], strangers(a.last_find, [["move", a.move.last_find], ["operate", a.operate.last_find]]), "the last find")
+    t.assert_equal([], strangers(a.buffers.feed, [["dispatcher", w.held("dispatcher", "feed")], ["paste_text", w.held("paste_text", "feed")]]), "the buffer feed")
+    t.assert_equal([], strangers(a.last_find, [["move", w.held("move", "last_find")], ["operate", w.held("operate", "last_find")]]), "the last find")
     t.assert_equal([], strangers(a.keymap, [["handle_key", w.held("handle_key", "keymap")], ["registry", w.held("registry", "keymap")]]), "the keymap")
     t.assert_equal([], strangers(a.input, [["handle_key", w.held("handle_key", "input")], ["normal_command_handler", w.held("normal_command_handler", "input")], ["controller", a.controller.input], ["frame_presenter", a.frame_presenter.input], ["ui_requests", w.held("ui_requests", "input")]]), "the input state")
     t.assert_equal([], strangers(a.plugin_ui, [
@@ -178,7 +178,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.cancel_command_line, [["erase_command_line", w.held("erase_command_line", "cancel_command_line")]]), "the cancel command line use case, in the erasing of the command line")
     t.assert_equal(false, w.held("delete_command_line_text", "erase_command_line").nil?, "the deleting of command line text holds the erase use case")
     t.assert_equal([], strangers(a.open_search_prompt, [["handle_key", w.held("handle_key", "open_search_prompt")]]), "the open search prompt use case")
-    t.assert_equal([], strangers(a.find_match, [["jump_to_match", w.held("jump_to_match", "find_match")], ["operate", a.operate.find_match]]), "the find match use case")
+    t.assert_equal([], strangers(a.find_match, [["jump_to_match", w.held("jump_to_match", "find_match")], ["operate", w.held("operate", "find_match")]]), "the find match use case")
     t.assert_equal([], strangers(a.walk_history, [["undo_step", w.held("undo_step", "walk_history")], ["redo_step", w.held("redo_step", "walk_history")], ["undo_to_state", w.held("undo_to_state", "walk_history")], ["travel_history", w.held("travel_history", "walk_history")]]), "the undo history walk")
     t.assert_equal([], strangers(a.save_file, [["save_all", w.held("save_all", "save_file")]]), "the save file use case")
     t.assert_equal([], strangers(a.save_all, [["write_quit_all", w.held("write_quit_all", "save_all")]]), "the save all use case, in write quit all")
@@ -208,13 +208,15 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.search_prompt, [["complete_command_line", w.held("complete_command_line", "search_prompt")]]), "the search prompt, in the command line's completion")
     t.assert_equal([], strangers(a.plugin_ui, [["complete_command_line", w.held("complete_command_line", "plugin_ui")]]), "the plugin UI, in the command line's completion")
     t.assert_equal([], strangers(a.actions, [["show_key_hints", w.held("show_key_hints", "actions")], ["open_palette", w.held("open_palette", "actions")]]), "the action table, in the key hints and the palette")
-    t.assert_equal([], strangers(a.actions, [["dispatcher", a.dispatcher.actions], ["handle_key", w.held("handle_key", "actions")], ["repeat_last", a.repeat_last.actions]]), "the action table")
+    t.assert_equal([], strangers(a.actions, [["dispatcher", w.held("dispatcher", "actions")], ["handle_key", w.held("handle_key", "actions")], ["repeat_last", w.held("repeat_last", "actions")]]), "the action table")
     t.assert_equal([], strangers(a.dispatcher, [["handle_key", w.held("handle_key", "dispatcher")]]), "the dispatcher")
+    t.assert_equal([], strangers(a.leave_insert, [["repeat_last", w.held("repeat_last", "leave_insert")]]), "the leave insert use case, in the repeat of the last change")
+    t.assert_equal([], strangers(a.paste_text, [["handle_key", w.held("handle_key", "paste_text")]]), "the paste text use case, in the key handler")
     t.assert_equal([], strangers(a.registers, [["register_command_handler", w.held("register_command_handler", "registers")]]), "the registers, in the register listing")
     t.assert_equal([], strangers(a.buffers.feed, [["set_command_handler", w.held("set_command_handler", "feed")]]), "the buffer feed, in the set command")
-    t.assert_equal([], strangers(a.insert_text, [["handle_key", w.held("handle_key", "insert_text")], ["repeat_last", a.repeat_last.insert_text]]), "the insert text use case")
+    t.assert_equal([], strangers(a.insert_text, [["handle_key", w.held("handle_key", "insert_text")], ["repeat_last", w.held("repeat_last", "insert_text")]]), "the insert text use case")
     t.assert_equal([], strangers(a.edit_command_line, [["handle_key", w.held("handle_key", "command_line")]]), "the command line editor")
-    t.assert_equal([], strangers(a.cache, [["arrange_view", a.arrange_view.cache], ["frame_presenter", a.frame_presenter.cache], ["float_painter", a.frame_presenter.float_painter.cache]]), "the line cache")
+    t.assert_equal([], strangers(a.cache, [["arrange_view", w.held("arrange_view", "cache")], ["frame_presenter", a.frame_presenter.cache], ["float_painter", a.frame_presenter.float_painter.cache]]), "the line cache")
     t.assert_equal([], strangers(a.start_screen, [["controller", a.controller.start_screen], ["frame_presenter", a.frame_presenter.start_screen]]), "the start screen")
     t.assert_equal([], strangers(a.notices, [["controller", a.controller.notices], ["float_painter", a.frame_presenter.float_painter.notices], ["services", a.services.notices], ["messages_command_handler", w.held("messages_command_handler", "notices")]]), "the notifications")
     t.assert_equal([true, true], [a.notices.message_history.equal?(a.message_history), a.state.message_history.equal?(a.message_history)], "the notifications and the state keep the one message history")
@@ -243,7 +245,7 @@ module AdaptersAssemblyTest
 
     # Each port is one instance too.
     t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["format_reading", w.held("format_reading", "terminal")]]), "the terminal port")
-    t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", a.dispatcher.clock], ["walk_history", w.held("walk_history", "clock")], ["list_undo", w.held("list_undo", "clock")], ["services", a.services.clock]]), "the clock port")
+    t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", w.held("dispatcher", "clock")], ["paste_text", w.held("paste_text", "clock")], ["walk_history", w.held("walk_history", "clock")], ["list_undo", w.held("list_undo", "clock")], ["services", a.services.clock]]), "the clock port")
     t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", w.held("open_file", "files")], ["complete_command_line", w.held("complete_command_line", "files")], ["save_file", w.held("save_file", "files")], ["probe_path", w.held("probe_path", "files")], ["make_path", w.held("make_path", "files")],
       ["resolve_inside", w.held("resolve_inside", "files")], ["rename_path", w.held("rename_path", "files")], ["delete_path", w.held("delete_path", "files")], ["file_requests", w.held("file_requests", "files")], ["plugin_host", w.held("plugins", "files")], ["git_requests", w.held("git_requests", "files")],
       ["ui_requests", w.held("ui_requests", "files")], ["window_requests", w.held("window_requests", "files")], ["buffer_requests", w.held("buffer_requests", "files")]]), "the file port")

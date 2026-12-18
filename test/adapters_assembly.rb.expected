@@ -98,6 +98,8 @@ ok   the plugin UI, in the command line's completion
 ok   the action table, in the key hints and the palette
 ok   the action table
 ok   the dispatcher
+ok   the leave insert use case, in the repeat of the last change
+ok   the paste text use case, in the key handler
 ok   the registers, in the register listing
 ok   the buffer feed, in the set command
 ok   the insert text use case
@@ -142,4 +144,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 144 passed, 0 failed
+adapters_assembly: 146 passed, 0 failed
