@@ -1593,6 +1593,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_log_delete.rb`
 - `test/editor_containers_log_forget.rb`
 - `test/domain_log_filter.rb`
+- `test/domain_log_records.rb`
 
 ### Lint smoke and runner
 

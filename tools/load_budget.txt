@@ -53,6 +53,7 @@ test/domain_line_delta.rb 5
 test/domain_link_target_close.rb 4
 test/domain_log_filter.rb 10
 test/domain_log_level.rb 10
+test/domain_log_records.rb 10
 test/domain_log_scan.rb 10
 test/domain_log_wrap.rb 10
 test/domain_markdown_text.rb 67

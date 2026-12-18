@@ -1,0 +1,25 @@
+ok   a level line starts a record and the lines with none join it
+ok   a line before any level line is a record of its own
+ok   a page with one line has one record
+ok   a line with a level in its first 80 bytes starts a record
+ok   a filter shows the whole record that holds the text
+ok   the other records are hidden with no rows
+ok   a hidden source is at the row of the next shown one
+ok   the page keeps the text it shows
+ok   a text the budget cannot pay for stops the plan
+ok   an empty text shows every record again
+ok   no record shows no rows, one empty row for the buffer
+ok   a lowercase text finds the upper case level word
+ok   a capital text is case-sensitive
+ok   a record that starts with the text is appended
+ok   a line of a shown record is appended
+ok   a record that does not hold the text is kept and hidden
+ok   a later line that matches shows its record whole
+ok   a line after it joins the record shown
+ok   the shown sources are those of the kept records, in order
+ok   the rows follow the shown sources
+ok   a line before any level line is tested alone
+ok   a page over its limit holds the sources before it trims
+ok   a trim drops the oldest sources and their flags, the first one's record kept
+ok   the trim says how many rows the sources held
+domain_log_records: 24 passed, 0 failed
