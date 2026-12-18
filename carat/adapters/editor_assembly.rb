@@ -335,6 +335,7 @@ module Carat
       attr_reader :delete_command_line_text #: UseCases::DeleteCommandLineText
       attr_reader :execute_command_line #: UseCases::ExecuteCommandLine
       attr_reader :dispatcher #: UseCases::Dispatcher
+      attr_reader :paste_text #: UseCases::PasteText
       attr_reader :handle_key #: UseCases::HandleKey
       attr_reader :controller #: InputController
       attr_reader :frame_presenter #: FramePresenter
@@ -441,12 +442,15 @@ module Carat
         @language_session = LanguageSession.new(processes: processes, files: files, clock: clock, completion: completions.shared_request, hover: @hover, definition: @definition, signature: @signature, symbols: @symbols)
         @services = JsonRpcLanguageGateway.new(processes: processes, messages: messages, files: files, buffers: @buffers, config: value, slots: @status_slots, clock: clock, notices: @notices, session: @language_session, completions: CompletionClient.new(session: @language_session), hovers: HoverClient.new(session: @language_session), definitions: DefinitionClient.new(session: @language_session), signatures: SignatureClient.new(session: @language_session), outlines: SymbolClient.new(session: @language_session))
         @arrange_view = UseCases::ArrangeView.new(cache: @cache, buffers: @buffers)
+        @wiring.record("arrange_view", "cache", @cache)
+        @wiring.record("arrange_view", "buffers", @buffers)
         @actions = UseCases::ActionTable.new
         @commands = UseCases::ExTable.new
         @runner = UseCases::ExecuteEx.new(commands: @commands, last_search: @last_search, last_substitute: @last_substitute)
         @config_errors = []
 
         @move = UseCases::Move.new(last_find: @last_find)
+        @wiring.record("move", "last_find", @last_find)
         @find_match = UseCases::FindMatch.new(last_search: @last_search, registers: @registers, search_history: @search_history, last_substitute: @last_substitute)
         @wiring.record("find_match", "last_search", @last_search)
         @wiring.record("find_match", "registers", @registers)
@@ -474,6 +478,7 @@ module Carat
         @wiring.record("global_command", "registers", @registers)
         @wiring.record("global_command", "search_history", @search_history)
         @delete_lines = UseCases::DeleteLines.new(registers: @registers)
+        @wiring.record("delete_lines", "registers", @registers)
         @recall_history = UseCases::RecallHistory.new(search_prompt: @search_prompt, command_history: @command_history, search_history: @search_history, plugin_ui: @plugin_ui, preview_search: @preview_search)
         @wiring.record("recall_history", "search_prompt", @search_prompt)
         @wiring.record("recall_history", "command_history", @command_history)
@@ -481,12 +486,22 @@ module Carat
         @wiring.record("recall_history", "plugin_ui", @plugin_ui)
         @wiring.record("recall_history", "preview_search", @preview_search)
         @operate = UseCases::Operate.new(registers: @registers, last_find: @last_find, find_match: @find_match)
+        @wiring.record("operate", "registers", @registers)
+        @wiring.record("operate", "last_find", @last_find)
+        @wiring.record("operate", "find_match", @find_match)
         @put_register = UseCases::PutRegister.new(registers: @registers)
+        @wiring.record("put_register", "registers", @registers)
         @insert_text = UseCases::InsertText.new(last_change: @last_change)
+        @wiring.record("insert_text", "last_change", @last_change)
         @break_line = UseCases::BreakLine.new(last_change: @last_change)
+        @wiring.record("break_line", "last_change", @last_change)
         @erase_character = UseCases::EraseCharacter.new(last_change: @last_change)
+        @wiring.record("erase_character", "last_change", @last_change)
         @insert_tab = UseCases::InsertTab.new(last_change: @last_change)
+        @wiring.record("insert_tab", "last_change", @last_change)
         @leave_insert = UseCases::LeaveInsert.new(last_change: @last_change, registers: @registers)
+        @wiring.record("leave_insert", "last_change", @last_change)
+        @wiring.record("leave_insert", "registers", @registers)
         @walk_history = UseCases::WalkHistory.new(clock: clock)
         @wiring.record("walk_history", "clock", clock)
         @undo_step = UseCases::UndoStep.new(walk_history: @walk_history)
@@ -500,6 +515,10 @@ module Carat
         @list_undo = UseCases::ListUndo.new(clock: clock)
         @wiring.record("list_undo", "clock", clock)
         @repeat_last = UseCases::RepeatLast.new(last_change: @last_change, actions: @actions, insert_text: @insert_text, leave_insert: @leave_insert)
+        @wiring.record("repeat_last", "last_change", @last_change)
+        @wiring.record("repeat_last", "actions", @actions)
+        @wiring.record("repeat_last", "insert_text", @insert_text)
+        @wiring.record("repeat_last", "leave_insert", @leave_insert)
         @delete_selection = UseCases::DeleteSelection.new(registers: @registers)
         @wiring.record("delete_selection", "registers", @registers)
         @yank_selection = UseCases::YankSelection.new(registers: @registers)
@@ -806,7 +825,13 @@ module Carat
         @wiring.record("close_cmdline_menu", "menu", @cmdline_menu)
         @wiring.record("close_cmdline_menu", "close_float", @close_float)
         @dispatcher = UseCases::Dispatcher.new(actions: @actions, last_change: @last_change, clock: clock, feed: @buffers.feed)
+        @wiring.record("dispatcher", "actions", @actions)
+        @wiring.record("dispatcher", "last_change", @last_change)
+        @wiring.record("dispatcher", "clock", clock)
+        @wiring.record("dispatcher", "feed", @buffers.feed)
         @paste_text = UseCases::PasteText.new(replace_selection: @replace_selection, clock: clock, feed: @buffers.feed)
+        @wiring.record("paste_text", "clock", clock)
+        @wiring.record("paste_text", "feed", @buffers.feed)
         @handle_key = UseCases::HandleKey.new(keymap: @keymap, input: @input, actions: @actions, dispatcher: @dispatcher, insert_text: @insert_text, command_line: @edit_command_line, completion: @completion_menu, show_completion: @show_completion, close_completion: @close_completion, plugins: @plugins, arrange_view: @arrange_view, search_prompt: @search_prompt, open_search_prompt: @open_search_prompt, follow_hover: @follow_hover, hover: @hover, definition: @definition, follow_definition: @follow_definition, request_signature: @request_signature, follow_signature: @follow_signature, signature: @signature, hide_key_hints: @hide_key_hints, palette: @palette, follow_palette: @follow_palette, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu, plugin_ui: @plugin_ui, paste_text: @paste_text)
         @wiring.record("handle_key", "keymap", @keymap)
         @wiring.record("handle_key", "input", @input)

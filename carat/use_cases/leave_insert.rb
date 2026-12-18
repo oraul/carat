@@ -20,8 +20,8 @@ module Carat
     # stops recording for the dot command, and its typed text becomes the
     # "." register.
     class LeaveInsert
-      attr_reader :last_change #: Domain::LastChange
-      attr_reader :registers #: Domain::Registers
+      # @rbs @last_change: Domain::LastChange
+      # @rbs @registers: Domain::Registers
 
       #: (last_change: Domain::LastChange, registers: Domain::Registers) -> void
       def initialize(last_change:, registers:)

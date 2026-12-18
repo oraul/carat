@@ -8,7 +8,7 @@ module Carat
     # taking the indent of the old one when autoindent is on, and the
     # cursor after that indent; noted in the last change.
     class BreakLine
-      attr_reader :last_change #: Domain::LastChange
+      # @rbs @last_change: Domain::LastChange
 
       #: (last_change: Domain::LastChange) -> void
       def initialize(last_change:)

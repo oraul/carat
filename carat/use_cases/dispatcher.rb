@@ -34,10 +34,10 @@ module Carat
     class Dispatcher
       include Reporting
 
-      attr_reader :last_change #: Domain::LastChange
-      attr_reader :clock #: Ports::ClockPort
-      attr_reader :feed #: Domain::BufferFeed
-      attr_reader :actions #: ActionTable
+      # @rbs @last_change: Domain::LastChange
+      # @rbs @clock: Ports::ClockPort
+      # @rbs @feed: Domain::BufferFeed
+      # @rbs @actions: ActionTable
 
       #: (actions: ActionTable, last_change: Domain::LastChange, clock: Ports::ClockPort, feed: Domain::BufferFeed) -> void
       def initialize(actions:, last_change:, clock:, feed:)

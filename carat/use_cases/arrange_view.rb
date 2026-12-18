@@ -42,8 +42,8 @@ module Carat
       READING_SCROLLOFF = 2
       private_constant :READING_SCROLLOFF
 
-      attr_reader :cache #: Domain::LineCache
-      attr_reader :buffers #: Domain::BufferList
+      # @rbs @cache: Domain::LineCache
+      # @rbs @buffers: Domain::BufferList
 
       #: (cache: Domain::LineCache, buffers: Domain::BufferList) -> void
       def initialize(cache:, buffers:)

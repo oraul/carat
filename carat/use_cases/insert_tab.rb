@@ -9,7 +9,7 @@ module Carat
     # the next tab stop, counted in screen cells from the display column of
     # the cursor, inserted at the cursor; noted in the last change.
     class InsertTab
-      attr_reader :last_change #: Domain::LastChange
+      # @rbs @last_change: Domain::LastChange
 
       #: (last_change: Domain::LastChange) -> void
       def initialize(last_change:)
