@@ -18,3 +18,18 @@ The host SHALL keep, on a container's log page, a record filter: a record is a l
 #### Scenario: A pathological filter stops at the budget
 - **WHEN** a filter text is long and the lines are many
 - **THEN** the task stops with E363 and the page stays as it was
+
+### Requirement: The & prompt filters the log live
+The host SHALL bind `&` in a container's log tab (`keymap.logs`, the action `logs.filter`) to a live prompt on the command line: the prompt `&` dim at col 1, a bar cursor, and the token under the cursor, the run of ASCII letters, digits, and `. : / _ -`, as a dim placeholder while no text is typed. Enter with no text SHALL accept the placeholder and typing SHALL replace it; each change of the text SHALL ask the page's filter, and the text typed, or the placeholder accepted, SHALL stay the filter when the prompt ends. Escape SHALL end the prompt and put back the filter that stood when it opened. Outside the log tab `&` SHALL keep its global meaning.
+
+#### Scenario: The & prompt opens with the token as its placeholder
+- **WHEN** `&` is pressed with the cursor on a request id in the log tab
+- **THEN** the command line reads `&` and the request id, both dim, the cursor a bar after the `&`, and no filter is asked yet
+
+#### Scenario: Enter alone accepts the placeholder
+- **WHEN** enter is pressed with no text typed, or a text is typed first
+- **THEN** the placeholder, or the text, is the filter and the records that hold it are shown
+
+#### Scenario: Escape leaves the filter as it was
+- **WHEN** a text is typed and escape is pressed
+- **THEN** the page holds the filter that stood when the prompt opened, none when none stood

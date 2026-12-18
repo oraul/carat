@@ -8,6 +8,9 @@ require_relative "plugin_work"
 require_relative "container_answer"
 require_relative "container_log_view"
 require_relative "window_requests"
+require_relative "ui_requests"
+require_relative "../actions/action_handler"
+require_relative "../actions/action_table"
 require_relative "../../domain/buffer_list"
 require_relative "../../domain/layout"
 require_relative "../../domain/window"
@@ -133,6 +136,18 @@ module Carat
         return PluginApi::Response.failure("The filter is at most #{FILTER_BYTES} bytes") if pattern.bytesize > FILTER_BYTES
         @logs.page_of(buffer).want(pattern.dup)
         PluginApi::Response.success("", 0)
+      end
+
+      # Settles the host's filter prompt of the log buffer when it ends: the
+      # text typed, else the placeholder the prompt showed, becomes the
+      # filter on enter, and the filter that stood when the prompt opened
+      # comes back on escape.
+      #: (String, Integer, String, String, String, bool) -> void
+      def finish_filter(owner, buffer, text, hint, before, cancelled)
+        wanted = before
+        wanted = text.empty? ? hint : text unless cancelled
+        filter_container_logs(owner, buffer, wanted)
+        nil
       end
 
       # Whether the id is a container request of the plugin in flight.
@@ -426,6 +441,38 @@ module Carat
         end
         @views = live
         nil
+      end
+
+      # The actions of the log tab the host answers itself, bound by the
+      # keymap.logs lines: logs.filter opens the filter prompt of the log
+      # the cursor is in (UiRequests#log_prompt), the token under the cursor
+      # its placeholder and the filter that stands the one escape puts back.
+      class LogHandler < ActionHandler
+        # @rbs @logs: Domain::ContainerListener::LogViews
+        # @rbs @ui: UiRequests
+
+        #: (logs: Domain::ContainerListener::LogViews, ui: UiRequests) -> void
+        def initialize(logs:, ui:)
+          super(kind: :action, repeat: false)
+          @logs = logs
+          @ui = ui
+        end
+
+        # @rbs state: Domain::EditorState
+        # @rbs command: Domain::Command
+        def call(state, command)
+          buffer = state.buffer
+          return Outcome.none unless buffer.logged
+          cursor = state.cursor
+          hint = Domain::ContainerListener::LogFilter.token_at(buffer.line(cursor.row), cursor.col)
+          opened = @ui.log_prompt(buffer.owner, buffer.id, hint, @logs.page_of(buffer.id).filter)
+          opened.ok ? Outcome.none : Outcome.failure(opened.message)
+        end
+
+        #: (ActionTable, logs: Domain::ContainerListener::LogViews, ui: UiRequests) -> void
+        def self.register(table, logs:, ui:)
+          table.register("logs.filter", LogHandler.new(logs: logs, ui: ui), "Filter the log by record")
+        end
       end
     end
   end

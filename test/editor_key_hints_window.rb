@@ -186,9 +186,9 @@ module EditorKeyHintsWindowTest
     check(t, "the panel at 80x24", "panel", 24, 80, "containers|Esc close|17-21|╰╯|3,28,53|true|8")
     check(t, "the panel at 120x36", "panel", 36, 120, "containers|Esc close|30-33|╰╯|3,32,61,90|true|8")
     check(t, "the panel at 160x48", "panel", 48, 160, "containers|Esc close|42-45|╰╯|3,42,81,120|true|8")
-    check(t, "the log tab at 80x24", "logs", 24, 80, "shop-api-1|Esc close|17-21|╰╯|3,28,53|true|7")
-    check(t, "the log tab at 120x36", "logs", 36, 120, "shop-api-1|Esc close|30-33|╰╯|3,32,61,90|true|7")
-    check(t, "the log tab at 160x48", "logs", 48, 160, "shop-api-1|Esc close|42-45|╰╯|3,42,81,120|true|7")
+    check(t, "the log tab at 80x24", "logs", 24, 80, "shop-api-1|Esc close|17-21|╰╯|3,28,53|true|8")
+    check(t, "the log tab at 120x36", "logs", 36, 120, "shop-api-1|Esc close|30-33|╰╯|3,32,61,90|true|8")
+    check(t, "the log tab at 160x48", "logs", 48, 160, "shop-api-1|Esc close|42-45|╰╯|3,42,81,120|true|8")
 
     # The dock has no back in its border, and its top border carries the
     # surface's name on the left.

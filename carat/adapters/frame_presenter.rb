@@ -1502,7 +1502,9 @@ module Carat
         if state.mode == Domain::Mode::CMDLINE
           return unless prompt_float(state).nil?
           col = frame.put(frame_row, CHROME_EDGE, command_prefix(state), Domain::Highlight::MESSAGE_DIM)
-          frame.put(frame_row, col, state.cmdline, Domain::Highlight::NORMAL)
+          col = frame.put(frame_row, col, state.cmdline, Domain::Highlight::NORMAL)
+          hint = @plugin_ui.prompt_hint
+          frame.put(frame_row, col, hint, Domain::Highlight::MESSAGE_DIM) if state.cmdline.empty? && !hint.empty?
           return
         end
         if state.list_message?

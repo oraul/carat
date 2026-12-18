@@ -217,6 +217,16 @@ module Carat
 
       #: (String, bool) -> void
       def answer(text, cancelled)
+        ui = @plugin_ui
+        if ui.prompt_buffer > 0
+          owner = ui.prompt_owner
+          buffer = ui.prompt_buffer
+          hint = ui.prompt_hint
+          before = ui.prompt_before
+          ui.close_prompt
+          @container_requests.finish_filter(owner, buffer, text, hint, before, cancelled)
+          return
+        end
         @router.answer(text, cancelled)
         flush
       end
@@ -230,6 +240,10 @@ module Carat
         text = state.cmdline
         return if text == ui.prompt_seen
         ui.prompt_seen = text.dup
+        if ui.prompt_buffer > 0
+          @container_requests.filter_container_logs(ui.prompt_owner, ui.prompt_buffer, text)
+          return
+        end
         @router.follow_prompt(text)
         flush
       end

@@ -172,6 +172,32 @@ module Carat
         def self.fold(code, folded)
           folded && code >= CAPITAL_FIRST && code <= CAPITAL_LAST ? code + CASE_GAP : code
         end
+
+        # The run of token characters (an ASCII letter or digit, or one of
+        # . : / _ -) that the cell at code point col of the text stands in,
+        # "" when the cell is none: the placeholder of the filter prompt, a
+        # request id or `client.rb:88` whole, never its brackets or quotes.
+        #: (String, Integer) -> String
+        def self.token_at(text, col)
+          length = text.length
+          return "" if col < 0 || col >= length || !token_char?(text[col].to_s)
+          from = col
+          from -= 1 while from > 0 && token_char?(text[from - 1].to_s)
+          upto = col
+          upto += 1 while upto + 1 < length && token_char?(text[upto + 1].to_s)
+          text[from, upto - from + 1].to_s
+        end
+
+        # Whether the character is one byte of a token.
+        #: (String) -> bool
+        def self.token_char?(char)
+          return false if char.bytesize != 1
+          code = char.getbyte(0).to_i
+          return true if code >= 48 && code <= 57
+          return true if code >= CAPITAL_FIRST && code <= CAPITAL_LAST
+          return true if code >= 97 && code <= 122
+          code == 46 || code == 58 || code == 47 || code == 95 || code == 45
+        end
       end
 
       # The level of a container's log line, and the tones and the mark it

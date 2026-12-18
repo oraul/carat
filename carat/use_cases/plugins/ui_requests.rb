@@ -24,7 +24,8 @@ module Carat
     class UiRequests
       MAX_DEPTH = 4
       E169 = "E169: Command too recursive"
-      private_constant :MAX_DEPTH, :E169
+      FILTER_PROMPT = "log filter"
+      private_constant :MAX_DEPTH, :E169, :FILTER_PROMPT
 
       # @rbs @state: Domain::EditorState
       # @rbs @registry: PluginRegistry
@@ -88,6 +89,21 @@ module Carat
           i += 1
         end
         @plugin_ui.go_live(initial.dup, keymap)
+        opened
+      end
+
+      # Opens the host's own prompt of a container's log filter for the
+      # plugin that owns the log buffer: "&" on the command line, live with
+      # no keys of its own, the hint its dim placeholder and before the
+      # filter to put back when it is cancelled. It is the host that hears
+      # its changes and its answer (PluginHost), never the plugin.
+      #: (String, Integer, String, String) -> PluginApi::Response
+      def log_prompt(owner, buffer, hint, before)
+        opened = prompt(owner, FILTER_PROMPT, "&", "")
+        return opened unless opened.ok
+        ui = @plugin_ui
+        ui.go_live("", Domain::Keymap.new)
+        ui.host_filter(buffer, hint.dup, before.dup)
         opened
       end
 
