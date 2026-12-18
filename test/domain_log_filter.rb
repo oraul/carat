@@ -24,6 +24,9 @@ module DomainLogFilterTest
     t = Carat::Testing.new("domain_log_filter")
     line = "E, [2026-12-09T08:14:12 #1] ERROR -- : [#{RID}] timeout (ord-48213.1)"
 
+    # Scenario "The text is smartcase and literal": a dot is a dot, brackets
+    # are literal, a lowercase text finds either case, and a capital makes it
+    # case-sensitive.
     # Rows are [label, [text, pattern], whether the text holds the pattern].
     t.cases([
       ["a literal inside the line is found", [line, "timeout"], true],
