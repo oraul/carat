@@ -29,7 +29,8 @@ module Carat
     # buffer of the plugin (a ContainerLogView): in the right slot, titled
     # after the id's first TITLE_DIGITS digits, for the 2.25 form, and as a
     # tab named after the container (ContainerLogView::ContainerNames) for
-    # the place "tab"; a
+    # the place "tab" (a name another buffer of the plugin already bears takes
+    # the id's first TITLE_DIGITS digits after it); a
     # second follow of the same container shows that buffer, its tab
     # focused, while its job runs and starts a new job in it after the job
     # ended. The buffer of a tab or a split has the editor's keymap of the
@@ -42,8 +43,9 @@ module Carat
       MAX_PER_PLUGIN = 16
       REFUSED = "The container request was refused"
       TITLE_DIGITS = 12
+      PANEL_TITLE = "containers"
       PLACES = ["tab", "split"]
-      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS, :PLACES
+      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS, :PANEL_TITLE, :PLACES
 
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
@@ -238,8 +240,8 @@ module Carat
       # columns. The view takes the buffer whatever came of it, locked again.
       #: (String, String, ContainerLogView, String) -> String
       def open_logs(name, id, view, place)
-        title = place == "right" ? "logs #{id[0, TITLE_DIGITS]}" : @names.name_of(id)
         forget_closed
+        title = place == "right" ? "logs #{id[0, TITLE_DIGITS]}" : log_title(name, id)
         old = @buffers.scratch_for(name, title)
         old.locked = "" unless old.nil?
         none = [""]
@@ -259,6 +261,34 @@ module Carat
         end
         return "" if opened.ok && !buffer.nil?
         opened.message.empty? ? "The logs could not be shown" : opened.message
+      end
+
+      # The title of the container's log in a tab or a split: its name as the
+      # host's lists gave it, and the id's first TITLE_DIGITS digits after it
+      # when the name alone would name another buffer: the panel's, or the
+      # buffer of a job of the plugin that follows another container, or when
+      # the buffer of the name with the digits is already this container's.
+      #: (String, String) -> String
+      def log_title(name, id)
+        base = @names.name_of(id)
+        full = "#{base} #{id[0, TITLE_DIGITS]}"
+        return full if base == PANEL_TITLE || !@buffers.scratch_for(name, full).nil?
+        held = @buffers.scratch_for(name, base)
+        return base if held.nil?
+        held_by_other?(name, id, held) ? full : base
+      end
+
+      # Whether a job in flight of the plugin that follows another container
+      # shows its lines in the buffer.
+      #: (String, String, Domain::Buffer) -> bool
+      def held_by_other?(name, id, buffer)
+        i = 0
+        while i < @views.length
+          view = @views[i]
+          return true if !view.done? && view.owned_by?(name) && !view.follows?(id) && view.buffer.id == buffer.id
+          i += 1
+        end
+        false
       end
 
       # Lets go of the head and the page of each log whose buffer is no

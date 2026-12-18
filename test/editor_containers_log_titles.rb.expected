@@ -1,3 +1,6 @@
-ok   an empty line has no characters
-ok   a word counts its characters
-editor_containers_log_titles: 2 passed, 0 failed
+ok   the second container's log is a tab of its own, titled with its id's digits
+ok   each log keeps the lines of its own job
+ok   a second follow of the first container shows its own tab
+ok   a container named containers has a log tab of its own and the panel is not reused
+ok   the panel opens again beside the log tab, which keeps its lines
+editor_containers_log_titles: 5 passed, 0 failed
