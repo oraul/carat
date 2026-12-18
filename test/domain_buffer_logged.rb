@@ -13,10 +13,10 @@ require_relative "../carat/testing"
 # Buffer carries the bools logged and paneled beside tabbed, which the domain
 # asks (a log's gutter, its match count), and the head, the page, and the
 # panel of a buffer are kept per buffer id in the LogViews store beside the
-# log classes of Container, a store that no domain test loads.
+# log classes of ContainerListener, a store that no domain test loads.
 module DomainBufferLoggedTest
   D = Carat::Domain
-  C = Carat::Domain::Container
+  C = Carat::Domain::ContainerListener
 
   # A scratch buffer with the flags a log or a panel sets.
   #: (bool, bool) -> Carat::Domain::Buffer
