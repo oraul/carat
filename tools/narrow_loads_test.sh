@@ -178,6 +178,15 @@ group_budget() {
   status=$?
   same "every program of tools/load_budget.txt loads its budget of files" 0 "$status"
   if [ "$status" -ne 0 ]; then printf '%s\n' "$out"; fi
+
+  # a row is never raised: no program that has a row on the base (BASE, else
+  # origin/main) has a higher one here; a program with no row there is new,
+  # and its row is the figure it loads. A tree with no such base compares none.
+  base=${BASE:-origin/main}
+  if git -C "$repo" cat-file -e "$base:tools/load_budget.txt" 2> /dev/null; then
+    raised=$(git -C "$repo" show "$base:tools/load_budget.txt" | awk 'NR == FNR { if ($1 !~ /^#/ && NF == 2) was[$1] = $2 + 0; next } ($1 in was) && $2 + 0 > was[$1] { print $1 " " was[$1] " raised to " $2 }' - "$repo/tools/load_budget.txt")
+    same "no row of tools/load_budget.txt is above its row on $base: a budget is never raised" "" "$raised"
+  fi
 }
 
 
