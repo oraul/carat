@@ -61,3 +61,8 @@
 
 - [x] 9.1 The 2.28 docs say the containers plugin's & prompt uses filter_container_logs (finding: The 2.28 docs say the containers plugin's & prompt uses filter_container_logs) [review] (test: make test-one T=test/docs_log_grep_plugins_review.rb)
 - [x] 9.2 A filter the budget stopped leaves its pattern as the last search (finding: A filter the budget stopped leaves its pattern as the last search) [review] (test: make test-one T=test/editor_containers_log_stopped_search.rb)
+
+## 10. Review round 1.4
+
+- [ ] 10.1 A dropped filter task leaves its text as the last search when the wanted text returns to the shown filter (finding: A dropped filter task leaves its text as the last search when the wanted text returns to the shown filter) [review] (test: make test-one T=test/editor_containers_log_dropped_search.rb)
+- [ ] 10.2 source_at answers source 0, a hidden source, for a filtered page that shows no rows (finding: source_at answers source 0, a hidden source, for a filtered page that shows no rows) [review] (test: make test-one T=test/editor_containers_log_empty_view.rb)
