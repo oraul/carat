@@ -109,7 +109,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.registers, [
       ["operate", a.operate.registers], ["put_register", a.put_register.registers], ["delete_selection", w.held("delete_selection", "registers")],
       ["yank_selection", w.held("yank_selection", "registers")], ["change_selection", w.held("change_selection", "registers")], ["put_over_selection", w.held("put_over_selection", "registers")],
-      ["execute_command_line", a.execute_command_line.registers], ["leave_insert", a.repeat_last.leave_insert.registers], ["substitute_lines", w.held("substitute_lines", "registers")],
+      ["execute_command_line", w.held("execute_command_line", "registers")], ["leave_insert", a.repeat_last.leave_insert.registers], ["substitute_lines", w.held("substitute_lines", "registers")],
       ["global_command", w.held("global_command", "registers")], ["delete_lines", a.delete_lines.registers], ["find_match", w.held("find_match", "registers")]
     ]), "the registers")
     t.assert_equal([], strangers(a.last_change, [
@@ -123,19 +123,19 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.input, [["handle_key", w.held("handle_key", "input")], ["normal_command_handler", w.held("normal_command_handler", "input")], ["controller", a.controller.input], ["frame_presenter", a.frame_presenter.input], ["ui_requests", w.held("ui_requests", "input")]]), "the input state")
     t.assert_equal([], strangers(a.plugin_ui, [
       ["host", w.held("plugins", "plugin_ui")], ["registry", w.held("registry", "plugin_ui")], ["ui_requests", w.held("ui_requests", "plugin_ui")],
-      ["enter_command_line", a.enter_command_line.plugin_ui], ["cancel_command_line", a.cancel_command_line.plugin_ui],
-      ["execute_command_line", a.execute_command_line.plugin_ui], ["frame_presenter", a.frame_presenter.plugin_ui], ["status_bar", a.frame_presenter.status_bar.plugin_ui], ["recall_history", a.recall_history.plugin_ui], ["handle_key", w.held("handle_key", "plugin_ui")]
+      ["enter_command_line", w.held("enter_command_line", "plugin_ui")], ["cancel_command_line", w.held("cancel_command_line", "plugin_ui")],
+      ["execute_command_line", w.held("execute_command_line", "plugin_ui")], ["frame_presenter", a.frame_presenter.plugin_ui], ["status_bar", a.frame_presenter.status_bar.plugin_ui], ["recall_history", w.held("recall_history", "plugin_ui")], ["handle_key", w.held("handle_key", "plugin_ui")]
     ]), "the plugin UI state")
     t.assert_equal([], strangers(a.status_slots, [["status_bar", a.frame_presenter.status_bar.slots], ["controller", a.controller.slots]]), "the status slots")
     t.assert_equal([], strangers(host, [
-      ["save_file", w.held("save_file", "plugins")], ["cancel_command_line", a.cancel_command_line.plugins],
-      ["execute_command_line", a.execute_command_line.plugins], ["handle_key", w.held("handle_key", "plugins")],
+      ["save_file", w.held("save_file", "plugins")], ["cancel_command_line", w.held("cancel_command_line", "plugins")],
+      ["execute_command_line", w.held("execute_command_line", "plugins")], ["handle_key", w.held("handle_key", "plugins")],
       ["controller", a.controller.plugins], ["plugin_action_handler", w.held("plugin_action_handler", "plugins")], ["plugin_command_handler", w.held("plugin_command_handler", "plugins")]
     ]), "the plugin host")
     action = a.actions.find("plugin.hello.greet")
     command = a.commands.find("Hello")
     t.assert_equal([true, true], [action.is_a?(Carat::UseCases::PluginActionHandler), command.is_a?(Carat::UseCases::PluginCommandHandler)], "the plugin handlers are registered")
-    t.assert_equal([], strangers(a.runner, [["execute_command_line", a.execute_command_line.runner], ["ui_requests", w.held("ui_requests", "runner")], ["global_command", w.held("global_command", "runner")]]), "the command runner")
+    t.assert_equal([], strangers(a.runner, [["execute_command_line", w.held("execute_command_line", "runner")], ["ui_requests", w.held("ui_requests", "runner")], ["global_command", w.held("global_command", "runner")]]), "the command runner")
     t.assert_true(a.runner.is_a?(Carat::UseCases::ExecuteEx), "the command runner is the ex runner")
     t.assert_equal([], strangers(a.open_file, [["split_window", w.held("split_window", "open_file")], ["open_tab", w.held("open_tab", "open_file")], ["window_requests", w.held("window_requests", "open_file")]]), "the open file use case")
     t.assert_equal([], strangers(a.open_side_window, [["window_requests", w.held("window_requests", "open_side_window")]]), "the open side window use case")
@@ -146,8 +146,8 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.resolve_inside, [["make_path", w.held("make_path", "resolve_inside")], ["rename_path", w.held("rename_path", "resolve_inside")], ["delete_path", w.held("delete_path", "resolve_inside")]]), "the containment check of the file operations")
     t.assert_equal([], strangers(a.handle_key, [["controller", a.controller.handle_key], ["normal_command_handler", w.held("normal_command_handler", "handle_key")]]), "the key handler")
     t.assert_equal([], strangers(a.last_substitute, [["substitute_lines", w.held("substitute_lines", "last_substitute")], ["global_command", w.held("global_command", "last_substitute")], ["find_match", w.held("find_match", "last_substitute")], ["preview_search", w.held("preview_search", "last_substitute")], ["set_command_handler", w.held("set_command_handler", "last_substitute")]]), "the last substitute, in the substitute, the global, and the searches")
-    t.assert_equal([], strangers(a.last_search, [["find_match", w.held("find_match", "last_search")], ["jump_to_match", w.held("jump_to_match", "last_search")], ["substitute_lines", w.held("substitute_lines", "last_search")], ["global_command", w.held("global_command", "last_search")], ["preview_search", w.held("preview_search", "last_search")], ["cancel_command_line", a.cancel_command_line.last_search], ["execute_command_line", a.execute_command_line.last_search], ["frame_presenter", a.frame_presenter.last_search], ["set_command_handler", w.held("set_command_handler", "last_search")], ["nohlsearch_command_handler", w.held("nohlsearch_command_handler", "last_search")]]), "the last search, in the searches and the substitute")
-    t.assert_equal([], strangers(a.search_history, [["find_match", w.held("find_match", "search_history")], ["substitute_lines", w.held("substitute_lines", "search_history")], ["global_command", w.held("global_command", "search_history")], ["open_search_prompt", w.held("open_search_prompt", "search_history")], ["recall_history", a.recall_history.search_history], ["execute_command_line", a.execute_command_line.search_history]]), "the search history, in the searches and the substitute")
+    t.assert_equal([], strangers(a.last_search, [["find_match", w.held("find_match", "last_search")], ["jump_to_match", w.held("jump_to_match", "last_search")], ["substitute_lines", w.held("substitute_lines", "last_search")], ["global_command", w.held("global_command", "last_search")], ["preview_search", w.held("preview_search", "last_search")], ["cancel_command_line", w.held("cancel_command_line", "last_search")], ["execute_command_line", w.held("execute_command_line", "last_search")], ["frame_presenter", a.frame_presenter.last_search], ["set_command_handler", w.held("set_command_handler", "last_search")], ["nohlsearch_command_handler", w.held("nohlsearch_command_handler", "last_search")]]), "the last search, in the searches and the substitute")
+    t.assert_equal([], strangers(a.search_history, [["find_match", w.held("find_match", "search_history")], ["substitute_lines", w.held("substitute_lines", "search_history")], ["global_command", w.held("global_command", "search_history")], ["open_search_prompt", w.held("open_search_prompt", "search_history")], ["recall_history", w.held("recall_history", "search_history")], ["execute_command_line", w.held("execute_command_line", "search_history")]]), "the search history, in the searches and the substitute")
     substitute = a.commands.find("s")
     repeat = a.actions.find("substitute.repeat")
     shared = []
@@ -168,13 +168,15 @@ module AdaptersAssemblyTest
     shared << "v" unless vglobal.is_a?(Carat::UseCases::GlobalCommandHandler) && w.held("vglobal_command_handler", "global_command").equal?(a.global_command)
     shared << "d" unless delete.is_a?(Carat::UseCases::DeleteCommandHandler) && w.held("delete_command_handler", "delete_lines").equal?(a.delete_lines)
     t.assert_equal([], shared, "the global and delete use cases behind :g, :v, and :d")
-    t.assert_equal([], strangers(a.command_history, [["recall_history", a.recall_history.command_history], ["enter_command_line", a.enter_command_line.command_history], ["execute_command_line", a.execute_command_line.command_history]]), "the command history")
+    t.assert_equal([], strangers(a.command_history, [["recall_history", w.held("recall_history", "command_history")], ["enter_command_line", w.held("enter_command_line", "command_history")], ["execute_command_line", w.held("execute_command_line", "command_history")]]), "the command history")
     t.assert_equal([], strangers(a.search_prompt, [
-      ["open_search_prompt", w.held("open_search_prompt", "search_prompt")], ["preview_search", w.held("preview_search", "search_prompt")], ["recall_history", a.recall_history.search_prompt],
-      ["enter_command_line", a.enter_command_line.search_prompt], ["cancel_command_line", a.cancel_command_line.search_prompt], ["execute_command_line", a.execute_command_line.search_prompt],
+      ["open_search_prompt", w.held("open_search_prompt", "search_prompt")], ["preview_search", w.held("preview_search", "search_prompt")], ["recall_history", w.held("recall_history", "search_prompt")],
+      ["enter_command_line", w.held("enter_command_line", "search_prompt")], ["cancel_command_line", w.held("cancel_command_line", "search_prompt")], ["execute_command_line", w.held("execute_command_line", "search_prompt")],
       ["handle_key", w.held("handle_key", "search_prompt")], ["frame_presenter", a.frame_presenter.search_prompt]
     ]), "the search prompt")
-    t.assert_equal([], strangers(a.preview_search, [["recall_history", a.recall_history.preview_search], ["edit_command_line", a.edit_command_line.preview_search]]), "the search preview use case")
+    t.assert_equal([], strangers(a.preview_search, [["recall_history", w.held("recall_history", "preview_search")], ["edit_command_line", w.held("edit_command_line", "preview_search")], ["erase_command_line", w.held("erase_command_line", "preview_search")], ["delete_command_line_text", w.held("delete_command_line_text", "preview_search")]]), "the search preview use case")
+    t.assert_equal([], strangers(a.cancel_command_line, [["erase_command_line", w.held("erase_command_line", "cancel_command_line")]]), "the cancel command line use case, in the erasing of the command line")
+    t.assert_equal(false, w.held("delete_command_line_text", "erase_command_line").nil?, "the deleting of command line text holds the erase use case")
     t.assert_equal([], strangers(a.open_search_prompt, [["handle_key", w.held("handle_key", "open_search_prompt")]]), "the open search prompt use case")
     t.assert_equal([], strangers(a.find_match, [["jump_to_match", w.held("jump_to_match", "find_match")], ["operate", a.operate.find_match]]), "the find match use case")
     t.assert_equal([], strangers(a.walk_history, [["undo_step", w.held("undo_step", "walk_history")], ["redo_step", w.held("redo_step", "walk_history")], ["undo_to_state", w.held("undo_to_state", "walk_history")], ["travel_history", w.held("travel_history", "walk_history")]]), "the undo history walk")
@@ -186,7 +188,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.close_float, [["show_signature", w.held("show_signature", "close_float")], ["follow_signature", w.held("follow_signature", "close_float")]]), "the close float use case, in the signature")
     t.assert_equal([], strangers(a.close_float, [["show_hover", w.held("show_hover", "close_float")], ["follow_hover", w.held("follow_hover", "close_float")], ["pin_hover", w.held("pin_hover", "close_float")]]), "the close float use case, in the hover")
     t.assert_equal([], strangers(a.key_hints, [["show_key_hints", w.held("show_key_hints", "hints")], ["hide_key_hints", w.held("hide_key_hints", "hints")]]), "the key hints")
-    t.assert_equal([], strangers(a.palette, [["handle_key", w.held("handle_key", "palette")], ["execute_command_line", a.execute_command_line.palette], ["frame_presenter", a.frame_presenter.palette], ["open_palette", w.held("open_palette", "palette")], ["follow_palette", w.held("follow_palette", "palette")]]), "the command palette")
+    t.assert_equal([], strangers(a.palette, [["handle_key", w.held("handle_key", "palette")], ["execute_command_line", w.held("execute_command_line", "palette")], ["frame_presenter", a.frame_presenter.palette], ["open_palette", w.held("open_palette", "palette")], ["follow_palette", w.held("follow_palette", "palette")]]), "the command palette")
     t.assert_equal([true, true, true, true], [w.held("handle_key", "hide_key_hints").equal?(a.hide_key_hints), w.held("show_key_hints", "hide_key_hints").equal?(a.hide_key_hints), w.held("handle_key", "follow_palette").equal?(a.follow_palette), a.controller.show_key_hints.equal?(a.show_key_hints)], "the key handler and the key hints hold the one HideKeyHints, the key handler the one FollowPalette, the input controller the one ShowKeyHints")
     t.assert_equal([], strangers(a.keymap, [["show_key_hints", w.held("show_key_hints", "keymap")], ["open_palette", w.held("open_palette", "keymap")]]), "the keymap, in the key hints and the palette")
     t.assert_equal([], strangers(a.input, [["show_key_hints", w.held("show_key_hints", "input")]]), "the input state, in the key hints")
@@ -197,14 +199,14 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.search_prompt, [["open_palette", w.held("open_palette", "search_prompt")]]), "the search prompt, in the palette")
     t.assert_equal([], strangers(a.open_float, [["show_key_hints", w.held("show_key_hints", "open_float")], ["follow_palette", w.held("follow_palette", "open_float")]]), "the open float use case, in the key hints and the palette")
     t.assert_equal([], strangers(a.close_float, [["hide_key_hints", w.held("hide_key_hints", "close_float")], ["follow_palette", w.held("follow_palette", "close_float")]]), "the close float use case, in the key hints and the palette")
-    t.assert_equal([], strangers(a.cmdline_menu, [["handle_key", w.held("handle_key", "cmdline_menu")], ["close_cmdline_menu", a.close_cmdline_menu.menu], ["complete_command_line", a.complete_command_line.menu]]), "the command line's completion menu")
+    t.assert_equal([], strangers(a.cmdline_menu, [["handle_key", w.held("handle_key", "cmdline_menu")], ["close_cmdline_menu", w.held("close_cmdline_menu", "menu")], ["complete_command_line", w.held("complete_command_line", "menu")]]), "the command line's completion menu")
     t.assert_equal([], strangers(a.close_cmdline_menu, [["handle_key", w.held("handle_key", "close_cmdline_menu")]]), "the close command line menu use case, in the key handler")
-    t.assert_equal([], strangers(a.close_float, [["close_cmdline_menu", a.close_cmdline_menu.close_float], ["complete_command_line", a.complete_command_line.close_float]]), "the close float use case, in the command line's completion")
-    t.assert_equal([], strangers(a.open_float, [["complete_command_line", a.complete_command_line.open_float]]), "the open float use case, in the command line's completion")
-    t.assert_equal([], strangers(a.commands, [["complete_command_line", a.complete_command_line.commands]]), "the ex table, in the command line's completion")
-    t.assert_equal([], strangers(a.palette, [["complete_command_line", a.complete_command_line.palette]]), "the command palette, in the command line's completion")
-    t.assert_equal([], strangers(a.search_prompt, [["complete_command_line", a.complete_command_line.search_prompt]]), "the search prompt, in the command line's completion")
-    t.assert_equal([], strangers(a.plugin_ui, [["complete_command_line", a.complete_command_line.plugin_ui]]), "the plugin UI, in the command line's completion")
+    t.assert_equal([], strangers(a.close_float, [["close_cmdline_menu", w.held("close_cmdline_menu", "close_float")], ["complete_command_line", w.held("complete_command_line", "close_float")]]), "the close float use case, in the command line's completion")
+    t.assert_equal([], strangers(a.open_float, [["complete_command_line", w.held("complete_command_line", "open_float")]]), "the open float use case, in the command line's completion")
+    t.assert_equal([], strangers(a.commands, [["complete_command_line", w.held("complete_command_line", "commands")]]), "the ex table, in the command line's completion")
+    t.assert_equal([], strangers(a.palette, [["complete_command_line", w.held("complete_command_line", "palette")]]), "the command palette, in the command line's completion")
+    t.assert_equal([], strangers(a.search_prompt, [["complete_command_line", w.held("complete_command_line", "search_prompt")]]), "the search prompt, in the command line's completion")
+    t.assert_equal([], strangers(a.plugin_ui, [["complete_command_line", w.held("complete_command_line", "plugin_ui")]]), "the plugin UI, in the command line's completion")
     t.assert_equal([], strangers(a.actions, [["show_key_hints", w.held("show_key_hints", "actions")], ["open_palette", w.held("open_palette", "actions")]]), "the action table, in the key hints and the palette")
     t.assert_equal([], strangers(a.actions, [["dispatcher", a.dispatcher.actions], ["handle_key", w.held("handle_key", "actions")], ["repeat_last", a.repeat_last.actions]]), "the action table")
     t.assert_equal([], strangers(a.dispatcher, [["handle_key", w.held("handle_key", "dispatcher")]]), "the dispatcher")
@@ -242,7 +244,7 @@ module AdaptersAssemblyTest
     # Each port is one instance too.
     t.assert_equal([], strangers(h.terminal, [["assembly", a.terminal], ["controller", a.controller.terminal], ["screen_presenter", a.screen_presenter.terminal], ["format_reading", w.held("format_reading", "terminal")]]), "the terminal port")
     t.assert_equal([], strangers(h.clock, [["assembly", a.clock], ["controller", a.controller.clock], ["dispatcher", a.dispatcher.clock], ["walk_history", w.held("walk_history", "clock")], ["list_undo", w.held("list_undo", "clock")], ["services", a.services.clock]]), "the clock port")
-    t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", w.held("open_file", "files")], ["complete_command_line", a.complete_command_line.files], ["save_file", w.held("save_file", "files")], ["probe_path", w.held("probe_path", "files")], ["make_path", w.held("make_path", "files")],
+    t.assert_equal([], strangers(h.files, [["assembly", a.files], ["open_file", w.held("open_file", "files")], ["complete_command_line", w.held("complete_command_line", "files")], ["save_file", w.held("save_file", "files")], ["probe_path", w.held("probe_path", "files")], ["make_path", w.held("make_path", "files")],
       ["resolve_inside", w.held("resolve_inside", "files")], ["rename_path", w.held("rename_path", "files")], ["delete_path", w.held("delete_path", "files")], ["file_requests", w.held("file_requests", "files")], ["plugin_host", w.held("plugins", "files")], ["git_requests", w.held("git_requests", "files")],
       ["ui_requests", w.held("ui_requests", "files")], ["window_requests", w.held("window_requests", "files")], ["buffer_requests", w.held("buffer_requests", "files")]]), "the file port")
     t.assert_equal([], strangers(h.containers, [["assembly", a.containers], ["plugin container requests", w.held("container_requests", "containers")]]), "the container port, in the plugin container requests")
