@@ -1,0 +1,4 @@
+ok   the map lists the filter, the place, and the token of the container listener
+ok   the map still lists the classes it listed
+ok   the map lists the restart and the handlers of the container requests
+docs_log_grep_map_review: 3 passed, 0 failed

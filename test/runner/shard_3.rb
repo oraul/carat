@@ -26,6 +26,7 @@ require_relative "../adapters_task_failure_notice"
 require_relative "../adapters_task_failure_pertask"
 require_relative "../adapters_visual_calm"
 require_relative "../docs_action_kinds_path_review"
+require_relative "../docs_log_grep_map_review"
 require_relative "../docs_pr_counts_review"
 require_relative "../docs_start_screen_review"
 require_relative "../domain_buffer_feed_void"
@@ -158,6 +159,7 @@ module RunnerShard3
     when "adapters_task_failure_pertask" then AdaptersTaskFailurePertaskTest.main
     when "adapters_visual_calm" then AdaptersVisualCalmTest.main
     when "docs_action_kinds_path_review" then DocsActionKindsPathReviewTest.main
+    when "docs_log_grep_map_review" then DocsLogGrepMapReviewTest.main
     when "docs_pr_counts_review" then DocsPrCountsReviewTest.main
     when "docs_start_screen_review" then DocsStartScreenReviewTest.main
     when "domain_buffer_feed_void" then DomainBufferFeedVoidTest.main
