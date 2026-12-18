@@ -1018,19 +1018,23 @@ module Carat
         # Decides the next records of the plan for the text, about count
         # sources of them whole, each record shown when a line of it holds the
         # text; a line is charged its bytes times the text's from left, the
-        # units still to spend, until a hit ends the record's scan. Answers
-        # the units left, -1 when a scan could not be paid for and the plan
-        # stopped there.
+        # units still to spend, until a hit ends the record's scan. A plan
+        # that stands inside a record, the lines that arrived after a slice
+        # decided its head, goes on with the record: a head that was shown is
+        # not scanned again, and a new line that hits flips the lines of the
+        # record decided before it to shown. Answers the units left, -1 when
+        # a scan could not be paid for and the plan stopped there.
         #: (String, Integer, Integer) -> Integer
         def plan_slice(text, count, left)
           fold = LogFilter.folded?(text)
           stop = plan.length + count
           while plan.length < texts.length && plan.length < stop
-            first = plan.length
-            last = first
+            start = plan.length
+            first = heads[start]
+            last = start
             last += 1 while last + 1 < texts.length && heads[last + 1] == first
-            hit = false
-            k = first
+            hit = first < start && plan[first]
+            k = start
             while k <= last && !hit
               units = LogFilter.cost(texts[k], text)
               return -1 if units > left
@@ -1039,6 +1043,11 @@ module Carat
               k += 1
             end
             k = first
+            while k < start && hit
+              plan[k] = true
+              k += 1
+            end
+            k = start
             while k <= last
               plan << hit
               k += 1
