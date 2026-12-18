@@ -192,11 +192,160 @@ module Carat
         #: (String) -> bool
         def self.token_char?(char)
           return false if char.bytesize != 1
-          code = char.getbyte(0).to_i
+          token_byte?(char.getbyte(0).to_i)
+        end
+
+        # Whether the byte is one of a token: an ASCII letter or digit, or
+        # one of . : / _ -.
+        #: (Integer) -> bool
+        def self.token_byte?(code)
           return true if code >= 48 && code <= 57
           return true if code >= CAPITAL_FIRST && code <= CAPITAL_LAST
           return true if code >= 97 && code <= 122
           code == 46 || code == 58 || code == 47 || code == 95 || code == 45
+        end
+      end
+
+      # The place a log line names: the path and the line of a path:line in a
+      # source line (path "" and line 0 for none). The token under the cursor
+      # (LogFilter's run of token bytes) is read first, else the first token of
+      # the line that holds one. A token holds a place where a colon follows a
+      # path and precedes 1 to 9 digits (a line, at least 1) that no letter,
+      # underscore, or slash follows, so `client.rb:88:in` and `a.rb:3:5` read
+      # their path and line and a column or a name after them is left. A path
+      # is the run of token bytes without a colon before that colon, and is one
+      # when it holds a slash and a letter or digit, or its last name has an
+      # extension of at most EXT_BYTES letters, digits, or underscores with a
+      # letter in it, so `08:14:12` and `2.7.1:3` are none. Walked by bytes.
+      # A Struct record: mutable, with a reader and a writer per member.
+      class LogPlace < Struct.new(:path, :line, keyword_init: true)
+        LINE_DIGITS = 9
+        EXT_BYTES = 10
+
+        # @rbs @path: String
+        # @rbs @line: Integer
+
+        #: (path: String, line: Integer) -> void
+        def initialize(path:, line:)
+          super()
+          self.path = path
+          self.line = line
+        end
+
+        # Whether the place names a path and a line.
+        #: () -> bool
+        def found?
+          line > 0
+        end
+
+        # The place at the cell at code point col of the text: the token
+        # under it, else the first place of the text.
+        #: (String, Integer) -> LogPlace
+        def self.find(text, col)
+          size = text.bytesize
+          if col >= 0 && col < text.length
+            at = text[0, col].to_s.bytesize
+            if LogFilter.token_byte?(text.getbyte(at).to_i)
+              from = at
+              from -= 1 while from > 0 && LogFilter.token_byte?(text.getbyte(from - 1).to_i)
+              upto = at
+              upto += 1 while upto < size && LogFilter.token_byte?(text.getbyte(upto).to_i)
+              under = in_token(text, from, upto)
+              return under if under.found?
+            end
+          end
+          i = 0
+          while i < size
+            if LogFilter.token_byte?(text.getbyte(i).to_i)
+              stop = i
+              stop += 1 while stop < size && LogFilter.token_byte?(text.getbyte(stop).to_i)
+              first = in_token(text, i, stop)
+              return first if first.found?
+              i = stop
+            else
+              i += 1
+            end
+          end
+          LogPlace.new(path: "", line: 0)
+        end
+
+        # The first place of the token that runs from byte from to byte upto,
+        # exclusive.
+        #: (String, Integer, Integer) -> LogPlace
+        def self.in_token(text, from, upto)
+          segment = from
+          i = from
+          while i < upto
+            if text.getbyte(i).to_i == 58
+              line = line_after(text, i + 1, upto)
+              return LogPlace.new(path: text.byteslice(segment, i - segment).to_s, line: line) if line > 0 && path?(text, segment, i)
+              segment = i + 1
+            end
+            i += 1
+          end
+          LogPlace.new(path: "", line: 0)
+        end
+
+        # The line the digits from byte from name, 0 when there are none, more
+        # than LINE_DIGITS, none above zero, or a letter, underscore, or slash
+        # follows them before byte upto.
+        #: (String, Integer, Integer) -> Integer
+        def self.line_after(text, from, upto)
+          i = from
+          number = 0
+          while i < upto && text.getbyte(i).to_i >= 48 && text.getbyte(i).to_i <= 57
+            number = number * 10 + text.getbyte(i).to_i - 48
+            i += 1
+          end
+          return 0 if i == from || i - from > LINE_DIGITS
+          if i < upto
+            code = text.getbyte(i).to_i
+            return 0 if code == 95 || code == 47 || (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+          end
+          number
+        end
+
+        # Whether the bytes from from to upto, exclusive, are a path: one with
+        # a slash and a letter or digit, or whose last name has an extension
+        # with a letter in it.
+        #: (String, Integer, Integer) -> bool
+        def self.path?(text, from, upto)
+          slash = false
+          alnum = false
+          dot = -1
+          i = from
+          while i < upto
+            code = text.getbyte(i).to_i
+            if code == 47
+              slash = true
+              dot = -1
+            elsif code == 46
+              dot = i
+            elsif code != 45
+              alnum = true
+            end
+            i += 1
+          end
+          return false unless alnum
+          return true if slash
+          extension?(text, dot, upto)
+        end
+
+        # Whether the bytes after the dot at byte dot, up to byte upto, are
+        # an extension: 1 to EXT_BYTES letters, digits, or underscores, a
+        # letter among them.
+        #: (String, Integer, Integer) -> bool
+        def self.extension?(text, dot, upto)
+          return false if dot < 0 || upto - dot - 1 < 1 || upto - dot - 1 > EXT_BYTES
+          letter = false
+          i = dot + 1
+          while i < upto
+            code = text.getbyte(i).to_i
+            return false if code == 45
+            letter = true if (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+            i += 1
+          end
+          letter
         end
       end
 
