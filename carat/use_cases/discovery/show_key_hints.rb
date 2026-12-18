@@ -42,7 +42,8 @@ module Carat
     # border, listing the first key of each action and none for hints.window
     # itself; a buffer with no keymap of its own opens none and call returns
     # the message that says so, "" in every other case. In a container's log
-    # buffer the keys carry the labels of LOG_LABELS (Follow, Search, Close).
+    # buffer the keys carry the labels of LOG_LABELS (Follow, Search, Close), and
+    # a prefix key lists its keys as the pairs they are (]e, [w).
     class ShowKeyHints
       Z = 950
       GAP = 2
@@ -55,8 +56,8 @@ module Carat
       WINDOW_FOOTER = "Esc close"
       WINDOW_ACTION = "hints.window"
       NO_KEYS = "No keys of its own here"
-      LOG_ACTIONS = ["cursor.buffer_end", "search.forward", "search.next", "search.previous", "scroll.half_page_down", "scroll.half_page_up", "buffer.delete", "logs.filter", "logs.clear"]
-      LOG_LABELS = ["Follow", "Search", "Next match", "Previous match", "Page down", "Page up", "Close", "Filter", "Clear"]
+      LOG_ACTIONS = ["cursor.buffer_end", "search.forward", "search.next", "search.previous", "scroll.half_page_down", "scroll.half_page_up", "buffer.delete", "logs.filter", "logs.clear", "logs.next_error", "logs.previous_error", "logs.next_warning", "logs.previous_warning"]
+      LOG_LABELS = ["Follow", "Search", "Next match", "Previous match", "Page down", "Page up", "Close", "Filter", "Clear", "Next error", "Previous error", "Next warning", "Previous warning"]
       private_constant :Z, :GAP, :COLUMNS, :NARROW_COLUMNS, :WIDE, :MIN_COLUMN, :UNNAMED, :FOOTER, :WINDOW_FOOTER, :WINDOW_ACTION, :NO_KEYS, :LOG_ACTIONS, :LOG_LABELS
 
       # @rbs @keymap: Domain::Keymap
@@ -151,6 +152,11 @@ module Carat
         while i < children.length
           code = children[i].to_i
           child = node.child_named(children[i])
+          if logs && !child.leaf?
+            log_pairs(code, child, texts, labels, marks)
+            i += 1
+            next
+          end
           name = child.leaf? ? child.value.to_s : ""
           unless !name.empty? && (name == WINDOW_ACTION || seen.include?(name))
             texts << key_text(code)
@@ -161,6 +167,23 @@ module Carat
           end
           seen << name unless name.empty?
           i += 1
+        end
+      end
+
+      # The keys of a log window that start with a prefix key, as the two
+      # keys they are (]e, not a group), each with its short label.
+      #: (Integer, Domain::KeymapNode, Array[String], Array[String], Array[Integer]) -> void
+      def log_pairs(code, node, texts, labels, marks)
+        seconds = node.child_keys
+        j = 0
+        while j < seconds.length
+          second = node.child_named(seconds[j])
+          if second.leaf?
+            texts << (key_text(code) + key_text(seconds[j].to_i))
+            labels << log_label(second.value.to_s, second.value.to_s)
+            marks << 0
+          end
+          j += 1
         end
       end
 

@@ -42,7 +42,7 @@ While the `&` prompt is open and the page is filtered by the text typed, the hos
 - **THEN** the command line ends with `[3/11]`, dim, and `n` after enter shows `[4/11]`
 
 ### Requirement: The head row shows the filter
-While a filter is on, the head row of the log tab SHALL show after the container's state the readout: `&` dim, a cell, the text, two cells, the source lines shown over the source lines kept dim (`11/38`), then two cells and the follow state; the keys at the right SHALL be `Esc clear  n N match  ? keys` while a filter is on and `& filter  / search  ? keys` while none is, right-aligned to the last text cell, the hints that do not fit dropping from the left and `? keys` kept last. The counts SHALL follow each line that arrives, shown or hidden, and nothing SHALL be allocated when the head row is painted.
+While a filter is on, the head row of the log tab SHALL show after the container's state the readout: `&` dim, a cell, the text, two cells, the source lines shown over the source lines kept dim (`11/38`), then two cells and the follow state; the keys at the right SHALL be `Esc clear  n N match  ? keys` while a filter is on and `& filter  / search  ]e error  ? keys` while none is, right-aligned to the last text cell, the hints that do not fit dropping from the left and `? keys` kept last. The counts SHALL follow each line that arrives, shown or hidden, and nothing SHALL be allocated when the head row is painted.
 
 #### Scenario: The head row shows the filter
 - **WHEN** a log of 38 kept lines is filtered by `0b7e4d19` and 11 lines hold it, the follow paused with 3 new
@@ -76,3 +76,14 @@ The host SHALL bind `]e`, `[e`, `]w`, and `[w` in a container's log tab (`keymap
 #### Scenario: The jumps walk the shown records of a filter
 - **WHEN** a filter hides the second error and the warning and `]e` or `]w` is pressed
 - **THEN** the cursor stays and the message row says `no more errors` or `no more warnings`
+
+### Requirement: The dock lists the level jumps
+The key hints dock `?` opens over a container's log tab SHALL list `]e`, `[e`, `]w`, and `[w` as the four keys they are, never as the prefixes `]` and `[`, with the labels Next error, Previous error, Next warning, and Previous warning, none cut at 80, 120, or 160 columns, each key with its row in docs/actions.md, and the head row's keys SHALL name `]e error` while no filter is on.
+
+#### Scenario: The dock lists the level jumps
+- **WHEN** `?` is pressed in the log tab at 80x24, 120x36, or 160x48
+- **THEN** the dock shows `]e  Next error`, `[e  Previous error`, `]w  Next warning`, and `[w  Previous warning`, none of its labels cut
+
+#### Scenario: The head row names the jump
+- **WHEN** the log tab holds no filter
+- **THEN** the keys of the head row read `& filter  / search  ]e error  ? keys`, right-aligned to the last text cell

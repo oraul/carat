@@ -43,8 +43,8 @@ module Carat
       HEAD_ASCII_DOT = "-"
       # The keys of a log tab's head row, each hint a key and its label: the
       # filter's while a filter is on, else the page's.
-      LOG_KEYS = ["&", "/", "?"]
-      LOG_LABELS = ["filter", "search", "keys"]
+      LOG_KEYS = ["&", "/", "]e", "?"]
+      LOG_LABELS = ["filter", "search", "error", "keys"]
       LOG_FILTER_KEYS = ["Esc", "n N", "?"]
       LOG_FILTER_LABELS = ["clear", "match", "keys"]
       LOG_FILTER_MARK = "&"
