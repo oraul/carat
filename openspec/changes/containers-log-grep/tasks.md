@@ -59,5 +59,5 @@
 
 ## 9. Review round 1.3
 
-- [ ] 9.1 The 2.28 docs say the containers plugin's & prompt uses filter_container_logs (finding: The 2.28 docs say the containers plugin's & prompt uses filter_container_logs) [review] (test: make test-one T=test/docs_log_grep_plugins_review.rb)
+- [x] 9.1 The 2.28 docs say the containers plugin's & prompt uses filter_container_logs (finding: The 2.28 docs say the containers plugin's & prompt uses filter_container_logs) [review] (test: make test-one T=test/docs_log_grep_plugins_review.rb)
 - [ ] 9.2 A filter the budget stopped leaves its pattern as the last search (finding: A filter the budget stopped leaves its pattern as the last search) [review] (test: make test-one T=test/editor_containers_log_stopped_search.rb)
