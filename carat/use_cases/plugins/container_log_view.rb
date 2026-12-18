@@ -200,6 +200,7 @@ module Carat
         if @head.shown?
           @head.state = @names.state_of(@container)
           @head.arrived
+          @head.read(@page.filter, @page.shown_count, @page.source_count) if @head.filtering?
         end
         @buffer.mark_saved
         @buffer.locked = LOCKED

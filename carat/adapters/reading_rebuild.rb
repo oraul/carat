@@ -265,6 +265,8 @@ module Carat
           held = page.source_count
           @view.show_rows(@filtering ? page.refilter(page.width, @text) : page.rebuild(@width))
           @view.styles = page.tones
+          head = @logs.head_of(@view.id)
+          head.read(page.filter, page.shown_count, page.source_count) if head.shown?
           gone = held - page.source_count
           i = 0
           while i < windows.length

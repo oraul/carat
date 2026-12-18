@@ -40,3 +40,10 @@ While the `&` prompt is open and the page is filtered by the text typed, the hos
 #### Scenario: The prompt shows the count of the matches
 - **WHEN** the text `0b7e4d19` is typed with the cursor on the third of eleven lines that hold it
 - **THEN** the command line ends with `[3/11]`, dim, and `n` after enter shows `[4/11]`
+
+### Requirement: The head row shows the filter
+While a filter is on, the head row of the log tab SHALL show after the container's state the readout: `&` dim, a cell, the text, two cells, the source lines shown over the source lines kept dim (`11/38`), then two cells and the follow state; the keys at the right SHALL be `Esc clear  n N match  ? keys` while a filter is on and `& filter  / search  ? keys` while none is, right-aligned to the last text cell, the hints that do not fit dropping from the left and `? keys` kept last. The counts SHALL follow each line that arrives, shown or hidden, and nothing SHALL be allocated when the head row is painted.
+
+#### Scenario: The head row shows the filter
+- **WHEN** a log of 38 kept lines is filtered by `0b7e4d19` and 11 lines hold it, the follow paused with 3 new
+- **THEN** the head row reads the state, `& 0b7e4d19`, `11/38`, and `paused · 3 new` in that order, and the keys `Esc clear  n N match  ? keys` at the right where they fit

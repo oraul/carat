@@ -41,15 +41,13 @@ module Carat
       FRAME_CELLS = 3
       HEAD_DOT = "·"
       HEAD_ASCII_DOT = "-"
-      # The keys of a log tab's head row, each hint a key and its label.
-      LOG_KEY_SEARCH = "/"
-      LOG_LABEL_SEARCH = "search"
-      LOG_KEY_HELP = "?"
-      LOG_LABEL_HELP = "keys"
-      # The cells of the two hints, and of the last alone: the key, a
-      # space, the label, and two cells between hints.
-      LOG_KEYS_FULL = 16
-      LOG_KEYS_LAST = 6
+      # The keys of a log tab's head row, each hint a key and its label: the
+      # filter's while a filter is on, else the page's.
+      LOG_KEYS = ["&", "/", "?"]
+      LOG_LABELS = ["filter", "search", "keys"]
+      LOG_FILTER_KEYS = ["Esc", "n N", "?"]
+      LOG_FILTER_LABELS = ["clear", "match", "keys"]
+      LOG_FILTER_MARK = "&"
 
       attr_reader :buffers #: Domain::BufferList
       attr_reader :bare #: bool
@@ -223,30 +221,32 @@ module Carat
 
       # Paints the head row of a log tab over the cells [from, to): the
       # name (title) bold at from + 1, two cells, the container's state in
-      # its tone, two cells, the follow state dim (a paused view then the
+      # its tone, two cells, the filter readout when a filter is on (`&`
+      # dim, a cell, the text, two cells, the sources shown over the sources
+      # kept dim), two cells, the follow state dim (a paused view then the
       # faint `·` and the count of new lines dim), and the keys
-      # right-aligned to the last text cell, to - 2, a key in the text
-      # colour and its label dim, one cell between them and two between
-      # hints; hints that do not fit drop from the left, the keys of help
-      # kept, and none when it does not fit either. On the sidebar's layer,
-      # and nothing is allocated: the texts are the head's own strings.
+      # right-aligned to the last text cell (paint_log_keys). On the
+      # sidebar's layer, and nothing is allocated: the texts are the head's
+      # own strings.
       #: (Domain::Frame, Integer, Integer, Integer, String, Domain::ContainerListener::LogHead) -> void
       def paint_log_head(frame, row, from, to, title, head)
         frame.blank(row, from, to)
         x = frame.put_within(row, from + 1, title, Domain::Highlight::MARKUP_STRONG, to)
         x = frame.put_within(row, x + 2, head.state, state_group(head.state), to)
+        if head.filtering?
+          x = frame.put_within(row, x + 2, LOG_FILTER_MARK, Domain::Highlight::SIDEBAR_BRANCH, to)
+          x = frame.put_within(row, x + 1, head.filter, Domain::Highlight::SIDEBAR_PROJECT, to)
+          x = frame.put_within(row, x + 2, head.counts, Domain::Highlight::SIDEBAR_BRANCH, to)
+        end
         x = frame.put_within(row, x + 2, head.follow, Domain::Highlight::SIDEBAR_BRANCH, to)
         if head.counting?
           x = frame.put_within(row, x + 1, HEAD_DOT, Domain::Highlight::SIDEBAR_DOT, to)
           x = frame.put_within(row, x + 1, head.news, Domain::Highlight::SIDEBAR_BRANCH, to)
         end
-        start = to - 1 - LOG_KEYS_FULL
-        if start >= x + 2
-          c = frame.put_within(row, start, LOG_KEY_SEARCH, Domain::Highlight::SIDEBAR_PROJECT, to)
-          c = frame.put_within(row, c + 1, LOG_LABEL_SEARCH, Domain::Highlight::SIDEBAR_BRANCH, to)
-          paint_log_help(frame, row, c + 2, to)
-        elsif to - 1 - LOG_KEYS_LAST >= x + 2
-          paint_log_help(frame, row, to - 1 - LOG_KEYS_LAST, to)
+        if head.filtering?
+          paint_log_keys(frame, row, x + 2, to, LOG_FILTER_KEYS, LOG_FILTER_LABELS)
+        else
+          paint_log_keys(frame, row, x + 2, to, LOG_KEYS, LOG_LABELS)
         end
         frame.lift(row, from, to, Domain::Highlight::SIDEBAR_LAYER)
       end
@@ -262,11 +262,35 @@ module Carat
         frame.put_within(row, c + 1, label, Domain::Highlight::SIDEBAR_BRANCH, to)
       end
 
-      # The hint of the keys' help at the column.
-      #: (Domain::Frame, Integer, Integer, Integer) -> void
-      def paint_log_help(frame, row, col, to)
-        c = frame.put_within(row, col, LOG_KEY_HELP, Domain::Highlight::SIDEBAR_PROJECT, to)
-        frame.put_within(row, c + 1, LOG_LABEL_HELP, Domain::Highlight::SIDEBAR_BRANCH, to)
+      # The hints of a log head row right-aligned to the last text cell, to - 2,
+      # a key in the text colour and its label dim, one cell between them and
+      # two between hints; hints that do not fit before col, the first cell
+      # free, drop from the left, the last, the keys' help, kept, and none
+      # when it does not fit either. Nothing is allocated.
+      #: (Domain::Frame, Integer, Integer, Integer, Array[String], Array[String]) -> void
+      def paint_log_keys(frame, row, col, to, keys, labels)
+        first = 0
+        while first < keys.length
+          width = 0
+          i = first
+          while i < keys.length
+            width += keys[i].to_s.length + 1 + labels[i].to_s.length
+            width += 2 if i > first
+            i += 1
+          end
+          if to - 1 - width >= col
+            c = to - 1 - width
+            i = first
+            while i < keys.length
+              c = frame.put_within(row, c, keys[i].to_s, Domain::Highlight::SIDEBAR_PROJECT, to)
+              c = frame.put_within(row, c + 1, labels[i].to_s, Domain::Highlight::SIDEBAR_BRANCH, to)
+              c += 2
+              i += 1
+            end
+            return
+          end
+          first += 1
+        end
       end
 
       # The group of a container's state in a head row: restarting in the

@@ -422,13 +422,15 @@ module Carat
       # the view's follow state: FOLLOWING while the cursor is on the last
       # row, PAUSED when a motion left it, ENDED once the job ended; fresh,
       # the source lines that arrived since the pause, and news, its text
-      # (`3 new`, "" for none). ArrangeView settles the state after every key
+      # (`3 new`, "" for none); the filter readout, filter, the text of the
+      # page's filter, and counts, the sources shown over the sources kept
+      # (`11/38`), both "" when no filter is on. ArrangeView settles the state after every key
       # (settle), the log view counts a line arriving (arrived), and both set
       # the strings only when the state or the count changes, so painting the
       # head allocates nothing. A buffer that is no log has the shared
       # LogViews::NO_HEAD, which is never changed. A Struct record: mutable,
       # with a reader and a writer per member.
-      class LogHead < Struct.new(:kind, :state, :follow, :fresh, :news, keyword_init: true)
+      class LogHead < Struct.new(:kind, :state, :follow, :fresh, :news, :filter, :counts, keyword_init: true)
         FOLLOWING = "following"
         PAUSED = "paused"
         ENDED = "ended"
@@ -439,6 +441,8 @@ module Carat
         # @rbs @follow: String
         # @rbs @fresh: Integer
         # @rbs @news: String
+        # @rbs @filter: String
+        # @rbs @counts: String
 
         #: (kind: String, state: String, follow: String) -> void
         def initialize(kind:, state:, follow:)
@@ -448,6 +452,24 @@ module Carat
           self.follow = follow
           self.fresh = 0
           self.news = NO_NEWS
+          self.filter = ""
+          self.counts = ""
+        end
+
+        # Sets the filter readout from the page: its text, and the sources it
+        # shows over the sources it keeps (`11/38`), both empty when no
+        # filter is on. The strings are made here, when the page changes,
+        # never when the head is painted.
+        #: (String, Integer, Integer) -> void
+        def read(text, shown, kept)
+          self.filter = text.dup
+          self.counts = text.empty? ? "" : "#{shown}/#{kept}"
+        end
+
+        # Whether the head row shows a filter readout.
+        #: () -> bool
+        def filtering?
+          !filter.empty?
         end
 
         # The follow state after a key or a change: following when the cursor
