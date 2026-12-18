@@ -50,11 +50,13 @@ module AdaptersAssemblyTest
       ["delete_buffer", w.held("delete_buffer", "buffers")], ["arrange_view", a.arrange_view.buffers], ["tab_bar", a.frame_presenter.tab_bar.buffers], ["pin_hover", a.pin_hover.buffers], ["toggle_reading", a.toggle_reading.buffers]
     ]), "the buffer list")
     t.assert_equal([], strangers(a.completion_menu, [
-      ["handle_key", a.handle_key.completion], ["show_completion", a.show_completion.menu], ["close_completion", a.show_completion.close_completion.menu], ["show_docs", a.show_completion.show_docs.menu]
+      ["handle_key", a.handle_key.completion], ["show_completion", w.held("show_completion", "menu")], ["close_completion", a.close_completion.menu], ["show_docs", w.held("show_completion", "show_docs").menu]
     ]), "the completion menu")
-    t.assert_equal([true, true], [a.handle_key.show_completion.equal?(a.show_completion), a.show_completion.source.equal?(h.completions)], "the key handler holds the one ShowCompletion, over the source the harness gave")
-    t.assert_equal([true, true, true], [a.show_completion.show_docs.source.equal?(h.completions), a.show_completion.show_docs.open_float.equal?(a.show_completion.open_popup.open_float), a.show_completion.show_docs.close_float.equal?(a.show_completion.open_popup.close_float)], "the documentation float shares the popup's source and float use cases")
-    t.assert_equal([true, true, true, true], [a.complete_word.open_popup.equal?(a.show_completion.open_popup), a.complete_word.menu.equal?(a.completion_menu), a.complete_word.close_completion.equal?(a.show_completion.close_completion), a.complete_word.buffers.equal?(a.buffers)], "keyword completion shares the popup, its menu, its closing, and the buffer list")
+    t.assert_equal([true, true], [a.handle_key.show_completion.equal?(a.show_completion), w.held("show_completion", "source").equal?(h.completions)], "the key handler holds the one ShowCompletion, over the source the harness gave")
+    t.assert_equal([true, true], [w.held("handle_key", "close_completion").equal?(a.close_completion), w.held("show_completion", "close_completion").equal?(a.close_completion)], "the key handler and ShowCompletion hold the one CloseCompletion")
+    t.assert_equal([], strangers(a.close_float, [["close_completion", a.close_completion.close_float]]), "the close float use case, in the completion closer")
+    t.assert_equal([true, true, true], [w.held("show_completion", "show_docs").source.equal?(h.completions), w.held("show_completion", "show_docs").open_float.equal?(w.held("show_completion", "open_popup").open_float), w.held("show_completion", "show_docs").close_float.equal?(w.held("show_completion", "open_popup").close_float)], "the documentation float shares the popup's source and float use cases")
+    t.assert_equal([true, true, true, true], [a.complete_word.open_popup.equal?(w.held("show_completion", "open_popup")), a.complete_word.menu.equal?(a.completion_menu), a.complete_word.close_completion.equal?(a.close_completion), a.complete_word.buffers.equal?(a.buffers)], "keyword completion shares the popup, its menu, its closing, and the buffer list")
     t.assert_equal([true, true], [a.controller.show_completion.equal?(a.show_completion), a.services.completion.equal?(h.completions.shared_request)], "the input controller holds the one ShowCompletion and the gateway the source's request")
     t.assert_equal([], strangers(a.hover, [
       ["services", a.services.hover], ["request_hover", a.request_hover.hover], ["show_hover", a.show_hover.hover],
