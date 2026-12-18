@@ -1,4 +1,4 @@
-# Proposal: the logs are whole
+# Proposal: containers-log-view, the logs are whole
 
 ## Why
 
@@ -6,7 +6,7 @@ The user, on the containers panel, 2026-12-09: "My issue here it's that I need t
 
 ## What Changes
 
-The sprint file `docs/sprints/sprint.20261209T091140Z.md` has six tasks, delivered in its order, each a theme of `tasks.md`:
+The plan `openspec/changes/containers-log-view/plan.md` has six tasks, delivered on branch feature/containers-log-view in its order, each a theme of `tasks.md`:
 
 - The logs open in a buffer tab named after the container, focused, with a head row of its own (the name, the state, following or paused, the keys), and the host's log keys; `plugin.containers.logs` is `tab` (the default) or `split`, a full-height right edge slot; the plugin API goes to 2.27 and `follow_container_logs(id, place)` takes the place.
 - Every log line wraps at the last text cell with the faint `↪`, as a page the host builds, so no character is ever cut.
