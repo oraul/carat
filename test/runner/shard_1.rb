@@ -39,6 +39,7 @@ require_relative "../domain_last_change_void"
 require_relative "../domain_layout"
 require_relative "../domain_line_delta"
 require_relative "../domain_link_target_close"
+require_relative "../domain_log_jump"
 require_relative "../domain_log_level"
 require_relative "../domain_log_scan"
 require_relative "../domain_log_wrap"
@@ -167,6 +168,7 @@ module RunnerShard1
     when "domain_layout" then DomainLayoutTest.main
     when "domain_line_delta" then DomainLineDeltaTest.main
     when "domain_link_target_close" then DomainLinkTargetCloseTest.main
+    when "domain_log_jump" then DomainLogJumpTest.main
     when "domain_log_level" then DomainLogLevelTest.main
     when "domain_log_scan" then DomainLogScanTest.main
     when "domain_log_wrap" then DomainLogWrapTest.main

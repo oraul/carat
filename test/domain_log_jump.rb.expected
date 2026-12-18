@@ -1,0 +1,26 @@
+ok   the next error is the first error record after the source
+ok   the next error skips the rest of the record it leaves
+ok   the next error from inside a stack trace skips it
+ok   no error follows the last error record
+ok   no error follows a source after the last error
+ok   a count takes the count-th record
+ok   a count past the last record lands on it
+ok   the previous error is the error record before the source's record
+ok   the previous error from inside a stack trace skips its own record
+ok   the previous error from the record's first source skips it
+ok   the previous error from the end finds the last
+ok   a count walks back the count-th record
+ok   the next warning is the warn record
+ok   no warning follows the last warning
+ok   the previous warning is the warn record before the source
+ok   no warning comes before the first
+ok   a count of zero asks for the first record
+ok   FATAL and WARNING, logfmt and JSON level words are found
+ok   no error comes before the first, nor after a source past the page
+ok   a source past the page is scanned back from its end, an empty page has none
+ok   a hidden error record is skipped going forward
+ok   a hidden error record is skipped going back
+ok   a record shown whole by one of its lines is walked
+ok   a jump allocates nothing over a page of 10000 sources
+ok   the jumps over the large page found records
+domain_log_jump: 25 passed, 0 failed
