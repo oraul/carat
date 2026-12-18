@@ -190,7 +190,6 @@ require_relative "../use_cases/windows/change_folds"
 require_relative "../use_cases/actions/fold_handler"
 require_relative "../use_cases/actions/command_line_edit_handler"
 require_relative "../use_cases/actions/command_line_complete_handler"
-require_relative "../use_cases/actions/hints_handler"
 require_relative "../use_cases/actions/plugin_action_handler"
 require_relative "../use_cases/dispatcher"
 require_relative "../use_cases/handle_key"
@@ -1005,7 +1004,7 @@ module Carat
         @wiring.record("show_key_hints", "hints", @key_hints)
         @wiring.record("show_key_hints", "open_float", @open_float)
         @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
-        UseCases::HintsHandler.register(@actions, show_key_hints: @show_key_hints)
+        UseCases::PaletteHandler::HintsHandler.register(@actions, show_key_hints: @show_key_hints)
         UseCases::PluginActionHandler.register(@actions, plugins: @plugins)
         @wiring.record("plugin_action_handler", "plugins", @plugins)
 

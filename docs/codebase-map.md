@@ -400,14 +400,13 @@ Rules: `docs/architecture.md`, Use cases; docs/conventions.md Coding conventions
 - `carat/use_cases/actions/action_handler.rb`: `ActionHandler`
 - `carat/use_cases/actions/action_table.rb`: `ActionTable`
 - `carat/use_cases/actions/normal_mode_handler.rb`: `NormalModeHandler`
-- `carat/use_cases/actions/palette_handler.rb`: `PaletteHandler`
+- `carat/use_cases/actions/palette_handler.rb`: `PaletteHandler`, `PaletteHandler::HintsHandler`
 - `carat/use_cases/discovery/follow_palette.rb`: `FollowPalette`
 - `carat/use_cases/discovery/hide_key_hints.rb`: `HideKeyHints`
 - `carat/use_cases/discovery/open_palette.rb`: `OpenPalette`
 - `carat/use_cases/discovery/show_key_hints.rb`: `ShowKeyHints`
 - `carat/use_cases/dispatcher.rb`: `Dispatcher`
 - `carat/use_cases/handle_key.rb`: `HandleKey`
-- `carat/use_cases/actions/hints_handler.rb`: `HintsHandler`
 
 ### Moving and searching
 
