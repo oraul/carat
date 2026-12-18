@@ -41,6 +41,7 @@ require_relative "../domain_line_delta"
 require_relative "../domain_link_target_close"
 require_relative "../domain_log_jump"
 require_relative "../domain_log_level"
+require_relative "../domain_log_path"
 require_relative "../domain_log_scan"
 require_relative "../domain_log_wrap"
 require_relative "../domain_messages"
@@ -170,6 +171,7 @@ module RunnerShard1
     when "domain_link_target_close" then DomainLinkTargetCloseTest.main
     when "domain_log_jump" then DomainLogJumpTest.main
     when "domain_log_level" then DomainLogLevelTest.main
+    when "domain_log_path" then DomainLogPathTest.main
     when "domain_log_scan" then DomainLogScanTest.main
     when "domain_log_wrap" then DomainLogWrapTest.main
     when "domain_messages" then DomainMessagesTest.main

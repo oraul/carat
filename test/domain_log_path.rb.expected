@@ -1,0 +1,31 @@
+ok   the token under the cursor names its path and line
+ok   the cursor on the path's first character
+ok   the cursor on the in after the line
+ok   the cursor on the request id takes the first place of the line
+ok   the cursor on a quote takes the first place of the line
+ok   the cursor on a name with no line takes the first place of the line
+ok   the cursor past the line takes the first place of the line
+ok   the cursor on the second place takes the second
+ok   the cursor on the first place takes the first
+ok   the cursor on the word between takes the first
+ok   a column after the line is dropped
+ok   an absolute path is read as it stands
+ok   a dot slash path keeps its dot slash
+ok   a quoted path is read without its quote
+ok   a parenthesised path is read without its parenthesis
+ok   a path with a slash and no extension is a path
+ok   a name with an extension and no slash is a path
+ok   a time is no path
+ok   a version is no path
+ok   a name with no extension and no slash is no path
+ok   a colon before words is no line
+ok   a path with no line is none
+ok   a path and a colon with no digit is none
+ok   line zero is none
+ok   ten digits are none
+ok   nine digits are a line
+ok   two colons are no line
+ok   an empty line is none
+ok   a negative column takes the first place of the line
+ok   a place at the end of a long line is found
+domain_log_path: 30 passed, 0 failed
