@@ -16,4 +16,7 @@ ok   a capital text is case-sensitive and finds no record
 ok   a text with a dot is a literal
 ok   a dot in the text is no wildcard
 ok   a page of 2507 lines is scanned in slices of at most 1000 lines
-editor_containers_log_filter: 18 passed, 0 failed
+ok   a text the budget cannot pay for stops with E363 and leaves the page
+ok   the stopped text is not asked again by the next frames
+ok   a text within the budget is taken on the same page
+editor_containers_log_filter: 21 passed, 0 failed

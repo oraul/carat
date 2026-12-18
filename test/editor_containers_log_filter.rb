@@ -209,6 +209,33 @@ module EditorContainersLogFilterTest
     h.wait
     t.assert_equal([true, 1], [h.tasks.passes - passes >= 2, h.buffer.line_count], "a page of 2507 lines is scanned in slices of at most 1000 lines")
 
+    # Scenario "A pathological filter stops at the budget": 500 lines of 4096
+    # bytes and a text of 256 bytes cost more than the search budget, so the
+    # task stops with E363, the page stays as it was, the text is given up
+    # (no task starts again), and a text within the budget is taken.
+    f = Filterer.new
+    f.pattern = "x" * 256
+    h = session(f, 0)
+    i = 0
+    while i < 500
+      h.containers.push_line(ID, "INFO " + "a" * 4090)
+      i += 1
+    end
+    h.wait
+    page = h.assembly.logs.page_of(h.buffer.id)
+    rows = h.buffer.line_count
+    h.type(" zq")
+    h.wait
+    t.assert_equal([true, rows, "", ""], [h.message_row.include?("E363: search stopped"), h.buffer.line_count, page.filter, page.wanted], "a text the budget cannot pay for stops with E363 and leaves the page")
+    sent = h.tasks.submitted
+    h.redraw
+    h.redraw
+    t.assert_equal(sent, h.tasks.submitted, "the stopped text is not asked again by the next frames")
+    f.pattern = "aaa"
+    h.type(" zq")
+    h.wait
+    t.assert_equal(["aaa", 500], [page.filter, page.shown_count], "a text within the budget is taken on the same page")
+
     t.finish
   end
 end
