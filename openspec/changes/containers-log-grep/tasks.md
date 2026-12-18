@@ -16,7 +16,7 @@
 - [x] 2.3 Show the filter readout and the filter's keys in the head row [sprint 1] (test: make test-one T=test/editor_containers_log_readout.rb)
 - [x] 2.4 Clear the filter with Esc, reopen it with &, and clear it with an empty & [sprint 1] (test: make test-one T=test/editor_containers_log_clear.rb)
 - [x] 2.5 Add the filter keys to the log tab's dock and the docs rows and the design text [sprint 1] (test: make test-one T=test/editor_containers_log_filter_dock.rb)
-- [ ] 2.6 Hold the allocations of the filter keys in the logs scenario of the benchmark [sprint 1] (test: make test-one T=test/editor_containers_log_filter_alloc.rb)
+- [x] 2.6 Hold the allocations of the filter keys in the logs scenario of the benchmark [sprint 1] (test: make test-one T=test/editor_containers_log_filter_alloc.rb)
 
 ## 3. Jumps between errors and warnings (sprint task 2)
 
