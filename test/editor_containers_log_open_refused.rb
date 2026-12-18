@@ -115,9 +115,8 @@ module EditorContainersLogOpenRefusedTest
       end
     end
 
-    # Scenario "A path inside the working directory opens, however it is
-    # written": an absolute path under the working directory is a project
-    # file.
+    # Scenario "A path inside the working directory opens, however it is written"
+    # (an absolute path under the working directory is a project file).
     h = opened(24, 80)
     go(h, 7)
     h.type("<CR>")
