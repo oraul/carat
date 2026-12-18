@@ -155,3 +155,18 @@ The key hints dock `?` opens over a container's log tab SHALL list `*` and `#` w
 #### Scenario: The dock lists the token keys
 - **WHEN** `?` is pressed in the log tab at 80x24, 120x36, or 160x48
 - **THEN** the dock shows `*  Search token` and `#  Search token back`, none of its labels cut
+
+### Requirement: The restart key restarts the container from its log
+The host SHALL bind `r` in a container's log tab (`keymap.logs`, the action `logs.restart`) to the restart of the tab's container, asked of the container port with the container's id and the verb alone, as `r` on its row of the panel does. While the task runs the head row's state SHALL read `restarting…`, the word in its tone and the `…` dim, a line arriving leaving it so, and a second `r` asking the port nothing more; when the task ends the list SHALL be read again and the head row SHALL read the state it gives, and the message row SHALL say `containers: restart NAME: done`. A failed restart SHALL leave the page and the follow as they were and show the tool's reason as an error, as the panel does, and a refused one the reason of the refusal. Outside the log tab `r` SHALL keep its meaning.
+
+#### Scenario: r restarts the container of the log tab
+- **WHEN** `r` is pressed in the log tab at 80x24, 120x36, or 160x48
+- **THEN** the port is asked to restart the tab's container, the head row reads `restarting…` until the task ends, then the listed state, and the message row says the restart is done
+
+#### Scenario: A failed restart leaves the log as it was
+- **WHEN** the restart fails with a reason, or the port refuses it
+- **THEN** the message row shows the reason, the head row reads its state and following, and the page keeps its lines
+
+#### Scenario: Outside the log tab r keeps its meaning
+- **WHEN** `r` is pressed in a file
+- **THEN** no container is restarted

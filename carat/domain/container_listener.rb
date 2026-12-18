@@ -599,13 +599,16 @@ module Carat
       # the source lines that arrived since the pause, and news, its text
       # (`3 new`, "" for none); the filter readout, filter, the text of the
       # page's filter, and counts, the sources shown over the sources kept
-      # (`11/38`), both "" when no filter is on. ArrangeView settles the state after every key
+      # (`11/38`), both "" when no filter is on; container, the id of the
+      # container the log follows, and working, whether a restart asked from
+      # the log runs (the state then reads restarting and a dim … follows it).
+      # ArrangeView settles the state after every key
       # (settle), the log view counts a line arriving (arrived), and both set
       # the strings only when the state or the count changes, so painting the
       # head allocates nothing. A buffer that is no log has the shared
       # LogViews::NO_HEAD, which is never changed. A Struct record: mutable,
       # with a reader and a writer per member.
-      class LogHead < Struct.new(:kind, :state, :follow, :fresh, :news, :filter, :counts, keyword_init: true)
+      class LogHead < Struct.new(:kind, :state, :follow, :fresh, :news, :filter, :counts, :container, :working, keyword_init: true)
         FOLLOWING = "following"
         PAUSED = "paused"
         ENDED = "ended"
@@ -618,6 +621,8 @@ module Carat
         # @rbs @news: String
         # @rbs @filter: String
         # @rbs @counts: String
+        # @rbs @container: String
+        # @rbs @working: bool
 
         #: (kind: String, state: String, follow: String) -> void
         def initialize(kind:, state:, follow:)
@@ -629,6 +634,8 @@ module Carat
           self.news = NO_NEWS
           self.filter = ""
           self.counts = ""
+          self.container = ""
+          self.working = false
         end
 
         # Sets the filter readout from the page: its text, and the sources it

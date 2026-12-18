@@ -48,6 +48,8 @@ module Carat
       LOG_FILTER_KEYS = ["Esc", "n N", "⏎", "?"]
       LOG_FILTER_LABELS = ["clear", "match", "open", "keys"]
       LOG_FILTER_MARK = "&"
+      # The dim mark after the state of a log tab's head row while a restart runs.
+      HEAD_WORKING = "…"
 
       attr_reader :buffers #: Domain::BufferList
       attr_reader :bare #: bool
@@ -221,7 +223,7 @@ module Carat
 
       # Paints the head row of a log tab over the cells [from, to): the
       # name (title) bold at from + 1, two cells, the container's state in
-      # its tone, two cells, the filter readout when a filter is on (`&`
+      # its tone (a dim … right after it while a restart runs), two cells, the filter readout when a filter is on (`&`
       # dim, a cell, the text, two cells, the sources shown over the sources
       # kept dim), two cells, the follow state dim (a paused view then the
       # faint `·` and the count of new lines dim), and the keys
@@ -233,6 +235,7 @@ module Carat
         frame.blank(row, from, to)
         x = frame.put_within(row, from + 1, title, Domain::Highlight::MARKUP_STRONG, to)
         x = frame.put_within(row, x + 2, head.state, state_group(head.state), to)
+        x = frame.put_within(row, x, HEAD_WORKING, Domain::Highlight::SIDEBAR_BRANCH, to) if head.working
         if head.filtering?
           x = frame.put_within(row, x + 2, LOG_FILTER_MARK, Domain::Highlight::SIDEBAR_BRANCH, to)
           x = frame.put_within(row, x + 1, head.filter, Domain::Highlight::SIDEBAR_PROJECT, to)

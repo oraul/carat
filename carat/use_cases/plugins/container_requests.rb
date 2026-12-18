@@ -58,7 +58,9 @@ module Carat
       PANEL_TITLE = "containers"
       PLACES = ["tab", "split"]
       FILTER_BYTES = 256
-      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS, :PANEL_TITLE, :PLACES, :FILTER_BYTES
+      MESSAGE_BYTES = 200
+      RESTARTING = "restarting"
+      private_constant :VERBS, :MAX_PER_PLUGIN, :REFUSED, :TITLE_DIGITS, :PANEL_TITLE, :PLACES, :FILTER_BYTES, :MESSAGE_BYTES, :RESTARTING
 
       # @rbs @router: PluginRouter
       # @rbs @events: PluginEvents
@@ -67,6 +69,7 @@ module Carat
       # @rbs @windows: WindowRequests
       # @rbs @buffers: Domain::BufferList
       # @rbs @running: Array[ContainerAnswer]
+      # @rbs @restarts: Array[LogRestart]
       # @rbs @views: Array[ContainerLogView]
       # @rbs @names: ContainerLogView::ContainerNames
       # @rbs @asked: Domain::ContainerListener?
@@ -84,6 +87,7 @@ module Carat
         @logs_keymap = logs_keymap
         @logs = logs
         @running = []
+        @restarts = []
         @views = []
         @names = ContainerLogView::ContainerNames.new
         @asked = nil
@@ -159,6 +163,47 @@ module Carat
         nil
       end
 
+      # The host's restart of the container a log tab follows (the key r of
+      # the log tab, logs.restart): asks the port to restart it as the panel's
+      # r does, with the id the tab's head holds and nothing else, and makes
+      # the head's state read restarting until the task ends (LogRestart),
+      # which then says the result in the message row and reads the list
+      # again. Returns "" when the task was submitted, else the reason it was
+      # not: the plugin has no room, the port refused it, or the buffer is no
+      # log. A restart already running asks the port nothing more.
+      #: (String, Integer, UiRequests) -> String
+      def restart_log(name, buffer, ui)
+        head = @logs.head_of(buffer)
+        return "containers: No log buffer #{buffer}" unless head.shown?
+        return "" if head.working
+        return "containers: #{PluginApi::TASKS_FULL}" unless room?(name)
+        restart = LogRestart.new(names: @names, owner: name, logs: @logs, buffer: buffer, container: head.container.dup, ui: ui, requests: self)
+        task = @containers.restart(head.container.dup, restart_listener(restart))
+        if task <= 0
+          why = restart.failure
+          return "containers: #{why.empty? ? REFUSED : ContainerLogView::ContainerText.clean(why, MESSAGE_BYTES)}"
+        end
+        restart.arm(task)
+        @restarts << restart
+        head.working = true
+        head.state = RESTARTING
+        ""
+      end
+
+      # Reads the container list for the restart that went well, so the
+      # head row reads the state the list gives; the restart is armed again
+      # under the list's task.
+      #: (LogRestart) -> void
+      def relist(restart)
+        task = @containers.list(restart_listener(restart))
+        if task <= 0
+          restart.rest
+        else
+          restart.arm(task)
+        end
+        nil
+      end
+
       # Whether the id is a container request of the plugin in flight.
       #: (String, Integer) -> bool
       def owns?(name, id)
@@ -199,6 +244,15 @@ module Carat
           if !answer.done? && answer.owned_by?(owner)
             answer.cancel_on(@tasks)
             answer.stop
+          end
+          i += 1
+        end
+        i = 0
+        while i < @restarts.length
+          restart = @restarts[i]
+          if !restart.done? && restart.owned_by?(owner)
+            restart.cancel_on(@tasks)
+            restart.stop
           end
           i += 1
         end
@@ -262,6 +316,14 @@ module Carat
       #: (ContainerAnswer) -> Domain::ContainerListener
       def as_listener(answer)
         @asked = answer
+        asked = @asked
+        asked.nil? ? Domain::ContainerListener.new : asked
+      end
+
+      # The restart typed as the port's listener, as as_listener does.
+      #: (LogRestart) -> Domain::ContainerListener
+      def restart_listener(restart)
+        @asked = restart
         asked = @asked
         asked.nil? ? Domain::ContainerListener.new : asked
       end
@@ -425,6 +487,11 @@ module Carat
           i += 1
         end
         i = 0
+        while i < @restarts.length
+          held += 1 if @restarts[i].owned_by?(name)
+          i += 1
+        end
+        i = 0
         while i < @views.length
           held += 1 if @views[i].owned_by?(name)
           i += 1
@@ -442,6 +509,13 @@ module Carat
           i += 1
         end
         @running = kept
+        over = []
+        i = 0
+        while i < @restarts.length
+          over << @restarts[i] unless @restarts[i].done?
+          i += 1
+        end
+        @restarts = over
         live = []
         i = 0
         while i < @views.length
@@ -450,6 +524,160 @@ module Carat
         end
         @views = live
         nil
+      end
+
+      # What owns the restart the log tab's r asks (ContainerRequests#
+      # restart_log): the port's listener for the verb and then for the list
+      # that follows it, so it is armed twice. When the restart ends the
+      # message row says the result as the panel's does, `containers: restart
+      # NAME: done` or the tool's reason as an error, and a restart that went
+      # well has the list read again (ContainerRequests#relist), every
+      # container it finds noted in the shared names; when that ends the head
+      # row reads the state the list gives and the work is over. The plugin is
+      # told nothing: its panel has its own requests. A restart cancelled with
+      # its plugin lets the head read its state again and says nothing.
+      class LogRestart < Domain::ContainerListener
+        # @rbs @names: ContainerLogView::ContainerNames
+        # @rbs @owner: String
+        # @rbs @logs: Domain::ContainerListener::LogViews
+        # @rbs @buffer: Integer
+        # @rbs @container: String
+        # @rbs @ui: UiRequests
+        # @rbs @requests: ContainerRequests
+        # @rbs @failure: String
+        # @rbs @armed: bool
+        # @rbs @listing: bool
+        # @rbs @done: bool
+        # @rbs @job_id: Integer
+
+        #: (names: ContainerLogView::ContainerNames, owner: String, logs: Domain::ContainerListener::LogViews, buffer: Integer, container: String, ui: UiRequests, requests: ContainerRequests) -> void
+        def initialize(names:, owner:, logs:, buffer:, container:, ui:, requests:)
+          @names = names
+          @owner = owner
+          @logs = logs
+          @buffer = buffer
+          @container = container
+          @ui = ui
+          @requests = requests
+          @failure = ""
+          @armed = false
+          @listing = false
+          @done = false
+          @job_id = 0
+        end
+
+        # The request was submitted under the id.
+        #: (Integer) -> void
+        def arm(id)
+          @job_id = id
+          @armed = true
+        end
+
+        # Why the port refused the request, "" when it did not.
+        #: () -> String
+        def failure
+          @failure
+        end
+
+        # Whether the work ended or was cancelled.
+        #: () -> bool
+        def done?
+          @done
+        end
+
+        # Whether the plugin of that name made the restart.
+        #: (String) -> bool
+        def owned_by?(name)
+          @owner == name
+        end
+
+        # Whether the restart or its list is the task of the id that the
+        # plugin of that name asked, and is in flight.
+        #: (Integer, String) -> bool
+        def runs?(id, name)
+          !@done && @job_id == id && @owner == name
+        end
+
+        # Cancels the task on the port, under the id it was given.
+        #: (Ports::AsyncPort) -> void
+        def cancel_on(tasks)
+          tasks.cancel(@job_id)
+          nil
+        end
+
+        # The work was cancelled: it ends here and tells nothing.
+        #: () -> void
+        def stop
+          rest
+        end
+
+        # The work is over: the head reads the state the names hold and no
+        # work.
+        #: () -> void
+        def rest
+          @done = true
+          head = @logs.head_of(@buffer)
+          return unless head.shown?
+          head.working = false
+          head.state = @names.state_of(@container)
+          nil
+        end
+
+        # @rbs container: Domain::Container
+        def found(container)
+          return if @done
+          @names.note(container.id, container.name, container.state)
+        end
+
+        # @rbs failure: String
+        def done(failure)
+          return if @done
+          @failure = failure
+          return unless @armed
+          return rest if @listing
+          name = @names.name_of(@container)
+          if failure.empty?
+            @ui.message(@owner, "containers: restart #{name}: done", false)
+            @listing = true
+            @armed = false
+            @requests.relist(self)
+          else
+            @ui.message(@owner, "containers: restart #{name}: #{ContainerLogView::ContainerText.clean(failure, MESSAGE_BYTES)}", true)
+            rest
+          end
+          nil
+        end
+      end
+
+      # The action of the log tab that restarts its container: logs.restart
+      # (bound to r by the keymap.logs lines) asks ContainerRequests#
+      # restart_log, which shows the work in the head row and says the result in
+      # the message row; a refusal is the message row's too. Outside a log the
+      # action does nothing.
+      class ActHandler < ActionHandler
+        # @rbs @requests: ContainerRequests
+        # @rbs @ui: UiRequests
+
+        #: (requests: ContainerRequests, ui: UiRequests) -> void
+        def initialize(requests:, ui:)
+          super(kind: :action, repeat: false)
+          @requests = requests
+          @ui = ui
+        end
+
+        # @rbs state: Domain::EditorState
+        # @rbs command: Domain::Command
+        def call(state, command)
+          buffer = state.buffer
+          return Outcome.none unless buffer.logged
+          why = @requests.restart_log(buffer.owner, buffer.id, @ui)
+          why.empty? ? Outcome.none : Outcome.failure(why)
+        end
+
+        #: (ActionTable, requests: ContainerRequests, ui: UiRequests) -> void
+        def self.register(table, requests:, ui:)
+          table.register("logs.restart", ActHandler.new(requests: requests, ui: ui), "Restart container")
+        end
       end
 
       # The actions of the log tab the host answers itself, bound by the

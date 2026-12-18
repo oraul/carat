@@ -99,6 +99,7 @@ module Carat
       def show_head(room)
         @head = Domain::ContainerListener::LogHead.new(kind: HEAD_KIND, state: @names.state_of(@container), follow: Domain::ContainerListener::LogHead::FOLLOWING)
         @page = Domain::ContainerListener::LogPage.new(width: room)
+        @head.container = @container.dup
         @buffer.logged = true
         @logs.keep_log(@buffer.id, @head, @page)
         @buffer.styles = @page.tones
@@ -198,7 +199,7 @@ module Carat
           append_line(text)
         end
         if @head.shown?
-          @head.state = @names.state_of(@container)
+          @head.state = @names.state_of(@container) unless @head.working
           @head.arrived
           @head.read(@page.filter, @page.shown_count, @page.source_count) if @head.filtering?
         end
