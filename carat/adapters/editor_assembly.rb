@@ -685,6 +685,12 @@ module Carat
         @visit_target = UseCases::VisitTarget.new(definition: @definition, buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, open_definition_float: @open_definition_float)
         @pick_keymap = Domain::Keymap.new
         @show_definition = UseCases::ShowDefinition.new(definition: @definition, files: files, close_float: @close_float, visit_target: @visit_target, open_definition_float: @open_definition_float, pick_keymap: @pick_keymap)
+        @wiring.record("show_definition", "definition", @definition)
+        @wiring.record("show_definition", "files", files)
+        @wiring.record("show_definition", "close_float", @close_float)
+        @wiring.record("show_definition", "visit_target", @visit_target)
+        @wiring.record("show_definition", "open_definition_float", @open_definition_float)
+        @wiring.record("show_definition", "pick_keymap", @pick_keymap)
         @land_on_heading = UseCases::LandOnHeading.new
         @choose_definition = UseCases::ChooseDefinition.new(definition: @definition, close_float: @close_float, visit_target: @visit_target, land_on_heading: @land_on_heading)
         @jump_heading = UseCases::JumpHeading.new(land_on_heading: @land_on_heading)
@@ -824,7 +830,7 @@ module Carat
         @wiring.record("show_key_hints", "open_float", @open_float)
         @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
         @start_screen = Domain::StartScreen.new
-        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.shared_request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
+        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.shared_request, show_hover: @show_hover, hover: @hover, definition: @definition, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
         @frame_presenter = FramePresenter.new(input: @input, plugin_ui: @plugin_ui, cache: @cache, last_search: @last_search, search_prompt: @search_prompt, palette: @palette, start_screen: @start_screen, status_bar: StatusBar.new(plugin_ui: @plugin_ui, slots: @status_slots), tab_bar: TabBar.new(buffers: @buffers), winbar: Winbar.new(symbols: @symbols), float_painter: FloatPainter.new(cache: @cache, notices: @notices))
         @screen_presenter = ScreenPresenter.new(terminal: terminal, theme: Domain::Themes.find(@state.options.theme, @state.options.background, terminal.background), colors: terminal.colors)
       end

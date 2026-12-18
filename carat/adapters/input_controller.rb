@@ -17,6 +17,7 @@ require_relative "../use_cases/discovery/show_key_hints"
 require_relative "../domain/signature_request"
 require_relative "../domain/completion_request"
 require_relative "../domain/hover_request"
+require_relative "../domain/definition_request"
 require_relative "../use_cases/plugins/plugin_host"
 require_relative "key_decoder"
 require_relative "idle_task"
@@ -65,6 +66,7 @@ module Carat
       attr_reader :show_hover #: UseCases::ShowHover
       attr_reader :completion_request #: Domain::CompletionRequest
       attr_reader :hover #: Domain::HoverRequest
+      attr_reader :definition #: Domain::DefinitionRequest
       attr_reader :show_definition #: UseCases::ShowDefinition
       attr_reader :show_signature #: UseCases::ShowSignature
       attr_reader :signature #: Domain::SignatureRequest
@@ -83,8 +85,8 @@ module Carat
       # @rbs @idle_id: Integer
       # @rbs @reported: String
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort, slots: Domain::StatusSlots) -> void
-      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:, slots:)
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort, slots: Domain::StatusSlots) -> void
+      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, definition:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:, slots:)
         @tasks = tasks
         @slots = slots
         @plugins = plugins
@@ -96,6 +98,7 @@ module Carat
         @show_hover = show_hover
         @completion_request = completion_request
         @hover = hover
+        @definition = definition
         @show_definition = show_definition
         @show_completion = show_completion
         @terminal = terminal
@@ -232,7 +235,7 @@ module Carat
         current = @idle
         changed = false
         if current.nil? || current.done
-          current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, completion_request: @completion_request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
+          current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, completion_request: @completion_request, show_hover: @show_hover, hover: @hover, definition: @definition, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
           @idle = current
           @idle_id = @tasks.submit(current)
           @tasks.tick(0.0)
