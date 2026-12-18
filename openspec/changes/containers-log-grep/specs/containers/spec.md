@@ -42,7 +42,7 @@ While the `&` prompt is open and the page is filtered by the text typed, the hos
 - **THEN** the command line ends with `[3/11]`, dim, and `n` after enter shows `[4/11]`
 
 ### Requirement: The head row shows the filter
-While a filter is on, the head row of the log tab SHALL show after the container's state the readout: `&` dim, a cell, the text, two cells, the source lines shown over the source lines kept dim (`11/38`), then two cells and the follow state; the keys at the right SHALL be `Esc clear  n N match  ? keys` while a filter is on and `& filter  / search  ]e error  ? keys` while none is, right-aligned to the last text cell, the hints that do not fit dropping from the left and `? keys` kept last. The counts SHALL follow each line that arrives, shown or hidden, and nothing SHALL be allocated when the head row is painted.
+While a filter is on, the head row of the log tab SHALL show after the container's state the readout: `&` dim, a cell, the text, two cells, the source lines shown over the source lines kept dim (`11/38`), then two cells and the follow state; the keys at the right SHALL be `Esc clear  n N match  ⏎ open  ? keys` while a filter is on and `& filter  / search  ]e error  ⏎ open  ? keys` while none is, right-aligned to the last text cell, the hints that do not fit dropping from the left and `? keys` kept last. The counts SHALL follow each line that arrives, shown or hidden, and nothing SHALL be allocated when the head row is painted.
 
 #### Scenario: The head row shows the filter
 - **WHEN** a log of 38 kept lines is filtered by `0b7e4d19` and 11 lines hold it, the follow paused with 3 new
@@ -86,7 +86,7 @@ The key hints dock `?` opens over a container's log tab SHALL list `]e`, `[e`, `
 
 #### Scenario: The head row names the jump
 - **WHEN** the log tab holds no filter
-- **THEN** the keys of the head row read `& filter  / search  ]e error  ? keys`, right-aligned to the last text cell
+- **THEN** the keys of the head row read `& filter  / search  ]e error  ⏎ open  ? keys`, right-aligned to the last text cell
 
 ### Requirement: The open keys open the code a log line names
 The host SHALL bind `<CR>` and `gF` in a container's log tab (`keymap.logs`, the action `logs.open`) to opening the file a log line names at its line, in a new tab, the cursor on the line's first non-blank. The place SHALL be the `path:line` of the token under the cursor when it is one, else the first `path:line` of the cursor's source line, read from the whole source line, so a place a wrap split over rows still opens. A path SHALL be a run of letters, digits, and `. : / _ -` that holds a slash, or whose last name has an extension with a letter in it, and a line SHALL be 1 to 9 digits, so a time and a version are no place. Under `option.gt buffers` the file SHALL be a buffer tab in the log's window and under `option.gt tabpages`, or for a log in a split, a tab page after the current one. The log tab SHALL stay, `gT` SHALL come back to it, and its follow SHALL go on. A line that names no place SHALL leave the message row saying `no file:line on this line`. A path that does not exist under the working directory, or that leaves it (an absolute path outside it, `..`, or a link that leads out, resolved as the explorer refuses them), SHALL leave the message row saying `not in this project: ` and the path and line, cut to 48 cells with a `…` when longer; a directory or a file that is no regular one SHALL say why, and none of these SHALL open a tab or a buffer. Outside the log tab the keys SHALL keep their meaning.
@@ -110,3 +110,14 @@ The host SHALL bind `<CR>` and `gF` in a container's log tab (`keymap.logs`, the
 #### Scenario: A path inside the working directory opens, however it is written
 - **WHEN** `<CR>` is pressed on an absolute path under the working directory
 - **THEN** the file opens at its line
+
+### Requirement: The dock lists the open keys
+The key hints dock `?` opens over a container's log tab SHALL list `<CR>` and `gF` with the label Open file:line, `gF` as the key it is and never as the prefix `g`, none cut at 80, 120, or 160 columns, the row of `logs.open` in docs/actions.md SHALL name both keys and what a refusal says, and the head row's keys SHALL name `⏎ open` before `? keys`, with a filter on or none.
+
+#### Scenario: The dock lists the open keys
+- **WHEN** `?` is pressed in the log tab at 80x24, 120x36, or 160x48
+- **THEN** the dock shows `⏎  Open file:line` and `gF  Open file:line`, none of its labels cut
+
+#### Scenario: The head row names the open key
+- **WHEN** the log tab holds no filter, or a filter
+- **THEN** the keys of the head row end with `⏎ open  ? keys`, right-aligned to the last text cell
