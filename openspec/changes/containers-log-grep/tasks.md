@@ -11,7 +11,7 @@
 
 ## 2. The & prompt, the readout, and Esc (sprint task 1)
 
-- [ ] 2.1 Open the live prompt with & on the command line, the token under the cursor as its placeholder [sprint 1] (test: make test-one T=test/editor_containers_log_prompt.rb)
+- [x] 2.1 Open the live prompt with & on the command line, the token under the cursor as its placeholder [sprint 1] (test: make test-one T=test/editor_containers_log_prompt.rb)
 - [ ] 2.2 Show the match count at the right of the command line while the prompt is open [sprint 1] (test: make test-one T=test/editor_containers_log_prompt_count.rb)
 - [ ] 2.3 Show the filter readout and the filter's keys in the head row [sprint 1] (test: make test-one T=test/editor_containers_log_readout.rb)
 - [ ] 2.4 Clear the filter with Esc, reopen it with &, and clear it with an empty & [sprint 1] (test: make test-one T=test/editor_containers_log_clear.rb)
