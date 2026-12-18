@@ -41,5 +41,5 @@
 
 - [x] 6.1 Restart the tab's container with r, the head row reading restarting until the task ends [sprint 5] (test: make test-one T=test/editor_containers_log_restart.rb)
 - [x] 6.2 Follow again into the same tab once a restart succeeds after the follow ended [sprint 5] (test: make test-one T=test/editor_containers_log_refollow.rb)
-- [ ] 6.3 Copy the cursor's record whole into the unnamed register with y [sprint 5] (test: make test-one T=test/editor_containers_log_yank.rb)
+- [x] 6.3 Copy the cursor's record whole into the unnamed register with y [sprint 5] (test: make test-one T=test/editor_containers_log_yank.rb)
 - [ ] 6.4 Add r and y to the dock and the docs rows [sprint 5] (test: make test-one T=test/editor_containers_log_act_dock.rb)
