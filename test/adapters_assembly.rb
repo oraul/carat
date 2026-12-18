@@ -120,7 +120,7 @@ module AdaptersAssemblyTest
     t.assert_equal([], strangers(a.buffers.feed, [["dispatcher", a.dispatcher.feed]]), "the buffer feed")
     t.assert_equal([], strangers(a.last_find, [["move", a.move.last_find], ["operate", a.operate.last_find]]), "the last find")
     t.assert_equal([], strangers(a.keymap, [["handle_key", a.handle_key.keymap], ["registry", w.held("registry", "keymap")]]), "the keymap")
-    t.assert_equal([], strangers(a.input, [["handle_key", a.handle_key.input], ["controller", a.controller.input], ["frame_presenter", a.frame_presenter.input], ["ui_requests", w.held("ui_requests", "input")]]), "the input state")
+    t.assert_equal([], strangers(a.input, [["handle_key", a.handle_key.input], ["normal_command_handler", w.held("normal_command_handler", "input")], ["controller", a.controller.input], ["frame_presenter", a.frame_presenter.input], ["ui_requests", w.held("ui_requests", "input")]]), "the input state")
     t.assert_equal([], strangers(a.plugin_ui, [
       ["host", w.held("plugins", "plugin_ui")], ["registry", w.held("registry", "plugin_ui")], ["ui_requests", w.held("ui_requests", "plugin_ui")],
       ["enter_command_line", a.enter_command_line.plugin_ui], ["cancel_command_line", a.cancel_command_line.plugin_ui],
