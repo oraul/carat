@@ -78,7 +78,7 @@ module EditorContainersLogPauseTest
       ["gg pauses", "gg", "paused|false"],
       ["a search landing above pauses", "/l5<CR>", "paused|false"],
       ["N landing above pauses", "/l5<CR>GN", "paused|false"],
-      ["n landing above pauses", "?l35<CR>Gn", "paused|false"],
+      ["n landing above pauses", "/l5<CR>Gn", "paused|false"],
       ["j on the last row does not", "j", "following|true"],
       ["G resumes", "ggG", "following|true"]
     ]) do |keys|

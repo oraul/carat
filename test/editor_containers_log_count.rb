@@ -67,8 +67,10 @@ module EditorContainersLogCountTest
     t.assert_equal([true, true], [said(h, "N").end_with?("[11/11]"), h.message_row.start_with?("search hit TOP")], "N from the first match wraps to the last with the wrap message")
     t.assert_equal(false, said(h, "j").include?("["), "the count goes when the cursor leaves the match")
     h.type("G")
-    t.assert_equal(true, said(h, "?foo<CR>").end_with?("[11/11]"), "? searches backward and shows its count")
-    t.assert_equal(true, said(h, "n").end_with?("[10/11]"), "n after ? goes on backward")
+    # ? opens the key hints dock in the log tab (task 7.2), so the backward
+    # search is N after /.
+    t.assert_equal(true, said(h, "N").end_with?("[11/11]"), "N from the last row searches backward and shows its count")
+    t.assert_equal(true, said(h, "N").end_with?("[10/11]"), "N after N goes on backward")
 
     # The split counts too, at the same cells.
     h = opened(Carat::Doubles::FixedConfig.with_user("plugin.containers.logs split\n"))
