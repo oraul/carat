@@ -133,6 +133,7 @@ test/editor_containers_log_filter_follow.rb 419
 test/editor_containers_log_forget.rb 480
 test/editor_containers_log_jumps.rb 421
 test/editor_containers_log_jumps_dock.rb 421
+test/editor_containers_log_open.rb 421
 test/editor_containers_log_prompt.rb 421
 test/editor_containers_log_prompt_count.rb 421
 test/editor_containers_log_readout.rb 421
