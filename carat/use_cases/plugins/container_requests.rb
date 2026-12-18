@@ -792,8 +792,10 @@ module Carat
           return clear(state, buffer) if @step == CLEAR
           return jump(state, buffer, command) if @step >= NEXT_ERROR
           cursor = state.cursor
-          hint = Domain::ContainerListener::LogFilter.token_at(buffer.line(cursor.row), cursor.col)
-          opened = @ui.log_prompt(buffer.owner, buffer.id, hint, @logs.page_of(buffer.id).filter)
+          page = @logs.page_of(buffer.id)
+          source = page.source_at(cursor.row)
+          hint = Domain::ContainerListener::LogFilter.token_at(page.texts[source].to_s, source_col(buffer, page, source, cursor))
+          opened = @ui.log_prompt(buffer.owner, buffer.id, hint, page.filter)
           opened.ok ? Outcome.none : Outcome.failure(opened.message)
         end
 
@@ -808,6 +810,20 @@ module Carat
         end
 
         private
+
+        # The column of the cursor in its source line: the cells of the rows
+        # of the source before the cursor's row, then the cursor's column, so
+        # a token a wrap split over rows is read whole.
+        #: (Domain::Buffer, Domain::ContainerListener::LogPage, Integer, Domain::Cursor) -> Integer
+        def source_col(buffer, page, source, cursor)
+          col = cursor.col
+          row = page.row_of(source)
+          while row < cursor.row
+            col += buffer.line(row).length
+            row += 1
+          end
+          col
+        end
 
         #: (Domain::EditorState, Domain::Buffer) -> Outcome
         def clear(state, buffer)
