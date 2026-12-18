@@ -12,7 +12,7 @@ require_relative "../carat/testing"
 # head row shows the filter"): after the state, `&` dim, the text, two cells,
 # the lines shown over the lines kept dim, then the follow state; the keys
 # at the right are `Esc clear  n N match  ? keys` while a filter is on and
-# `& filter  / search  ? keys` while none is, the hints that do not fit
+# `& filter  / search  ]e error  ? keys` while none is, the hints that do not fit
 # dropping from the left, `? keys` last.
 module EditorContainersLogReadoutTest
   ID = "0123456789ab"
@@ -108,9 +108,9 @@ module EditorContainersLogReadoutTest
     # Without a filter the head holds no readout and the keys name the filter
     # first, at every size.
     t.table([
-      ["80x24", [24, 80], head_text(" shop-api-1  running  following", "& filter  / search  ? keys", 80)],
-      ["120x36", [36, 120], head_text(" shop-api-1  running  following", "& filter  / search  ? keys", 120)],
-      ["160x48", [48, 160], head_text(" shop-api-1  running  following", "& filter  / search  ? keys", 160)]
+      ["80x24", [24, 80], head_text(" shop-api-1  running  following", "& filter  / search  ]e error  ? keys", 80)],
+      ["120x36", [36, 120], head_text(" shop-api-1  running  following", "& filter  / search  ]e error  ? keys", 120)],
+      ["160x48", [48, 160], head_text(" shop-api-1  running  following", "& filter  / search  ]e error  ? keys", 160)]
     ]) do |size|
       opened(size[0].to_i, size[1].to_i).row(1)
     end

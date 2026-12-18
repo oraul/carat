@@ -38,7 +38,7 @@ module EditorContainersLogHeadTest
   #: (Integer) -> String
   def self.head_text(cols)
     left = " shop-api-1  running  following"
-    keys = "& filter  / search  ? keys"
+    keys = "& filter  / search  ]e error  ? keys"
     left + " " * (cols - 1 - left.length - keys.length) + keys
   end
 
@@ -71,9 +71,9 @@ module EditorContainersLogHeadTest
     # the first column on the Sidebar tone.
     h = opened(36, 120, "running")
     t.assert_equal([hl::MARKUP_STRONG, hl::MARKUP_STRONG, hl::SIDEBAR_BRANCH, hl::SIDEBAR_BRANCH], [tone(h, 1), tone(h, 10), tone(h, 13), tone(h, 22)], "the name is bold and the state and the follow state are dim")
-    t.assert_equal([hl::SIDEBAR_PROJECT, hl::SIDEBAR_BRANCH, hl::SIDEBAR_PROJECT, hl::SIDEBAR_BRANCH], [tone(h, 103), tone(h, 105), tone(h, 113), tone(h, 115)], "a key is in the text colour and its label dim")
+    t.assert_equal([hl::SIDEBAR_PROJECT, hl::SIDEBAR_BRANCH, hl::SIDEBAR_PROJECT, hl::SIDEBAR_BRANCH], [tone(h, 93), tone(h, 95), tone(h, 113), tone(h, 115)], "a key is in the text colour and its label dim")
     t.assert_equal([0, 0, 0], [tone(h, 0), tone(h, 11), tone(h, 119)], "the other cells hold the Sidebar tone alone")
-    t.assert_equal(["s", "r", "f", "/"], [h.frame.cell(1, 1).char, h.frame.cell(1, 13).char, h.frame.cell(1, 22).char, h.frame.cell(1, 103).char], "the name starts at col 1, the state at 13, the follow state at 22, and the keys at 103")
+    t.assert_equal(["s", "r", "f", "/"], [h.frame.cell(1, 1).char, h.frame.cell(1, 13).char, h.frame.cell(1, 22).char, h.frame.cell(1, 93).char], "the name starts at col 1, the state at 13, the follow state at 22, and the keys at 93")
 
     # The state shows in its tone: restarting yellow, exited faint.
     t.table([

@@ -1,0 +1,14 @@
+ok   the dock of the log tab lists the four jumps at 80 columns
+ok   no label is cut and no prefix stands for the jumps at 80 columns
+ok   the dock of the log tab lists the four jumps at 120 columns
+ok   no label is cut and no prefix stands for the jumps at 120 columns
+ok   the dock of the log tab lists the four jumps at 160 columns
+ok   no label is cut and no prefix stands for the jumps at 160 columns
+ok   the row of logs.next_error names its key and what it says
+ok   the row of logs.previous_error names its key and what it says
+ok   the row of logs.next_warning names its key and what it says
+ok   the row of logs.previous_warning names its key and what it says
+ok   the head row's keys name ]e error at 80 columns
+ok   the head row's keys name ]e error at 120 columns
+ok   the head row's keys name ]e error at 160 columns
+editor_containers_log_jumps_dock: 13 passed, 0 failed
