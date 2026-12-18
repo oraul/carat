@@ -129,6 +129,7 @@ test/lint_class_methods_calls.rb 5
 test/lint_class_methods_names.rb 5
 test/lint_one_line_record.rb 5
 test/lint_record_comment.rb 5
+test/plugins_container_log_place.rb 450
 test/plugins_container_requests.rb 419
 test/plugins_container_requests_disable.rb 419
 test/plugins_containers_table.rb 5

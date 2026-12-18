@@ -56,3 +56,4 @@
 - [x] 8.5 Nest HintsHandler in PaletteHandler, the other discovery handler [sprint 6] (test: make test-one T=test/editor_key_hints.rb)
 - [x] 8.6 Hold every row of tools/load_budget.txt at its figure on main, none raised [sprint 6] (test: sh tools/narrow_loads_test.sh budget)
 - [x] 8.7 Read a class nested in a file as a holder of its own in the shared holder rule of the lint [sprint 6] (test: make test-one T=test/lint.rb)
+- [ ] 8.8 Narrow the requires of the place test to the files it names, and give it its row [sprint 6] (test: sh tools/narrow_loads_test.sh rest)
