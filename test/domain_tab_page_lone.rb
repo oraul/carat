@@ -1,4 +1,6 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/buffer"
+require_relative "../carat/domain/tab_page"
+require_relative "../carat/domain/window"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -9,6 +11,7 @@ module DomainTabPageLoneTest
 
   # A tab page of side-by-side windows, one per letter: f shows a file
   # buffer, s a plugin's scratch buffer.
+  #: (String) -> Carat::Domain::TabPage
   def self.page_of(kinds)
     file = D::Buffer.new(lines: ["a"], path: "a.txt", line_ending: "\n")
     scratch = D::Buffer.new(lines: ["l"], path: nil, line_ending: "\n")
@@ -29,10 +32,12 @@ module DomainTabPageLoneTest
     page
   end
 
+  #: (String) -> bool
   def self.lone(kinds)
     page_of(kinds).lone_file_window?
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_tab_page_lone")
 

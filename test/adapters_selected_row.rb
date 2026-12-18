@@ -21,6 +21,7 @@ module AdaptersSelectedRowTest
   # A bordered menu float of three rows with the second selected, painted
   # in full on a frame: the painter plain or not, under the icon set given,
   # its first text row, the row's text overridden when given.
+  #: (bool, String, String) -> Carat::Domain::Frame
   def self.menu_frame(plain, icons, second)
     notices = D::Notices.new(message_history: D::MessageHistory.new)
     painter = Carat::Adapters::FloatPainter.new(cache: D::LineCache.new, notices: notices)
@@ -45,12 +46,14 @@ module AdaptersSelectedRowTest
   # left, its first and its last text cell, and its padding cell on the
   # right (columns 2 to 11 of row 4), then the unselected row's first
   # padding cell and first text cell.
+  #: (Carat::Domain::Frame) -> Array[untyped] # the rows read are mixed
   def self.row_cells(f)
     [f.cell(4, 2).char, H.base(f.cell(4, 2).hl), H.base(f.cell(4, 3).hl), H.base(f.cell(4, 10).hl), H.base(f.cell(4, 11).hl), f.cell(3, 2).char, H.base(f.cell(3, 2).hl), H.base(f.cell(3, 3).hl)]
   end
 
   # The [row, column] of every bar glyph, a bar or a pipe, in PmenuMarkSel
   # of the editor's screen, as "row,column" text.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.bars(h)
     out = []
     r = 0
@@ -68,6 +71,7 @@ module AdaptersSelectedRowTest
 
   # The groups, without layers, of the cells of row r from column c on,
   # for n cells.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> Array[Integer]
   def self.groups(h, r, c, n)
     out = []
     i = 0
@@ -80,6 +84,7 @@ module AdaptersSelectedRowTest
 
   # An editor on a.txt over a small disk, no color when plain, with the
   # terminal's color depth given.
+  #: (bool, Integer) -> Carat::Doubles::EditorHarness
   def self.editor(plain, colors)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "fi_tail\n")
@@ -95,6 +100,7 @@ module AdaptersSelectedRowTest
 
   # The explorer's tree over a small disk with b.rb current, no color when
   # plain, at the color depth given.
+  #: (bool, Integer) -> Carat::Doubles::EditorHarness
   def self.explorer(plain, colors)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/home/ada/proj")
@@ -110,6 +116,7 @@ module AdaptersSelectedRowTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_selected_row")
 

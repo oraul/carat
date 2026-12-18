@@ -39,10 +39,10 @@ module EditorContainersLogsTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
-        name: "prober", version: "1.0.0", api_version: "2.26",
+        name: "prober", version: "1.0.0", api_version: "2.27",
         actions: { "plugin.prober.follow" => "Follow the logs of a container", "plugin.prober.option" => "Follow the logs of an option", "plugin.prober.cancel" => "Cancel the job of the last follow" },
         commands: {}, bindings: ["keymap.normal <leader>zf plugin.prober.follow", "keymap.normal <leader>zo plugin.prober.option", "keymap.normal <leader>zc plugin.prober.cancel"],
         events: [], options: [], option_types: {}, filetypes: []
@@ -61,11 +61,12 @@ module EditorContainersLogsTest
       if name == "plugin.prober.cancel"
         cancelled = host.cancel_task(@task)
         @responses << (cancelled.ok ? "cancelled #{@task}" : "failed #{cancelled.message}")
-        return
+      else
+        response = host.follow_container_logs(name == "plugin.prober.follow" ? ID : "--all", "tab")
+        @task = response.task if response.ok
+        @responses << (response.ok ? "ok #{response.task} #{response.buffer}" : "failed #{response.message}")
       end
-      response = host.follow_container_logs(name == "plugin.prober.follow" ? ID : "--all", "tab")
-      @task = response.task if response.ok
-      @responses << (response.ok ? "ok #{response.task} #{response.buffer}" : "failed #{response.message}")
+      nil
     end
   end
 
@@ -184,6 +185,7 @@ module EditorContainersLogsTest
     false
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_containers_logs")
 
@@ -369,6 +371,24 @@ module EditorContainersLogsTest
     runner.cancel(job)
     runner.tick(0.0)
     t.assert_equal([[true], [], 0], [processes.job_ends, heard.events, runner.running.length], "a cancelled logs job has its child ended and tells its listener nothing")
+
+    # The view of a job is given its id once, says itself whether it runs
+    # the job of an id for a plugin, answers the response of a follow that
+    # finds it running, and cancels its job on the port it is handed: the
+    # requests read no id off it.
+    h = editor(Prober.new)
+    a = h.assembly
+    view = Carat::UseCases::ContainerLogView.new(events: a.events, owner: "prober", container: ID)
+    shown = Carat::Domain::Buffer.new(lines: [""], path: nil, line_ending: "\n")
+    view.arm(4, shown)
+    t.assert_equal([true, false, false], [view.runs?(4, "prober"), view.runs?(4, "other"), view.runs?(5, "prober")], "a view runs the job of its own id for its own plugin alone")
+    response = view.logs_response
+    t.assert_equal([true, 4, shown.id], [response.ok, response.task, response.buffer], "a view answers the job's id and its buffer's")
+    cancels = h.tasks.cancels.length
+    view.cancel_on(h.tasks)
+    t.assert_equal([cancels + 1, true], [h.tasks.cancels.length, h.tasks.cancels.include?(4)], "a view cancels its job on the port under its id")
+    view.stop
+    t.assert_equal(false, view.runs?(4, "prober"), "a view that stopped runs no job")
 
     t.finish
   end

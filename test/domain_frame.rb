@@ -1,4 +1,4 @@
-require_relative "../carat"
+require_relative "../carat/domain/frame"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -8,6 +8,7 @@ module DomainFrameTest
   D = Carat::Domain
   H = D::Highlight
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_frame")
 

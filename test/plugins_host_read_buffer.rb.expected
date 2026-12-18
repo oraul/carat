@@ -1,0 +1,9 @@
+ok   the base host answers a failure for read_buffer
+ok   its message names Host#read_buffer
+ok   the missing view is empty
+ok   the missing view has no lines
+ok   the base host answers a failure for move_cursor
+ok   its message names Host#move_cursor
+ok   the base host answers a failure for set_segment
+ok   its message names Host#set_segment
+plugins_host_read_buffer: 8 passed, 0 failed

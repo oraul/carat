@@ -18,8 +18,8 @@ module Carat
     # it, and the rebuild (ReadingTask) builds it again with it, its pacer
     # parking the task between slices (ToggleReading gives Pacer::NONE).
     class FormatReading
-      attr_reader :format_docs #: FormatDocs
-      attr_reader :terminal #: Ports::TerminalPort
+      # @rbs @format_docs: FormatDocs
+      # @rbs @terminal: Ports::TerminalPort
 
       #: (format_docs: FormatDocs, terminal: Ports::TerminalPort) -> void
       def initialize(format_docs:, terminal:)

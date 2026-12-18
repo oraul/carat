@@ -13,7 +13,7 @@ module Carat
       NO_PROVIDER = "No hover provider for this buffer"
       private_constant :NO_PROVIDER
 
-      attr_reader :hover #: Domain::HoverRequest
+      # @rbs @hover: Domain::HoverRequest
 
       #: (hover: Domain::HoverRequest) -> void
       def initialize(hover:)

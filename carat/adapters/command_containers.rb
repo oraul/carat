@@ -56,7 +56,7 @@ module Carat
         argv << "--no-trunc"
         argv << "--format"
         argv << LIST_FORMAT
-        submit(ContainerListing.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv))
+        @tasks.submit(ContainerListing.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv))
       end
 
       #: (String, Domain::ContainerListener) -> Integer
@@ -83,7 +83,7 @@ module Carat
         argv << "--follow"
         argv << "--"
         argv << id
-        submit(UseCases::ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv, environment: {}))
+        @tasks.submit(UseCases::ProgramJob.new(processes: @processes, tasks: @tasks, listener: listener, argv: argv, environment: {}))
       end
 
       private
@@ -100,7 +100,7 @@ module Carat
         argv << "--"
         argv << id
         outcome = ContainerOutcome.new(listener: listener, tool: tool)
-        submit(UseCases::ProgramJob.new(processes: @processes, tasks: @tasks, listener: outcome, argv: argv, environment: {}))
+        @tasks.submit(UseCases::ProgramJob.new(processes: @processes, tasks: @tasks, listener: outcome, argv: argv, environment: {}))
       end
 
       # The words of the tool to run, a new array to add the verb to: the
@@ -132,9 +132,10 @@ module Carat
       # Reads container.command from the configuration, once.
       #: () -> void
       def read_setting
-        return if @read
+        return nil if @read
         @read = true
         @words = @config.load.container_command
+        nil
       end
 
       # Tells the listener why nothing ran and answers 0, no task.
@@ -142,12 +143,6 @@ module Carat
       def refuse(listener, why)
         listener.done(why)
         0
-      end
-
-      # Hands the task to the async port as its base type.
-      #: (Domain::AsyncTask) -> Integer
-      def submit(task)
-        @tasks.submit(task)
       end
     end
   end

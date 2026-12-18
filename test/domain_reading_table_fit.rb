@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -27,6 +27,7 @@ module DomainReadingTableFitTest
   # width cells, the surface DocsSurface.reading gives. A typed helper: a
   # table value is untyped, and an untyped argument widens the library
   # method it reaches for every test (docs/spinel-notes.md).
+  #: (String, String, Integer) -> Carat::Domain::DocsText
   def self.page(text, set, width)
     surface = D::DocsSurface.reading(width.to_i, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -37,6 +38,7 @@ module DomainReadingTableFitTest
   # The rows of a document, joined with "|", from the first row that
   # starts with head (past its spaces) and count rows long, or fewer at
   # the end.
+  #: (String, String, Integer, String, Integer) -> String
   def self.slice(text, set, width, head, count)
     rows = page(text, set, width).texts
     at = 0
@@ -51,6 +53,7 @@ module DomainReadingTableFitTest
   end
 
   # The widest row of a document, in cells.
+  #: (String, Integer) -> Integer
   def self.widest(text, width)
     rows = page(text, "unicode", width).texts
     most = 0
@@ -63,12 +66,14 @@ module DomainReadingTableFitTest
   end
 
   # Whether some row of the document holds the string.
+  #: (String, Integer, String) -> bool
   def self.holds?(text, width, part)
     page(text, "unicode", width).texts.any? { |row| row.include?(part.to_s) }
   end
 
   # The spans of the first rows of a document, each as row:start+length
   # name, joined with spaces.
+  #: (String, Integer, Integer) -> String
   def self.span_names(text, width, rows)
     quads = page(text, "unicode", width).spans
     out = Array.new(0, "")
@@ -81,6 +86,7 @@ module DomainReadingTableFitTest
   end
 
   # The margin of a reading window width cells wide, as spaces.
+  #: (Integer) -> String
   def self.lead(width)
     margin = (width.to_i - 72) / 2
     margin = 2 if margin < 2
@@ -88,11 +94,13 @@ module DomainReadingTableFitTest
   end
 
   # The cells before the first character of the first row.
+  #: (String, Integer) -> Integer
   def self.start_of(text, width)
     row = page(text, "unicode", width).texts[0].to_s
     row.length - row.lstrip.length
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_table_fit")
 

@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -17,6 +18,7 @@ module UseCasesReadingKeysTest
 
   # A 24 by 80 editor on notes.md holding SOURCE, the reading view shown
   # with the cursor on the row that holds the word.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.view_on(word)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", SOURCE)
@@ -28,6 +30,7 @@ module UseCasesReadingKeysTest
   end
 
   # The first row of the current buffer that holds the word, 0 for none.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.row_with(h, word)
     rows = h.lines
     i = 0
@@ -40,6 +43,7 @@ module UseCasesReadingKeysTest
 
   # What typing the keys in the reading view on the word leaves: the path
   # the window shows, the mode, the cursor, and the message.
+  #: (String, String) -> Array[untyped] # the rows read are mixed
   def self.after_keys(word, keys)
     h = view_on(word)
     h.type(keys)
@@ -48,12 +52,14 @@ module UseCasesReadingKeysTest
   end
 
   # The source's lines after the keys, joined with "|".
+  #: (String, String) -> String
   def self.source_after(word, keys)
     h = view_on(word)
     h.type(keys)
     h.lines.join("|")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_keys")
     original = SOURCE.chomp.split("\n").join("|")

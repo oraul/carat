@@ -9,8 +9,8 @@ module Carat
     # nothing unsaved refuses after a write that succeeded. A failed write
     # is the outcome, and the editor stays open.
     class WriteQuitAll
-      attr_reader :save_all #: SaveAll
-      attr_reader :quit_all #: QuitAll
+      # @rbs @save_all: SaveAll
+      # @rbs @quit_all: QuitAll
 
       #: (save_all: SaveAll, quit_all: QuitAll) -> void
       def initialize(save_all:, quit_all:)

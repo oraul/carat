@@ -19,6 +19,7 @@ module EditorSetOptionsTest
   end
 
   # The message after keys typed on a fresh editor of one line.
+  #: (untyped) -> String # a table value is mixed
   def self.message_after(keys)
     h = editor("abcd\n")
     h.type(keys.to_s)
@@ -61,13 +62,13 @@ module EditorSetOptionsTest
     ["background", "bg", "terminal", "dark", "theme"]
   ]
 
-  #: (Array[untyped], Integer) -> String
+  #: (Array[untyped], Integer) -> String # a table value is mixed
   def self.word_at(row, index)
     row[index].to_s
   end
 
   # The table rows of every number option's forms.
-  #: () -> Array[Array[untyped]]
+  #: () -> Array[Array[untyped]] # the rows read are mixed
   def self.number_rows
     rows = []
     NUMBERS.each do |entry|
@@ -89,7 +90,7 @@ module EditorSetOptionsTest
   end
 
   # The table rows of every flag's boolean forms.
-  #: () -> Array[Array[untyped]]
+  #: () -> Array[Array[untyped]] # the rows read are mixed
   def self.flag_rows
     rows = []
     shipped = D::Options.shipped
@@ -108,7 +109,7 @@ module EditorSetOptionsTest
   end
 
   # The table rows of every word option's forms.
-  #: () -> Array[Array[untyped]]
+  #: () -> Array[Array[untyped]] # the rows read are mixed
   def self.word_rows
     rows = []
     WORDS.each do |entry|
@@ -127,6 +128,7 @@ module EditorSetOptionsTest
     rows
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_set_options")
 

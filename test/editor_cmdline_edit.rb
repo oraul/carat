@@ -5,6 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module EditorCmdlineEditTest
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.editor(text)
     config = Carat::Doubles::FixedConfig.with("option.number false\noption.relativenumber false\n")
     files = Carat::Doubles::MemoryFiles.new
@@ -17,12 +18,14 @@ module EditorCmdlineEditTest
   # The mode, the bottom row, the cursor column, and the cursor shape after
   # the keys, as one string, typed because a table value is untyped
   # (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.typed(keys)
     h = editor("abc\n")
     h.type(keys.to_s)
     "#{h.mode}|#{h.message_row}|#{h.frame.cursor_col}|#{h.frame.cursor_shape}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_cmdline_edit")
 

@@ -37,7 +37,7 @@ module Carat
       KEPT_LIMIT = 8
 
       # @rbs @tabs: TabList
-      # @rbs @buffers: Array[untyped]
+      # @rbs @buffers: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @next_id: Integer
       # @rbs @feed: BufferFeed
       # @rbs @recent: Array[String]
@@ -371,14 +371,15 @@ module Carat
       # modified here.
       #: (Buffer, Buffer) -> void
       def hand_tab(left, target)
-        return if left.equal?(target) || target.scratch? || left.tabless? || tabs.shown?(left)
+        return nil if left.equal?(target) || target.scratch? || left.tabless? || tabs.shown?(left)
         from = index_of(left)
         at = index_of(target)
-        return if from < 0 || at < 0
+        return nil if from < 0 || at < 0
         buffers.delete_at(at)
         from -= 1 if at < from
         buffers.insert(from, target)
         left.listed = false
+        nil
       end
 
       # Removes window id from the tab page at index, closing the tab page
@@ -393,7 +394,8 @@ module Carat
         layout.window_at(id).drop_folds
         shown = layout.window_at(id).buffer
         if layout.leaf_count <= 1
-          kept = kept_views(tab)
+          kept = []
+          keep_views(tab, kept)
           tabs.remove_tab(index)
           release(shown)
           release_all(kept)
@@ -421,7 +423,7 @@ module Carat
           held << layout.window_at(ids[i]).buffer
           i += 1
         end
-        held.concat(kept_views(page))
+        keep_views(page, held)
         tabs.remove_tab(index)
         release_all(held)
       end
@@ -532,13 +534,11 @@ module Carat
         total
       end
 
-      # The buffers the hidden slots of page keep, one per kept slot, once
-      # the page goes: each hidden view window drops its folds as it is
-      # gathered, so the buffer no longer tracks them.
-      #: (TabPage) -> Array[Buffer]
-      def kept_views(page)
-        out = [Buffer.from_text("", nil)]
-        out.clear
+      # Adds to out the buffers the hidden slots of page keep, one per kept
+      # slot, once the page goes: each hidden view window drops its folds as
+      # it is gathered, so the buffer no longer tracks them.
+      #: (TabPage, Array[Buffer]) -> void
+      def keep_views(page, out)
         i = 0
         while i < TabPage::SLOT_COUNT
           slot = page.slot_at(i)
@@ -548,7 +548,7 @@ module Carat
           end
           i += 1
         end
-        out
+        nil
       end
 
       # Lets go of each of the buffers, as release does of one.

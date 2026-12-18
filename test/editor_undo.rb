@@ -22,7 +22,7 @@ module EditorUndoTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "fixer", version: "1.0.0", api_version: "2.0", actions: { "plugin.fixer.list" => "Open a list" }, commands: {}, bindings: ["keymap.normal <leader>tu plugin.fixer.list"], events: ["buffer_change", "buffer_save"], options: [], option_types: {}, filetypes: [])
     end
@@ -36,6 +36,7 @@ module EditorUndoTest
     def on_action(name, context)
       host = @host
       host.open_scratch("list", "left", 20, ["l0", "l1"], nil) unless host.nil?
+      nil
     end
 
     #: (Carat::PluginApi::Event) -> void
@@ -47,6 +48,7 @@ module EditorUndoTest
     end
   end
 
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -55,6 +57,7 @@ module EditorUndoTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_undo")
 

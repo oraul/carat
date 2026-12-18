@@ -54,7 +54,7 @@ module Carat
       end
 
       # Returns the configuration it was given.
-      # @rbs skip
+      #: () -> Domain::Config
       def load
         @value
       end

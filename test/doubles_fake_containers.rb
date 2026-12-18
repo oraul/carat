@@ -46,6 +46,7 @@ module DoublesFakeContainersTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("doubles_fake_containers")
 
@@ -130,6 +131,10 @@ module DoublesFakeContainersTest
     tasks.tick(0.0)
     tasks.cancel(task)
     t.assert_equal(true, tasks.cancels.include?(task), "the async port records the cancel of a request that was applied")
+
+    # The call goes to the port as its own kind: the private submit that
+    # handed it over as the base task is gone at the pinned Spinel.
+    t.assert_equal(false, Carat::Doubles::FakeContainers.private_method_defined?(:submit), "no private submit hands a call to the port as its base")
 
     t.finish
   end

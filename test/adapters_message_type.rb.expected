@@ -1,0 +1,7 @@
+ok   an integer type is read as it is
+ok   a negative integer reads as 0
+ok   a float type reads as the integer it holds, as the old comparison did
+ok   a negative float reads as 0
+ok   a text is no count
+ok   a missing key reads as 0
+adapters_message_type: 6 passed, 0 failed

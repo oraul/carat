@@ -5,6 +5,8 @@ require_relative "../domain/input_state"
 require_relative "../domain/key"
 require_relative "../domain/start_screen"
 require_relative "../domain/notices"
+require_relative "../domain/control_text"
+require_relative "../domain/message_history"
 require_relative "../domain/status_slots"
 require_relative "../use_cases/handle_key"
 require_relative "../use_cases/completion/show_completion"
@@ -15,6 +17,7 @@ require_relative "../use_cases/discovery/show_key_hints"
 require_relative "../domain/signature_request"
 require_relative "../domain/completion_request"
 require_relative "../domain/hover_request"
+require_relative "../domain/definition_request"
 require_relative "../use_cases/plugins/plugin_host"
 require_relative "key_decoder"
 require_relative "idle_task"
@@ -49,6 +52,8 @@ module Carat
       ESCAPE_TIMEOUT = 0.05
       IDLE_TIMEOUT = 0.25
       SERVICE_TIMEOUT = 0.02
+      # The most bytes of a failure's notification.
+      FAILURE_NOTICE_LIMIT = 200
 
       attr_reader :terminal #: Ports::TerminalPort
       attr_reader :clock #: Ports::ClockPort
@@ -61,6 +66,7 @@ module Carat
       attr_reader :show_hover #: UseCases::ShowHover
       attr_reader :completion_request #: Domain::CompletionRequest
       attr_reader :hover #: Domain::HoverRequest
+      attr_reader :definition #: Domain::DefinitionRequest
       attr_reader :show_definition #: UseCases::ShowDefinition
       attr_reader :show_signature #: UseCases::ShowSignature
       attr_reader :signature #: Domain::SignatureRequest
@@ -79,8 +85,8 @@ module Carat
       # @rbs @idle_id: Integer
       # @rbs @reported: String
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort, slots: Domain::StatusSlots) -> void
-      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:, slots:)
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, decoder: KeyDecoder, handle_key: UseCases::HandleKey, input: Domain::InputState, start_screen: Domain::StartScreen, services: Ports::LanguageServicePort, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, show_key_hints: UseCases::ShowKeyHints, notices: Domain::Notices, plugins: UseCases::PluginHost, tasks: Ports::AsyncPort, slots: Domain::StatusSlots) -> void
+      def initialize(terminal:, clock:, decoder:, handle_key:, input:, start_screen:, services:, show_completion:, completion_request:, show_hover:, hover:, definition:, show_definition:, show_signature:, signature:, show_key_hints:, notices:, plugins:, tasks:, slots:)
         @tasks = tasks
         @slots = slots
         @plugins = plugins
@@ -92,6 +98,7 @@ module Carat
         @show_hover = show_hover
         @completion_request = completion_request
         @hover = hover
+        @definition = definition
         @show_definition = show_definition
         @show_completion = show_completion
         @terminal = terminal
@@ -117,7 +124,39 @@ module Carat
       # presenter draws in the next frame.
       #: (Domain::EditorState) -> bool
       def pump(state)
-        wait = @tasks.tick(next_timeout(state))
+        changed = turn(state)
+        told = tell_failure
+        changed || told
+      end
+
+      #: () -> KeyDecoder
+      def decoder
+        @decoder
+      end
+
+      # The idle task last submitted and not dropped, or nil.
+      #: () -> IdleTask?
+      def idle
+        @idle
+      end
+
+      private
+
+      # Raises one error notification for the failure the port took: at
+      # most one per task until the tasks are opened, and never the text just
+      # told. True when it raised one. A turn with no failure allocates nothing.
+      #: () -> bool
+      def tell_failure
+        text = @tasks.take_failure
+        return false if text.empty?
+        return false unless @notices.admit_failure?(text)
+        @notices.add(Domain::ControlText.line(text, FAILURE_NOTICE_LIMIT), Domain::MessageHistory::ERROR, @clock.now)
+        true
+      end
+
+      #: (Domain::EditorState) -> bool
+      def turn(state)
+        wait = @tasks.tick(next_timeout(state)).to_f
         applied = @tasks.take_applied
         applied = take_idle || applied
         applied = @slots.advance(@clock.now, state.options.reducedmotion) || applied
@@ -156,21 +195,8 @@ module Carat
         start = @start_screen
         shown = start.showing
         start.dismiss
-        take_bytes(state, bytes) || shown || applied
+        take_bytes(state, bytes.to_s) || shown || applied
       end
-
-      #: () -> KeyDecoder
-      def decoder
-        @decoder
-      end
-
-      # The idle task last submitted and not dropped, or nil.
-      #: () -> IdleTask?
-      def idle
-        @idle
-      end
-
-      private
 
       #: (Domain::EditorState) -> Float
       def next_timeout(state)
@@ -209,21 +235,13 @@ module Carat
         current = @idle
         changed = false
         if current.nil? || current.done
-          current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, completion_request: @completion_request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
+          current = IdleTask.new(state: state, tasks: @tasks, clock: @clock, services: @services, notices: @notices, show_completion: @show_completion, completion_request: @completion_request, show_hover: @show_hover, hover: @hover, definition: @definition, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, plugins: @plugins)
           @idle = current
-          @idle_id = submit(current)
+          @idle_id = @tasks.submit(current)
           @tasks.tick(0.0)
           changed = @tasks.take_applied
         end
         take_idle || changed
-      end
-
-      # Hands the job to the port as the base type: the port's entry takes the
-      # class of its call's argument (docs/spinel-notes.md), and a double or
-      # another caller passes another subclass.
-      #: (Domain::AsyncTask) -> Integer
-      def submit(job)
-        @tasks.submit(job)
       end
 
       # Whether the idle task's slices changed the state since the last call.

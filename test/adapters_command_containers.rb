@@ -79,6 +79,7 @@ module AdaptersCommandContainersTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_command_containers")
     rows = "#{ID}\tweb\tnginx:1\trunning\n#{OTHER}\tdb\tpg:16\texited\n"
@@ -135,6 +136,11 @@ module AdaptersCommandContainersTest
     rig = Rig.new("", ["docker"])
     rig.processes.script("docker #{LIST}", "#{ID}\t#{raw}\t#{raw}x\t#{raw}y\n")
     t.assert_equal(["found #{ID} #{raw} #{raw}x #{raw}y", "done "], rig.heard_list, "a name, an image, and a state holding an escape, U+202E, or a byte that is not UTF-8 are kept as they came")
+
+    # The jobs go to the port as their own kinds: the private submit that
+    # handed them over as the base task is gone at the pinned Spinel
+    # (docs/spinel-notes.md, versioned entries).
+    t.assert_equal(false, Carat::Adapters::CommandContainers.private_method_defined?(:submit), "no private submit hands a job to the port as its base")
 
     t.finish
   end

@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/buffer_list"
+require_relative "../carat/domain/editor_state"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -7,10 +8,12 @@ require_relative "../carat/testing"
 module DomainBufferListTest
   D = Carat::Domain
 
+  #: (Integer, Integer) -> Carat::Domain::Position
   def self.pos(row, col)
     Carat::Domain::Position.new(row: row, col: col)
   end
 
+  #: (String) -> Carat::Domain::Buffer
   def self.buffer_named(name)
     Carat::Domain::Buffer.new(lines: ["a", "b", "c"], path: name, line_ending: "\n")
   end
@@ -18,8 +21,12 @@ module DomainBufferListTest
   # The buffer list over a tab list whose one window shows the buffer, and
   # the state over them.
   class Lists < Struct.new(:tabs, :buffers, :state, keyword_init: true)
+    # @rbs @tabs: Carat::Domain::TabList
+    # @rbs @buffers: Carat::Domain::BufferList
+    # @rbs @state: Carat::Domain::EditorState
   end
 
+  #: (Carat::Domain::Buffer) -> DomainBufferListTest::Lists
   def self.lists_over(buffer)
     tabs = D::TabList.new(window: D::Window.new(buffer: buffer))
     buffers = D::BufferList.new(tabs: tabs)
@@ -27,6 +34,7 @@ module DomainBufferListTest
     Lists.new(tabs: tabs, buffers: buffers, state: D::EditorState.new(message_history: D::MessageHistory.new, tabs: tabs, options: D::Options.new))
   end
 
+  #: (untyped) -> Array[Integer] # a table value is mixed
   def self.ints(values)
     out = []
     values.each { |v| out << v.to_i }
@@ -34,10 +42,12 @@ module DomainBufferListTest
   end
 
   # The buffer steps places from the one at index.
+  #: (Carat::Domain::BufferList, Integer, Integer) -> Carat::Domain::Buffer
   def self.step(list, index, steps)
     list.step_from(list.buffer_at(index), steps)
   end
 
+  #: (Carat::Domain::BufferFeed) -> Array[String]
   def self.feed_lines(feed)
     lines = []
     i = 0
@@ -53,6 +63,7 @@ module DomainBufferListTest
   # hand_tab(left, target) with the window on the buffer at places[2] of the
   # pool of a, b, c, a scratch buffer, an unlisted d, and e, which is in no
   # list; places is [left, target, shown].
+  #: (Array[Integer]) -> Array[untyped] # the rows read are mixed
   def self.handed(places)
     w = lists_over(buffer_named("a.txt"))
     list = w.buffers
@@ -78,6 +89,7 @@ module DomainBufferListTest
     [paths, left.listed]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_buffer_list")
 

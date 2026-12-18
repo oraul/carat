@@ -82,6 +82,7 @@ module AdaptersCommandContainerActionsTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_command_container_actions")
 

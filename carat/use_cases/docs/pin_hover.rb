@@ -20,10 +20,10 @@ module Carat
       NOTHING = "No documentation to pin"
       private_constant :MAX_HEIGHT, :TITLE, :NOTHING
 
-      attr_reader :hover #: Domain::HoverRequest
-      attr_reader :split_window #: SplitWindow
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :close_float #: CloseFloat
+      # @rbs @hover: Domain::HoverRequest
+      # @rbs @split_window: SplitWindow
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @close_float: CloseFloat
 
       #: (hover: Domain::HoverRequest, split_window: SplitWindow, buffers: Domain::BufferList, close_float: CloseFloat) -> void
       def initialize(hover:, split_window:, buffers:, close_float:)

@@ -1,5 +1,6 @@
 ok   a name registers once and a second registration is refused
 ok   find returns the first handler registered for the name
+ok   a handler built not to repeat does not, and reads as its own kind alone
 ok   an unknown name has no handler and reads as a plain action
 ok   one namespace handler registers
 ok   a name under the namespace finds its handler and a near miss does not
@@ -32,8 +33,14 @@ ok   x completes at once
 ok   iw is a text object
 ok   the register prefix
 ok   visual r reads a character
+ok   a search prompt
 ok   a plugin action completes at once
 ok   an unknown name completes at once
+ok   h is a motion and no change
+ok   f reads a character and is no change
+ok   d is an operator and a change
+ok   x is a change
+ok   the plugin namespace handler is no motion and no change
 ok   every registered action handler returns an Outcome
 ok   the table holds every core action
 ok   every entry of the project allowlist names a registered action
@@ -59,4 +66,4 @@ ok   the plugin namespace handler returns the host's refusal as an Outcome
 ok   the action table and docs/actions.md list the same actions
 ok   a drift is reported in both directions
 ok   the Plugins section is not read as core actions and the Implemented one is
-use_cases_actions: 61 passed, 0 failed
+use_cases_actions: 68 passed, 0 failed

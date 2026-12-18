@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # timer is due, and a read with no wait after it must not take that for the
 # timeout: the byte is flushed only once the time has passed.
 module AdaptersEscapeWaitTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_escape_wait")
 

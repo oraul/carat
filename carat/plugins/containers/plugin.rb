@@ -90,7 +90,7 @@ module Carat
 
         # Returns the manifest: default bindings and options are
         # configuration lines here, so the user's configuration wins.
-        # @rbs skip
+        #: () -> Carat::PluginApi::Manifest
         def manifest
           Carat::PluginApi::Manifest.new(
             name: NAME,
@@ -161,6 +161,7 @@ module Carat
           when "plugin.containers.logs" then follow(host, context.row)
           when "plugin.containers.close" then close(host)
           end
+          nil
         end
 
         #: (Carat::PluginApi::Command) -> void
@@ -168,6 +169,7 @@ module Carat
           host = @host
           return if host.nil?
           start(host)
+          nil
         end
 
         # The panel window's own keys, as keymap lines; the rest fall
@@ -205,6 +207,7 @@ module Carat
           else
             note(host, result.message)
           end
+          nil
         end
 
         # Colors a row of the panel: a container's state in its tone and its
@@ -287,6 +290,7 @@ module Carat
           else
             note(host, response.message)
           end
+          nil
         end
 
         # Shows the one row of a list that failed or was refused: the
@@ -297,6 +301,7 @@ module Carat
           @names.clear
           @count = ""
           put(host, [" #{cut(SafeText.of(reason), REASON_CELLS)}"])
+          nil
         end
 
         # Asks the host to start, stop, or restart the container of the
@@ -313,6 +318,7 @@ module Carat
           else
             host.message("containers: #{SafeText.of(response.message)}", true)
           end
+          nil
         end
 
         # Asks the host to follow the logs of the container of the panel's
@@ -336,6 +342,7 @@ module Carat
           else
             @log_tasks[at] = response.task
           end
+          nil
         end
 
         # Closes the panel and any list in flight for it.
@@ -399,6 +406,7 @@ module Carat
           lines << " #{NONE}" if lines.empty?
           @count = names.length.to_s
           put(host, lines)
+          nil
         end
 
         # Opens or refreshes the panel with the rows.
@@ -406,8 +414,9 @@ module Carat
         def put(host, lines)
           @listed = true
           opened = host.open_scratch(TITLE, panel_side(host), panel_size(host), lines, panel_keymap)
-          host.message(opened.message, true) unless opened.ok || opened.message.empty?
+          host.message(opened.message.to_s, true) unless opened.ok || opened.message.empty?
           host.set_scratch_head(TITLE, @count, HINTS) if opened.ok
+          nil
         end
 
         # The offset of the line break that ends the line starting at from,

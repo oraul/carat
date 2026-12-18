@@ -1,6 +1,6 @@
-ok   The rows of lines 6 to 33 start after the indent they do not share, at 120
+ok   The rows of lines 6 to 32 start after the indent they do not share, at 120
 ok   The rows of lines 1 to 40 start after the indent they do not share, at 160
-ok   The rows of lines 6 to 33 start after the indent they do not share, with an unindented row at 120
+ok   The rows of lines 6 to 32 start after the indent they do not share, with an unindented row at 120
 ok   The rows of lines 1 to 40 start after the indent they do not share, with an unindented row at 160
 ok   the second hit's window keeps its own indent
 ok   back on the first hit its rows' shared indent is hidden again

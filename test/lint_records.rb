@@ -14,6 +14,7 @@ module LintRecordsTest
   # file that holds no one-class declaration. A typed helper: a table value
   # is untyped, and an untyped argument widens the library method it
   # reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.declared(path)
     declaration = LintTest.expected_declaration(path.to_s)
     return "none" unless declaration.declared?
@@ -21,6 +22,7 @@ module LintRecordsTest
   end
 
   # The typed readers of a text as "name:type" joined with commas.
+  #: (untyped) -> String # a table value is mixed
   def self.readers(text)
     out = []
     LintTest.typed_readers(text.to_s).each { |reader| out << "#{reader.name}:#{reader.type}" }
@@ -29,12 +31,14 @@ module LintRecordsTest
 
   # The typed keywords of the initialize signature of a text, as readers
   # shows its readers.
+  #: (untyped) -> String # a table value is mixed
   def self.keywords(text)
     out = []
     LintTest.signature_keywords(text.to_s).each { |keyword| out << "#{keyword.name}:#{keyword.type}" }
     out.join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_records")
 

@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/keymap"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -20,6 +20,7 @@ module DomainKeymapAltLtTest
     D::KeyNotation.parse(stored, " ").codes == D::KeyNotation.parse(text, " ").codes
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_keymap_alt_lt")
 

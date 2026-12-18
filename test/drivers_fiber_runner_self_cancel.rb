@@ -9,6 +9,7 @@ require_relative "../carat/testing"
 # handle, or waits on one until a time: it is never resumed, delivers
 # nothing, and is no longer listed.
 module DriversFiberRunnerSelfCancelTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner_self_cancel")
 

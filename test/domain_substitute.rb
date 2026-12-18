@@ -1,4 +1,7 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/last_substitute"
+require_relative "../carat/domain/register_count"
+require_relative "../carat/domain/substitute_args"
+require_relative "../carat/domain/substitution"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -8,6 +11,7 @@ module DomainSubstituteTest
   D = Carat::Domain
 
   # The argument parsed: [fresh, pattern, replacement, flags, count, error].
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.args(text, allow)
     a = D::SubstituteArgs.parse(text.to_s, allow == true)
     [a.fresh, a.pattern, a.replacement, a.flags, a.count, a.error]
@@ -15,6 +19,7 @@ module DomainSubstituteTest
 
   # One line substituted with a pattern compiled for a substitute, the
   # previous string "PREV": [text, count], or the pattern's error.
+  #: (untyped, untyped, untyped, untyped, untyped) -> untyped # a table value is mixed
   def self.line(source, line, replacement, all, count_only)
     compiled = D::VimPattern.compile_substitute(source.to_s, false, false, "PREV", true)
     return compiled.error unless compiled.ok?
@@ -25,6 +30,7 @@ module DomainSubstituteTest
 
   # The flags applied to a fresh memory after the flags "g":
   # [all, report, count_only, case_mode, print], the last two as text.
+  #: (untyped) -> Array[untyped] # a table value is mixed
   def self.flags(text)
     memory = D::LastSubstitute.new
     memory.apply_flags("g")
@@ -32,6 +38,7 @@ module DomainSubstituteTest
     [memory.all, memory.report, memory.count_only, memory.case_mode.to_s, memory.print.to_s]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_substitute")
 
@@ -181,6 +188,18 @@ module DomainSubstituteTest
       found = D::Search.match_at(compiled, searched, searched.length, 0, D::SearchBudget.new(left: D::SearchBudget::SEARCH))
       D::Replacement.size(replacement, text, found) == D::Replacement.expand(replacement, text, found).bytesize
     end
+
+    # The match Search.match_at answers is a typed record: where the whole
+    # match and each group stand, how many groups it holds with the whole
+    # match, and whether a group took part; nil when nothing matches.
+    pair = D::VimPattern.compile_substitute("\\(a\\)\\|\\(z\\)", false, false, "", false)
+    xay = D::Search.searchable("xay")
+    taken = D::Search.match_at(pair, xay, xay.length, 0, D::SearchBudget.new(left: D::SearchBudget::SEARCH))
+    t.assert_equal(false, taken.nil?, "a match is found in the text")
+    unless taken.nil?
+      t.assert_equal([1, 2, 3, true, false], [taken.begin(0), taken.end(0), taken.size, taken.taken?(1), taken.taken?(2)], "a match answers its bounds, its size, and the groups that took part")
+    end
+    t.assert_equal(true, D::Search.match_at(pair, "xyw", 3, 0, D::SearchBudget.new(left: D::SearchBudget::SEARCH)).nil?, "no match is nil")
 
     # Scenario "A replacement past the budget is never built" (substitute):
     # 131072 copies of a 128 KiB match would be 16 GiB; the size is

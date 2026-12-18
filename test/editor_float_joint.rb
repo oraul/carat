@@ -15,6 +15,7 @@ module EditorFloatJointTest
 
   # A 12 by 40 editor on "a.txt" with configuration lines over the
   # defaults.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.configured(lines)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -25,6 +26,7 @@ module EditorFloatJointTest
   end
 
   # The n cells of screen row r from column from.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.cells(h, r, from, n)
     s = h.row(r)
     s += " " * (from + n - s.length) if s.length < from + n
@@ -33,19 +35,22 @@ module EditorFloatJointTest
 
   # Opens a bordered float of the plugin "test", 2 rows by width columns
   # at row 2 and the column, and answers its window id.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, String) -> Integer
   def self.open(h, col, width, title)
-    options = API::FloatOptions.new(anchor: "editor", row: 2, col: col, height: 2, width: width, border: true, title: title, z: 50, enter: false)
-    id = h.plugins.window_requests.open_float("test", options, ["one", "two"]).window
+    options = API::FloatOptions.new(anchor: "editor", row: 2, col: col, height: 2, width: width, border: true, title: title, z: 50, enter: false, wrap: false)
+    id = h.assembly.window_requests.open_float("test", options, ["one", "two"]).window
     h.redraw
     id
   end
 
   # The top, a text, and the bottom row of the two boxes' 25 columns from
   # column 4.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.rows(h)
     [cells(h, 2, 4, 25), cells(h, 3, 4, 25), cells(h, 5, 4, 25)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_float_joint")
 
@@ -58,8 +63,8 @@ module EditorFloatJointTest
 
     # Scenario: The tee does not depend on which float is drawn last.
     h = configured("")
-    options = API::FloatOptions.new(anchor: "editor", row: 2, col: 17, height: 2, width: 8, border: true, title: "", z: 50, enter: false)
-    h.plugins.window_requests.open_float("test", options, ["one", "two"])
+    options = API::FloatOptions.new(anchor: "editor", row: 2, col: 17, height: 2, width: 8, border: true, title: "", z: 50, enter: false, wrap: false)
+    h.assembly.window_requests.open_float("test", options, ["one", "two"])
     open(h, 4, 10, "doc")
     t.assert_equal(["╭ doc ───────┬──────────╮", "│ one        │ one      │", "╰────────────┴──────────╯"], rows(h), "The tee does not depend on which float is drawn last: the right box opened first gives the same rows")
 
@@ -87,7 +92,7 @@ module EditorFloatJointTest
     h = configured("")
     list = open(h, 4, 10, "doc")
     open(h, 17, 8, "")
-    h.plugins.window_requests.set_float_lines("test", list, ["new", "text"], "doc")
+    h.assembly.window_requests.set_float_lines("test", list, ["new", "text"], "doc")
     h.redraw
     h.type("jx")
     shown = h.screen

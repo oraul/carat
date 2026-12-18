@@ -11,7 +11,7 @@ module Carat
     # its window focused or, when none shows it, shown in the current
     # window.
     class QuitAll
-      attr_reader :buffers #: Domain::BufferList
+      # @rbs @buffers: Domain::BufferList
 
       #: (buffers: Domain::BufferList) -> void
       def initialize(buffers:)

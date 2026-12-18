@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -17,6 +17,7 @@ module DomainReadingOrderedTest
   # A typed helper: a table value is untyped, and an untyped argument
   # widens the library method it reaches for every test
   # (docs/spinel-notes.md).
+  #: (String, Integer) -> Carat::Domain::DocsText
   def self.page(text, cols)
     surface = D::DocsSurface.reading(cols.to_i, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -26,6 +27,7 @@ module DomainReadingOrderedTest
 
   # A list of count ordered items, "1. a" to "N. x" with the letters
   # repeated.
+  #: (Integer) -> String
   def self.numbered(count)
     out = []
     i = 1
@@ -38,6 +40,7 @@ module DomainReadingOrderedTest
 
   # The columns the text of each row of a list of count items starts in
   # in a window cols wide, joined with " ", then the columns of its dots.
+  #: (Integer, Integer) -> String
   def self.columns(count, cols)
     doc = page(numbered(count), cols)
     texts = []
@@ -52,6 +55,7 @@ module DomainReadingOrderedTest
     "#{texts.uniq.join(" ")} / #{dots.uniq.join(" ")}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_ordered")
 

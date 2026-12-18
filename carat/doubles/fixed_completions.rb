@@ -2,6 +2,7 @@ require_relative "../ports/completion_port"
 require_relative "../domain/completion_list"
 require_relative "../domain/completion_item"
 require_relative "../domain/completion_request"
+require_relative "../domain/buffer"
 
 module Carat
   module Doubles
@@ -47,15 +48,13 @@ module Carat
       end
 
       # Answers whether a candidate was added.
-      # @rbs buffer: Domain::Buffer
+      #: (Domain::Buffer) -> bool
       def ready?(buffer)
         @list.count > 0
       end
 
       # Answers every candidate added, and counts the ask.
-      # @rbs buffer: Domain::Buffer
-      # @rbs row: Integer
-      # @rbs col: Integer
+      #: (Domain::Buffer, Integer, Integer) -> Domain::CompletionList
       def candidates(buffer, row, col)
         @asked += 1
         @list
@@ -63,8 +62,7 @@ module Carat
 
       # Answers the documentation set for the candidate, "" for none, and
       # counts the ask.
-      # @rbs list: Domain::CompletionList
-      # @rbs index: Integer
+      #: (Domain::CompletionList, Integer) -> String
       def documentation(list, index)
         @documented += 1
         return "" if index < 0 || index >= @documents.length
@@ -72,7 +70,7 @@ module Carat
       end
 
       # Answers a request nobody fills: the double answers at once.
-      # @rbs skip
+      #: () -> Domain::CompletionRequest
       def shared_request
         @request
       end

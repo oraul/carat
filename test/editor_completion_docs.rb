@@ -22,6 +22,7 @@ module EditorCompletionDocsTest
   # An editor of the size on a.txt holding spaces count wide, with the
   # unicode icons, the three candidates, and documentation on "final"; the
   # explorer is open when side is true. "fi" is typed after the spaces.
+  #: (Integer, Integer, Integer, bool) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, indent, side)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -40,11 +41,13 @@ module EditorCompletionDocsTest
   end
 
   # The float of a menu's float id, nil-free: the topmost float otherwise.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Carat::Domain::FloatWindow
   def self.float_of(h, id)
     floats = h.state.tab.floats
     floats.at(floats.index_of(id))
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_completion_docs")
 

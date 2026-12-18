@@ -22,6 +22,7 @@ module AdaptersHitEnterTest
   P = Carat::Adapters::FramePresenter.new(input: INPUT, plugin_ui: UI, cache: CACHE, last_search: LAST, search_prompt: PROMPT, palette: D::Palette.new, start_screen: D::StartScreen.new, status_bar: Carat::Adapters::StatusBar.new(plugin_ui: UI, slots: SLOTS), tab_bar: Carat::Adapters::TabBar.new(buffers: LISTED), winbar: Carat::Adapters::Winbar.new(symbols: D::SymbolRequest.new), float_painter: Carat::Adapters::FloatPainter.new(cache: CACHE, notices: D::Notices.new(message_history: D::MessageHistory.new)))
 
   # Draws the state at a size as the editor does.
+  #: (Carat::Domain::EditorState, Integer, Integer) -> Carat::Domain::Frame
   def self.draw(state, rows, cols)
     state.resize(rows, cols)
     ARRANGE.call(state)
@@ -29,6 +30,7 @@ module AdaptersHitEnterTest
   end
 
   # A state over one window showing "ab" of a.rb.
+  #: (String) -> Carat::Domain::EditorState
   def self.state_with(message)
     buffer = D::Buffer.new(lines: ["ab", "cd"], path: "a.rb", line_ending: "\n")
     UI.segments.clear
@@ -40,6 +42,7 @@ module AdaptersHitEnterTest
     s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_hit_enter")
     question = "Press ENTER or type command to continue"

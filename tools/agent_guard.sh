@@ -94,7 +94,9 @@
 # path, links followed, lies in the project, outside .git/, and names no
 # local settings file of Claude Code (LOCAL_SETTINGS) nor its .claude
 # directory, written or real, and is not the merger's message file
-# build/workflow/NAME/message, written or real (message_file). A link
+# build/workflow/NAME/message, written or real, nor build/workflow/NAME,
+# build/workflow, or the build of a worktree above it (message_file),
+# nor tmp or tmp/.deliver-NAME above those. A link
 # target whose parent step follows a missing directory is refused, since the
 # write resolves it lexically. After a cd to a worktree, or when the call
 # starts in a directory other than the project (the hook reports it), a
@@ -331,6 +333,17 @@ message_file() {
   flat=$(printf '%s' "$1" | sed -e ':a' -e 's#/\./#/#' -e 'ta' -e 's#//*#/#g' -e 's#/\.$##' -e 's#/$##')
   ! matches "$flat" '(^|/)build/workflow/[^/]+/message$' ||
     refuse "a write of $2, the merger's message file, which the merge reads after the merger's guard has compared it with the archived pr.md"
+  # Nor the directories above it, build/workflow/NAME, build/workflow, and
+  # build of a worktree (the project's own build is refused by
+  # write_target): an rm -r then a mv of another directory onto
+  # build/workflow/NAME swaps the message file in as well.
+  ! matches "$flat" '^(build/workflow(/[^/]+)?|tmp/[.]deliver-[^/]+/build(/workflow(/[^/]+)?)?)$' ||
+    refuse "a write of $2, a parent directory of the merger's message file, which a removal and a move could swap for another holding a message the merger's guard never compared"
+  # Nor the directory of a worktree, tmp/.deliver-NAME, nor tmp: a tree
+  # prepared elsewhere and moved onto either would hold the same swap one
+  # level up. A worktree goes only through git worktree remove.
+  ! matches "$flat" '^tmp(/[.]deliver-[^/]+)?$' ||
+    refuse "a write of $2, the directory of a worktree or tmp, the ancestor of the merger's message file, which a removal and a move could swap for another tree holding a message the merger's guard never compared: remove a worktree with git worktree remove"
 }
 settings_write() {
   refuse "a write of $1, a local settings file of Claude Code or its .claude directory, which can turn the hooks off for the next agent"

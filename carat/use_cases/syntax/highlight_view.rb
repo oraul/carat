@@ -19,19 +19,25 @@ module Carat
     # tokenizing only a line the cache does not hold. Rows below the
     # window are never tokenized. A plugin that raises is disabled by the
     # guard and its buffer dropped in the same frame, or taken over by the
-    # next plugin that declares the syntax. tokenized counts the
-    # lines tokenized since the editor started, which the benchmark
-    # reads. Run before every render, after ArrangeView.
+    # next plugin that declares the syntax. Each line tokenized is counted
+    # in the RowCount the assembly hands it, which the benchmark and the
+    # tests read. Run before every render, after ArrangeView.
     class HighlightView
-      attr_reader :syntax #: PluginSyntax
-      attr_reader :tokenized #: Integer
+      # The lines tokenized since the editor started: a record the assembly
+      # builds, hands the view, and keeps, so the count stays measurable
+      # while the view has no reader.
+      class RowCount < Struct.new(:tokenized, keyword_init: true)
+        # @rbs @tokenized: Integer
+      end
 
+      # @rbs @syntax: PluginSyntax
+      # @rbs @row_count: RowCount
       # @rbs @serial: Integer
 
-      #: (syntax: PluginSyntax) -> void
-      def initialize(syntax:)
+      #: (syntax: PluginSyntax, row_count: RowCount) -> void
+      def initialize(syntax:, row_count:)
         @syntax = syntax
-        @tokenized = 0
+        @row_count = row_count
         @serial = 0
       end
 
@@ -93,7 +99,7 @@ module Carat
           if finish < 0
             finish = @syntax.tokenize(entry, name, line, start)
             return Domain::SyntaxLine::FAILED if finish == Domain::SyntaxLine::FAILED
-            @tokenized += 1
+            @row_count.tokenized += 1
             cache.store(line, start, @syntax.copied_tokens, finish) if row >= top
           end
           cache.advance(row, finish)
@@ -112,7 +118,7 @@ module Carat
           if cache.find(line, start).nil?
             finish = @syntax.tokenize(entry, name, line, start)
             return Domain::SyntaxLine::FAILED if finish == Domain::SyntaxLine::FAILED
-            @tokenized += 1
+            @row_count.tokenized += 1
             cache.store(line, start, @syntax.copied_tokens, finish)
           end
           row += 1

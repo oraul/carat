@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -30,10 +31,11 @@ module UseCasesActionsTest
     # @rbs state: Carat::Domain::EditorState
     # @rbs command: Carat::Domain::ExCommand
     def call(state, command)
-      Carat::UseCases::Outcome.success(name.full)
+      Carat::UseCases::Outcome.success(@name.full)
     end
   end
 
+  #: () -> Carat::Domain::EditorState
   def self.state
     Carat::Domain::EditorState.new(message_history: Carat::Domain::MessageHistory.new, tabs: Carat::Domain::TabList.new(window: Carat::Domain::Window.new(buffer: Carat::Domain::Buffer.from_text("", nil))), options: Carat::Domain::Options.new)
   end
@@ -41,6 +43,7 @@ module UseCasesActionsTest
   # The action names a section of docs/actions.md lists, from the first
   # column of each table row and from the backticked names of the Reserved
   # paragraph; the Plugins section is the plugins' own.
+  #: (String) -> Array[String]
   def self.documented(text)
     names = []
     section = ""
@@ -67,10 +70,12 @@ module UseCasesActionsTest
 
   # What drifted: the names the table has and the document lacks, and the
   # names the document has and the table lacks.
+  #: (Array[String], Array[String]) -> Array[untyped] # the rows read are mixed
   def self.drift(table_names, doc_names)
     [table_names.sort - doc_names, doc_names - table_names.sort]
   end
 
+  #: () -> void
   def self.main
     # The input ports of the core: the action table and the ex table with
     # their registration rules, the ex name matcher, the kinds the grammar
@@ -83,7 +88,8 @@ module UseCasesActionsTest
     table = U::ActionTable.new
     t.assert_equal([true, true, false], [table.register("probe.one", EchoHandler.new("one", :motion), "Probe one"), table.register("probe.two", EchoHandler.new("two", :action), "Probe two"), table.register("probe.one", EchoHandler.new("again", :action), "Probe again")], "a name registers once and a second registration is refused")
     found = table.find("probe.one")
-    t.assert_equal(["one", :motion], [found.nil? ? "" : found.call(state, D::Command.plain("probe.one")).message, found.nil? ? :none : found.kind], "find returns the first handler registered for the name")
+    t.assert_equal(["one", true, false], [found.nil? ? "" : found.call(state, D::Command.plain("probe.one")).message, found.nil? ? false : found.reads_as?(:motion), found.nil? ? true : found.reads_as?(:action)], "find returns the first handler registered for the name")
+    t.assert_equal([false, false], [found.nil? ? true : found.repeats?, found.nil? ? true : found.reads_as?(:find)], "a handler built not to repeat does not, and reads as its own kind alone")
     t.assert_equal([true, :action], [table.find("probe.three").nil?, table.kind_of("probe.three")], "an unknown name has no handler and reads as a plain action")
     t.assert_equal([true, false], [table.register_namespace("plugin.", EchoHandler.new("plugin", :action)), table.register_namespace("other.", EchoHandler.new("other", :action))], "one namespace handler registers")
     via = table.find("plugin.any.thing")
@@ -129,9 +135,7 @@ module UseCasesActionsTest
     ordered = U::ExTable.new
     ordered.register(EchoCommandHandler.new(spec: "ma[rk]"), "Mark")
     ordered.register(EchoCommandHandler.new(spec: "m[ove]"), "Move")
-    first = ordered.find("m")
-    second = ordered.find("ma")
-    t.assert_equal(["move", "mark"], [first.nil? ? "" : first.name.full, second.nil? ? "" : second.name.full], "when two names accept a typed name the first registered wins")
+    t.assert_equal(["move", "mark"], [ordered.full_name("m"), ordered.full_name("ma")], "when two names accept a typed name the first registered wins")
     t.assert_equal(["fi[nd]", "fix"], commands.names, "names lists the registered names in Vim's notation")
     t.assert_equal(["Find a thing", "Fix a thing", ""], [commands.describe("find"), commands.describe("fix"), commands.describe("fixup")], "a description arrives with its registration, and a refused registration adds none")
 
@@ -149,10 +153,24 @@ module UseCasesActionsTest
       ["iw is a text object", "textobject.inner_word", :text_object],
       ["the register prefix", "register.select", :register],
       ["visual r reads a character", "visual.replace", :char],
+      ["a search prompt", "search.forward", :search],
       ["a plugin action completes at once", "plugin.hello.greet", :action],
       ["an unknown name completes at once", "nothing.here", :action]
     ]) do |name|
       actions.kind_of(name)
+    end
+
+    # What the dispatcher asks a handler: whether it is a motion and whether
+    # it is a change the dot command repeats.
+    t.table([
+      ["h is a motion and no change", "cursor.left", [true, false]],
+      ["f reads a character and is no change", "motion.find_forward", [false, false]],
+      ["d is an operator and a change", "operator.delete", [false, true]],
+      ["x is a change", "operator.delete_char", [false, true]],
+      ["the plugin namespace handler is no motion and no change", "plugin.hello.greet", [false, false]]
+    ]) do |name|
+      handler = actions.find(name.to_s)
+      handler.nil? ? [false, false] : [handler.reads_as?(:motion), handler.repeats?]
     end
 
     # Every registered handler, run in a fresh editor on a plain command,

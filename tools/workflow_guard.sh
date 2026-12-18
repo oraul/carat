@@ -38,7 +38,8 @@
 # the call's pull request number.
 # The merger's reads are gh api -X GET repos/OWNER/NAME/PATH with no other
 # word, in origin's repository, PATH one of pulls -f state=open -f
-# head=OWNER:TYPE/BRANCH (a branch of origin's owner), pulls/N,
+# head=OWNER:TYPE/BRANCH (a branch of origin's owner, the full branch name: a head
+# with no type/ is refused, the refusal saying so), pulls/N,
 # commits/SHA/check-runs (SHA 40 digits), or actions/jobs/ID/logs.
 set -u
 
@@ -101,7 +102,10 @@ merger_read() {
   printf '%s\n' "$rest" | grep -q -x -E "pulls/[0-9]+|commits/[0-9a-f]{40}/check-runs|actions/jobs/[0-9]+/logs" && exit 0
   case "$rest" in
     "pulls -f state=open -f head=$owner:"*)
-      printf '%s\n' "${rest#"pulls -f state=open -f head=$owner:"}" | grep -q -x -E "(feature|bugfix|hotfix|release|chore)/$NAME" && exit 0 ;;
+      branch_head=${rest#"pulls -f state=open -f head=$owner:"}
+      printf '%s\n' "$branch_head" | grep -q -x -E "(feature|bugfix|hotfix|release|chore)/$NAME" && exit 0
+      # a head with no type/ prefix finds no pull request: say what it must be
+      printf '%s\n' "$branch_head" | grep -q -x -E "$NAME" && refuse "$cmd: the head is the full branch name, type/NAME, its type/ prefix included, not head=$owner:$branch_head" ;;
   esac
   refuse "$cmd is not a command of this profile"
 }

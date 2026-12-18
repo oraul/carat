@@ -25,7 +25,7 @@ module Carat
     # response's number is the port's task id, which cancel_task cancels on
     # the async port. A plugin holds at most MAX_PER_PLUGIN requests in
     # flight, as it holds that many tasks. follow_container_logs is the
-    # third: it takes an id (and from 2.26 a place) alone too, asks the port
+    # third: it takes an id (and from 2.27 a place) alone too, asks the port
     # for the container's logs, and shows the job's lines in a read-only
     # buffer of the plugin (a ContainerLogView): in the right slot, titled
     # after the id's first TITLE_DIGITS digits, for the 2.25 form, and as a
@@ -107,7 +107,7 @@ module Carat
         follow_in(name, id, "right")
       end
 
-      # The 2.26 form: follows the logs in the place the plugin names, tab
+      # The 2.27 form: follows the logs in the place the plugin names, tab
       # or split; any other word is refused with the reason and opens
       # nothing.
       #: (String, String, String) -> PluginApi::LogsResponse
@@ -149,7 +149,7 @@ module Carat
         while i < @running.length
           answer = @running[i]
           if !answer.done? && answer.owned_by?(owner)
-            @tasks.cancel(answer.job_id)
+            answer.cancel_on(@tasks)
             answer.stop
           end
           i += 1
@@ -158,7 +158,7 @@ module Carat
         while i < @views.length
           view = @views[i]
           if !view.done? && view.owned_by?(owner)
-            @tasks.cancel(view.job_id)
+            view.cancel_on(@tasks)
             view.stop
           end
           i += 1
@@ -169,7 +169,7 @@ module Carat
 
       # Shows the buffer of the plugin's job following the container, or
       # starts the job and opens its buffer in the place, "right" for the
-      # 2.25 form, "tab" or "split" for the 2.26 one.
+      # 2.25 form, "tab" or "split" for the 2.27 one.
       #: (String, String, String) -> PluginApi::LogsResponse
       def follow_in(name, id, place)
         at = following(name, id)
@@ -178,12 +178,12 @@ module Carat
           shown = @windows.scratch_window(name, running.buffer.title).window
           if shown > 0
             @windows.focus_window(name, shown)
-            return PluginApi::LogsResponse.success(running.job_id, running.buffer.id)
+            return running.logs_response
           end
           if running.buffer.tabbed && @windows.show_scratch_tab(name, running.buffer.title).ok
-            return PluginApi::LogsResponse.success(running.job_id, running.buffer.id)
+            return running.logs_response
           end
-          @tasks.cancel(running.job_id)
+          running.cancel_on(@tasks)
           running.stop
         end
         return PluginApi::LogsResponse.failure(PluginApi::TASKS_FULL) unless room?(name)
@@ -292,7 +292,7 @@ module Carat
         i = 0
         while i < @views.length
           view = @views[i]
-          return view if view.job_id == id && !view.done? && view.owned_by?(name)
+          return view if view.runs?(id, name)
           i += 1
         end
         nil
@@ -316,7 +316,7 @@ module Carat
         i = 0
         while i < @running.length
           answer = @running[i]
-          return answer if answer.job_id == id && !answer.done? && answer.owned_by?(name)
+          return answer if answer.runs?(id, name)
           i += 1
         end
         nil

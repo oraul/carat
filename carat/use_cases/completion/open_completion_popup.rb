@@ -41,10 +41,10 @@ module Carat
       Z = 1000
       private_constant :MAX_ROWS, :LABEL_WIDTH, :DETAIL_WIDTH, :OWNER, :LEAD, :Z
 
-      attr_reader :menu #: Domain::CompletionMenu
-      attr_reader :open_float #: OpenFloat
-      attr_reader :close_float #: CloseFloat
-      attr_reader :close_completion #: CloseCompletion
+      # @rbs @menu: Domain::CompletionMenu
+      # @rbs @open_float: OpenFloat
+      # @rbs @close_float: CloseFloat
+      # @rbs @close_completion: CloseCompletion
 
       #: (menu: Domain::CompletionMenu, open_float: OpenFloat, close_float: CloseFloat, close_completion: CloseCompletion) -> void
       def initialize(menu:, open_float:, close_float:, close_completion:)
@@ -92,6 +92,7 @@ module Carat
         else
           @close_completion.call(state)
         end
+        nil
       end
 
       private

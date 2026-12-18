@@ -12,6 +12,7 @@ require_relative "../carat/testing"
 # ellipsis, and one spinner cell, with no bottom-row message and no bar.
 module DocsReadmeProgressReviewTest
   # The line of a text that starts with a prefix, or an empty string.
+  #: (String, String) -> String
   def self.line_starting(text, prefix)
     text.split("\n").each do |line|
       return line if line.start_with?(prefix)
@@ -19,6 +20,7 @@ module DocsReadmeProgressReviewTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("docs_readme_progress_review")
     readme = File.read("docs/examples.md")

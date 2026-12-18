@@ -24,7 +24,7 @@ module Carat
       end
 
       # True: a bang joins without spaces.
-      # @rbs skip
+      #: () -> bool
       def bang?
         true
       end

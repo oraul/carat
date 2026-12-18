@@ -13,11 +13,11 @@ module Carat
     # typed before the first recall, and a search prompt previews it.
     # A plugin's prompt has no history.
     class RecallHistory
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :command_history #: Domain::History
-      attr_reader :search_history #: Domain::History
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :preview_search #: PreviewSearch
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @command_history: Domain::History
+      # @rbs @search_history: Domain::History
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @preview_search: PreviewSearch
 
       #: (search_prompt: Domain::SearchPrompt, command_history: Domain::History, search_history: Domain::History, plugin_ui: Domain::PluginUi, preview_search: PreviewSearch) -> void
       def initialize(search_prompt:, command_history:, search_history:, plugin_ui:, preview_search:)

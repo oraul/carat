@@ -12,6 +12,7 @@ module DriversProcessRunnerTest
   ENVIRONMENT = { "GIT_NO_LAZY_FETCH" => "1", "GIT_ALLOW_PROTOCOL" => "" }
 
   # The next message, waiting up to two seconds for a thread to push it.
+  #: (Carat::Drivers::RuntimeQueue) -> untyped # the rows read are mixed
   def self.next_message(queue)
     50.times do
       message = queue.pop
@@ -22,6 +23,7 @@ module DriversProcessRunnerTest
   end
 
   # The kind and text of the next message, or "none".
+  #: (Carat::Drivers::RuntimeQueue) -> String
   def self.describe(queue)
     message = next_message(queue)
     return "none" if message.nil?
@@ -29,6 +31,7 @@ module DriversProcessRunnerTest
   end
 
   # The handle and kind of the next message, or "none".
+  #: (Carat::Drivers::RuntimeQueue) -> String
   def self.ended(queue)
     message = next_message(queue)
     return "none" if message.nil?
@@ -48,6 +51,7 @@ module DriversProcessRunnerTest
   end
 
   # Starts cat, echoes one frame, stops it, and describes its end.
+  #: (Carat::Drivers::ProcessRunner, Carat::Drivers::RuntimeQueue) -> String
   def self.stop_cat(runner, queue)
     handle = runner.spawn(["cat"])
     runner.write(handle, D::RpcFramer.frame("{}"))
@@ -59,6 +63,7 @@ module DriversProcessRunnerTest
   # A script named carat-planted in a directory, reached by a relative
   # PATH entry, an empty one, and an absolute one: only the absolute
   # entry runs it, in capture and in spawn.
+  #: (Carat::Testing, Carat::Drivers::ProcessRunner) -> Integer
   def self.guard_path(t, runner)
     base = "#{Dir.pwd}/build/test-files/process"
     Dir.mkdir("#{Dir.pwd}/build/test-files") unless File.directory?("#{Dir.pwd}/build/test-files")
@@ -78,6 +83,7 @@ module DriversProcessRunnerTest
     Dir.rmdir(base)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_process_runner")
     queue = Carat::Drivers::RuntimeQueue.new

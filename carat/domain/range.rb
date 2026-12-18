@@ -1,3 +1,5 @@
+require_relative "position"
+
 module Carat
   module Domain
     # Two positions plus a kind (:charwise, :linewise, :blockwise) and an
@@ -6,6 +8,11 @@ module Carat
     # this class; only literal ranges of Ruby's own are used here. A Data
     # value: equal by value and frozen.
     class Range < Data.define(:from, :to, :kind, :inclusive)
+      # @rbs @from: Position
+      # @rbs @to: Position
+      # @rbs @kind: Symbol
+      # @rbs @inclusive: bool
+
       #: (Position, Position) -> Range
       def self.charwise(from, to)
         new(from: from, to: to, kind: :charwise, inclusive: false)

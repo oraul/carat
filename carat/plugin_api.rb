@@ -9,7 +9,7 @@ module Carat
   module PluginApi
     MAJOR = 2
     MINOR = 26
-    VERSION = "2.26"
+    VERSION = "2.27"
 
     # The priority of a status bar segment set with set_status, and the
     # highest a plugin may give with set_segment (from 2.2). When the bar
@@ -56,14 +56,19 @@ module Carat
       # @rbs @name: String
       # @rbs @version: String
       # @rbs @api_version: String
-      # @rbs @bindings: untyped
-      # @rbs @events: untyped
-      # @rbs @filetypes: untyped
+      # @rbs @actions: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
+      # @rbs @commands: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
+      # @rbs @bindings: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
+      # @rbs @events: untyped # a plugin's table, whose empty literal a pinned type refuses
+      # @rbs @options: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
+      # @rbs @option_types: untyped # a manifest of the wrong shape is reported by ManifestCheck, so the member is any value until checked
+      # @rbs @filetypes: untyped # a plugin's table, whose empty literal a pinned type refuses
       #
-      # The three hashes and the options are not pinned: a pinned member
-      # refuses the empty literal a plugin passes for "no commands" or "no
-      # options", so their types are inferred from the manifests the
-      # binary holds.
+      # The actions, commands, options, and option types are untyped like the
+      # bindings: the rows of ManifestCheck build manifests of the wrong shape
+      # (actions that are a string, options that are a hash), and a pinned
+      # Hash[String, String] on the commands is a C error where the empty
+      # literal a plugin passes meets another plugin's table.
 
       # The description of one of the plugin's actions, or "".
       #: (String) -> String
@@ -226,8 +231,19 @@ module Carat
     # Host#float_frame answers; z from 0 to 1000 stacks it, higher on
     # top; enter makes it the current window. An "editor" box keeps a
     # margin of one cell from the screen's edges and is cut to fit inside
-    # it; a "cursor" box is cut to the screen. A Data value.
-    class FloatOptions < Data.define(:anchor, :row, :col, :height, :width, :border, :title, :z, :enter)
+    # it; a "cursor" box is cut to the screen. wrap (from 2.26) makes the
+    # host wrap a line longer than the text room on further rows: every
+    # line of such a float starts with two cells, its mark column, which a
+    # wrapped row fills with a faint mark and a space (the lines of a
+    # plugin that wants it blank hold two spaces there), and its text
+    # follows after the hang, the line's indent at most 24 cells and half
+    # the room; a row breaks after the last space or one of `, ( .` within
+    # its last 16 cells, else at the last text cell; nothing is cut
+    # sideways. false keeps the cut of a row that runs past the room. A
+    # wrapping float paints every row in NormalFloat, with no menu row,
+    # bar, or mark: style_float refuses a selected row on it, and its
+    # spans are kept. A Data value.
+    class FloatOptions < Data.define(:anchor, :row, :col, :height, :width, :border, :title, :z, :enter, :wrap)
       # @rbs @anchor: String
       # @rbs @row: Integer
       # @rbs @col: Integer
@@ -237,12 +253,13 @@ module Carat
       # @rbs @title: String
       # @rbs @z: Integer
       # @rbs @enter: bool
+      # @rbs @wrap: bool
 
       # Options at an offset from the editor's corner with a border, no
-      # title, z 50, not entered.
+      # title, z 50, not entered, no wrap.
       #: (Integer, Integer, Integer, Integer) -> FloatOptions
       def self.at(row, col, height, width)
-        FloatOptions.new(anchor: "editor", row: row, col: col, height: height, width: width, border: true, title: "", z: 50, enter: false)
+        FloatOptions.new(anchor: "editor", row: row, col: col, height: height, width: width, border: true, title: "", z: 50, enter: false, wrap: false)
       end
     end
 
@@ -535,31 +552,39 @@ module Carat
     # The requests a plugin can make, one method each. The host hands every
     # plugin its own instance at activation, so the host knows which plugin
     # owns a scratch buffer, a sign, a status segment, or an option. Every
-    # method here raises; the editor's host overrides them all. Buffers and
-    # windows are addressed by id, the number the editor gives each when it
-    # is created and never gives another; 0 means the current one.
+    # method here raises but read_buffer, move_cursor, and set_segment,
+    # which answer a failure; the editor's host overrides them all.
+    # Buffers and windows are addressed by id, the number the editor gives
+    # each when it is created and never gives another; 0 means the current
+    # one.
     class Host
-      # Returns a BufferView of the buffer with the id.
-      # @rbs buffer: Integer
+      # Returns a BufferView of the buffer with the id. The base answers a
+      # failure rather than raising, as ActionHandler#call does: a raising
+      # base joins its nil into the return of every override, and the
+      # plugins that read the view make Spinel drop the seeds of their
+      # signed methods and run the passes of its fixpoint again.
+      #: (Integer) -> BufferView
       def read_buffer(buffer)
-        raise NotImplementedError, "Host#read_buffer"
+        BufferView.missing("Host#read_buffer: not implemented")
       end
 
       # Applies the Edit values to the buffer as one validated transaction
       # and returns a Response whose number is the count; one bad item
       # refuses them all and changes nothing.
       # @rbs buffer: Integer
-      # @rbs edits: Array[untyped]
+      # @rbs edits: Array[untyped] # the edit list is the plugin API's
+      # @rbs return: Response
       def edit_buffer(buffer, edits)
         raise NotImplementedError, "Host#edit_buffer"
       end
 
       # Moves the cursor of the current window, clamped into the buffer,
-      # and returns a Response.
-      # @rbs row: Integer
-      # @rbs col: Integer
+      # and returns a Response. The base answers a failure rather than
+      # raising, as read_buffer does: a program that loads a plugin and no
+      # host would otherwise type the answer untyped.
+      #: (Integer, Integer) -> Response
       def move_cursor(row, col)
-        raise NotImplementedError, "Host#move_cursor"
+        Response.failure("Host#move_cursor: not implemented")
       end
 
       # Opens, or refreshes and focuses, the plugin's scratch buffer with
@@ -575,15 +600,15 @@ module Carat
       # @rbs side: String
       # @rbs width: Integer
       # @rbs lines: Array[String]
-      # @rbs bindings: untyped
+      # @rbs bindings: untyped # keymap lines a plugin gives, checked as strings
+      # @rbs return: WindowResponse
       def open_scratch(title, side, width, lines, bindings)
         raise NotImplementedError, "Host#open_scratch"
       end
 
       # Replaces every line of the plugin's scratch buffer with that title
       # and returns a Response.
-      # @rbs title: String
-      # @rbs lines: Array[String]
+      #: (String, Array[String]) -> Response
       def set_scratch_lines(title, lines)
         raise NotImplementedError, "Host#set_scratch_lines"
       end
@@ -593,14 +618,13 @@ module Carat
       # bar at its first cell, and returns a Response (from 2.17); -1 draws
       # none, a row outside the buffer fails, and set_scratch_lines clears
       # the mark. Under NO_COLOR only the bar is drawn.
-      # @rbs title: String
-      # @rbs row: Integer
+      #: (String, Integer) -> Response
       def mark_scratch_row(title, row)
         raise NotImplementedError, "Host#mark_scratch_row"
       end
 
       # Gives the plugin's scratch buffer with that title a head row (from
-      # 2.26): the slot's header row reads the title at col 1, the count,
+      # 2.27): the slot's header row reads the title at col 1, the count,
       # dim, two cells after it, and the hints right-aligned to the last
       # text cell, a hint a key and its label split at the first space, the
       # key in the text colour and the label dim, one cell between them and
@@ -619,7 +643,7 @@ module Carat
 
       # Closes the window showing the plugin's scratch buffer with that
       # title and returns a Response.
-      # @rbs title: String
+      #: (String) -> Response
       def close_scratch(title)
         raise NotImplementedError, "Host#close_scratch"
       end
@@ -642,16 +666,14 @@ module Carat
       # Splits the window with the id, horizontally or vertically, and
       # shows the file at path, taken as it is, in the new window, which
       # becomes current; returns a WindowResponse with its id.
-      # @rbs window: Integer
-      # @rbs path: String
-      # @rbs vertical: bool
+      #: (Integer, String, bool) -> WindowResponse
       def open_in_split(window, path, vertical)
         raise NotImplementedError, "Host#open_in_split"
       end
 
       # Opens a tab page after the current one showing the file at path,
       # taken as it is; returns a WindowResponse with its window's id.
-      # @rbs path: String
+      #: (String) -> WindowResponse
       def open_in_tab(path)
         raise NotImplementedError, "Host#open_in_tab"
       end
@@ -661,53 +683,50 @@ module Carat
       # open_file does there, so it becomes a buffer tab; under option.gt
       # tabpages, or with no file window, in a tab page as open_in_tab.
       # Returns a WindowResponse with the id of the window showing it.
-      # @rbs path: String
+      #: (String) -> WindowResponse
       def open_as_tab(path)
         raise NotImplementedError, "Host#open_as_tab"
       end
 
       # Shows text in the message row, as an error when error is true, and
       # returns a Response.
-      # @rbs text: String
-      # @rbs error: bool
+      #: (String, bool) -> Response
       def message(text, error)
         raise NotImplementedError, "Host#message"
       end
 
       # Sets the plugin's status bar segment at STATUS_PRIORITY, ""
       # removing it, and returns a Response.
-      # @rbs text: String
+      #: (String) -> Response
       def set_status(text)
         raise NotImplementedError, "Host#set_status"
       end
 
       # Sets the plugin's status bar segment with a priority from 0 to
       # PRIORITY_MAX, "" removing it, and returns a Response, failed for a
-      # priority out of range (from 2.2).
-      # @rbs text: String
-      # @rbs priority: Integer
+      # priority out of range (from 2.2). The base answers a failure
+      # rather than raising, as read_buffer does.
+      #: (String, Integer) -> Response
       def set_segment(text, priority)
-        raise NotImplementedError, "Host#set_segment"
+        Response.failure("Host#set_segment: not implemented")
       end
 
       # Places the icon named icon as the plugin's sign on row of the
       # buffer and returns a Response.
-      # @rbs buffer: Integer
-      # @rbs row: Integer
-      # @rbs icon: String
+      #: (Integer, Integer, String) -> Response
       def place_sign(buffer, row, icon)
         raise NotImplementedError, "Host#place_sign"
       end
 
       # Removes the signs the plugin placed in the buffer and returns a
       # Response whose number is how many there were.
-      # @rbs buffer: Integer
+      #: (Integer) -> Response
       def clear_signs(buffer)
         raise NotImplementedError, "Host#clear_signs"
       end
 
       # Runs an ex command line and returns its outcome as a Response.
-      # @rbs text: String
+      #: (String) -> Response
       def run_ex(text)
         raise NotImplementedError, "Host#run_ex"
       end
@@ -715,7 +734,7 @@ module Carat
       # Returns a Response whose lines are the paths of the listed file
       # buffers in the order :ls shows them, each as the buffer holds it,
       # scratch, unlisted, and unnamed buffers left out (from 2.14).
-      # @rbs skip
+      #: () -> Response
       def list_buffers
         raise NotImplementedError, "Host#list_buffers"
       end
@@ -724,14 +743,14 @@ module Carat
       # the path of every file buffer shown in a window since the editor
       # started, most recent first, each once, kept after the buffer is
       # deleted, at most 100.
-      # @rbs skip
+      #: () -> Response
       def recent_files
         raise NotImplementedError, "Host#recent_files"
       end
 
       # Returns a Response whose lines are the sorted entries of the
       # directory, failed when it cannot be read.
-      # @rbs path: String
+      #: (String) -> Response
       def list_dir(path)
         raise NotImplementedError, "Host#list_dir"
       end
@@ -743,8 +762,7 @@ module Carat
       # link whose target is not inside root, every link resolved, is
       # skipped. Failed when root cannot be read; at 100,000 files the
       # listing stops with a message.
-      # @rbs root: String
-      # @rbs ignore: Array[String]
+      #: (String, Array[String]) -> Response
       def list_files(root, ignore)
         raise NotImplementedError, "Host#list_files"
       end
@@ -754,8 +772,7 @@ module Carat
       # holds at most 256 KiB (API 2.5); failed with the file system's
       # message, and for rows below 1 or above 262,144, as many lines as
       # the 256 KiB can hold (above 1000 before API 2.10).
-      # @rbs path: String
-      # @rbs rows: Integer
+      #: (String, Integer) -> Response
       def read_file(path, rows)
         raise NotImplementedError, "Host#read_file"
       end
@@ -822,9 +839,7 @@ module Carat
       # program that cannot start, runs past 2 seconds, or answers bytes
       # that are not UTF-8 ends with an on_task result that is not ok, its
       # message the reason run_program gives.
-      # @rbs kind: String
-      # @rbs args: Array[String]
-      # @rbs label: String
+      #: (String, Array[String], String) -> Response
       def submit_task(kind, args, label)
         raise NotImplementedError, "Host#submit_task"
       end
@@ -837,7 +852,7 @@ module Carat
       # accepted too: the push or pull it started is a job of the host, not
       # one of the plugin's running tasks, and cancelling it ends its child
       # and delivers nothing; the id of a container request (2.25) is accepted too.
-      # @rbs id: Integer
+      #: (Integer) -> Response
       def cancel_task(id)
         raise NotImplementedError, "Host#cancel_task"
       end
@@ -867,7 +882,7 @@ module Carat
       # no repository above it trusted, so the plugin owns the check of the
       # repository root, asking git for it and holding it to
       # language.trusted_roots before it calls.
-      # @rbs message: String
+      #: (String) -> Response
       def commit(message)
         raise NotImplementedError, "Host#commit"
       end
@@ -889,7 +904,7 @@ module Carat
       # no repository above it trusted, so the plugin owns the check of the
       # repository root, asking git for it and holding it to
       # language.trusted_roots before it calls.
-      # @rbs word: String
+      #: (String) -> Response
       def transport(word)
         raise NotImplementedError, "Host#transport"
       end
@@ -902,7 +917,7 @@ module Carat
       # `:e!` reads the file again. A path is absolute or taken from the
       # working directory; a scratch buffer and a path no buffer shows are
       # not marked, so the answer 0 is no failure.
-      # @rbs paths: Array[String]
+      #: (Array[String]) -> Response
       def mark_changed(paths)
         raise NotImplementedError, "Host#mark_changed"
       end
@@ -919,7 +934,7 @@ module Carat
       # (no container tool was found, the tool's status). Failed at once
       # with the port's reason when it refuses the request, and with "Too
       # many tasks" while the plugin holds 16 container requests.
-      # @rbs skip
+      #: () -> Response
       def list_containers
         raise NotImplementedError, "Host#list_containers"
       end
@@ -935,8 +950,7 @@ module Carat
       # another verb, with the port's reason for a refused id or no tool,
       # and with "Too many tasks" while the plugin holds 16 container
       # requests. cancel_task accepts the id of a request in flight.
-      # @rbs verb: String
-      # @rbs id: String
+      #: (String, String) -> Response
       def control_container(verb, id)
         raise NotImplementedError, "Host#control_container"
       end
@@ -955,12 +969,11 @@ module Carat
       # "Too many tasks" while the plugin holds 16 container requests.
       # cancel_task ends the job with the task's id, its child with it; a
       # plugin cancels it when the buffer_close event names the buffer.
-      # From 2.26 the form with a place, "tab" or "split", says where the
+      # From 2.27 the form with a place, "tab" or "split", says where the
       # logs open (a place the plugin reads from its own option); the
       # 2.25 form with the id alone keeps its meaning, the right slot,
       # and any other place fails at once with "No place W: tab or split".
-      # @rbs id: String
-      # @rbs place: String?
+      #: (String, ?String?) -> LogsResponse
       def follow_container_logs(id, place = nil)
         raise NotImplementedError, "Host#follow_container_logs"
       end
@@ -976,7 +989,7 @@ module Carat
       # Returns a TextResponse with the absolute path of the editor's
       # working directory.
       # The base answers a failure rather than raising, as icon does.
-      # @rbs skip
+      #: () -> TextResponse
       def working_directory
         TextResponse.failure("Host#working_directory is not implemented")
       end
@@ -985,7 +998,7 @@ module Carat
       # previously used window of the current tab page when it shows a
       # file buffer, otherwise the first window in layout order that does,
       # 0 when none does.
-      # @rbs skip
+      #: () -> WindowResponse
       def editing_window
         raise NotImplementedError, "Host#editing_window"
       end
@@ -1002,7 +1015,8 @@ module Carat
       # plugin owns, never listed nor written, placed as the FloatOptions
       # say over the current tab page, and returns a WindowResponse with
       # its window id; refused for an unknown anchor, an offset or a z out
-      # of range, a size below 1, or a tab page holding 16 floats.
+      # of range, a size below 1, or a tab page holding 16 floats; a float
+      # opened with wrap (from 2.26) wraps its lines, as FloatOptions says.
       #: (FloatOptions, Array[String]) -> WindowResponse
       def open_float(options, lines)
         raise NotImplementedError, "Host#open_float"
@@ -1011,9 +1025,7 @@ module Carat
       # Moves the plugin's float with the window id to another offset from
       # its anchor and returns a Response (from 2.3); refused for an
       # offset out of range.
-      # @rbs window: Integer
-      # @rbs row: Integer
-      # @rbs col: Integer
+      #: (Integer, Integer, Integer) -> Response
       def move_float(window, row, col)
         raise NotImplementedError, "Host#move_float"
       end
@@ -1025,9 +1037,7 @@ module Carat
       # first line. Fails with "No float N" for another plugin's float, an
       # unknown id, or a float switched to a listed buffer such as one of
       # the plugin's scratch buffers.
-      # @rbs window: Integer
-      # @rbs lines: Array[String]
-      # @rbs title: String
+      #: (Integer, Array[String], String) -> Response
       def set_float_lines(window, lines, title)
         raise NotImplementedError, "Host#set_float_lines"
       end
@@ -1049,11 +1059,11 @@ module Carat
       # selected row or a span row outside the float's lines, "Spans are
       # row, column, length, and group" for a length not a multiple of
       # four, "No span at column C length L" for a negative column or a
-      # length below 1, and "No float group N" for any other group; a
+      # length below 1, "A wrapping float takes no selected row: -1 for
+      # none" for a selected row of 0 or more on a float opened with wrap
+      # (2.26), and "No float group N" for any other group; a
       # failed request changes nothing. set_float_lines drops the style.
-      # @rbs window: Integer
-      # @rbs selected: Integer
-      # @rbs spans: Array[Integer]
+      #: (Integer, Integer, Array[Integer]) -> Response
       def style_float(window, selected, spans)
         raise NotImplementedError, "Host#style_float"
       end
@@ -1069,8 +1079,7 @@ module Carat
       # another plugin's float or an unknown id, and "No border style X:
       # none, single, double, rounded, or solid" for any other name; a
       # failed request changes nothing.
-      # @rbs window: Integer
-      # @rbs style: String
+      #: (Integer, String) -> Response
       def set_float_border(window, style)
         raise NotImplementedError, "Host#set_float_border"
       end
@@ -1082,8 +1091,7 @@ module Carat
       # the place of the keys that matter; "" removes it. set_float_lines keeps it, and a float with no edge
       # (border style "none") draws none. Fails with "No float N" for
       # another plugin's float or an unknown id.
-      # @rbs window: Integer
-      # @rbs text: String
+      #: (Integer, String) -> Response
       def set_float_footer(window, text)
         raise NotImplementedError, "Host#set_float_footer"
       end
@@ -1092,7 +1100,7 @@ module Carat
       # with that border takes under the current border style, the
       # margin the host keeps around every box, and (from 2.24) the step
       # cells, 1 or 0.
-      # @rbs border: bool
+      #: (bool) -> FloatFrame
       def float_frame(border)
         raise NotImplementedError, "Host#float_frame"
       end
@@ -1113,7 +1121,7 @@ module Carat
       # Closes the plugin's float with the window id, 0 for the current
       # window, and returns a Response (from 2.3); the window under a
       # focused float becomes current.
-      # @rbs window: Integer
+      #: (Integer) -> Response
       def close_float(window)
         raise NotImplementedError, "Host#close_float"
       end
@@ -1121,16 +1129,14 @@ module Carat
       # Creates an empty file at path, which must lie strictly inside root,
       # and returns a Response; refused when the name is empty, the path
       # exists, or its directory does not.
-      # @rbs root: String
-      # @rbs path: String
+      #: (String, String) -> Response
       def make_file(root, path)
         raise NotImplementedError, "Host#make_file"
       end
 
       # Creates a directory at path inside root, refused as make_file is,
       # and returns a Response.
-      # @rbs root: String
-      # @rbs path: String
+      #: (String, String) -> Response
       def make_dir(root, path)
         raise NotImplementedError, "Host#make_dir"
       end
@@ -1139,9 +1145,7 @@ module Carat
       # and returns a Response; refused for an empty name, a name with a
       # "/", a missing entry, or an existing target. Open buffers of the
       # entry follow it.
-      # @rbs root: String
-      # @rbs path: String
-      # @rbs name: String
+      #: (String, String, String) -> Response
       def rename_path(root, path, name)
         raise NotImplementedError, "Host#rename_path"
       end
@@ -1149,8 +1153,7 @@ module Carat
       # Deletes the file or empty directory at path inside root and
       # returns a Response; a directory with entries is refused. An open
       # buffer of the file stays and becomes modified.
-      # @rbs root: String
-      # @rbs path: String
+      #: (String, String) -> Response
       def delete_path(root, path)
         raise NotImplementedError, "Host#delete_path"
       end
@@ -1159,9 +1162,7 @@ module Carat
       # initial, edited with the command-line keys. Enter or a cancel
       # arrives later as an Input with the id through on_input. Returns a
       # Response, failed while another prompt is open.
-      # @rbs id: String
-      # @rbs text: String
-      # @rbs initial: String
+      #: (String, String, String) -> Response
       def prompt(id, text, initial)
         raise NotImplementedError, "Host#prompt"
       end
@@ -1172,10 +1173,7 @@ module Carat
       # actions, answer before the command-line keymap while it is open
       # (API 2.5). Returns a Response, failed while another prompt is
       # open.
-      # @rbs id: String
-      # @rbs text: String
-      # @rbs initial: String
-      # @rbs bindings: Array[String]
+      #: (String, String, String, Array[String]) -> Response
       def live_prompt(id, text, initial, bindings)
         raise NotImplementedError, "Host#live_prompt"
       end
@@ -1188,7 +1186,7 @@ module Carat
       # refills the float; the attachment ends with the prompt or the
       # float. Returns a Response, failed when the plugin holds no open
       # prompt or no float of that id.
-      # @rbs window: Integer
+      #: (Integer) -> Response
       def float_prompt(window)
         raise NotImplementedError, "Host#float_prompt"
       end
@@ -1196,7 +1194,7 @@ module Carat
       # Closes the plugin's open prompt without an on_input and returns
       # to normal mode (API 2.5). Returns a Response, failed when the
       # plugin holds no open prompt.
-      # @rbs skip
+      #: () -> Response
       def close_prompt
         raise NotImplementedError, "Host#close_prompt"
       end
@@ -1241,7 +1239,7 @@ module Carat
     # NotImplementedError and a stack overflow included, is disabled.
     class Plugin
       # Returns the plugin's Manifest.
-      # @rbs skip
+      #: () -> Carat::PluginApi::Manifest
       def manifest
         raise NotImplementedError, "Plugin#manifest"
       end
@@ -1289,10 +1287,7 @@ module Carat
       # code point columns, with ids from Host#syntax_group, and returns
       # the state at the end of the line, a non-negative integer the plugin
       # encodes as it likes: the host only compares and passes it on.
-      # @rbs filetype: String
-      # @rbs text: String
-      # @rbs state: Integer
-      # @rbs tokens: Array[Integer]
+      #: (String, String, Integer, Array[Integer]) -> Integer
       def tokenize(filetype, text, state, tokens)
         raise NotImplementedError, "Plugin#tokenize"
       end

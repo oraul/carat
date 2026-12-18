@@ -20,9 +20,9 @@ module Carat
     # refused, not written through. Paths are resolved against the
     # working directory and shown relative to it in messages.
     class MakePath
-      attr_reader :files #: Ports::FilePort
-      attr_reader :probe_path #: ProbePath
-      attr_reader :resolve_inside #: ResolveInside
+      # @rbs @files: Ports::FilePort
+      # @rbs @probe_path: ProbePath
+      # @rbs @resolve_inside: ResolveInside
 
       #: (files: Ports::FilePort, probe_path: ProbePath, resolve_inside: ResolveInside) -> void
       def initialize(files:, probe_path:, resolve_inside:)

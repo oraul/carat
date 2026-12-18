@@ -48,14 +48,14 @@ module Carat
       Z = 950
       private_constant :MAX_ENTRIES, :MAX_ROWS, :PATH_COMMANDS, :THEME_COMMANDS, :EMPTY, :Z
 
-      attr_reader :menu #: Domain::CmdlineMenu
-      attr_reader :commands #: ExTable
-      attr_reader :files #: Ports::FilePort
-      attr_reader :palette #: Domain::Palette
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :open_float #: OpenFloat
-      attr_reader :close_float #: CloseFloat
+      # @rbs @menu: Domain::CmdlineMenu
+      # @rbs @commands: ExTable
+      # @rbs @files: Ports::FilePort
+      # @rbs @palette: Domain::Palette
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @open_float: OpenFloat
+      # @rbs @close_float: CloseFloat
 
       #: (menu: Domain::CmdlineMenu, commands: ExTable, files: Ports::FilePort, palette: Domain::Palette, search_prompt: Domain::SearchPrompt, plugin_ui: Domain::PluginUi, open_float: OpenFloat, close_float: CloseFloat) -> void
       def initialize(menu:, commands:, files:, palette:, search_prompt:, plugin_ui:, open_float:, close_float:)
@@ -134,9 +134,8 @@ module Carat
         blanks = at
         blanks += 1 while head.getbyte(blanks).to_i == 32
         return if blanks == at
-        handler = @commands.find(head[0, letters].to_s)
-        return if handler.nil?
-        full = handler.name.full
+        full = @commands.full_name(head[0, letters].to_s)
+        return if full.empty?
         themes = THEME_COMMANDS.include?(full)
         return unless themes || PATH_COMMANDS.include?(full)
         typed = head[blanks, head.length - blanks].to_s
@@ -230,7 +229,7 @@ module Carat
           return "" if home.empty?
           return home + part[1, part.length - 1].to_s
         end
-        joined(@files.cwd, part)
+        joined(@files.cwd.to_s, part)
       end
 
       #: (String, String) -> String

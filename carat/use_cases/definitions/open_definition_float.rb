@@ -20,7 +20,7 @@ module Carat
       Z = 50
       private_constant :WIDTH, :Z
 
-      attr_reader :open_float #: OpenFloat
+      # @rbs @open_float: OpenFloat
 
       #: (open_float: OpenFloat) -> void
       def initialize(open_float:)

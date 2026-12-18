@@ -68,9 +68,7 @@ module AdaptersContainerListingDeadlineTest
       @sleeps = 0
     end
 
-    # @rbs io: IO
-    # @rbs limit: Integer
-    # @rbs seconds: Float
+    #: (IO, Integer, Float) -> String?
     def read_within(io, limit, seconds)
       @reads += 1
       return nil if @reads <= @quiet && @reads <= 50
@@ -97,7 +95,7 @@ module AdaptersContainerListingDeadlineTest
       @asks = 0
     end
 
-    # @rbs output: IO
+    #: (IO) -> Integer
     def job_status(output)
       @asks += 1
       @asks <= 5000 ? -1 : 0
@@ -113,6 +111,7 @@ module AdaptersContainerListingDeadlineTest
     listener.events
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_container_listing_deadline")
 

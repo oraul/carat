@@ -1,0 +1,11 @@
+ok   a backspace after a file was added shows the rows of a search from nothing
+ok   and checks lines again, not the kept matches
+ok   the added file's lines are among the rows
+ok   a backspace after a new listing checks lines again
+ok   and shows the rows of a search from nothing
+ok   a binary file skipped by the store drops nothing, a backspace checks no line
+ok   and the rows are those of a search from nothing
+ok   a Grep over the changed text shows the changed line
+ok   and the Grep over the old text does not
+ok   a Grep over the listing without b.rb shows none of its lines
+editor_grep_memo_files: 10 passed, 0 failed

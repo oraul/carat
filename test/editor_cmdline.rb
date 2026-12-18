@@ -5,12 +5,14 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module EditorCmdlineTest
+  #: (Carat::Doubles::MemoryFiles) -> Carat::Doubles::EditorHarness
   def self.editor(files)
     h = Carat::Doubles::EditorHarness.default(files, 10, 60)
     h.open("a.txt")
     h
   end
 
+  #: (String) -> Carat::Doubles::MemoryFiles
   def self.files_with(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text)
@@ -19,10 +21,12 @@ module EditorCmdlineTest
 
   E37 = "E37: No write since last change (add ! to override)"
 
+  #: (String) -> String
   def self.unsaved(name)
     "E37: No write since last change\nE162: No write since last change for buffer \"#{name}\""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_cmdline")
 

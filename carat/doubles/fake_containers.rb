@@ -28,13 +28,13 @@ module Carat
       # @rbs @failure: String
       # @rbs @refusal: String
       # @rbs @held: bool
-      # @rbs @waiting: Array[untyped]
+      # @rbs @waiting: Array[FakeContainerCall]
       # @rbs @log_ids: Array[String]
       # @rbs @log_lines: Array[String]
       # @rbs @log_statuses: Array[Integer]
       # @rbs @streams: Array[String]
       # @rbs @open_ids: Array[String]
-      # @rbs @open_listeners: Array[untyped]
+      # @rbs @open_listeners: Array[Domain::ContainerListener]
 
       # Every request that was accepted, as its verb and its id (list has
       # none), in the order asked.
@@ -98,13 +98,15 @@ module Carat
       #: () -> void
       def release
         @held = false
-        waiting = @waiting
-        @waiting = []
+        count = @waiting.length
         i = 0
-        while i < waiting.length
-          call_at(waiting, i).answer
+        while i < count
+          call = waiting_first
+          @waiting.shift
+          call.answer
           i += 1
         end
+        nil
       end
 
       # Gives the container's logs: the lines its request answers, then
@@ -149,6 +151,7 @@ module Carat
           i += 1
         end
         keep(kept)
+        nil
       end
 
       #: (Domain::ContainerListener) -> Integer
@@ -184,6 +187,7 @@ module Carat
         else
           call.answer
         end
+        nil
       end
 
       # Tells the listener what the script says of the request.
@@ -201,6 +205,7 @@ module Carat
           end
         end
         listener.done(@failure)
+        nil
       end
 
       # Notes a request cancelled before its tick.
@@ -224,18 +229,12 @@ module Carat
           return 0
         end
         @calls << (id.empty? ? verb : "#{verb} #{id}")
-        submit(FakeContainerCall.new(containers: self, verb: verb, id: id, listener: listener))
+        @tasks.submit(FakeContainerCall.new(containers: self, verb: verb, id: id, listener: listener))
       end
 
-      # Hands the call to the async port, as its base type.
-      #: (Domain::AsyncTask) -> Integer
-      def submit(task)
-        @tasks.submit(task)
-      end
-
-      #: (Array[untyped], Integer) -> FakeContainerCall
-      def call_at(list, i)
-        list[i]
+      #: () -> FakeContainerCall # the element reader of a pinned list
+      def waiting_first
+        @waiting[0]
       end
 
       #: (Integer) -> Domain::ContainerListener
@@ -243,17 +242,23 @@ module Carat
         @open_listeners[i]
       end
 
-      # Keeps the open requests at the indexes, forgetting the others.
+      # Keeps the open requests at the indexes, which rise, forgetting the
+      # others. The lists are packed in place, the listeners read through
+      # open_at: a store of an element read straight from the same pinned
+      # array (docs/spinel-notes.md) leaves the array boxed.
       #: (Array[Integer]) -> void
       def keep(indexes)
-        ids = []
-        listeners = []
+        at = 0
         indexes.each do |i|
-          ids << @open_ids[i]
-          listeners << @open_listeners[i]
+          @open_ids[at] = @open_ids[i]
+          @open_listeners[at] = open_at(i)
+          at += 1
         end
-        @open_ids = ids
-        @open_listeners = listeners
+        while @open_ids.length > at
+          @open_ids.pop
+          @open_listeners.pop
+        end
+        nil
       end
 
       # Each scripted line of the container's logs, then the end; a
@@ -273,6 +278,7 @@ module Carat
           text.split("\n").each { |line| listener.line(line) } unless text.empty?
         end
         listener.ended(status, @failure)
+        nil
       end
     end
   end

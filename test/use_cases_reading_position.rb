@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -17,6 +18,7 @@ module UseCasesReadingPositionTest
   # one number per row, joined with " ". A typed helper: a table value
   # is untyped, and an untyped argument widens the library method it
   # reaches for every test (docs/spinel-notes.md).
+  #: (String, Integer) -> String
   def self.sources(text, cols)
     surface = D::DocsSurface.reading(cols.to_i, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -26,6 +28,7 @@ module UseCasesReadingPositionTest
   end
 
   # The consecutive distinct sources of a text's rows, joined with " ".
+  #: (String, Integer) -> String
   def self.runs(text, cols)
     list = sources(text, cols).split(" ")
     out = []
@@ -38,6 +41,7 @@ module UseCasesReadingPositionTest
   end
 
   # A 24 by 80 editor on path holding text, the reading view not yet shown.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.session(path, text)
     files = Carat::Doubles::MemoryFiles.new
     files.put(path, text)
@@ -47,6 +51,7 @@ module UseCasesReadingPositionTest
   end
 
   # The index of the first row of the view that holds text, -1 for none.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.row_with(h, text)
     i = 0
     while i < h.lines.length
@@ -57,10 +62,12 @@ module UseCasesReadingPositionTest
   end
 
   # The window's first shown row.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.top(h)
     h.state.window.top
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_position")
 

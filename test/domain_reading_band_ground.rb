@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/plugins/ruby/plugin"
 require_relative "../carat/testing"
 require_relative "domain_theme"
 
@@ -31,6 +32,7 @@ module DomainReadingBandGroundTest
   # The editor on DOC in a window of rows by cols with the Ruby plugin,
   # its reading view shown, the cursor line on or off, and the cursor on
   # the row that holds "def a" when at_band is set.
+  #: (Integer, Integer, untyped, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.page(rows, cols, cursorline, at_band)
     files = Carat::Doubles::MemoryFiles.new
     files.put("bands.md", DOC)
@@ -43,6 +45,7 @@ module DomainReadingBandGroundTest
   end
 
   # The index of the reading view's row that holds "def a".
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.line_of(h)
     i = 0
     while i < h.lines.length
@@ -53,6 +56,7 @@ module DomainReadingBandGroundTest
   end
 
   # The screen row of the first row of the block, the one that holds "def a".
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.band_row(h)
     i = 0
     while i < h.screen.length
@@ -63,6 +67,7 @@ module DomainReadingBandGroundTest
   end
 
   # The band's first and last column in a window of cols columns.
+  #: (Integer) -> Integer
   def self.band_first(cols)
     m = (cols - 72) / 2
     m = 2 if m < 2
@@ -81,6 +86,7 @@ module DomainReadingBandGroundTest
   # The cells of the five band rows from the band's first to its last
   # column that are not on the ground of BAND, written row,column, for a
   # theme at 24 bits or at 256 colors.
+  #: (Carat::Doubles::EditorHarness, untyped, untyped, Integer) -> Array[String] # a table value is mixed
   def self.off_band(h, theme, at256, cols)
     top = band_row(h)
     ground = at256 ? theme.bg256(H::MARKUP_RAISE) : theme.bg(H::MARKUP_RAISE)
@@ -110,6 +116,7 @@ module DomainReadingBandGroundTest
     t.assert_equal([true, true], [T.contrast(theme.fg(H::MARKUP_BAND_LABEL), theme.bg(H::MARKUP_BAND_LABEL)) >= 300, shown >= 300], "#{theme.name}: the label is held to 3:1 on BAND at 24 bits and 256 colors")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_band_ground")
     lit = H::CURSOR_LINE_LAYER

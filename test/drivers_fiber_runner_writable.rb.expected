@@ -1,0 +1,15 @@
+ok   the port's wait_writable is the adapter's
+ok   the double's wait_writable returns at once
+ok   the socket pair's buffer fills
+ok   a task waiting on a full socket stays parked
+ok   a tick with a task parked on a full socket waits about its timeout
+ok   the task stays parked while the socket stays full
+ok   a socket the peer read ends the wait long before the timeout
+ok   the task parked on it runs once it can be written
+ok   the woken task ran to its end
+ok   a writable socket wakes the task at the next tick
+ok   the second writer is parked
+ok   a closed handle wakes the task parked on it
+ok   wait_writable outside a task returns at once
+ok   the AsyncPort row of docs/architecture.md names wait_writable
+drivers_fiber_runner_writable: 14 passed, 0 failed

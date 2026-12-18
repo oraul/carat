@@ -16,13 +16,13 @@ module Carat
     # tasks.
     class AsyncTask
       # Does the work and returns its result, a String.
-      # @rbs skip
+      #: () -> String
       def run
         raise NotImplementedError, "AsyncTask#run"
       end
 
       # Takes the result run answered, on the editor thread.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         raise NotImplementedError, "AsyncTask#apply"
       end
@@ -35,29 +35,40 @@ module Carat
       end
 
       # Tells the task its run raised, after abandon and before apply takes
-      # an empty result, so it can say why it failed. Nothing by default.
-      #: () -> void
+      # an empty result, so it can say why it failed, and answers whether
+      # its owner now tells the user (a plugin is told, a list shows its
+      # failure): the port raises no notice for a task that did. False by
+      # default, nobody told.
+      #: () -> bool
       def crashed
+        false
       end
 
       # Who the task works for: "editor" for the editor's own work, a plugin's
       # name for a plugin's task. Empty for a task that names nothing; the
       # port lists it with the label.
-      # @rbs skip
+      #: () -> String
       def owner
         ""
       end
 
       # What the task does, one line a notice or a task list can show.
       # Empty for a task that names nothing.
-      # @rbs skip
+      #: () -> String
       def label
         ""
       end
 
+      # Whether the port's report lists the task as running: true unless it
+      # is the editor's own idle work, which is never listed.
+      #: () -> bool
+      def listed?
+        true
+      end
+
       # Whether applying the result changed what the screen shows, so the
       # loop draws it: true unless a task knows nothing changed.
-      # @rbs skip
+      #: () -> bool
       def redraw?
         true
       end

@@ -6,4 +6,9 @@ ok   private_class_method is no such call
 ok   a comment naming it is no code
 ok   a string naming it is no code
 ok   a name that only starts the same
-lint_class_methods: 8 passed, 0 failed
+ok   a call of Position.sure
+ok   a call of Domain::Position.sure
+ok   a comment naming Position.sure is no code
+ok   a string naming Position.sure is no code
+ok   another record's sure is no such call
+lint_class_methods: 13 passed, 0 failed

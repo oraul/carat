@@ -69,13 +69,14 @@ module Carat
       # any.
       #: (Integer, Integer, Integer, Integer, String, bool) -> void
       def add(row, from, to, kind, target, more)
-        return unless to > from
+        return nil unless to > from
         @marks << row
         @marks << from
         @marks << to - from
         @marks << kind
         @marks << (more ? 1 : 0)
         @targets << target
+        nil
       end
 
       # Drops the links of the rows from row on, which are the last ones

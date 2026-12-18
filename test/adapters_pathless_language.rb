@@ -60,6 +60,7 @@ module AdaptersPathlessLanguageTest
 
   # An editor over a.rb in the trusted /project whose ruby-lsp answered
   # initialize offering completion, hover, and signature help.
+  #: () -> AdaptersPathlessLanguageTest::Rig
   def self.rig
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -86,6 +87,7 @@ module AdaptersPathlessLanguageTest
   # every debounce, and a publish for the working directory's URI when
   # publish is true: the methods sent once the buffer existed, whether the
   # server still runs, and whether the current buffer shows a sign.
+  #: (String, bool) -> String
   def self.pathless(keys, publish)
     r = rig
     r.type(":new<CR>:set filetype=ruby<CR>")
@@ -105,6 +107,7 @@ module AdaptersPathlessLanguageTest
     "#{sent}|#{running}|#{r.assembly.state.buffer.signs?}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_pathless_language")
 

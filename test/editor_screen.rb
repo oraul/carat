@@ -5,6 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module EditorScreenTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_screen")
 

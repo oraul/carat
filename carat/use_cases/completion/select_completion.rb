@@ -8,7 +8,7 @@ module Carat
     # and Up -1), wrapping at the ends; the popup's window follows the
     # selected row, so ArrangeView scrolls it into view.
     class SelectCompletion
-      attr_reader :menu #: Domain::CompletionMenu
+      # @rbs @menu: Domain::CompletionMenu
 
       #: (menu: Domain::CompletionMenu) -> void
       def initialize(menu:)

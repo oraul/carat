@@ -1,4 +1,6 @@
-require_relative "../carat"
+require_relative "../carat/domain/command_grammar"
+require_relative "../carat/domain/json"
+require_relative "../carat/domain/text_objects"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -11,7 +13,7 @@ module DomainGrammarTest
   # read through Carat::Json.element, whose [] is on a typed receiver, since
   # a [] on an untyped one costs code generation a rebuild of Spinel's
   # position map from 2440954d1 on (docs/spinel-notes.md).
-  #: (untyped, Integer) -> untyped
+  #: (untyped, Integer) -> untyped # a table value is mixed
   def self.at(list, index)
     Carat::Json.element(list, index)
   end
@@ -19,7 +21,7 @@ module DomainGrammarTest
   # A script step's values are untyped; the grammar takes typed key codes,
   # and an untyped argument would widen its parameters for the whole
   # program, so the codes are copied into an integer array.
-  #: (untyped) -> Array[Integer]
+  #: (untyped) -> Array[Integer] # a table value is mixed
   def self.ints(value)
     out = []
     i = 0
@@ -30,12 +32,14 @@ module DomainGrammarTest
     out
   end
 
+  #: (String) -> Array[Integer]
   def self.codes(text)
     ints(Carat::Domain::KeyNotation.parse(text, " ").codes)
   end
 
   # The kind the action table registers for each action these tests use,
   # which HandleKey passes to the grammar with the action.
+  #: (untyped) -> Symbol # a table value is mixed
   def self.kind(action)
     return :register if action == "register.select"
     return :char if action == "visual.replace"
@@ -50,10 +54,10 @@ module DomainGrammarTest
   # array inside a method, the two values lost their types on the pinned
   # Spinel.
   class Run
-    attr_reader :results #: Array[untyped]
+    attr_reader :results #: Array[untyped] # a table value is mixed
     attr_reader :command #: Carat::Domain::Command?
 
-    #: (Array[untyped], Carat::Domain::Command?) -> void
+    #: (Array[untyped], Carat::Domain::Command?) -> void # a table value is mixed
     def initialize(results, command)
       @results = results
       @command = command
@@ -63,6 +67,7 @@ module DomainGrammarTest
   # Feeds a script to a fresh grammar: each step is [:digit, code],
   # [:char, code], or [:accept, action, keys]; returns the results and the
   # command taken when the last result was :complete.
+  #: (untyped) -> DomainGrammarTest::Run # a table value is mixed
   def self.run(script)
     grammar = Carat::Domain::CommandGrammar.new
     results = []
@@ -78,6 +83,7 @@ module DomainGrammarTest
     Run.new(results, command)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_grammar")
 

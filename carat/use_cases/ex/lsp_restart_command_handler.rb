@@ -2,6 +2,7 @@ require_relative "../../domain/editor_state"
 require_relative "../outcome"
 require_relative "ex_handler"
 require_relative "ex_table"
+require_relative "../../ports/language_service_port"
 
 module Carat
   module UseCases
@@ -11,7 +12,7 @@ module Carat
     # starting; a buffer whose file type names no server, or a command
     # that cannot start, is reported as an error. Arguments are refused.
     class LspRestartCommandHandler < ExHandler
-      attr_reader :services #: Ports::LanguageServicePort
+      # @rbs @services: Ports::LanguageServicePort
 
       #: (spec: String, services: Ports::LanguageServicePort) -> void
       def initialize(spec:, services:)

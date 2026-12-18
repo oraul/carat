@@ -26,6 +26,8 @@ require_relative "tab_bar"
 require_relative "winbar"
 require_relative "line_painter"
 require_relative "float_painter"
+require_relative "../domain/motions"
+require_relative "../domain/slot"
 
 module Carat
   module Adapters
@@ -419,13 +421,14 @@ module Carat
       # layout keys are dropped so neither counts as painted.
       #: (Integer, Integer) -> void
       def ensure_slots(rows, windows)
-        return if windows <= @back_rows.slots
+        return nil if windows <= @back_rows.slots
         slots = @back_rows.slots * 2
         slots = windows if slots < windows
         @front_rows = PaintedRows.new(rows: rows, slots: slots)
         @back_rows = PaintedRows.new(rows: rows, slots: slots)
         @front.layout.clear
         @back.layout.clear
+        nil
       end
 
       #: () -> void
@@ -768,7 +771,7 @@ module Carat
           i += 1
         end
         below = wrow + height
-        return if below == bar
+        return nil if below == bar
         frame.blank(below, x, x + width)
         @repainted[below] = 1 if @floating
         code = split_code(options.winborder, options.icons == "ascii", Domain::BorderStyle::HORIZONTAL)
@@ -778,6 +781,7 @@ module Carat
           c += 1
         end
         @chrome << below
+        nil
       end
 
       # Whether a sidebar row is an empty state: one dim sentence, a single
@@ -888,7 +892,7 @@ module Carat
           @tab_bar.paint_head(frame, row, x, limit, @status_bar.slots.branch, set)
           @repainted[row] = 1 if @floating
           @chrome << row
-          return
+          return nil
         end
         if window.buffer.panel.shown?
           @tab_bar.paint_panel_head(frame, row, x, limit, window.buffer.title, window.buffer.panel, slot.side != :bottom)
@@ -897,6 +901,7 @@ module Carat
         end
         @repainted[row] = 1 if @floating
         @chrome << row
+        nil
       end
 
       # The group of a row's line number: CursorLineNr on the cursor line,

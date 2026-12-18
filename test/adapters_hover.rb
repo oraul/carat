@@ -90,12 +90,13 @@ module AdaptersHoverTest
 
   # An editor over a.rb in the trusted /project with ruby-lsp installed,
   # its initialize answered with the capabilities given.
+  #: (Hash[String, untyped]) -> AdaptersHoverTest::Rig # a table value is mixed
   def self.rig(capabilities)
     rig_with(capabilities, [], false)
   end
 
   # rig with the plugins given and, when plain, NO_COLOR set.
-  #: (Hash[String, untyped], Array[untyped], bool) -> Rig
+  #: (Hash[String, untyped], Array[untyped], bool) -> Rig # a table value is mixed
   def self.rig_with(capabilities, plugins, plain)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/project")
@@ -120,11 +121,13 @@ module AdaptersHoverTest
   end
 
   # A server that hovers.
+  #: () -> AdaptersHoverTest::Rig
   def self.hovering
     rig({ "hoverProvider" => true })
   end
 
   # The last body sent with the method, parsed, or nil.
+  #: (AdaptersHoverTest::Rig, String) -> untyped # the rows read are mixed
   def self.last_of(r, name)
     bodies = r.processes.bodies
     i = bodies.length - 1
@@ -137,17 +140,20 @@ module AdaptersHoverTest
   end
 
   # The id of the last hover request sent.
+  #: (AdaptersHoverTest::Rig) -> Integer
   def self.hover_id(r)
     J.field(last_of(r, "textDocument/hover"), "id").to_i
   end
 
   # Answers the last hover request with the contents.
+  #: (AdaptersHoverTest::Rig, untyped) -> void # a table value is mixed
   def self.answer(r, contents)
     r.messages.body(1, J.generate({ "jsonrpc" => "2.0", "id" => hover_id(r), "result" => { "contents" => contents } }))
   end
 
   # K, its request sent at the next idle tick, the answer read at the one
   # after.
+  #: (AdaptersHoverTest::Rig, untyped) -> void # a table value is mixed
   def self.shown(r, contents)
     r.type("K")
     r.wait
@@ -157,6 +163,7 @@ module AdaptersHoverTest
   end
 
   # The rows of the documentation float, empty when none shows.
+  #: (AdaptersHoverTest::Rig) -> Array[String]
   def self.float_lines(r)
     out = [""]
     out.clear
@@ -176,6 +183,7 @@ module AdaptersHoverTest
   # The group the first cell of the word on the screen is drawn in, by
   # name, with " in a float" when it is on the float layer; "" when the
   # word is not shown.
+  #: (AdaptersHoverTest::Rig, String) -> String
   def self.group_of(r, word)
     rows = r.screen
     i = 0
@@ -192,6 +200,7 @@ module AdaptersHoverTest
   end
 
   # The current buffer's lines.
+  #: (AdaptersHoverTest::Rig) -> Array[String]
   def self.lines(r)
     buffer = r.assembly.state.buffer
     out = [""]
@@ -204,6 +213,7 @@ module AdaptersHoverTest
     out
   end
 
+  #: (String) -> Hash[String, String]
   def self.markup(value)
     { "kind" => "markdown", "value" => value.to_s }
   end
@@ -212,13 +222,14 @@ module AdaptersHoverTest
   # first row as the screen shows it from the text area's first column,
   # and the screen's last column on that row: the right border when the
   # row is not cut.
-  #: (Rig, Carat::Domain::FloatWindow) -> Array[untyped]
+  #: (Rig, Carat::Domain::FloatWindow) -> Array[untyped] # the rows read are mixed
   def self.drawn(r, float)
     window = float.window
     row = r.screen[window.row].to_s
     [window.width, float.spec.width, row[window.col, window.width].to_s.rstrip, row[row.length - 1, 1].to_s]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_hover")
 

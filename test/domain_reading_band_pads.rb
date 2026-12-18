@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -18,6 +18,7 @@ module DomainReadingBandPadsTest
   # view does. A typed helper: a table value is untyped, and an untyped
   # argument widens the library method it reaches for every test
   # (docs/spinel-notes.md).
+  #: (String, Carat::Domain::DocsSurface) -> Carat::Domain::DocsText
   def self.doc_of(text, surface)
     raw = D::MarkdownText::READING_RAW_LIMIT
     limit = D::MarkdownText::READING_ROW_LIMIT
@@ -25,18 +26,21 @@ module DomainReadingBandPadsTest
   end
 
   # The reading surface of a window cols wide, with a band or not.
+  #: (Integer, bool) -> Carat::Domain::DocsSurface
   def self.surface_of(cols, band)
     D::DocsSurface.reading(cols.to_i, band)
   end
 
   # Whether a row is a row of spaces and no more, none of them the empty
   # row of the page.
+  #: (Carat::Domain::DocsText, Integer) -> bool
   def self.fill?(doc, row)
     text = doc.texts[row]
     !text.empty? && text.strip.empty?
   end
 
   # The rows of a document that are such rows of spaces.
+  #: (Carat::Domain::DocsText) -> Array[Integer]
   def self.fills(doc)
     out = []
     row = 0
@@ -48,11 +52,13 @@ module DomainReadingBandPadsTest
   end
 
   # The band's first cell and its width in a window cols wide.
+  #: (Integer) -> Integer
   def self.left_of(cols)
     return 2 if cols == 80
     cols == 120 ? 22 : 42
   end
 
+  #: (Integer) -> Integer
   def self.width_of(cols)
     76
   end
@@ -60,6 +66,7 @@ module DomainReadingBandPadsTest
   # The edge-case document of the code bands (test/domain_reading_edges.rb).
   EDGE = "# Edge cases for code bands\n\nA block whose longest line is wider than the window:\n\n```ruby\nconfig = Carat::Config.load(path: \"/etc/carat/caratrc\", strict: true, fallback: Carat::Config::DEFAULTS, on_error: ->(e) { warn(e.message) })\n```\n\n- a list item that holds a block:\n\n  ```sh\n  make test-one T=test/domain_motion.rb\n  ```\n\n- the next item\n\nA one-line block with a language:\n\n```json\n{\"theme\": \"carat-dark\"}\n```\n\nA block with no language:\n\n```\nplain text in a fence\nsecond line\n```\n\nA block with one blank line inside:\n\n```ruby\ndef a\nend\n\ndef b\nend\n```\n\nTwo blocks back to back:\n\n```sh\necho one\n```\nthen one paragraph line\n```sh\necho two\n```"
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_band_pads")
 

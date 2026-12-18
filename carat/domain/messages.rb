@@ -1,3 +1,7 @@
+require_relative "command_grammar"
+require_relative "control_text"
+require_relative "key_notation"
+
 module Carat
   module Domain
     # The editor's text that more than one use case, handler, or adapter

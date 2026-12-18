@@ -4,6 +4,7 @@ require_relative "../domain/notices"
 require_relative "../domain/signature_request"
 require_relative "../domain/completion_request"
 require_relative "../domain/hover_request"
+require_relative "../domain/definition_request"
 require_relative "../ports/async_port"
 require_relative "../ports/clock_port"
 require_relative "../ports/language_service_port"
@@ -36,6 +37,7 @@ module Carat
       # @rbs @completion_request: Domain::CompletionRequest
       # @rbs @show_hover: UseCases::ShowHover
       # @rbs @hover: Domain::HoverRequest
+      # @rbs @definition: Domain::DefinitionRequest
       # @rbs @show_definition: UseCases::ShowDefinition
       # @rbs @show_signature: UseCases::ShowSignature
       # @rbs @signature: Domain::SignatureRequest
@@ -49,8 +51,8 @@ module Carat
       # Whether the task ended and its result was applied.
       attr_reader :done #: bool
 
-      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, clock: Ports::ClockPort, services: Ports::LanguageServicePort, notices: Domain::Notices, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, plugins: UseCases::PluginHost) -> void
-      def initialize(state:, tasks:, clock:, services:, notices:, show_completion:, completion_request:, show_hover:, hover:, show_definition:, show_signature:, signature:, plugins:)
+      #: (state: Domain::EditorState, tasks: Ports::AsyncPort, clock: Ports::ClockPort, services: Ports::LanguageServicePort, notices: Domain::Notices, show_completion: UseCases::ShowCompletion, completion_request: Domain::CompletionRequest, show_hover: UseCases::ShowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, show_definition: UseCases::ShowDefinition, show_signature: UseCases::ShowSignature, signature: Domain::SignatureRequest, plugins: UseCases::PluginHost) -> void
+      def initialize(state:, tasks:, clock:, services:, notices:, show_completion:, completion_request:, show_hover:, hover:, definition:, show_definition:, show_signature:, signature:, plugins:)
         @state = state
         @tasks = tasks
         @clock = clock
@@ -60,6 +62,7 @@ module Carat
         @show_hover = show_hover
         @completion_request = completion_request
         @hover = hover
+        @definition = definition
         @show_definition = show_definition
         @show_signature = show_signature
         @signature = signature
@@ -69,15 +72,39 @@ module Carat
         @steps = 0
       end
 
-      # @rbs skip
+      #: () -> String
       def owner
         "editor"
       end
 
-      # @rbs skip
+      #: () -> String
       def label
         "idle work"
       end
+
+      # The idle work is never listed as running.
+      #: () -> bool
+      def listed?
+        false
+      end
+
+      private
+
+      #: (bool) -> void
+      def serve(changed)
+        @served = true if changed
+        nil
+      end
+
+      # Parks between two slices, counted.
+      #: () -> void
+      def rest
+        @steps += 1
+        @tasks.pass
+        nil
+      end
+
+      public
 
       # Runs the slices in order and answers "1" when one changed the state.
       # The services read and send in the first; a completion answer they
@@ -88,9 +115,9 @@ module Carat
       # the plugins that declare no trigger of their own (git_signs), so
       # none of their work, git included, runs before the editor is on
       # screen.
-      # @rbs skip
+      #: () -> String
       def run
-        serve(@services.poll(@state))
+        serve(@services.poll(@state) == true)
         rest
         request = @completion_request
         if request.arrived || request.docs.arrived
@@ -103,7 +130,7 @@ module Carat
           serve(true)
         end
         rest
-        if @show_definition.definition.arrived
+        if @definition.arrived
           @show_definition.call(@state)
           serve(true)
         end
@@ -121,39 +148,25 @@ module Carat
 
       # The task ended without a cancel: nothing to take from the result, its
       # changes were made as the slices ran.
-      # @rbs result: String
+      #: (String) -> void
       def apply(result)
         @done = true
       end
 
       # Whether a slice changed the state since the last take_served, so the
       # port draws the screen when the task ends.
-      # @rbs skip
+      #: () -> bool
       def redraw?
         @served
       end
 
       # Returns whether a slice changed the state since the last call, and
       # clears it, so the loop draws what the slices changed.
-      # @rbs skip
+      #: () -> bool
       def take_served
         taken = @served
         @served = false
         taken
-      end
-
-      private
-
-      #: (bool) -> void
-      def serve(changed)
-        @served = true if changed
-      end
-
-      # Parks between two slices, counted.
-      #: () -> void
-      def rest
-        @steps += 1
-        @tasks.pass
       end
     end
   end

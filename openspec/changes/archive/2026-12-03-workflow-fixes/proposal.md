@@ -9,7 +9,7 @@ The user asked on 2026-12-03 for the issues on the merge and in the workflow to 
 This change is outside the roadmap of `docs/architecture.md`: it changes the process only, no editor behavior.
 
 - The merger merges with `gh api` REST only (sprint task 1): its squash merge is its own Bash call, `gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge` with the squash method, the head sha, the title, and the message file an earlier call wrote; `tools/workflow_guard.sh` admits that call alone, for origin's repository, a listed workflow worktree's head, and the archived `pr.md`'s title and message, and a few read-only `gh api` forms for the merger's reads; `.claude/settings.json` holds the allow rule beside the kept deny of `gh pr merge`; the retired `mcp__github__` tools and the hook on them leave `merger.md`.
-- The review gate counts as left only the findings still open (task 2): a `settled` list of the review schema holds the findings closed as a task with its reason or decided by the user, reported, never left.
+- The review gate counts as left only the findings still open (task 2): a `settled` list of the review schema holds the findings that are closed, reported, never left; only a ticked `[review]` task with a test proof, a task that is a `dup-of` such a task, or a title in `args.decided` settles a finding (the rule of 12.4), not a `## Decided by the user` entry the contributor can write.
 - Every review round runs both skills to the end (task 3): a start that ran only one returns `stopped` saying so, and the script runs the review start again, within a bound.
 - A reviewer agent does both reviews (task 3, amended 2026-12-03): the security-review skill's own git commands run in the main checkout, so every run saw an empty diff (all seven checked, async #350 included), and the forked code-review skill returns only "Skill execution completed". The script starts one `reviewer` agent per round, which does the security review and the code review of the worktree diff itself, changes nothing, and returns the security findings, the code findings, and the settled ones; the contributor adds each finding as a `[review]` task and applies it test first; the script loops reviewer then contributor until a round has no finding, at most 10 rounds. The user chose one reviewer for both reviews, not two agents (2026-12-03). This replaces the start-again bound of task 3.
 - Every tree-dependent runner command carries the current HEAD in its command text (task 4), so a resume runs it live.
@@ -29,7 +29,7 @@ This change is outside the roadmap of `docs/architecture.md`: it changes the pro
 ## Out of scope
 
 - The two workflow items already in `docs/sprints/deferred.md` (the origin gate before the outcome commit, and the conflict on a main already merged).
-- Any change to `tools/gates.sh`, `tools/scan_text.sh`, or `tools/agent_guard.sh`: no gate is weakened or changed.
+- Any change to `tools/gates.sh` or `tools/scan_text.sh`: no gate is weakened or changed. The change to `tools/agent_guard.sh` of task 16.1 (`message_file`, the contributor profile refusing every write of the merger's message file) only strengthens it.
 - The architecture-and-map, facet, and git sprints, which follow.
 
 ## Docs left unchanged

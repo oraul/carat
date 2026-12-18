@@ -12,6 +12,7 @@ module DocsThemeGroupsReviewTest
   H = Carat::Domain::Highlight
 
   # The line of a text that holds a needle, or an empty string.
+  #: (String, String) -> String
   def self.line_with(text, needle)
     text.split("\n").each do |line|
       return line if line.include?(needle)
@@ -21,6 +22,7 @@ module DocsThemeGroupsReviewTest
 
   # The names, joined by a comma, of the groups from first up to last that
   # a line does not hold.
+  #: (String, Integer, Integer) -> String
   def self.missing(line, first, last)
     out = []
     i = first
@@ -32,6 +34,7 @@ module DocsThemeGroupsReviewTest
     out.join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("docs_theme_groups_review")
     doc = File.read("docs/compatibility.md")

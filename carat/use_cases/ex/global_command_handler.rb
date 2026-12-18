@@ -14,8 +14,7 @@ module Carat
     # gives, :v! E477. The argument is the literal one, so a :normal it
     # runs keeps its trailing blanks.
     class GlobalCommandHandler < ExHandler
-      attr_reader :global_command #: GlobalCommand
-
+      # @rbs @global_command: GlobalCommand
       # @rbs @invert: bool
 
       #: (spec: String, global_command: GlobalCommand, invert: bool) -> void
@@ -26,7 +25,7 @@ module Carat
       end
 
       # True: the range is the lines to mark.
-      # @rbs skip
+      #: () -> bool
       def ranged?
         true
       end

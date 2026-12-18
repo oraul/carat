@@ -1,3 +1,9 @@
+ok   an unsigned def, an attr with no type, and an untyped with no reason fail in carat/, test/, bench/, bin/, and test/runner/
+ok   a Data or Struct member with no pin fails in carat/, test/, bench/, and bin/; pinned, reasoned untyped, and a record in a string pass
+ok   a member pinned untyped with a reason is counted by the budgets
+ok   the count of reasoned untyped of the programs
+ok   the paths the inline RBS rule reads
+ok   the count of reasoned untyped
 ok   the plugin reference rule
 ok   the concern rules
 ok   the link coverage rule reads both classes
@@ -14,10 +20,11 @@ ok   the port table rows read the method spans of the Ports section
 ok   the port table rule
 ok   the shared holder rule
 ok   the shared holder rule takes a ledger record of the object the construction passes for its slot, read by the test, of a keyword the holder stores
+ok   the register rule takes a ledger record of the object the register call passes, stored by the handler, for the handlers a register function builds
 ok   a readerless holder stores each keyword its signature types shared under its own name, with a ledger record
 ok   a readerless holder checks each keyword once, by its signature, and any other holder by its # @rbs line
 ok   a readerless holder reports a keyword of def initialize its one-line signature does not type
-ok   the readerless directory rule refuses a public reader or accessor
+ok   the readerless rule refuses a public or private reader or accessor in any use case, a top-level one and one of a new subdirectory among them, and leaves the concerns and other layers out
 ok   the double require rule
 ok   the production require graph names no double
 ok   the keyword_init rule
@@ -29,6 +36,8 @@ ok   the repeated message rule
 ok   the reader shadow rule
 ok   the hard-coded binding rule
 ok   the container tool name rule
+ok   a name whose file a file does not require, in code or in a signature, is a problem; a require, one through another file, a comment, a string, another namespace's name, and a constant of the file itself are not
+ok   a layer name picks the file of that layer, and a bare name the file of the scope it is read in
 ok   the one-call rule leaves out handlers, records, the plugin host, and Outcome
 ok   the one-call rule
 ok   the private constant rule
@@ -39,4 +48,4 @@ ok   the untyped parameter rule
 ok   the shared list rule
 ok   no lint violations
 ok   every method and attribute has an inline RBS signature
-lint: 41 passed, 0 failed
+lint: 50 passed, 0 failed

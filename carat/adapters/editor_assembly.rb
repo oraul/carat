@@ -151,6 +151,9 @@ require_relative "../use_cases/docs/show_hover"
 require_relative "../use_cases/docs/follow_hover"
 require_relative "../use_cases/docs/pin_hover"
 require_relative "../use_cases/files/resolve_inside"
+require_relative "../use_cases/files/make_path"
+require_relative "../use_cases/files/rename_path"
+require_relative "../use_cases/files/delete_path"
 require_relative "../use_cases/definitions/request_definition"
 require_relative "../use_cases/definitions/open_definition_float"
 require_relative "../use_cases/definitions/visit_target"
@@ -199,6 +202,14 @@ require_relative "log_rebuild"
 require_relative "frame_presenter"
 require_relative "screen_presenter"
 require_relative "wiring_ledger"
+require_relative "../ports/message_queue_port"
+require_relative "completion_client"
+require_relative "definition_client"
+require_relative "hover_client"
+require_relative "json_rpc_language_gateway"
+require_relative "language_session"
+require_relative "signature_client"
+require_relative "symbol_client"
 
 module Carat
   module Adapters
@@ -251,6 +262,7 @@ module Carat
       attr_reader :notices #: Domain::Notices
       attr_reader :arrange_view #: UseCases::ArrangeView
       attr_reader :highlight_view #: UseCases::HighlightView
+      attr_reader :row_count #: UseCases::HighlightView::RowCount
       attr_reader :format_docs #: UseCases::FormatDocs
       attr_reader :actions #: UseCases::ActionTable
       attr_reader :commands #: UseCases::ExTable
@@ -305,11 +317,27 @@ module Carat
       attr_reader :switch_buffer #: UseCases::SwitchBuffer
       attr_reader :delete_buffer #: UseCases::DeleteBuffer
       attr_reader :plugins #: UseCases::PluginHost
+      attr_reader :make_path #: UseCases::MakePath
+      attr_reader :rename_path #: UseCases::RenamePath
+      attr_reader :delete_path #: UseCases::DeletePath
+      attr_reader :registry #: UseCases::PluginRegistry
+      attr_reader :events #: UseCases::PluginEvents
+      attr_reader :buffer_requests #: UseCases::BufferRequests
+      attr_reader :window_requests #: UseCases::WindowRequests
+      attr_reader :file_requests #: UseCases::FileRequests
+      attr_reader :ui_requests #: UseCases::UiRequests
+      attr_reader :task_requests #: UseCases::TaskRequests
+      attr_reader :git_requests #: UseCases::GitRequests
+      attr_reader :container_requests #: UseCases::ContainerRequests
+      attr_reader :syntax #: UseCases::PluginSyntax
       attr_reader :enter_command_line #: UseCases::EnterCommandLine
       attr_reader :edit_command_line #: UseCases::EditCommandLine
       attr_reader :cancel_command_line #: UseCases::CancelCommandLine
+      attr_reader :erase_command_line #: UseCases::EraseCommandLine
+      attr_reader :delete_command_line_text #: UseCases::DeleteCommandLineText
       attr_reader :execute_command_line #: UseCases::ExecuteCommandLine
       attr_reader :dispatcher #: UseCases::Dispatcher
+      attr_reader :paste_text #: UseCases::PasteText
       attr_reader :handle_key #: UseCases::HandleKey
       attr_reader :controller #: InputController
       attr_reader :frame_presenter #: FramePresenter
@@ -323,6 +351,11 @@ module Carat
       attr_reader :completions #: Ports::CompletionPort
       attr_reader :completion_menu #: Domain::CompletionMenu
       attr_reader :show_completion #: UseCases::ShowCompletion
+      attr_reader :close_completion #: UseCases::CloseCompletion
+      attr_reader :select_completion #: UseCases::SelectCompletion
+      attr_reader :accept_completion #: UseCases::AcceptCompletion
+      attr_reader :open_popup #: UseCases::OpenCompletionPopup
+      attr_reader :show_docs #: UseCases::ShowCompletionDocs
       attr_reader :complete_word #: UseCases::CompleteWord
       attr_reader :hover #: Domain::HoverRequest
       attr_reader :symbols #: Domain::SymbolRequest
@@ -367,7 +400,7 @@ module Carat
       attr_reader :follow_palette #: UseCases::FollowPalette
       attr_reader :wiring #: WiringLedger
 
-      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, plugin_list: Array[untyped]) -> void
+      #: (terminal: Ports::TerminalPort, clock: Ports::ClockPort, files: Ports::FilePort, config: Ports::ConfigPort, processes: Ports::ProcessPort, messages: Ports::MessageQueuePort, completions: Ports::CompletionPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, plugin_list: Array[untyped]) -> void # the plugin list is the generated registry's
       def initialize(terminal:, clock:, files:, config:, processes:, messages:, completions:, tasks:, containers:, plugin_list:)
         @wiring = WiringLedger.new
         @terminal = terminal
@@ -413,42 +446,99 @@ module Carat
         @language_session = LanguageSession.new(processes: processes, files: files, clock: clock, completion: completions.shared_request, hover: @hover, definition: @definition, signature: @signature, symbols: @symbols)
         @services = JsonRpcLanguageGateway.new(processes: processes, messages: messages, files: files, buffers: @buffers, config: value, slots: @status_slots, clock: clock, notices: @notices, session: @language_session, completions: CompletionClient.new(session: @language_session), hovers: HoverClient.new(session: @language_session), definitions: DefinitionClient.new(session: @language_session), signatures: SignatureClient.new(session: @language_session), outlines: SymbolClient.new(session: @language_session))
         @arrange_view = UseCases::ArrangeView.new(cache: @cache, buffers: @buffers)
+        @wiring.record("arrange_view", "cache", @cache)
+        @wiring.record("arrange_view", "buffers", @buffers)
         @actions = UseCases::ActionTable.new
         @commands = UseCases::ExTable.new
         @runner = UseCases::ExecuteEx.new(commands: @commands, last_search: @last_search, last_substitute: @last_substitute)
         @config_errors = []
 
         @move = UseCases::Move.new(last_find: @last_find)
+        @wiring.record("move", "last_find", @last_find)
         @find_match = UseCases::FindMatch.new(last_search: @last_search, registers: @registers, search_history: @search_history, last_substitute: @last_substitute)
-        @jump_to_match = UseCases::JumpToMatch.new(find_match: @find_match)
+        @wiring.record("find_match", "last_search", @last_search)
+        @wiring.record("find_match", "registers", @registers)
+        @wiring.record("find_match", "search_history", @search_history)
+        @wiring.record("find_match", "last_substitute", @last_substitute)
+        @jump_to_match = UseCases::JumpToMatch.new(find_match: @find_match, last_search: @last_search)
+        @wiring.record("jump_to_match", "find_match", @find_match)
+        @wiring.record("jump_to_match", "last_search", @last_search)
         @open_search_prompt = UseCases::OpenSearchPrompt.new(search_prompt: @search_prompt, search_history: @search_history)
+        @wiring.record("open_search_prompt", "search_prompt", @search_prompt)
+        @wiring.record("open_search_prompt", "search_history", @search_history)
         @preview_search = UseCases::PreviewSearch.new(search_prompt: @search_prompt, last_search: @last_search, last_substitute: @last_substitute)
+        @wiring.record("preview_search", "search_prompt", @search_prompt)
+        @wiring.record("preview_search", "last_search", @last_search)
+        @wiring.record("preview_search", "last_substitute", @last_substitute)
         @substitute_lines = UseCases::SubstituteLines.new(last_substitute: @last_substitute, last_search: @last_search, registers: @registers, search_history: @search_history)
+        @wiring.record("substitute_lines", "last_substitute", @last_substitute)
+        @wiring.record("substitute_lines", "last_search", @last_search)
+        @wiring.record("substitute_lines", "registers", @registers)
+        @wiring.record("substitute_lines", "search_history", @search_history)
         @global_command = UseCases::GlobalCommand.new(runner: @runner, last_search: @last_search, last_substitute: @last_substitute, registers: @registers, search_history: @search_history)
+        @wiring.record("global_command", "runner", @runner)
+        @wiring.record("global_command", "last_search", @last_search)
+        @wiring.record("global_command", "last_substitute", @last_substitute)
+        @wiring.record("global_command", "registers", @registers)
+        @wiring.record("global_command", "search_history", @search_history)
         @delete_lines = UseCases::DeleteLines.new(registers: @registers)
+        @wiring.record("delete_lines", "registers", @registers)
         @recall_history = UseCases::RecallHistory.new(search_prompt: @search_prompt, command_history: @command_history, search_history: @search_history, plugin_ui: @plugin_ui, preview_search: @preview_search)
+        @wiring.record("recall_history", "search_prompt", @search_prompt)
+        @wiring.record("recall_history", "command_history", @command_history)
+        @wiring.record("recall_history", "search_history", @search_history)
+        @wiring.record("recall_history", "plugin_ui", @plugin_ui)
+        @wiring.record("recall_history", "preview_search", @preview_search)
         @operate = UseCases::Operate.new(registers: @registers, last_find: @last_find, find_match: @find_match)
+        @wiring.record("operate", "registers", @registers)
+        @wiring.record("operate", "last_find", @last_find)
+        @wiring.record("operate", "find_match", @find_match)
         @put_register = UseCases::PutRegister.new(registers: @registers)
+        @wiring.record("put_register", "registers", @registers)
         @insert_text = UseCases::InsertText.new(last_change: @last_change)
+        @wiring.record("insert_text", "last_change", @last_change)
         @break_line = UseCases::BreakLine.new(last_change: @last_change)
+        @wiring.record("break_line", "last_change", @last_change)
         @erase_character = UseCases::EraseCharacter.new(last_change: @last_change)
+        @wiring.record("erase_character", "last_change", @last_change)
         @insert_tab = UseCases::InsertTab.new(last_change: @last_change)
+        @wiring.record("insert_tab", "last_change", @last_change)
         @leave_insert = UseCases::LeaveInsert.new(last_change: @last_change, registers: @registers)
+        @wiring.record("leave_insert", "last_change", @last_change)
+        @wiring.record("leave_insert", "registers", @registers)
         @walk_history = UseCases::WalkHistory.new(clock: clock)
+        @wiring.record("walk_history", "clock", clock)
         @undo_step = UseCases::UndoStep.new(walk_history: @walk_history)
+        @wiring.record("undo_step", "walk_history", @walk_history)
         @redo_step = UseCases::RedoStep.new(walk_history: @walk_history)
+        @wiring.record("redo_step", "walk_history", @walk_history)
         @undo_to_state = UseCases::UndoToState.new(walk_history: @walk_history)
+        @wiring.record("undo_to_state", "walk_history", @walk_history)
         @travel_history = UseCases::TravelHistory.new(walk_history: @walk_history)
+        @wiring.record("travel_history", "walk_history", @walk_history)
         @list_undo = UseCases::ListUndo.new(clock: clock)
+        @wiring.record("list_undo", "clock", clock)
         @repeat_last = UseCases::RepeatLast.new(last_change: @last_change, actions: @actions, insert_text: @insert_text, leave_insert: @leave_insert)
+        @wiring.record("repeat_last", "last_change", @last_change)
+        @wiring.record("repeat_last", "actions", @actions)
+        @wiring.record("repeat_last", "insert_text", @insert_text)
+        @wiring.record("repeat_last", "leave_insert", @leave_insert)
         @delete_selection = UseCases::DeleteSelection.new(registers: @registers)
+        @wiring.record("delete_selection", "registers", @registers)
         @yank_selection = UseCases::YankSelection.new(registers: @registers)
+        @wiring.record("yank_selection", "registers", @registers)
         @change_selection = UseCases::ChangeSelection.new(registers: @registers)
+        @wiring.record("change_selection", "registers", @registers)
         @replace_selection = UseCases::ReplaceSelection.new(registers: @registers)
         @put_over_selection = UseCases::PutOverSelection.new(registers: @registers, replace_selection: @replace_selection)
+        @wiring.record("put_over_selection", "registers", @registers)
         @recase_selection = UseCases::RecaseSelection.new
         @probe_path = UseCases::ProbePath.new(files: files)
+        @wiring.record("probe_path", "files", files)
         @open_file = UseCases::OpenFile.new(files: files, buffers: @buffers, probe_path: @probe_path)
+        @wiring.record("open_file", "files", files)
+        @wiring.record("open_file", "buffers", @buffers)
+        @wiring.record("open_file", "probe_path", @probe_path)
         @close_window = UseCases::CloseWindow.new(buffers: @buffers, tabs: @tabs)
         @wiring.record("close_window", "buffers", @buffers)
         @wiring.record("close_window", "tabs", @tabs)
@@ -469,15 +559,34 @@ module Carat
         @close_float = UseCases::CloseFloat.new(tabs: @tabs)
         @wiring.record("close_float", "tabs", @tabs)
         @completion_menu = Domain::CompletionMenu.new
-        close_completion = UseCases::CloseCompletion.new(menu: @completion_menu, close_float: @close_float)
+        @close_completion = UseCases::CloseCompletion.new(menu: @completion_menu, close_float: @close_float)
+        @wiring.record("close_completion", "menu", @completion_menu)
+        @wiring.record("close_completion", "close_float", @close_float)
         @request_hover = UseCases::RequestHover.new(hover: @hover)
+        @wiring.record("request_hover", "hover", @hover)
         @follow_hover = UseCases::FollowHover.new(hover: @hover, close_float: @close_float)
+        @wiring.record("follow_hover", "hover", @hover)
+        @wiring.record("follow_hover", "close_float", @close_float)
         @pin_hover = UseCases::PinHover.new(hover: @hover, split_window: @split_window, buffers: @buffers, close_float: @close_float)
+        @wiring.record("pin_hover", "hover", @hover)
+        @wiring.record("pin_hover", "split_window", @split_window)
+        @wiring.record("pin_hover", "buffers", @buffers)
+        @wiring.record("pin_hover", "close_float", @close_float)
         @request_signature = UseCases::RequestSignature.new(signature: @signature)
+        @wiring.record("request_signature", "signature", @signature)
         @show_signature = UseCases::ShowSignature.new(signature: @signature, open_float: @open_float, close_float: @close_float)
+        @wiring.record("show_signature", "signature", @signature)
+        @wiring.record("show_signature", "open_float", @open_float)
+        @wiring.record("show_signature", "close_float", @close_float)
         @follow_signature = UseCases::FollowSignature.new(signature: @signature, close_float: @close_float)
-        select_completion = UseCases::SelectCompletion.new(menu: @completion_menu)
-        accept_completion = UseCases::AcceptCompletion.new(menu: @completion_menu, last_change: @last_change, close_completion: close_completion)
+        @wiring.record("follow_signature", "signature", @signature)
+        @wiring.record("follow_signature", "close_float", @close_float)
+        @select_completion = UseCases::SelectCompletion.new(menu: @completion_menu)
+        @wiring.record("select_completion", "menu", @completion_menu)
+        @accept_completion = UseCases::AcceptCompletion.new(menu: @completion_menu, last_change: @last_change, close_completion: @close_completion)
+        @wiring.record("accept_completion", "menu", @completion_menu)
+        @wiring.record("accept_completion", "last_change", @last_change)
+        @wiring.record("accept_completion", "close_completion", @close_completion)
         @open_tab = UseCases::OpenTab.new(open_file: @open_file, buffers: @buffers, tabs: @tabs)
         @wiring.record("open_tab", "open_file", @open_file)
         @wiring.record("open_tab", "buffers", @buffers)
@@ -491,51 +600,227 @@ module Carat
         @switch_tab = UseCases::SwitchTab.new(tabs: @tabs)
         @wiring.record("switch_tab", "tabs", @tabs)
         @list_buffers = UseCases::ListBuffers.new(buffers: @buffers, tabs: @tabs)
+        @wiring.record("list_buffers", "buffers", @buffers)
+        @wiring.record("list_buffers", "tabs", @tabs)
         @switch_buffer = UseCases::SwitchBuffer.new(buffers: @buffers)
+        @wiring.record("switch_buffer", "buffers", @buffers)
         @delete_buffer = UseCases::DeleteBuffer.new(buffers: @buffers, tabs: @tabs)
+        @wiring.record("delete_buffer", "buffers", @buffers)
+        @wiring.record("delete_buffer", "tabs", @tabs)
         @quit = UseCases::Quit.new(buffers: @buffers, tabs: @tabs)
+        @wiring.record("quit", "buffers", @buffers)
+        @wiring.record("quit", "tabs", @tabs)
         @quit_all = UseCases::QuitAll.new(buffers: @buffers)
+        @wiring.record("quit_all", "buffers", @buffers)
         focus_window = UseCases::FocusWindow.new
         scroll_window = UseCases::ScrollWindow.new
+        @resolve_inside = UseCases::ResolveInside.new(files: files)
+        @wiring.record("resolve_inside", "files", files)
+        @make_path = UseCases::MakePath.new(files: files, probe_path: @probe_path, resolve_inside: @resolve_inside)
+        @wiring.record("make_path", "files", files)
+        @wiring.record("make_path", "probe_path", @probe_path)
+        @wiring.record("make_path", "resolve_inside", @resolve_inside)
+        @rename_path = UseCases::RenamePath.new(files: files, buffers: @buffers, probe_path: @probe_path, resolve_inside: @resolve_inside)
+        @wiring.record("rename_path", "files", files)
+        @wiring.record("rename_path", "buffers", @buffers)
+        @wiring.record("rename_path", "probe_path", @probe_path)
+        @wiring.record("rename_path", "resolve_inside", @resolve_inside)
+        @delete_path = UseCases::DeletePath.new(files: files, buffers: @buffers, probe_path: @probe_path, resolve_inside: @resolve_inside)
+        @wiring.record("delete_path", "files", files)
+        @wiring.record("delete_path", "buffers", @buffers)
+        @wiring.record("delete_path", "probe_path", @probe_path)
+        @wiring.record("delete_path", "resolve_inside", @resolve_inside)
+        running = UseCases::PluginTasks.new(port: tasks)
+        @registry = UseCases::PluginRegistry.new(state: @state, buffers: @buffers, tabs: @tabs, plugin_ui: @plugin_ui, keymap: @keymap, leader: leader, running: running)
+        @wiring.record("registry", "state", @state)
+        @wiring.record("registry", "buffers", @buffers)
+        @wiring.record("registry", "tabs", @tabs)
+        @wiring.record("registry", "plugin_ui", @plugin_ui)
+        @wiring.record("registry", "keymap", @keymap)
+        router = UseCases::PluginRouter.new(state: @state, registry: @registry, plugin_ui: @plugin_ui)
+        @events = UseCases::PluginEvents.new(state: @state, buffers: @buffers, tabs: @tabs, registry: @registry)
+        @wiring.record("events", "state", @state)
+        @wiring.record("events", "buffers", @buffers)
+        @wiring.record("events", "tabs", @tabs)
+        @wiring.record("events", "registry", @registry)
+        @buffer_requests = UseCases::BufferRequests.new(state: @state, buffers: @buffers, registry: @registry, files: files)
+        @wiring.record("buffer_requests", "state", @state)
+        @wiring.record("buffer_requests", "buffers", @buffers)
+        @wiring.record("buffer_requests", "registry", @registry)
+        @wiring.record("buffer_requests", "files", files)
+        @window_requests = UseCases::WindowRequests.new(state: @state, buffers: @buffers, tabs: @tabs, registry: @registry, open_file: @open_file, split_window: @split_window, open_tab: @open_tab, open_side_window: @open_side_window, open_float: @open_float, close_float: @close_float, files: files)
+        @wiring.record("window_requests", "state", @state)
+        @wiring.record("window_requests", "buffers", @buffers)
+        @wiring.record("window_requests", "tabs", @tabs)
+        @wiring.record("window_requests", "registry", @registry)
+        @wiring.record("window_requests", "open_file", @open_file)
+        @wiring.record("window_requests", "split_window", @split_window)
+        @wiring.record("window_requests", "open_tab", @open_tab)
+        @wiring.record("window_requests", "open_side_window", @open_side_window)
+        @wiring.record("window_requests", "open_float", @open_float)
+        @wiring.record("window_requests", "close_float", @close_float)
+        @wiring.record("window_requests", "files", files)
+        @file_requests = UseCases::FileRequests.new(files: files, processes: processes, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, list_tree: UseCases::ListTree.new(files: files))
+        @wiring.record("file_requests", "files", files)
+        @wiring.record("file_requests", "processes", processes)
+        @wiring.record("file_requests", "probe_path", @probe_path)
+        @wiring.record("file_requests", "make_path", @make_path)
+        @wiring.record("file_requests", "rename_path", @rename_path)
+        @wiring.record("file_requests", "delete_path", @delete_path)
+        @ui_requests = UseCases::UiRequests.new(state: @state, registry: @registry, files: files, plugin_ui: @plugin_ui, input: @input, runner: @runner)
+        @wiring.record("ui_requests", "state", @state)
+        @wiring.record("ui_requests", "registry", @registry)
+        @wiring.record("ui_requests", "files", files)
+        @wiring.record("ui_requests", "plugin_ui", @plugin_ui)
+        @wiring.record("ui_requests", "input", @input)
+        @wiring.record("ui_requests", "runner", @runner)
+        @task_requests = UseCases::TaskRequests.new(router: router, running: running, tasks: tasks, events: @events, programs: @file_requests, processes: processes)
+        @wiring.record("task_requests", "tasks", tasks)
+        @wiring.record("task_requests", "events", @events)
+        @wiring.record("task_requests", "programs", @file_requests)
+        @wiring.record("task_requests", "processes", processes)
+        @git_requests = UseCases::GitRequests.new(state: @state, router: router, events: @events, buffers: @buffers, tasks: tasks, processes: processes, files: files, programs: @file_requests)
+        @wiring.record("git_requests", "state", @state)
+        @wiring.record("git_requests", "events", @events)
+        @wiring.record("git_requests", "buffers", @buffers)
+        @wiring.record("git_requests", "tasks", tasks)
+        @wiring.record("git_requests", "processes", processes)
+        @wiring.record("git_requests", "files", files)
+        @wiring.record("git_requests", "programs", @file_requests)
         @logs_keymap = Domain::Keymap.new
-        @plugins = UseCases::PluginHost.new(state: @state, buffers: @buffers, tabs: @tabs, input: @input, plugin_ui: @plugin_ui, files: files, processes: processes, tasks: tasks, containers: containers, open_file: @open_file, probe_path: @probe_path, split_window: @split_window, open_side_window: @open_side_window, open_float: @open_float, close_float: @close_float, open_tab: @open_tab, keymap: @keymap, logs_keymap: @logs_keymap, leader: leader, runner: @runner)
+        @container_requests = UseCases::ContainerRequests.new(router: router, events: @events, tasks: tasks, containers: containers, windows: @window_requests, buffers: @buffers, logs_keymap: @logs_keymap)
+        @wiring.record("container_requests", "events", @events)
+        @wiring.record("container_requests", "tasks", tasks)
+        @wiring.record("container_requests", "containers", containers)
+        @wiring.record("container_requests", "windows", @window_requests)
+        @wiring.record("container_requests", "buffers", @buffers)
+        @wiring.record("container_requests", "logs_keymap", @logs_keymap)
+        @registry.hold_work(@container_requests)
+        @syntax = UseCases::PluginSyntax.new(registry: @registry)
+        @wiring.record("syntax", "registry", @registry)
+        @plugins = UseCases::PluginHost.new(plugin_ui: @plugin_ui, files: files, registry: @registry, router: router, events: @events, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests)
+        @wiring.record("plugins", "plugin_ui", @plugin_ui)
+        @wiring.record("plugins", "files", files)
+        @wiring.record("plugins", "registry", @registry)
+        @wiring.record("plugins", "events", @events)
+        @wiring.record("plugins", "buffer_requests", @buffer_requests)
+        @wiring.record("plugins", "window_requests", @window_requests)
+        @wiring.record("plugins", "file_requests", @file_requests)
+        @wiring.record("plugins", "ui_requests", @ui_requests)
+        @wiring.record("plugins", "task_requests", @task_requests)
+        @wiring.record("plugins", "git_requests", @git_requests)
+        @wiring.record("plugins", "container_requests", @container_requests)
         i = 0
         while i < plugin_list.length
           @plugins.register(plugin_list[i])
           i += 1
         end
         @save_file = UseCases::SaveFile.new(files: files, plugins: @plugins, services: @services)
+        @wiring.record("save_file", "files", files)
+        @wiring.record("save_file", "plugins", @plugins)
+        @wiring.record("save_file", "services", @services)
         @save_all = UseCases::SaveAll.new(save_file: @save_file, buffers: @buffers)
+        @wiring.record("save_all", "save_file", @save_file)
+        @wiring.record("save_all", "buffers", @buffers)
         @write_quit_all = UseCases::WriteQuitAll.new(save_all: @save_all, quit_all: @quit_all)
-        @highlight_view = UseCases::HighlightView.new(syntax: @plugins.syntax)
-        @format_docs = UseCases::FormatDocs.new(syntax: @plugins.syntax)
+        @wiring.record("write_quit_all", "save_all", @save_all)
+        @wiring.record("write_quit_all", "quit_all", @quit_all)
+        @row_count = UseCases::HighlightView::RowCount.new(tokenized: 0)
+        @highlight_view = UseCases::HighlightView.new(syntax: @syntax, row_count: @row_count)
+        @wiring.record("highlight_view", "syntax", @syntax)
+        @wiring.record("highlight_view", "row_count", @row_count)
+        @format_docs = UseCases::FormatDocs.new(syntax: @syntax)
+        @wiring.record("format_docs", "syntax", @syntax)
         @reading_keymap = Domain::Keymap.new
         @format_reading = UseCases::FormatReading.new(format_docs: @format_docs, terminal: terminal)
+        @wiring.record("format_reading", "format_docs", @format_docs)
+        @wiring.record("format_reading", "terminal", terminal)
         @toggle_reading = UseCases::ToggleReading.new(buffers: @buffers, format_reading: @format_reading, locked: Domain::Messages.reading_locked(leader), keymap: @reading_keymap)
+        @wiring.record("toggle_reading", "buffers", @buffers)
+        @wiring.record("toggle_reading", "format_reading", @format_reading)
+        @wiring.record("toggle_reading", "keymap", @reading_keymap)
         @reading_rebuild = ReadingRebuild.new(state: @state, tasks: tasks, format_reading: @format_reading)
         @log_rebuild = LogRebuild.new(state: @state, tasks: tasks)
         @edit_reading_source = UseCases::EditReadingSource.new(toggle_reading: @toggle_reading, last_change: @last_change)
-        show_docs = UseCases::ShowCompletionDocs.new(menu: @completion_menu, source: completions, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
-        open_popup = UseCases::OpenCompletionPopup.new(menu: @completion_menu, open_float: @open_float, close_float: @close_float, close_completion: close_completion)
-        @show_completion = UseCases::ShowCompletion.new(menu: @completion_menu, source: completions, open_popup: open_popup, close_completion: close_completion, show_docs: show_docs)
-        @complete_word = UseCases::CompleteWord.new(menu: @completion_menu, buffers: @buffers, open_popup: open_popup, close_completion: close_completion)
+        @wiring.record("edit_reading_source", "toggle_reading", @toggle_reading)
+        @wiring.record("edit_reading_source", "last_change", @last_change)
+        @show_docs = UseCases::ShowCompletionDocs.new(menu: @completion_menu, source: completions, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
+        @wiring.record("show_docs", "menu", @completion_menu)
+        @wiring.record("show_docs", "source", completions)
+        @wiring.record("show_docs", "open_float", @open_float)
+        @wiring.record("show_docs", "close_float", @close_float)
+        @wiring.record("show_docs", "format_docs", @format_docs)
+        @open_popup = UseCases::OpenCompletionPopup.new(menu: @completion_menu, open_float: @open_float, close_float: @close_float, close_completion: @close_completion)
+        @wiring.record("open_popup", "menu", @completion_menu)
+        @wiring.record("open_popup", "open_float", @open_float)
+        @wiring.record("open_popup", "close_float", @close_float)
+        @wiring.record("open_popup", "close_completion", @close_completion)
+        @show_completion = UseCases::ShowCompletion.new(menu: @completion_menu, source: completions, open_popup: @open_popup, close_completion: @close_completion, show_docs: @show_docs)
+        @wiring.record("show_completion", "menu", @completion_menu)
+        @wiring.record("show_completion", "source", completions)
+        @wiring.record("show_completion", "open_popup", @open_popup)
+        @wiring.record("show_completion", "close_completion", @close_completion)
+        @wiring.record("show_completion", "show_docs", @show_docs)
+        @complete_word = UseCases::CompleteWord.new(menu: @completion_menu, buffers: @buffers, open_popup: @open_popup, close_completion: @close_completion)
+        @wiring.record("complete_word", "menu", @completion_menu)
+        @wiring.record("complete_word", "buffers", @buffers)
+        @wiring.record("complete_word", "open_popup", @open_popup)
+        @wiring.record("complete_word", "close_completion", @close_completion)
         @show_hover = UseCases::ShowHover.new(hover: @hover, open_float: @open_float, close_float: @close_float, format_docs: @format_docs)
-        @resolve_inside = UseCases::ResolveInside.new(files: files)
+        @wiring.record("show_hover", "hover", @hover)
+        @wiring.record("show_hover", "open_float", @open_float)
+        @wiring.record("show_hover", "close_float", @close_float)
+        @wiring.record("show_hover", "format_docs", @format_docs)
         @request_definition = UseCases::RequestDefinition.new(definition: @definition)
+        @wiring.record("request_definition", "definition", @definition)
         @open_definition_float = UseCases::OpenDefinitionFloat.new(open_float: @open_float)
+        @wiring.record("open_definition_float", "open_float", @open_float)
         @visit_target = UseCases::VisitTarget.new(definition: @definition, buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, open_definition_float: @open_definition_float)
+        @wiring.record("visit_target", "definition", @definition)
+        @wiring.record("visit_target", "buffers", @buffers)
+        @wiring.record("visit_target", "files", files)
+        @wiring.record("visit_target", "probe_path", @probe_path)
+        @wiring.record("visit_target", "open_file", @open_file)
+        @wiring.record("visit_target", "resolve_inside", @resolve_inside)
+        @wiring.record("visit_target", "open_definition_float", @open_definition_float)
         @pick_keymap = Domain::Keymap.new
         @show_definition = UseCases::ShowDefinition.new(definition: @definition, files: files, close_float: @close_float, visit_target: @visit_target, open_definition_float: @open_definition_float, pick_keymap: @pick_keymap)
+        @wiring.record("show_definition", "definition", @definition)
+        @wiring.record("show_definition", "files", files)
+        @wiring.record("show_definition", "close_float", @close_float)
+        @wiring.record("show_definition", "visit_target", @visit_target)
+        @wiring.record("show_definition", "open_definition_float", @open_definition_float)
+        @wiring.record("show_definition", "pick_keymap", @pick_keymap)
         @land_on_heading = UseCases::LandOnHeading.new
         @choose_definition = UseCases::ChooseDefinition.new(definition: @definition, close_float: @close_float, visit_target: @visit_target, land_on_heading: @land_on_heading)
+        @wiring.record("choose_definition", "definition", @definition)
+        @wiring.record("choose_definition", "close_float", @close_float)
+        @wiring.record("choose_definition", "visit_target", @visit_target)
+        @wiring.record("choose_definition", "land_on_heading", @land_on_heading)
         @jump_heading = UseCases::JumpHeading.new(land_on_heading: @land_on_heading)
+        @wiring.record("jump_heading", "land_on_heading", @land_on_heading)
         @show_outline = UseCases::ShowOutline.new(definition: @definition, close_float: @close_float, open_definition_float: @open_definition_float, pick_keymap: @pick_keymap)
+        @wiring.record("show_outline", "definition", @definition)
+        @wiring.record("show_outline", "close_float", @close_float)
+        @wiring.record("show_outline", "open_definition_float", @open_definition_float)
+        @wiring.record("show_outline", "pick_keymap", @pick_keymap)
         @step_link = UseCases::StepLink.new
         @follow_link = UseCases::FollowLink.new(buffers: @buffers, files: files, probe_path: @probe_path, open_file: @open_file, resolve_inside: @resolve_inside, toggle_reading: @toggle_reading, land_on_heading: @land_on_heading)
+        @wiring.record("follow_link", "buffers", @buffers)
+        @wiring.record("follow_link", "files", files)
+        @wiring.record("follow_link", "probe_path", @probe_path)
+        @wiring.record("follow_link", "open_file", @open_file)
+        @wiring.record("follow_link", "resolve_inside", @resolve_inside)
+        @wiring.record("follow_link", "toggle_reading", @toggle_reading)
+        @wiring.record("follow_link", "land_on_heading", @land_on_heading)
         @follow_definition = UseCases::FollowDefinition.new(definition: @definition, close_float: @close_float)
+        @wiring.record("follow_definition", "definition", @definition)
+        @wiring.record("follow_definition", "close_float", @close_float)
         @walk_jumps = UseCases::WalkJumps.new(buffers: @buffers)
+        @wiring.record("walk_jumps", "buffers", @buffers)
 
         @edit_command_line = UseCases::EditCommandLine.new(preview_search: @preview_search)
+        @wiring.record("edit_command_line", "preview_search", @preview_search)
         @hide_key_hints = UseCases::HideKeyHints.new(hints: @key_hints, close_float: @close_float)
         @wiring.record("hide_key_hints", "hints", @key_hints)
         @wiring.record("hide_key_hints", "close_float", @close_float)
@@ -544,38 +829,109 @@ module Carat
         @wiring.record("follow_palette", "open_float", @open_float)
         @wiring.record("follow_palette", "close_float", @close_float)
         @close_cmdline_menu = UseCases::CloseCmdlineMenu.new(menu: @cmdline_menu, close_float: @close_float)
+        @wiring.record("close_cmdline_menu", "menu", @cmdline_menu)
+        @wiring.record("close_cmdline_menu", "close_float", @close_float)
         @dispatcher = UseCases::Dispatcher.new(actions: @actions, last_change: @last_change, clock: clock, feed: @buffers.feed)
-        @handle_key = UseCases::HandleKey.new(keymap: @keymap, input: @input, actions: @actions, dispatcher: @dispatcher, insert_text: @insert_text, command_line: @edit_command_line, completion: @completion_menu, show_completion: @show_completion, plugins: @plugins, arrange_view: @arrange_view, search_prompt: @search_prompt, open_search_prompt: @open_search_prompt, follow_hover: @follow_hover, hover: @hover, definition: @definition, follow_definition: @follow_definition, request_signature: @request_signature, follow_signature: @follow_signature, signature: @signature, hide_key_hints: @hide_key_hints, palette: @palette, follow_palette: @follow_palette, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu, plugin_ui: @plugin_ui, paste_text: UseCases::PasteText.new(replace_selection: @replace_selection, clock: clock, feed: @buffers.feed))
+        @wiring.record("dispatcher", "actions", @actions)
+        @wiring.record("dispatcher", "last_change", @last_change)
+        @wiring.record("dispatcher", "clock", clock)
+        @wiring.record("dispatcher", "feed", @buffers.feed)
+        @paste_text = UseCases::PasteText.new(replace_selection: @replace_selection, clock: clock, feed: @buffers.feed)
+        @wiring.record("paste_text", "clock", clock)
+        @wiring.record("paste_text", "feed", @buffers.feed)
+        @handle_key = UseCases::HandleKey.new(keymap: @keymap, input: @input, actions: @actions, dispatcher: @dispatcher, insert_text: @insert_text, command_line: @edit_command_line, completion: @completion_menu, show_completion: @show_completion, close_completion: @close_completion, plugins: @plugins, arrange_view: @arrange_view, search_prompt: @search_prompt, open_search_prompt: @open_search_prompt, follow_hover: @follow_hover, hover: @hover, definition: @definition, follow_definition: @follow_definition, request_signature: @request_signature, follow_signature: @follow_signature, signature: @signature, hide_key_hints: @hide_key_hints, palette: @palette, follow_palette: @follow_palette, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu, plugin_ui: @plugin_ui, paste_text: @paste_text)
+        @wiring.record("handle_key", "keymap", @keymap)
+        @wiring.record("handle_key", "input", @input)
+        @wiring.record("handle_key", "actions", @actions)
+        @wiring.record("handle_key", "dispatcher", @dispatcher)
+        @wiring.record("handle_key", "insert_text", @insert_text)
+        @wiring.record("handle_key", "command_line", @edit_command_line)
+        @wiring.record("handle_key", "completion", @completion_menu)
+        @wiring.record("handle_key", "show_completion", @show_completion)
+        @wiring.record("handle_key", "close_completion", @close_completion)
+        @wiring.record("handle_key", "plugins", @plugins)
+        @wiring.record("handle_key", "arrange_view", @arrange_view)
+        @wiring.record("handle_key", "search_prompt", @search_prompt)
+        @wiring.record("handle_key", "open_search_prompt", @open_search_prompt)
+        @wiring.record("handle_key", "follow_hover", @follow_hover)
+        @wiring.record("handle_key", "hover", @hover)
+        @wiring.record("handle_key", "definition", @definition)
+        @wiring.record("handle_key", "follow_definition", @follow_definition)
+        @wiring.record("handle_key", "request_signature", @request_signature)
+        @wiring.record("handle_key", "follow_signature", @follow_signature)
+        @wiring.record("handle_key", "signature", @signature)
+        @wiring.record("handle_key", "hide_key_hints", @hide_key_hints)
+        @wiring.record("handle_key", "palette", @palette)
+        @wiring.record("handle_key", "follow_palette", @follow_palette)
+        @wiring.record("handle_key", "cmdline_menu", @cmdline_menu)
+        @wiring.record("handle_key", "close_cmdline_menu", @close_cmdline_menu)
+        @wiring.record("handle_key", "plugin_ui", @plugin_ui)
+        @wiring.record("handle_key", "paste_text", @paste_text)
 
         UseCases::FileCommandHandler.register(@commands, save_file: @save_file, save_all: @save_all, quit: @quit, quit_all: @quit_all, write_quit_all: @write_quit_all, open_file: @open_file, buffers: @buffers)
+        @wiring.record("file_command_handler", "write_quit_all", @write_quit_all)
         UseCases::WindowCommandHandler.register(@commands, split_window: @split_window, close_window: @close_window, close_other_windows: @close_other_windows)
         UseCases::TabCommandHandler.register(@commands, open_tab: @open_tab, close_tab: @close_tab, close_other_tabs: @close_other_tabs, switch_tab: @switch_tab)
         UseCases::BufferCommandHandler.register(@commands, list_buffers: @list_buffers, switch_buffer: @switch_buffer, delete_buffer: @delete_buffer)
         UseCases::HistoryCommandHandler.register(@commands, undo_step: @undo_step, redo_step: @redo_step, undo_to_state: @undo_to_state, travel_history: @travel_history, list_undo: @list_undo)
         UseCases::RegisterCommandHandler.register(@commands, registers: @registers)
+        @wiring.record("register_command_handler", "registers", @registers)
         UseCases::SyntaxCommandHandler.register(@commands)
         UseCases::SetCommandHandler.register(@commands, last_search: @last_search, last_substitute: @last_substitute, shipped: Domain::Options.shipped, feed: @buffers.feed)
+        @wiring.record("set_command_handler", "last_search", @last_search)
+        @wiring.record("set_command_handler", "last_substitute", @last_substitute)
+        @wiring.record("set_command_handler", "feed", @buffers.feed)
         UseCases::ColorschemeCommandHandler.register(@commands)
         UseCases::NohlsearchCommandHandler.register(@commands, last_search: @last_search)
+        @wiring.record("nohlsearch_command_handler", "last_search", @last_search)
         UseCases::SubstituteCommandHandler.register(@commands, substitute_lines: @substitute_lines)
+        @wiring.record("substitute_command_handler", "substitute_lines", @substitute_lines)
         UseCases::GlobalCommandHandler.register(@commands, global_command: @global_command)
+        @wiring.record("global_command_handler", "global_command", @global_command)
+        @wiring.record("vglobal_command_handler", "global_command", @global_command)
         UseCases::DeleteCommandHandler.register(@commands, delete_lines: @delete_lines)
+        @wiring.record("delete_command_handler", "delete_lines", @delete_lines)
         UseCases::LspStartCommandHandler.register(@commands, @services)
+        @wiring.record("lsp_start_command_handler", "services", @services)
         UseCases::LspRestartCommandHandler.register(@commands, @services)
-        UseCases::MessagesCommandHandler.register(@commands)
+        @wiring.record("lsp_restart_command_handler", "services", @services)
+        UseCases::MessagesCommandHandler.register(@commands, tasks, @notices)
+        @wiring.record("messages_command_handler", "tasks", tasks)
+        @wiring.record("messages_command_handler", "notices", @notices)
         UseCases::MoveCommandHandler.register(@commands)
         UseCases::CopyCommandHandler.register(@commands)
         UseCases::JoinCommandHandler.register(@commands)
         UseCases::ShiftCommandHandler.register(@commands)
-        UseCases::NormalCommandHandler.register(@commands, handle_key: @handle_key)
+        UseCases::NormalCommandHandler.register(@commands, handle_key: @handle_key, input: @input)
+        @wiring.record("normal_command_handler", "handle_key", @handle_key)
+        @wiring.record("normal_command_handler", "input", @input)
         UseCases::PrintCommandHandler.register(@commands)
         UseCases::PluginCommandHandler.register(@commands, plugins: @plugins)
+        @wiring.record("plugin_command_handler", "plugins", @plugins)
         @plugins.prepare_all(value)
 
         @enter_command_line = UseCases::EnterCommandLine.new(plugin_ui: @plugin_ui, search_prompt: @search_prompt, command_history: @command_history)
+        @wiring.record("enter_command_line", "plugin_ui", @plugin_ui)
+        @wiring.record("enter_command_line", "search_prompt", @search_prompt)
+        @wiring.record("enter_command_line", "command_history", @command_history)
         @cancel_command_line = UseCases::CancelCommandLine.new(plugins: @plugins, plugin_ui: @plugin_ui, search_prompt: @search_prompt, last_search: @last_search)
+        @wiring.record("cancel_command_line", "plugins", @plugins)
+        @wiring.record("cancel_command_line", "plugin_ui", @plugin_ui)
+        @wiring.record("cancel_command_line", "search_prompt", @search_prompt)
+        @wiring.record("cancel_command_line", "last_search", @last_search)
         @execute_command_line = UseCases::ExecuteCommandLine.new(runner: @runner, plugins: @plugins, plugin_ui: @plugin_ui, registers: @registers, search_prompt: @search_prompt, last_search: @last_search, command_history: @command_history, search_history: @search_history, palette: @palette)
-        erase_command_line = UseCases::EraseCommandLine.new(cancel_command_line: @cancel_command_line, preview_search: @preview_search)
+        @wiring.record("execute_command_line", "runner", @runner)
+        @wiring.record("execute_command_line", "plugins", @plugins)
+        @wiring.record("execute_command_line", "plugin_ui", @plugin_ui)
+        @wiring.record("execute_command_line", "registers", @registers)
+        @wiring.record("execute_command_line", "search_prompt", @search_prompt)
+        @wiring.record("execute_command_line", "last_search", @last_search)
+        @wiring.record("execute_command_line", "command_history", @command_history)
+        @wiring.record("execute_command_line", "search_history", @search_history)
+        @wiring.record("execute_command_line", "palette", @palette)
+        @erase_command_line = UseCases::EraseCommandLine.new(cancel_command_line: @cancel_command_line, preview_search: @preview_search)
+        @wiring.record("erase_command_line", "cancel_command_line", @cancel_command_line)
+        @wiring.record("erase_command_line", "preview_search", @preview_search)
         start_visual = UseCases::StartVisual.new
         reselect_visual = UseCases::ReselectVisual.new
         extend_visual = UseCases::ExtendVisual.new
@@ -585,13 +941,15 @@ module Carat
         UseCases::MotionHandler.register(@actions, move: @move)
         UseCases::SearchHandler.register(@actions, jump_to_match: @jump_to_match)
         UseCases::OperatorHandler.register(@actions, operate: @operate, delete_selection: @delete_selection, yank_selection: @yank_selection, change_selection: @change_selection, shift_selection: shift_selection, recase_selection: @recase_selection, comment_selection: comment_selection)
+        @wiring.record("operator_handler", "recase_selection", @recase_selection)
         UseCases::EditHandler.register(@actions, operate: @operate, replace_chars: UseCases::ReplaceChars.new, toggle_case: UseCases::ToggleCase.new, put_register: @put_register, join_lines: UseCases::JoinLines.new)
         UseCases::TextObjectHandler.register(@actions, extend_visual: extend_visual)
         UseCases::InsertModeHandler.register(@actions)
         UseCases::NormalModeHandler.register(@actions, leave_insert: @leave_insert, cancel_command_line: @cancel_command_line, cmdline_menu: @cmdline_menu, close_cmdline_menu: @close_cmdline_menu)
         UseCases::VisualModeHandler.register(@actions, start_visual: start_visual, reselect_visual: reselect_visual)
         UseCases::SelectionHandler.register(@actions, delete_selection: @delete_selection, yank_selection: @yank_selection, change_selection: @change_selection, join_selection: UseCases::JoinSelection.new, recase_selection: @recase_selection, insert_at_selection: UseCases::InsertAtSelection.new, put_over_selection: @put_over_selection, swap_visual_ends: swap_visual_ends)
-        UseCases::CommandLineHandler.register(@actions, enter_command_line: @enter_command_line, execute_command_line: @execute_command_line, erase_command_line: erase_command_line, recall_history: @recall_history)
+        @wiring.record("selection_handler", "recase_selection", @recase_selection)
+        UseCases::CommandLineHandler.register(@actions, enter_command_line: @enter_command_line, execute_command_line: @execute_command_line, erase_command_line: @erase_command_line, recall_history: @recall_history)
         UseCases::InsertTextHandler.register(@actions, break_line: @break_line, erase_character: @erase_character, insert_tab: @insert_tab)
         UseCases::MessageHandler.register(@actions)
         UseCases::HistoryHandler.register(@actions, undo_step: @undo_step, redo_step: @redo_step, restore_line: UseCases::RestoreLine.new, travel_history: @travel_history, repeat_last: @repeat_last)
@@ -600,9 +958,11 @@ module Carat
         UseCases::FloatHandler.register(@actions, close_float: @close_float)
         UseCases::ScrollHandler.register(@actions, scroll_window: scroll_window)
         UseCases::SubstituteHandler.register(@actions, substitute_lines: @substitute_lines)
+        @wiring.record("substitute_handler", "substitute_lines", @substitute_lines)
         UseCases::FileHandler.register(@actions, save_file: @save_file, quit_all: @quit_all, write_quit_all: @write_quit_all)
+        @wiring.record("file_handler", "write_quit_all", @write_quit_all)
         UseCases::BufferHandler.register(@actions, list_buffers: @list_buffers, switch_buffer: @switch_buffer, delete_buffer: @delete_buffer)
-        UseCases::CompletionHandler.register(@actions, select_completion: select_completion, accept_completion: accept_completion, close_completion: close_completion, complete_word: @complete_word)
+        UseCases::CompletionHandler.register(@actions, select_completion: @select_completion, accept_completion: @accept_completion, close_completion: @close_completion, complete_word: @complete_word)
         UseCases::DocsHandler.register(@actions, request_hover: @request_hover, pin_hover: @pin_hover, toggle_reading: @toggle_reading, edit_reading_source: @edit_reading_source)
         UseCases::ReadingNavHandler.register(@actions, jump_heading: @jump_heading, show_outline: @show_outline)
         UseCases::ReadingLinkHandler.register(@actions, step_link: @step_link, follow_link: @follow_link)
@@ -618,9 +978,19 @@ module Carat
         UseCases::PaletteHandler.register(@actions, open_palette: @open_palette, palette: @palette)
         UseCases::LayoutHandler.register(@actions, toggle_slot: @toggle_slot)
         UseCases::FoldHandler.register(@actions, operate: @operate, change_folds: UseCases::ChangeFolds.new)
-        delete_command_line_text = UseCases::DeleteCommandLineText.new(erase_command_line: erase_command_line, preview_search: @preview_search)
-        UseCases::CommandLineEditHandler.register(@actions, move_command_line_cursor: UseCases::MoveCommandLineCursor.new, delete_command_line_text: delete_command_line_text)
+        @delete_command_line_text = UseCases::DeleteCommandLineText.new(erase_command_line: @erase_command_line, preview_search: @preview_search)
+        @wiring.record("delete_command_line_text", "erase_command_line", @erase_command_line)
+        @wiring.record("delete_command_line_text", "preview_search", @preview_search)
+        UseCases::CommandLineEditHandler.register(@actions, move_command_line_cursor: UseCases::MoveCommandLineCursor.new, delete_command_line_text: @delete_command_line_text)
         @complete_command_line = UseCases::CompleteCommandLine.new(menu: @cmdline_menu, commands: @commands, files: files, palette: @palette, search_prompt: @search_prompt, plugin_ui: @plugin_ui, open_float: @open_float, close_float: @close_float)
+        @wiring.record("complete_command_line", "menu", @cmdline_menu)
+        @wiring.record("complete_command_line", "commands", @commands)
+        @wiring.record("complete_command_line", "files", files)
+        @wiring.record("complete_command_line", "palette", @palette)
+        @wiring.record("complete_command_line", "search_prompt", @search_prompt)
+        @wiring.record("complete_command_line", "plugin_ui", @plugin_ui)
+        @wiring.record("complete_command_line", "open_float", @open_float)
+        @wiring.record("complete_command_line", "close_float", @close_float)
         UseCases::CommandLineCompleteHandler.register(@actions, complete_command_line: @complete_command_line)
         @show_key_hints = UseCases::ShowKeyHints.new(keymap: @keymap, input: @input, actions: @actions, plugins: @plugins, hints: @key_hints, open_float: @open_float, hide_key_hints: @hide_key_hints)
         @wiring.record("show_key_hints", "keymap", @keymap)
@@ -632,6 +1002,7 @@ module Carat
         @wiring.record("show_key_hints", "hide_key_hints", @hide_key_hints)
         UseCases::HintsHandler.register(@actions, show_key_hints: @show_key_hints)
         UseCases::PluginActionHandler.register(@actions, plugins: @plugins)
+        @wiring.record("plugin_action_handler", "plugins", @plugins)
 
         known = known_actions
         @keymap.add_checked(value, known)
@@ -646,7 +1017,7 @@ module Carat
         end
 
         @start_screen = Domain::StartScreen.new
-        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.shared_request, show_hover: @show_hover, hover: @hover, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
+        @controller = InputController.new(terminal: terminal, clock: clock, decoder: KeyDecoder.new, handle_key: @handle_key, input: @input, start_screen: @start_screen, services: @services, show_completion: @show_completion, completion_request: completions.shared_request, show_hover: @show_hover, hover: @hover, definition: @definition, show_definition: @show_definition, show_signature: @show_signature, signature: @signature, show_key_hints: @show_key_hints, notices: @notices, plugins: @plugins, tasks: tasks, slots: @status_slots)
         @frame_presenter = FramePresenter.new(input: @input, plugin_ui: @plugin_ui, cache: @cache, last_search: @last_search, search_prompt: @search_prompt, palette: @palette, start_screen: @start_screen, status_bar: StatusBar.new(plugin_ui: @plugin_ui, slots: @status_slots), tab_bar: TabBar.new(buffers: @buffers), winbar: Winbar.new(symbols: @symbols), float_painter: FloatPainter.new(cache: @cache, notices: @notices))
         @screen_presenter = ScreenPresenter.new(terminal: terminal, theme: Domain::Themes.find(@state.options.theme, @state.options.background, terminal.background), colors: terminal.colors)
       end
@@ -690,10 +1061,11 @@ module Carat
         running = @tasks.running
         i = 0
         while i < running.length
-          @tasks.cancel(running[i].id)
+          @tasks.cancel(running[i].id.to_i)
           i += 1
         end
         save_recent_files
+        nil
       end
 
       # Renders the state at the given size and writes it to the terminal:
@@ -754,10 +1126,10 @@ module Carat
       # convenience.
       #: () -> void
       def save_recent_files
-        home = @files.home
+        home = @files.home.to_s
         path = Domain::RecentFilesText.location(home)
         text = Domain::RecentFilesText.render(@buffers.recent)
-        return if path.empty? || text.empty?
+        return nil if path.empty? || text.empty?
         temporary = "#{path}.tmp"
         begin
           make_state_directories(home)
@@ -767,6 +1139,7 @@ module Carat
         rescue StandardError
           remove_leftover(temporary)
         end
+        nil
       end
 
       # Removes what is at path, a symbolic link included, which stat sees
@@ -777,8 +1150,9 @@ module Carat
         begin
           @files.delete(path) if @files.stat(path).exists
         rescue StandardError
-          return
+          return nil
         end
+        nil
       end
 
       # Makes the directories of the state file below home that are not
@@ -794,6 +1168,7 @@ module Carat
           @files.mkdir_private(dir) unless @files.exist?(dir)
           i += 1
         end
+        nil
       end
 
       # The action names a binding may use: every name the action table

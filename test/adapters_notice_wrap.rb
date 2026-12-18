@@ -18,6 +18,7 @@ module AdaptersNoticeWrapTest
 
   # An editor of the size with a tab row on a.txt, the user's lines read,
   # and one error notice of the text.
+  #: (Integer, Integer, String, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, user, text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -30,6 +31,7 @@ module AdaptersNoticeWrapTest
   end
 
   # The words w<from> to w<to> of two digits, one blank between.
+  #: (Integer, Integer) -> String
   def self.words(from, to)
     out = +""
     n = from
@@ -43,19 +45,23 @@ module AdaptersNoticeWrapTest
 
   # The text cells of a frame row of a frame at left, width cells wide:
   # from left + 2, width - 4 cells.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.text(h, row, left, width)
     h.row(row)[left + 2, width - 4].to_s
   end
 
   # The cell's text as it reads, trailing blanks off.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.read(h, row, left, width)
     text(h, row, left, width).rstrip
   end
 
+  #: (String, Integer) -> String
   def self.letters(c, n)
     c * n
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_notice_wrap")
 

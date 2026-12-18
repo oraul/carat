@@ -94,6 +94,7 @@ module EditorGitPullBuffersTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_pull_buffers")
 
@@ -108,6 +109,8 @@ module EditorGitPullBuffersTest
     t.assert_equal(["git: 2 open buffers changed on disk, :e! reloads them", false], [h.message, h.state.message_error], "the message names how many and how to read them again")
     h.type(":q<CR>")
     t.assert_equal(true, h.message.start_with?("E37"), "a marked buffer is not left without asking")
+    wired = h.assembly.wiring
+    t.assert_equal([true, true], [wired.held("git_requests", "buffers").equal?(h.assembly.buffers), wired.held("events", "buffers").equal?(h.assembly.buffers)], "the git requests mark the buffers of the one list the events watch")
 
     # Scenario "One buffer is said in the singular".
     h = editor

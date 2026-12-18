@@ -1,4 +1,7 @@
-require_relative "../carat"
+require_relative "../carat/domain/buffer"
+require_relative "../carat/domain/cell"
+require_relative "../carat/domain/json"
+require_relative "../carat/domain/window"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -7,13 +10,14 @@ require_relative "../carat/testing"
 module DomainBufferTest
   D = Carat::Domain
 
+  #: (Integer, Integer) -> Carat::Domain::Position
   def self.pos(row, col)
     Carat::Domain::Position.new(row: row, col: col)
   end
 
   # A table row's values are untyped; the buffer takes typed arrays, and an
   # untyped argument would widen its parameters for the whole program.
-  #: (untyped) -> Array[String]
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.strings(value)
     out = []
     i = 0
@@ -24,27 +28,32 @@ module DomainBufferTest
     out
   end
 
+  #: (Integer, Integer, Integer, Integer) -> Carat::Domain::Range
   def self.range(r1, c1, r2, c2)
     Carat::Domain::Range.charwise(pos(r1, c1), pos(r2, c2))
   end
 
   # Read helpers for operators: rows are [label, [lines, range], expected].
+  #: (Integer, Integer, Integer, Integer, bool) -> Carat::Domain::Range
   def self.rng(r1, c1, r2, c2, inclusive)
     D::Range.new(from: D::Position.new(row: r1, col: c1), to: D::Position.new(row: r2, col: c2), kind: :charwise, inclusive: inclusive)
   end
 
   # A diagnostic on a row.
+  #: (Integer, Integer, String) -> Carat::Domain::Diagnostic
   def self.diag(row, severity, message)
     D::Diagnostic.new(row: row.to_i, col: 0, severity: severity.to_i, message: message.to_s)
   end
 
   # A published list of the diagnostics.
+  #: (untyped) -> Carat::Domain::DiagnosticList # a table value is mixed
   def self.listed(items)
     list = D::DiagnosticList.new
     items.each { |item| list.add(item) }
     list
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_buffer")
 

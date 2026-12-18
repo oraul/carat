@@ -84,6 +84,9 @@ ok   a group that did not take part
 ok   the escapes and a carriage return
 ok   multi-byte characters
 ok   a match holding a multi-byte character
+ok   a match is found in the text
+ok   a match answers its bounds, its size, and the groups that took part
+ok   no match is nil
 ok   a replacement past the budget is never built
 ok   digits then text
 ok   no digit
@@ -99,4 +102,4 @@ ok   a byte past ASCII is no letter
 ok   a substitute count
 ok   a register count
 ok   a line count
-domain_substitute: 101 passed, 0 failed
+domain_substitute: 104 passed, 0 failed

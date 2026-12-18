@@ -25,8 +25,7 @@ module Carat
     # after the runner is built: the plugin host receives the runner first
     # and the plugin command handler, registered last, the host.
     class ExecuteEx < CommandRunner
-      attr_reader :commands #: ExTable
-
+      # @rbs @commands: ExTable
       # @rbs @last_search: Domain::LastSearch
       # @rbs @last_substitute: Domain::LastSubstitute
       # @rbs @budget: Domain::SearchBudget
@@ -40,8 +39,7 @@ module Carat
       end
 
       # Returns the handler's outcome, E492, or E481.
-      # @rbs state: Domain::EditorState
-      # @rbs text: String
+      #: (Domain::EditorState, String) -> Outcome
       def call(state, text)
         command = Domain::ExGrammar.parse(text)
         if searched?(command.range)

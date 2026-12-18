@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -17,6 +17,7 @@ module DomainReadingHangTest
   # float draws them, joined with "/". A typed helper: a table value is
   # untyped, and an untyped argument widens the library method it reaches
   # for every test (docs/spinel-notes.md).
+  #: (untyped, untyped, Integer) -> String # a table value is mixed
   def self.float(text, set, width)
     cells = width.to_i
     surface = D::DocsSurface.float(cells)
@@ -27,6 +28,7 @@ module DomainReadingHangTest
 
   # The same on the reading surface, a page with no margin, at width
   # cells.
+  #: (untyped, untyped, Integer) -> String # a table value is mixed
   def self.reading(text, set, width)
     cells = width.to_i
     surface = D::DocsSurface.new(page: true, band: true, measure: cells, margin: 0, figure: cells)
@@ -35,6 +37,7 @@ module DomainReadingHangTest
     D::MarkdownText.wrap(D::MarkdownText.parse(text.to_s, set.to_s, raw, limit, surface), set.to_s, limit, surface).texts.join("/")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_hang")
     words = "word " * 12

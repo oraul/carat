@@ -1,0 +1,6 @@
+ok   read answers the text
+ok   read_no_link answers the text read answers
+ok   read of a double that overrides it raises
+ok   read_no_link goes through the read of a double that overrides it
+ok   read_no_link still refuses a link
+doubles_memory_files_override: 5 passed, 0 failed

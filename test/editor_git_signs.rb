@@ -83,6 +83,7 @@ module EditorGitSignsTest
     glyphs
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_signs")
 
@@ -249,7 +250,7 @@ module EditorGitSignsTest
     h.processes.script(TEXT_C, "one\nTWO\n")
     start(h, "a.txt")
     t.assert_equal(["", "╏"], signs(h, 2), "before the rename a.txt differs from its text at HEAD")
-    renamed = h.assembly.plugins.rename_path.call("/project", "a.txt", "c.txt")
+    renamed = h.assembly.rename_path.call("/project", "a.txt", "c.txt")
     t.assert_equal([true, "c.txt"], [renamed.ok, h.buffer.path.to_s], "the open buffer follows the rename")
     h.type("<C-w>s")
     h.wait

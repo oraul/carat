@@ -16,7 +16,7 @@ One small file per common kind, already in the tree, that follows every rule the
 
 ## Use case
 
-`JoinLines` has no collaborators: `call(state, command)` returns an `Outcome`. `SplitWindow` takes its collaborators as required keywords and its own arguments in `call`; its directory is in `READERLESS_DIRS` (`test/lint.rb`), so it keeps them in typed instance variables with no reader, and its construction in `EditorAssembly` is followed by one `@wiring.record` per shared keyword, which the shared-instance test reads with `held`. A use case outside those directories keeps a reader for each shared collaborator instead, which the test reads. One public method, `call`; everything else private, constants in `private_constant`.
+`JoinLines` has no collaborators: `call(state, command)` returns an `Outcome`. `SplitWindow` takes its collaborators as required keywords and its own arguments in `call`; a use case is in `READERLESS_DIRS` (`test/lint.rb`), so it keeps them in typed instance variables (`# @rbs @name: Type`) with no `attr_reader` or `attr_accessor`, public or private, and its construction in `EditorAssembly` is followed by one `@wiring.record` per shared keyword, which the shared-instance test reads with `held`. The concerns under `carat/use_cases/concerns/` keep their own rules. One public method, `call`; everything else private, constants in `private_constant`.
 
 Wiring: the file with a signed `call` (generator); its `require_relative` in `carat.rb` (generator); its entry in the map group (generator); its construction in `EditorAssembly`, the only place that wires the core, and the handler that calls it (by hand); its test.
 
@@ -40,7 +40,7 @@ Wiring: its `require_relative` in `carat.rb` among the entities; its entry in th
 
 ## Port, driver, and double
 
-`ClockPort` raises `NotImplementedError` in each method; an overridden method carries `# @rbs` parameter lines or `# @rbs skip` and states its return in prose. `MonotonicClock` is the driver, constructed only in `bin/carat.rb`; `ManualClock` is the double, whose name starts with `Fake`, `Memory`, `Manual`, or `Fixed`.
+`ClockPort` raises `NotImplementedError` in each method; each of its methods carries its whole signature, with its return, and so does each override of it in the driver and the double. `MonotonicClock` is the driver, constructed only in `bin/carat.rb`; `ManualClock` is the double, whose name starts with `Fake`, `Memory`, `Manual`, or `Fixed`.
 
 Wiring: the port in `carat.rb`; the driver required by `bin/carat.rb` and passed to `EditorAssembly`; the double required only by `carat/test_support.rb` and used by `EditorHarness`; entries in the map groups for all three.
 
@@ -54,7 +54,7 @@ Wiring: the plugin with a manifest of one action (generator); its `config/plugin
 
 `test/domain_ex_grammar.rb` is a module named after the file with the suffix `Test`, its rows `[label, input, expected]` through `t.table`, or `t.cases` when every input is an array literal, so the block indexes a typed array, its statements in `def self.main`, and the guard `DomainExGrammarTest.main if __FILE__ == $0`. `test/editor_insert.rb` drives the whole editor through `EditorHarness` over the doubles with keys in Vim notation. A table value is converted by a typed helper before it reaches the library; a helper returning several values returns an object with typed readers.
 
-Wiring: the program and a snapshot equal to its output (generator); its `require_relative` and `when` lines in `test/runner/run_all.rb` (generator); its entry in the map group (generator); the real rows, then `make test-one T=test/NAME.rb` and `make snapshots` with the diff reviewed (by hand). A Neovim command's rows also go into `docs/compatibility.md`.
+Wiring: the program and a snapshot equal to its output (generator); its `require_relative` and `when` lines in the shard of `test/runner/` with the fewest tests (generator); its entry in the map group (generator); the real rows, then `make test-one T=test/NAME.rb` and `make snapshots` with the diff reviewed (by hand). A Neovim command's rows also go into `docs/compatibility.md`.
 
 ## Configuration
 

@@ -1,5 +1,7 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/manual_clock"
+require_relative "../carat/drivers/fiber_runner"
 require_relative "../carat/testing"
+require_relative "../carat/use_cases/plugins/program_read"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
 # with every other test in one program; the guard at the end runs it when
@@ -16,29 +18,35 @@ module PluginsProgramTaskLimitTest
   # whether it was killed when the read ended.
   class Spill < Carat::Ports::ProcessPort
     # @rbs @text: String
-    # @rbs @killed: Array[bool]
+    # @rbs @ends: Integer
+    # @rbs @killed: bool
 
-    attr_reader :killed #: Array[bool]
+    # How many times a read ended its child, and whether the last one was
+    # killed. A scalar each: a list of the flags, returned through a method,
+    # widened to untyped in the compile of the whole runner at the pin
+    # (docs/spinel-notes.md).
+    attr_reader :ends #: Integer
+    attr_reader :killed #: bool
 
     #: (String) -> void
     def initialize(text)
       @text = text
-      @killed = []
+      @ends = 0
+      @killed = false
     end
 
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_capture(argv, environment)
       path = "#{DIR}/spill.txt"
       File.write(path, @text)
       File.open(path, "r")
     end
 
-    # @rbs output: IO
-    # @rbs kill: bool
+    #: (IO, bool) -> void
     def end_capture(output, kill)
       output.close
-      @killed << kill
+      @ends += 1
+      @killed = kill
       nil
     end
   end
@@ -47,24 +55,27 @@ module PluginsProgramTaskLimitTest
   class Reading < Carat::Domain::AsyncTask
     # @rbs @read: Carat::UseCases::ProgramRead
     # @rbs @argv: Array[String]
+    # @rbs @environment: Hash[String, String]
 
     #: (Carat::UseCases::ProgramRead, Array[String]) -> void
     def initialize(read, argv)
       @read = read
       @argv = argv
+      @environment = {}
     end
 
-    # @rbs skip
+    #: () -> String
     def run
-      @read.read(@argv, {})
+      @read.read(@argv, @environment).text
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
     end
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -72,28 +83,38 @@ module PluginsProgramTaskLimitTest
   end
 
   # Reads the text through the real runner and answers what the child's end
-  # was told.
-  #: (String) -> Array[bool]
+  # was told: killed, whole (not killed), or none when it did not end once.
+  #: (String) -> String
   def self.ended(text)
     clock = Carat::Doubles::ManualClock.new
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     processes = Spill.new(text)
     read = Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner)
-    runner.submit(Reading.new(read, ["git", "log"]))
+    runner.submit(as_task(Reading.new(read, ["git", "log"])))
     i = 0
     while runner.running.length > 0 && i < 100
       runner.tick(0.0)
       i += 1
     end
-    processes.killed
+    return "none" unless processes.ends == 1
+    processes.killed ? "killed" : "whole"
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_program_task_limit")
     make_dirs(DIR)
 
-    t.assert_equal([true], ended("a" * 70000), "a child whose output passed the limit is killed as the read stops")
-    t.assert_equal([false], ended("short\n"), "a child whose output came whole under the limit is not killed")
+    t.assert_equal("killed", ended("a" * 70000), "a child whose output passed the limit is killed as the read stops")
+    t.assert_equal("whole", ended("short\n"), "a child whose output came whole under the limit is not killed")
 
     t.finish
   end

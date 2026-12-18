@@ -12,7 +12,7 @@ module EditorPaletteTest
   # characters, three bytes each.
   class Wide < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "wide", version: "1.0.0", api_version: Carat::PluginApi::VERSION, actions: { "plugin.wide.go" => "\u65E5\u672C\u8A9E text" }, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: [])
     end
@@ -24,18 +24,20 @@ module EditorPaletteTest
   # A plugin whose one action has a description longer than a row.
   class Long < Carat::PluginApi::Plugin
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "long", version: "1.0.0", api_version: Carat::PluginApi::VERSION, actions: { "plugin.long.go" => LONG }, commands: {}, bindings: [], events: [], options: [], option_types: {}, filetypes: [])
     end
   end
 
   # A session on a.txt with the default configuration, the keys typed.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     session_on("one\ntwo\nthree\n", keys)
   end
 
   # The same session with a.txt holding text.
+  #: (String, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session_on(text, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", text.to_s)
@@ -47,6 +49,7 @@ module EditorPaletteTest
 
   # A session on a.txt with the hello plugin and the project lines, the
   # keys typed.
+  #: (untyped, String) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.plugin_session(project, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -59,6 +62,7 @@ module EditorPaletteTest
 
   # The list rows of the topmost float, under its query row, none when
   # no float shows.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.lines(h)
     floats = h.state.tab.floats
     return [] if floats.count == 0
@@ -68,6 +72,7 @@ module EditorPaletteTest
 
   # The index into the palette's matches of the float's first list row:
   # the rows end at the selection when the list scrolled.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.top_of(h)
     palette = h.assembly.palette
     top = palette.selected - lines(h).length + 1
@@ -77,6 +82,7 @@ module EditorPaletteTest
   # The name of the entry the float's row shows, "" past its end, the
   # row's first word when nothing matches ("No match"). The row shows no
   # name; the palette's matches say which entry it is.
+  #: (Carat::Doubles::EditorHarness, Integer) -> String
   def self.name_at(h, row)
     rows = lines(h)
     return "" if row >= rows.length
@@ -86,6 +92,7 @@ module EditorPaletteTest
   end
 
   # The name of the selected row, "" when none is selected.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.selected_name(h)
     floats = h.state.tab.floats
     return "" if floats.count == 0
@@ -95,6 +102,7 @@ module EditorPaletteTest
   end
 
   # The row of the float whose name column holds the name, "" for none.
+  #: (Carat::Doubles::EditorHarness, String) -> String
   def self.row_of(h, name)
     at = index_of(h, name)
     return "" if at < 0
@@ -102,6 +110,7 @@ module EditorPaletteTest
   end
 
   # The text width of the topmost float.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.width_of(h)
     floats = h.state.tab.floats
     floats.at(floats.count - 1).window.width
@@ -109,6 +118,7 @@ module EditorPaletteTest
 
   # The cell where the text starts in the float's row of the name, -1
   # for none.
+  #: (Carat::Doubles::EditorHarness, String, String) -> Integer
   def self.cell_of(h, name, text)
     row = row_of(h, name)
     at = row.index(text.to_s)
@@ -117,6 +127,7 @@ module EditorPaletteTest
   end
 
   # The index of the float's row of the entry of the name, -1 for none.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.index_of(h, name)
     rows = lines(h)
     i = 0
@@ -129,6 +140,7 @@ module EditorPaletteTest
 
   # The group, without its layer, of the cell at col of the list row of
   # the float, the row after the query row.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group_at(h, row, col)
     floats = h.state.tab.floats
     window = floats.at(floats.count - 1).window
@@ -137,6 +149,7 @@ module EditorPaletteTest
 
   # Whether a cell of the float's row from col to before stop is drawn in
   # PmenuMatch or PmenuMatchSel.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> bool
   def self.marked?(h, row, col, stop)
     c = col
     while c < stop
@@ -149,6 +162,7 @@ module EditorPaletteTest
 
   # The cells of the float's row of the name and where its description
   # starts, [0, -1] for none.
+  #: (Carat::Doubles::EditorHarness, String, String) -> Array[Integer]
   def self.cells_of(h, name, description)
     row = row_of(h, name)
     at = row.index(description.to_s)
@@ -157,6 +171,7 @@ module EditorPaletteTest
   end
 
   # A session on a.txt with the Wide plugin, the keys typed.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.wide_session(keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -168,6 +183,7 @@ module EditorPaletteTest
 
   # Whether a cell of the float's row from col to before stop is drawn in
   # PmenuExtra or PmenuExtraSel.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> bool
   def self.extra?(h, row, col, stop)
     c = col
     while c < stop
@@ -180,6 +196,7 @@ module EditorPaletteTest
 
   # A session on a.txt of the config's lines with the Long plugin, the
   # keys typed.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.long_session(lines, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -191,6 +208,7 @@ module EditorPaletteTest
 
   # A rows by cols session on a.txt with the configuration lines over
   # the defaults.
+  #: (String, Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.sized(lines, rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -204,6 +222,7 @@ module EditorPaletteTest
   # row whose last column is not the right border (when edged), a row
   # of its text not shown whole up to the padding, or a text area
   # narrower than the width the rows were laid out at.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.frame_fault(h)
     floats = h.state.tab.floats
     return "no float" if floats.count == 0
@@ -234,6 +253,7 @@ module EditorPaletteTest
 
   # The frame faults after "<Space>p" and each key of the filter typed
   # one at a time, as "key: fault", empty when every frame is right.
+  #: (String, Integer, Integer, String) -> Array[String]
   def self.shrinking(lines, rows, cols, filter)
     h = sized(lines, rows, cols)
     out = []
@@ -248,6 +268,7 @@ module EditorPaletteTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_palette")
 

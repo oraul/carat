@@ -8,6 +8,7 @@ module AdaptersKeyDecoderTest
   K = Carat::Domain::Key
   Decoder = Carat::Adapters::KeyDecoder
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_key_decoder")
 

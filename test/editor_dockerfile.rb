@@ -54,7 +54,7 @@ module EditorDockerfileTest
   end
 
   # An editor over the shipped registry and the files, 14 rows of 60.
-  #: (Carat::Doubles::MemoryFiles, Array[untyped]) -> Carat::Doubles::EditorHarness
+  #: (Carat::Doubles::MemoryFiles, Array[untyped]) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.editor(files, plugins)
     Carat::Doubles::EditorHarness.with_plugins(files, 14, 60, plugins)
   end
@@ -65,6 +65,7 @@ module EditorDockerfileTest
     File.exist?(path) ? File.read(path) : ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_dockerfile")
 

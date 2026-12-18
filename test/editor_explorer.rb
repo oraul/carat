@@ -10,6 +10,7 @@ module EditorExplorerTest
 
   # /home/ada/proj with two files, a docs directory, a nested lib
   # directory, and hidden entries.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -23,18 +24,21 @@ module EditorExplorerTest
   end
 
   # The shipped configuration with the icon set and further lines.
+  #: (String, String) -> Carat::Domain::Config
   def self.config_with(icons, more)
     Carat::Doubles::FixedConfig.with("option.icons #{icons}\nplugin.explorer.width 30\n#{more}")
   end
 
   # An editor with the registry's plugins over the disk, on path, with the
   # given configuration.
+  #: (String, Carat::Domain::Config) -> Carat::Doubles::EditorHarness
   def self.editor_on(path, config)
     h = Carat::Doubles::EditorHarness.new(files: disk, config: config, rows: 24, cols: 80, plugins: Carat::Plugins::Registry.all)
     h.open(path)
     h
   end
 
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     h = editor_on("a.md", config_with("ascii", ""))
     h.type(keys)
@@ -43,6 +47,7 @@ module EditorExplorerTest
 
   # A session in which each "|" in keys lets more than timeoutlen pass
   # with no key, as a person pausing would.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.slow_session(keys)
     h = editor_on("a.md", config_with("ascii", ""))
     parts = keys.split("|")
@@ -63,6 +68,7 @@ module EditorExplorerTest
   # the current file, the buffer's marked row, shown with a bar in its
   # marker column: the buffer's text leaves that column blank, and the
   # presenter draws the bar on the cursor's row alone.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.tree_lines(h)
     s = h.assembly.buffers
     i = 0
@@ -85,6 +91,7 @@ module EditorExplorerTest
 
   # The paths of the listed file buffers, the tree's scratch buffer left
   # out, "" for an unnamed one.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.file_paths(h)
     s = h.assembly.buffers
     out = []
@@ -99,6 +106,7 @@ module EditorExplorerTest
   end
 
   # Every window as [col, columns, name].
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.shape(h)
     layout = h.state.tab.layout
     out = []
@@ -116,6 +124,7 @@ module EditorExplorerTest
   LIB = [" > docs", " - lib", "   > deep", "|m a.md", " r b.rb"]
   DEEP = [" > docs", " - lib", "   - deep", "     r x.rb", "|m a.md", " r b.rb"]
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_explorer")
 

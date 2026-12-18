@@ -23,6 +23,7 @@ ok   making an existing directory raises
 ok   renaming a directory moves what is under it
 ok   a path marked as a link stats as one
 ok   the working directory is absolute
+ok   the plugin host and the git requests hold the editor's file port
 ok   no list is shown and the first window, id 1, edits a file
 ok   the list is window id 2 and the previously used window, id 1, edits
 ok   with only the list left nothing edits
@@ -94,6 +95,9 @@ ok   read_file refuses a directory
 ok   read_file refuses no rows
 ok   read_file refuses more rows than 256 KiB can hold
 ok   read_file refuses a missing file
+ok   walk fills the caller's array in place and answers nothing
+ok   visit fills the caller's array in place and answers nothing
+ok   walk stops filling at the limit
 ok   read_file reads a line that starts with a continuation byte
 ok   read_file answers rows past the 1000th
 ok   a live prompt delivers each changed text
@@ -110,4 +114,4 @@ ok   float_prompt refuses a float the plugin does not hold, and the current wind
 ok   float_prompt puts the cursor in the float's first row and leaves the command-line row blank
 ok   the attachment ends with the prompt
 ok   a float closed under the prompt leaves the prompt on the command line
-use_cases_plugin_files: 112 passed, 0 failed
+use_cases_plugin_files: 116 passed, 0 failed

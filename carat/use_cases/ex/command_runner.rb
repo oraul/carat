@@ -9,8 +9,7 @@ module Carat
     # later. ExecuteEx implements it.
     class CommandRunner
       # Runs the text and returns the Outcome to report.
-      # @rbs state: Domain::EditorState
-      # @rbs text: String
+      #: (Domain::EditorState, String) -> Outcome
       def call(state, text)
         raise NotImplementedError, "CommandRunner#call"
       end

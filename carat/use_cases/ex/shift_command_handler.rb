@@ -28,7 +28,7 @@ module Carat
       def call(state, command)
         lines = lines_of(state, command)
         return Outcome.failure(lines.error) unless lines.ok?
-        char = name.full
+        char = @name.full
         text = command.args
         i = 0
         i += 1 while i < text.length && text[i, 1] == char

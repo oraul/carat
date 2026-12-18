@@ -8,6 +8,7 @@ module EditorLeaderTest
   # A 24 by 80 editor with the shipped defaults on "a.txt" (three lines),
   # with "b.txt" and "c.txt" on disk, after typing keys, with no winbar as in
   # Neovim (test/editor_breadcrumbs.rb covers the winbars).
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -21,12 +22,14 @@ module EditorLeaderTest
   end
 
   # The path the current window shows, "" for an unnamed buffer.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.path(h)
     current = h.buffer.path
     current.nil? ? "" : current
   end
 
   # The text of a.txt on disk.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.disk(h)
     text = h.files.get("a.txt")
     text.nil? ? "" : text
@@ -35,6 +38,7 @@ module EditorLeaderTest
   # Three files listed, a.txt current again.
   THREE = ":e b.txt<CR>:e c.txt<CR>:b 1<CR>"
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_leader")
 
@@ -94,13 +98,13 @@ module EditorLeaderTest
     action = a.actions.find("quit.write_all")
     command = a.commands.find("wqa")
     shared = [false, false]
-    shared[0] = true if action.is_a?(Carat::UseCases::FileHandler) && action.write_quit_all.equal?(a.write_quit_all)
-    shared[1] = true if command.is_a?(Carat::UseCases::FileCommandHandler) && command.write_quit_all.equal?(a.write_quit_all)
+    shared[0] = true if action.is_a?(Carat::UseCases::FileHandler) && a.wiring.held("file_handler", "write_quit_all").equal?(a.write_quit_all)
+    shared[1] = true if command.is_a?(Carat::UseCases::FileCommandHandler) && a.wiring.held("file_command_handler", "write_quit_all").equal?(a.write_quit_all)
     t.assert_equal([true, true], shared, "write quit all: the leader action and :wqa hold the assembly's one use case")
     result = a.write_quit_all.call(h.state)
     t.assert_equal([true, true, "ne\ntwo\nthree\n"], [result.ok, h.quit?, disk(h)], "write quit all: the use case writes every modified buffer and quits")
     h = session("x")
-    h.assembly.save_all.buffers.buffer_at(0).path = nil
+    h.assembly.buffers.buffer_at(0).path = nil
     result = h.assembly.write_quit_all.call(h.state)
     t.assert_equal([false, false], [result.ok, h.quit?], "write quit all: a write that fails keeps the editor open")
 

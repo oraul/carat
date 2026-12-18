@@ -13,7 +13,7 @@ module Carat
     # reports what ExRange gives, a bad argument what RegisterCount gives,
     # a bang E477.
     class DeleteCommandHandler < LineCommandHandler
-      attr_reader :delete_lines #: DeleteLines
+      # @rbs @delete_lines: DeleteLines
 
       #: (spec: String, delete_lines: DeleteLines) -> void
       def initialize(spec:, delete_lines:)

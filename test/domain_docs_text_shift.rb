@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -14,6 +14,7 @@ module DomainDocsTextShiftTest
   H = Carat::Domain::Highlight
 
   # The spans of a document, each as row:start+length, joined with spaces.
+  #: (Carat::Domain::DocsText) -> String
   def self.span_list(doc)
     quads = doc.spans
     out = []
@@ -27,6 +28,7 @@ module DomainDocsTextShiftTest
 
   # Three rows and an empty one, with spans on rows 0, 2, and 3 out of
   # row order, as a later span painted over an earlier row's.
+  #: () -> Carat::Domain::DocsText
   def self.sample_docs
     doc = D::DocsText.new
     doc.add_row("ab", "", 0)
@@ -41,6 +43,7 @@ module DomainDocsTextShiftTest
   end
 
   # A reading page of a text at an 80-cell window, its band drawn.
+  #: (String) -> Carat::Domain::DocsText
   def self.page(text)
     surface = D::DocsSurface.reading(80, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -48,6 +51,7 @@ module DomainDocsTextShiftTest
     D::MarkdownText.wrap(D::MarkdownText.parse(text, "unicode", raw, limit, surface), "unicode", limit, surface)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_docs_text_shift")
 

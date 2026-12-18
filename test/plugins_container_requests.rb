@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -9,7 +10,7 @@ require_relative "../carat/testing"
 # over FakeContainers: a plugin gives a verb and an id and nothing else,
 # the result arrives through on_task, a refusal answers at once and
 # submits nothing, cancel_task ends a request of the plugin's own, and the
-# API's minor version is 2.26.
+# API's minor version is 2.27.
 module PluginsContainerRequestsTest
   ID = "0123456789ab"
   OTHER = "ba9876543210"
@@ -41,7 +42,7 @@ module PluginsContainerRequestsTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       names = ["list", "start", "stop", "restart", "verb", "option", "cancel", "many", "both"]
       keys = ["l", "s", "t", "r", "v", "o", "c", "m", "b"]
@@ -80,6 +81,7 @@ module PluginsContainerRequestsTest
       when "many" then many(host)
       when "both" then both(host)
       end
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void
@@ -132,12 +134,13 @@ module PluginsContainerRequestsTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_container_requests")
 
-    # Scenario "The plugin API is 2.26": the version a plugin of an older 2.x
+    # Scenario "The plugin API is 2.27": the version a plugin of an older 2.x
     # still loads under.
-    t.assert_equal("2.26", Carat::PluginApi::VERSION, "the plugin API is 2.26")
+    t.assert_equal("2.27", Carat::PluginApi::VERSION, "the plugin API is 2.27")
 
     # Scenario "A list answers a row a container": the request answers the
     # task's id, the tick answers the list, and the result of that id holds
@@ -217,6 +220,20 @@ module PluginsContainerRequestsTest
     h = editor(boxer, thief)
     h.type(" xm")
     t.assert_equal(["accepted 16: Too many tasks", 16], [boxer.responses[0], h.tasks.pending], "a plugin holds at most 16 container requests")
+
+    # The answer of a request is given its id once and says itself whether
+    # it is the running request of an id for a plugin, and cancels its job
+    # on the port it is handed: the requests read no id off it.
+    h = editor(Boxer.new("boxer", "x"), Boxer.new("thief", "y"))
+    a = h.assembly
+    router = Carat::UseCases::PluginRouter.new(state: a.state, registry: a.registry, plugin_ui: a.plugin_ui)
+    answer = Carat::UseCases::ContainerAnswer.new(router: router, events: a.events, owner: "boxer")
+    answer.arm(9)
+    t.assert_equal([true, false, false], [answer.runs?(9, "boxer"), answer.runs?(9, "thief"), answer.runs?(8, "boxer")], "an answer runs the request of its own id for its own plugin alone")
+    answer.cancel_on(h.tasks)
+    t.assert_equal([9], h.tasks.cancels, "an answer cancels its job on the port under its id")
+    answer.stop
+    t.assert_equal(false, answer.runs?(9, "boxer"), "an answer that stopped runs no request")
 
     t.finish
   end

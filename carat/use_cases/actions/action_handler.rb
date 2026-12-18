@@ -23,8 +23,8 @@ module Carat
     # which a locked buffer (a reading view) refuses before the handler
     # runs: false here, overridden by every handler that edits.
     class ActionHandler
-      attr_reader :kind #: Symbol
-      attr_reader :repeat #: bool
+      # @rbs @kind: Symbol
+      # @rbs @repeat: bool
 
       #: (kind: Symbol, repeat: bool) -> void
       def initialize(kind:, repeat:)
@@ -32,8 +32,22 @@ module Carat
         @repeat = repeat
       end
 
+      # Whether the key grammar reads the action as the kind: :motion,
+      # :find, :operator, :text_object, :register, :char, :search, or
+      # :action.
+      #: (Symbol) -> bool
+      def reads_as?(kind)
+        @kind == kind
+      end
+
+      # Whether the action is a change the dot command repeats.
+      #: () -> bool
+      def repeats?
+        @repeat
+      end
+
       # Whether the action breaks the insert session: false.
-      # @rbs skip
+      #: () -> bool
       def breaks_insert?
         false
       end
@@ -44,11 +58,13 @@ module Carat
         false
       end
 
-      # Runs the action and returns the Outcome to report.
+      # Runs the action and returns the Outcome to report. The base answers a
+      # failure rather than raising: a raising base joins its nil into the
+      # return of every handler, which widens the outcome every caller reports.
       # @rbs state: Domain::EditorState
       # @rbs command: Domain::Command
       def call(state, command)
-        raise NotImplementedError, "ActionHandler#call"
+        Outcome.failure("ActionHandler#call: not implemented")
       end
     end
   end

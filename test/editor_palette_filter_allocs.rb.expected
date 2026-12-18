@@ -1,0 +1,4 @@
+ok   a typed command name finds the ex command whose name starts so, its colon not part of the match
+ok   a try of each figure ran with no collection, so something was measured
+ok   300 added commands add under 2000 bytes to a key of the filter
+editor_palette_filter_allocs: 3 passed, 0 failed

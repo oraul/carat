@@ -16,6 +16,7 @@ module EditorFinderRowsTest
 
   # /p with lib/alpha.rb, lib/beta.rb, and docs/guide.md, and two lines
   # holding "needle" in lib/a.txt and lib/b.txt.
+  #: () -> Carat::Doubles::MemoryFiles
   def self.disk
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -28,6 +29,7 @@ module EditorFinderRowsTest
   end
 
   # A finder over the disk with the keys typed, no color when plain.
+  #: (String, bool) -> Carat::Doubles::EditorHarness
   def self.session(keys, plain)
     h = Carat::Doubles::EditorHarness.new(files: disk, config: Carat::Doubles::FixedConfig.with(""), rows: 24, cols: 80, plugins: [Carat::Plugins::Finder::Plugin.new])
     h.terminal.no_color = true if plain
@@ -38,12 +40,14 @@ module EditorFinderRowsTest
 
   # The group, without its layer, of the cell of the text column col in the
   # list float's row r (0 is the query row).
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group(h, r, col)
     window = h.state.tab.floats.at(0).window
     H.base(h.frame.hl_at(window.row + r, window.col + col))
   end
 
   # The groups of the columns of the row.
+  #: (Carat::Doubles::EditorHarness, Integer, Array[Integer]) -> Array[Integer]
   def self.groups(h, r, columns)
     out = []
     columns.each { |c| out << group(h, r, c.to_i) }
@@ -51,11 +55,13 @@ module EditorFinderRowsTest
   end
 
   # A 24-bit color as the r;g;b of an SGR sequence.
+  #: (Integer) -> String
   def self.rgb(color)
     c = color.to_i
     "#{(c >> 16) & 255};#{(c >> 8) & 255};#{c & 255}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_rows")
     dark = Carat::Domain::Themes.find("carat-dark", "terminal", "")

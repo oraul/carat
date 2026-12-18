@@ -1,3 +1,5 @@
+require_relative "../domain/service_message"
+
 module Carat
   module Ports
     # The one thing a service thread and the editor thread share: service
@@ -9,7 +11,7 @@ module Carat
       end
 
       # The oldest message, or nil at once when there is none.
-      # @rbs skip
+      #: () -> Domain::ServiceMessage?
       def pop
         raise NotImplementedError, "MessageQueuePort#pop"
       end

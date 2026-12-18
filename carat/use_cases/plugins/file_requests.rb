@@ -45,10 +45,9 @@ module Carat
       OUTSIDE_ROOTS = "a git -C, --git-dir, or --work-tree directory is outside every root of language.trusted_roots"
       private_constant :MAX_FILES, :READ_LIMIT, :MAX_ROWS, :PROGRAM_ENVIRONMENT, :HOST_ONLY_GIT, :OUTSIDE_ROOTS
 
-      attr_reader :files #: Ports::FilePort
-      attr_reader :probe_path #: ProbePath
-      attr_reader :processes #: Ports::ProcessPort
-
+      # @rbs @files: Ports::FilePort
+      # @rbs @processes: Ports::ProcessPort
+      # @rbs @probe_path: ProbePath
       # @rbs @make_path: MakePath
       # @rbs @rename_path: RenamePath
       # @rbs @delete_path: DeletePath
@@ -89,7 +88,7 @@ module Carat
         names = [""]
         names.clear
         begin
-          @files.list(path).each { |entry| names << entry }
+          @files.list(path).each { |entry| names << entry.to_s }
         rescue StandardError => error
           return PluginApi::Response.failure(error.message)
         end
@@ -118,7 +117,7 @@ module Carat
         return PluginApi::Response.failure("rows must be 1 to #{MAX_ROWS}") if rows < 1 || rows > MAX_ROWS
         text = ""
         begin
-          text = @files.read(path, READ_LIMIT)
+          text = @files.read(path, READ_LIMIT).to_s
         rescue StandardError => error
           return PluginApi::Response.failure(error.message)
         end

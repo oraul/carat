@@ -13,6 +13,7 @@ require_relative "../carat/testing"
 # Scenario: The palette stands on row 2 at every size.
 module EditorModalPalettePlaceTest
   # An editor on a.txt of the size with the keys typed.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -23,6 +24,7 @@ module EditorModalPalettePlaceTest
   end
 
   # The palette's float, the topmost.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::FloatWindow
   def self.palette(h)
     layer = h.state.tab.floats
     layer.at(layer.count - 1)
@@ -30,10 +32,12 @@ module EditorModalPalettePlaceTest
 
   # The place's first row, last row, first column, and last column: the
   # box and the row and the column of its depth step.
+  #: (Carat::Domain::FloatWindow) -> String
   def self.extent(float)
     "rows #{float.box_top}-#{float.box_bottom}, cols #{float.box_left}-#{float.box_right}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_modal_palette_place")
 

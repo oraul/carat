@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -15,6 +15,7 @@ module DomainTableCellsTest
   # The cells of a table line, joined with "/". A typed helper: a table
   # value is untyped, and an untyped argument widens the library method
   # it reaches for every test (docs/spinel-notes.md).
+  #: (untyped) -> String # a table value is mixed
   def self.cells(line)
     D::MarkdownText.split_cells(line.to_s).join("/")
   end
@@ -23,10 +24,12 @@ module DomainTableCellsTest
   # cells taken, is cut at width cells, its prefix prefix bytes: the cut's
   # byte and column and where the next piece starts, joined with ",". A
   # typed helper, as cells is.
+  #: (untyped, untyped, untyped, untyped, untyped, untyped) -> String # a table value is mixed
   def self.cut(text, from, col, used, width, prefix)
     D::MarkdownText.cut_piece(text.to_s, from.to_i, col.to_i, used.to_i, width.to_i, prefix.to_i).join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_table_cells")
 

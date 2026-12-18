@@ -17,6 +17,7 @@ module DriversProgramTaskTest
   class Reading < Carat::Domain::AsyncTask
     # @rbs @read: Carat::UseCases::ProgramRead
     # @rbs @argv: Array[String]
+    # @rbs @environment: Hash[String, String]
     # @rbs @answers: Array[String]
 
     attr_reader :answers #: Array[String]
@@ -25,15 +26,16 @@ module DriversProgramTaskTest
     def initialize(read, argv)
       @read = read
       @argv = argv
+      @environment = {}
       @answers = []
     end
 
-    # @rbs skip
+    #: () -> String
     def run
-      @read.read(@argv, {})
+      @read.read(@argv, @environment).text
     end
 
-    # @rbs result: String
+    #: (String) -> void
     def apply(result)
       @answers << result
     end
@@ -52,6 +54,7 @@ module DriversProgramTaskTest
   end
 
   # Ticks until no task is left, timing the gap between turns.
+  #: (Carat::Drivers::FiberRunner, Carat::Drivers::MonotonicClock) -> DriversProgramTaskTest::Turns
   def self.turn(runner, clock)
     count = 0
     longest = 0.0
@@ -66,6 +69,15 @@ module DriversProgramTaskTest
     Turns.new(count, longest)
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_program_task")
     clock = Carat::Drivers::MonotonicClock.new
@@ -75,7 +87,7 @@ module DriversProgramTaskTest
     # A child that sleeps a second leaves the loop turning, and its output
     # arrives whole when it ends.
     job = Reading.new(Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner), ["sh", "-c", "sleep 1; echo one; echo two"])
-    runner.submit(job)
+    runner.submit(as_task(job))
     start = clock.now
     turns = turn(runner, clock)
     took = clock.now - start
@@ -87,8 +99,8 @@ module DriversProgramTaskTest
     # Two programs run side by side on the one thread.
     first = Reading.new(Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner), ["sh", "-c", "sleep 0.3; echo a"])
     second = Reading.new(Carat::UseCases::ProgramRead.new(processes: processes, tasks: runner), ["sh", "-c", "sleep 0.3; echo b"])
-    runner.submit(first)
-    runner.submit(second)
+    runner.submit(as_task(first))
+    runner.submit(as_task(second))
     start = clock.now
     turn(runner, clock)
     took = clock.now - start

@@ -23,6 +23,7 @@ module EditorGitPanelLettersTest
 
   # A trusted editor of the size over a.txt in a repository at /project with
   # the git plugin alone, the panel opened.
+  #: (Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -40,10 +41,12 @@ module EditorGitPanelLettersTest
   end
 
   # The group ids, layers off, of the cells of row r at col c.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group(h, r, c)
     H.base(h.frame.hl_at(r, c))
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_panel_letters")
 

@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -20,6 +21,7 @@ module UseCasesToggleReadingTest
   CODE_BAND = " " * 78 + "|" + "  " + "  x = 1" + " " * 63 + "ruby  " + "|" + " " * 78
 
   # A 24 by cols editor on path holding text, "main.rb" beside it.
+  #: (String, String, Integer) -> Carat::Doubles::EditorHarness
   def self.session(path, text, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put(path, text)
@@ -30,22 +32,26 @@ module UseCasesToggleReadingTest
   end
 
   # The current buffer's lines joined with "|".
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.view(h)
     h.lines.join("|")
   end
 
   # The path the current window shows, "" for none.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.path(h)
     current = h.buffer.path
     current.nil? ? "" : current
   end
 
   # Whether the text holds only bytes below 0x80.
+  #: (String) -> bool
   def self.ascii?(text)
     text.bytesize == text.length
   end
 
   # Whether the text holds an escape byte or another control character.
+  #: (String) -> bool
   def self.controls?(text)
     i = 0
     while i < text.bytesize
@@ -56,6 +62,7 @@ module UseCasesToggleReadingTest
   end
 
   # The widest row of the lines, in characters.
+  #: (Array[String]) -> Integer
   def self.widest(lines)
     most = 0
     i = 0
@@ -68,6 +75,7 @@ module UseCasesToggleReadingTest
 
   # Whether every (start, length, group) triple of the tokens lies in
   # the columns [from, to).
+  #: (untyped, untyped, untyped) -> bool # a table value is mixed
   def self.inside?(tokens, from, to)
     i = 0
     while i + 2 < tokens.length
@@ -78,6 +86,7 @@ module UseCasesToggleReadingTest
   end
 
   # The rows each with cells spaces before it.
+  #: (Array[String], Integer) -> Array[String]
   def self.indented(rows, cells)
     out = [""]
     out.clear
@@ -87,11 +96,13 @@ module UseCasesToggleReadingTest
   end
 
   # The cells of spaces a row starts with.
+  #: (String) -> Integer
   def self.margin_of(row)
     row.bytesize - row.lstrip.bytesize
   end
 
   # The bytes of the rows' text, their margins left out.
+  #: (Array[String]) -> Integer
   def self.text_bytes(lines)
     total = 0
     i = 0
@@ -103,6 +114,7 @@ module UseCasesToggleReadingTest
   end
 
   # The widest row of the lines with its margin left out, in characters.
+  #: (Array[String]) -> Integer
   def self.widest_text(lines)
     most = 0
     i = 0
@@ -115,6 +127,7 @@ module UseCasesToggleReadingTest
 
   # The reading view of eighty words in a window cols wide: the margin of
   # its first row, the widest row's text, and its row count.
+  #: (Integer) -> Array[Integer]
   def self.page(cols)
     h = session("page.md", "word " * 80 + "\n", cols)
     h.type("<Space>dr")
@@ -126,17 +139,20 @@ module UseCasesToggleReadingTest
   # widest row, and its margin.
   # The measure, margin, and figure width of the reading surface of a
   # window cols wide.
+  #: (Integer) -> Array[Integer]
   def self.layout(cols)
     surface = D::DocsSurface.reading(cols, true)
     [surface.measure, surface.margin, surface.figure]
   end
 
+  #: (Integer, Integer) -> Array[Integer]
   def self.figure(first, second)
     h = session("figure.md", "| " + "x" * first + " | " + "y" * second + " |\n|---|---|\n| a | b |\n", 80)
     h.type("<Space>dr")
     [h.lines.length, widest(h.lines), margin_of(h.lines[0].to_s)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_toggle_reading")
 

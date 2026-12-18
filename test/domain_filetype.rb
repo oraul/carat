@@ -1,4 +1,4 @@
-require_relative "../carat"
+require_relative "../carat/domain/buffer"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -10,12 +10,13 @@ module DomainFiletypeTest
   # A table row's values are untyped, and an untyped argument would widen
   # the detector's parameters for the whole program, so the path is
   # converted here; nil stays nil, for a buffer without a name.
-  #: (untyped) -> String?
+  #: (untyped) -> String? # a table value is mixed
   def self.path_of(value)
     return nil if value.nil?
     value.to_s
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_filetype")
 

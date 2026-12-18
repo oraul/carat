@@ -14,7 +14,7 @@ module Carat
     # or at the cursor, or as a block from the cursor's display column;
     # E353 when the register is empty.
     class PutRegister
-      attr_reader :registers #: Domain::Registers
+      # @rbs @registers: Domain::Registers
 
       #: (registers: Domain::Registers) -> void
       def initialize(registers:)

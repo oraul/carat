@@ -18,6 +18,7 @@ module EditorPanelWidthGitTest
 
   # A trusted editor of the size over a.txt in a repository at /project with
   # the git plugin alone, the panel opened under the configuration lines.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, lines)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -34,6 +35,7 @@ module EditorPanelWidthGitTest
   end
 
   # Every window as [col, columns].
+  #: (Carat::Doubles::EditorHarness) -> Array[untyped] # the rows read are mixed
   def self.shape(h)
     layout = h.state.tab.layout
     out = []
@@ -45,6 +47,7 @@ module EditorPanelWidthGitTest
   end
 
   # The lengths of the panel's rows.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.row_lengths(h)
     s = h.assembly.buffers
     i = 0
@@ -56,6 +59,7 @@ module EditorPanelWidthGitTest
     [0]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_panel_width_git")
 

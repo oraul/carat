@@ -203,6 +203,7 @@ module AdaptersWhitespaceMarksTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_whitespace_marks")
 

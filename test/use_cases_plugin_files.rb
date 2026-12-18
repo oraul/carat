@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -25,7 +26,7 @@ module UseCasesPluginFilesTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(name: "fs", version: "1.0.0", api_version: "2.0", actions: { "plugin.fs.list" => "Open the list", "plugin.fs.next" => "Next", "plugin.fs.close" => "Close the prompt" }, commands: {}, bindings: ["keymap.normal <leader>fl plugin.fs.list"], events: [], options: [], option_types: {}, filetypes: [])
     end
@@ -43,6 +44,7 @@ module UseCasesPluginFilesTest
       end
       @actions << "#{name} #{context.count}"
       host.close_prompt if name == "plugin.fs.close"
+      nil
     end
 
     #: (Carat::PluginApi::Input) -> void
@@ -79,6 +81,7 @@ module UseCasesPluginFilesTest
 
   # A file system under /w: a.txt, b.txt, lib/x.rb, and the empty
   # directory empty; the editor runs there on a.txt with the fs plugin.
+  #: () -> UseCasesPluginFilesTest::Session
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/w")
@@ -94,6 +97,7 @@ module UseCasesPluginFilesTest
     Session.new(h, plugin)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugin_files")
 
@@ -150,6 +154,10 @@ module UseCasesPluginFilesTest
 
     # Working directory and window ids.
     t.assert_equal("/w", host.working_directory.text, "the working directory is absolute")
+    # The host decides trust and the git requests read the working directory
+    # through the one file port the editor was given.
+    held = h.assembly.wiring
+    t.assert_equal([true, true], [held.held("plugins", "files").equal?(h.files), held.held("git_requests", "files").equal?(h.files)], "the plugin host and the git requests hold the editor's file port")
     t.assert_equal([0, 1], [host.scratch_window("list").window, host.editing_window.window], "no list is shown and the first window, id 1, edits a file")
     h.type(" fl")
     t.assert_equal([2, 1, 0], [host.scratch_window("list").window, host.editing_window.window, host.scratch_window("nope").window], "the list is window id 2 and the previously used window, id 1, edits")
@@ -338,6 +346,24 @@ module UseCasesPluginFilesTest
     ]) do |r|
       r.is_a?(Carat::PluginApi::Response) ? [r.ok, r.message, r.lines] : r
     end
+    # The walk of list_files fills the caller's array in place and answers
+    # nothing: the empty-array pitfall that had it return the array is gone
+    # at the pinned Spinel (docs/spinel-notes.md). A use case exposes only
+    # call, so the rows reach its private walk and visit through send with a
+    # literal name.
+    tree = Carat::UseCases::ListTree.new(files: files)
+    found = [""]
+    found.clear
+    walked = tree.send(:walk, "/w/lib", "", files.list("/w/lib"), ["deep"], "/w/lib", 10, found)
+    t.assert_equal([["x.rb"], true], [found, walked.nil?], "walk fills the caller's array in place and answers nothing")
+    entered = [""]
+    entered.clear
+    visited = tree.send(:visit, "/w/lib", "", "deep", [], "/w/lib", 10, entered)
+    t.assert_equal([["deep/c.rb"], true], [entered, visited.nil?], "visit fills the caller's array in place and answers nothing")
+    short = [""]
+    short.clear
+    tree.send(:walk, "/w", "", files.list("/w"), [".git"], "/w", 2, short)
+    t.assert_equal(["a.txt", "b.txt"], short, "walk stops filling at the limit")
     files.put("binary.bin", "a\n\x80b\n")
     r = fs.host.read_file("/w/binary.bin", 2)
     t.assert_equal([true, ["a", "\x80b"]], [r.ok, r.lines], "read_file reads a line that starts with a continuation byte")

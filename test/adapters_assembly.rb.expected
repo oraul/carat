@@ -3,8 +3,14 @@ ok   the ledger answers no object for a pair it never recorded
 ok   the buffer list
 ok   the completion menu
 ok   the key handler holds the one ShowCompletion, over the source the harness gave
+ok   the key handler and ShowCompletion hold the one CloseCompletion
+ok   the close float use case, in the completion closer
 ok   the documentation float shares the popup's source and float use cases
 ok   keyword completion shares the popup, its menu, its closing, and the buffer list
+ok   ShowCompletion and CompleteWord hold the one OpenCompletionPopup, ShowCompletion the one ShowCompletionDocs
+ok   the one CloseCompletion, in the acceptance and the popup
+ok   the open float use case, in the completion floats
+ok   the last change, in the completion acceptance
 ok   the input controller holds the one ShowCompletion and the gateway the source's request
 ok   the hover request
 ok   the completion request
@@ -58,6 +64,9 @@ ok   the global and delete use cases behind :g, :v, and :d
 ok   the command history
 ok   the search prompt
 ok   the search preview use case
+ok   the cancel command line use case, in the erasing of the command line
+ok   the deleting of command line text holds the one EraseCommandLine
+ok   a second EraseCommandLine is not the one the deleting of command line text holds
 ok   the open search prompt use case
 ok   the find match use case
 ok   the undo history walk
@@ -91,6 +100,10 @@ ok   the plugin UI, in the command line's completion
 ok   the action table, in the key hints and the palette
 ok   the action table
 ok   the dispatcher
+ok   the leave insert use case, in the repeat of the last change
+ok   the paste text use case, in the key handler
+ok   the registers, in the register listing
+ok   the buffer feed, in the set command
 ok   the insert text use case
 ok   the command line editor
 ok   the line cache
@@ -99,12 +112,28 @@ ok   the notifications
 ok   the notifications and the state keep the one message history
 ok   the arrange view use case
 ok   the plugins as tokenizers
+ok   the count of rows tokenized, in the highlighter
 ok   the one documentation formatter
 ok   the plugin registry, in the tokenizer part
+ok   the plugin registry, in the host and the request families
+ok   the plugin events, in the host and the request families
+ok   the plugin buffer requests, in the host
+ok   the plugin window requests, in the host and the container requests
+ok   the plugin file requests, in the host, the task requests, and the git requests
+ok   the plugin UI requests, in the host
+ok   the plugin task requests, in the host
+ok   the plugin git requests, in the host
+ok   the plugin container requests, in the host
+ok   the make path use case, in the file requests
+ok   the rename path use case, in the file requests
+ok   the delete path use case, in the file requests
+ok   the open float use case, in the plugin window requests
+ok   the close float use case, in the plugin window requests
 ok   the terminal port
 ok   the clock port
 ok   the file port
-ok   the process port, in the services and the plugin file requests
+ok   the container port, in the plugin container requests
+ok   the process port, in the services and the plugin requests
 ok   the message queue port
 ok   the language services
 ok   the status slots, in the language services
@@ -117,4 +146,4 @@ ok   the gateway reads the shipped defaults through the file port it was given
 ok   the assembly and the gateway hold the one file port
 ok   a configuration without lines falls back to Vim's defaults
 ok   a configuration problem names its file and line
-adapters_assembly: 119 passed, 0 failed
+adapters_assembly: 148 passed, 0 failed

@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/themes"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -37,6 +37,7 @@ module DomainThemeIconsTest
     [-1, -1, 1, 0, 0]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_theme_icons")
 

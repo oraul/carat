@@ -1,4 +1,8 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fixed_config"
+require_relative "../carat/doubles/memory_files"
+require_relative "../carat/drivers/process_runner"
+require_relative "../carat/drivers/runtime_queue"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -38,7 +42,7 @@ module UseCasesGitTransportEnvTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "syncer", version: "1.0.0", api_version: Carat::PluginApi::VERSION,
@@ -98,6 +102,7 @@ module UseCasesGitTransportEnvTest
   # What a child sees of four variables, one letter for each that is set.
   SEEN = "printf %s \"${GIT_SSH_COMMAND+a}${GIT_SSH+b}${GIT_ASKPASS+c}${SSH_ASKPASS+d}:${GIT_ALLOW_PROTOCOL}\""
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_git_transport_env")
 

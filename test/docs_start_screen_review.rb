@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # hints in two columns with the version row.
 module DocsStartScreenReviewTest
   # The line of a text that holds a needle, or an empty string.
+  #: (String, String) -> String
   def self.line_with(text, needle)
     text.split("\n").each do |line|
       return line if line.include?(needle)
@@ -17,6 +18,7 @@ module DocsStartScreenReviewTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("docs_start_screen_review")
     doc = File.read("docs/compatibility.md")

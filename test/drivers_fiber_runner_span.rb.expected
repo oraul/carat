@@ -1,0 +1,5 @@
+ok   an age that rounds down to 59.9 s stays in seconds
+ok   an age of 59.96 s rounds up to a minute, not to 0 min
+ok   an age of 59.99 s rounds up to a minute, not to 0 min
+ok   an age of a minute is a minute
+drivers_fiber_runner_span: 4 passed, 0 failed

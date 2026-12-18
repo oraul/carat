@@ -7,7 +7,7 @@ module Carat
     # Ctrl-R and :redo: count states forward along the current branch of
     # the current buffer's undo tree, following each state's head.
     class RedoStep
-      attr_reader :walk_history #: WalkHistory
+      # @rbs @walk_history: WalkHistory
 
       #: (walk_history: WalkHistory) -> void
       def initialize(walk_history:)

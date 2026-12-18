@@ -15,8 +15,7 @@ module Carat
     # last search pattern replaced by the last string on every line with
     # the last flags. Neither is a change "." repeats, as in Vim.
     class SubstituteHandler < ActionHandler
-      attr_reader :substitute_lines #: SubstituteLines
-
+      # @rbs @substitute_lines: SubstituteLines
       # @rbs @variant: Symbol
 
       #: (substitute_lines: SubstituteLines, variant: Symbol) -> void

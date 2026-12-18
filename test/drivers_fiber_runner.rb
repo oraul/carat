@@ -5,6 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 module DriversFiberRunnerTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_fiber_runner")
     runner = Carat::Drivers::FiberRunner.new(clock: Carat::Drivers::MonotonicClock.new)
@@ -55,7 +56,7 @@ module DriversFiberRunnerTest
     runner.spawn { raise "boom" }
     runner.spawn { log << "after" }
     runner.tick(0.0)
-    t.assert_equal([["after"], 1, 0], [log, runner.failures, runner.running.length], "a raising task is dropped and counted, the next one runs")
+    t.assert_equal([["after"], 1, 0], [log, runner.failed.length, runner.running.length], "a raising task is dropped and counted, the next one runs")
 
     t.finish
   end

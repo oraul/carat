@@ -6,6 +6,10 @@
 # groups: redirect-read, cp-target, openspec-pin, modules, hook-cwd, json-escapes, tilde, uniq-value, cd-relative, change-lookup, printf-header, dangling-link, worktree-once, ruby-guard, trailer-copies, binary-scan, gate-paths, replace-refs, merge-resolution, fail-count, scanner-status, attribution-block, scenario-names, docs-one-fail, session-line, shared-helpers, gates-header, unused-vars, hosted-origin, ci-scope, ci-scope-renames, ci-scope-one-call, ci-scope-spin-passed, ci-scope-sha-case, ci-scope-defaults, ci-scope-answer-comment, ci-scope-environment, open-pr-branch-read, open-pr-branch-types, open-pr-same-part, open-pr-view-once, open-pr-scanner-status, open-pr-whole-match, risky-config, config-formats, scan-missing-file, scan-scheme-host, bare-assign-compare, scan-log-once, shared-patterns, rules-header, documentation-comment, spec-preview-kept, spec-pin-makefile, run-tests-usage, spinel-trap, docs-lint-budget-comment, docs-lint-sprint-once, docs-lint-own-change, docs-lint-header-lanes, metrics-compare-missing, metrics-field-read, metrics-field-glob, metrics-pickers, metrics-grep-lowest, analysis-rounds-digits, generators-compile, generators-header, docs-lint-placeholders, new-comment-wrap, new-fill-comment, gen-rows-typed, gen-one-lookup, tools-test-scope-fallbacks, tools-test-scope-filters, tools-test-scope-alone, tools-test-blank-line, tools-test-open-pr-refusals, tools-test-forged-git, tools-test-hook-count, tools-test-hook-tmpdir, tools-test-spec-cases, tools-test-bare-boundary, tools-test-records-once, tools-test-line-start, tools-test-wrapper-status, tools-test-none-copy, tools-test-pr-scan-name, tools-test-toolchain-case, tools-test-refspec-once, tools-test-compare-message, count-names, origin-url-lines, spec-package-words, check-help-stage, gates-header-wrap, header-wrap-76, url-userinfo-colon, scan-header-wrap, bare-assign-flow, url-userinfo, default-groups, grep-runs-digits, attribution-one-line, grep-runs-zero, origin-url-first, hook-cwd-relative, modules-worktree, comment-wrap-76, stray-new-file, script-modes, added-comment-wrap-76, scopes-comment, replace-refs-identity, identity-comment-wrap, generators-probe-action, generators-probe-git, generators-probe-ex
 # Run from anywhere; paths come from this file's place.
 set -u
+# A stub toolchain's slots are no measure of the editor's: its compiles of the
+# real roots are held by no row of tools/escape_budget.txt.
+export ESCAPE_BUDGET=/dev/null
+export CARAT_TOOLS_TEST=1
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/.." && pwd)
 fail=0
@@ -1502,8 +1506,8 @@ gc_kit() {
   rm -rf "$proj/gc" "$proj/gc-tmp"
   mkdir -p "$proj/gc" "$proj/gc-tmp"
   (cd "$root" && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
-    docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
-    config/plugins.caratrc config/default.caratrc) | (cd "$proj/gc" && tar -xf -)
+    docs/actions.md docs/compatibility.md test/runner test/lint.rb \
+    config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt) | (cd "$proj/gc" && tar -xf -)
   cat > "$proj/gc-make.sh" <<'STUB'
 #!/bin/sh
 echo "make $* in $(pwd)" >> "$GC_LOG"
@@ -1534,7 +1538,9 @@ gc_report() {
   echo "order=$(grep '^make' "$proj/gc.log" | awk '{ print $2 }' | tr '\n' ' ' | sed 's/ *$//')"
   echo "missing=$(grep -c '^missing' "$proj/gc.log")"
   echo "intree=$(grep -c " in $proj/gc\$" "$proj/gc.log")"
-  echo "left=$(ls -A "$proj/gc-tmp" | wc -l | tr -d ' ')"
+  # the directory carat-generators-UID of the stable copies stays (its copy and
+  # its lock are removed, and counted)
+  echo "left=$(find "$proj/gc-tmp" -mindepth 1 ! -name 'carat-generators-[0-9]*' | wc -l | tr -d ' ')"
   [ "$before" = "$(cat "$proj/gc/carat.rb" "$proj/gc/docs/codebase-map.md" | cksum)" ] && echo "kit=same"
   return 0
 }
@@ -1592,8 +1598,14 @@ gh_report() {
 #!/bin/sh
 echo "compiled $1" >> "$GH_LOG"
 [ -z "${GH_COMPILE_FAIL:-}" ] || { echo "no luck" >&2; exit 1; }
-printf '#!/bin/sh\nprintf "%%s\\n" "${GH_PRINT:-header-one}"\n' > "$3"
-chmod +x "$3"
+out=
+prev=
+for a in "$@"; do
+  [ "$prev" = -o ] && out=$a
+  prev=$a
+done
+printf '#!/bin/sh\nprintf "%%s\\n" "${GH_PRINT:-header-one}"\n' > "$out"
+chmod +x "$out"
 STUB
   chmod +x "$proj/gh-bin/spinel"
   : > "$proj/gh.log"
@@ -1672,8 +1684,8 @@ nc_comment() {
   rm -rf "$proj/nc"
   mkdir -p "$proj/nc"
   (cd "$root" && tar -cf - carat.rb carat/adapters/editor_assembly.rb docs/codebase-map.md \
-    docs/actions.md docs/compatibility.md test/runner/run_all.rb test/lint.rb \
-    config/plugins.caratrc config/default.caratrc) | (cd "$proj/nc" && tar -xf -)
+    docs/actions.md docs/compatibility.md test/runner test/lint.rb \
+    config/plugins.caratrc config/default.caratrc carat/testing.rb tools/load_budget.txt) | (cd "$proj/nc" && tar -xf -)
   (cd "$proj/nc" && NEW_ROOT=. sh "$here/new.sh" ex-command zzzzzz zzzzzz > /dev/null) || return 1
   awk '/^ *# Registers :/ { on = 1 }
     on && /^ *#: \(ExTable\)/ { exit }
@@ -1838,8 +1850,10 @@ group_tools_test_scope_alone() {
 }
 
 group_tools_test_blank_line() {
+  # The output names the line of each second blank line, then the count, so
+  # a failure says where to delete.
   check "tools-test-blank-line: no blank line of tools/tools_test.sh follows another" 0 '^0$' \
-    awk 'prev == "" && $0 == "" && NR > 1 { n++ } { prev = $0 } END { print n + 0 }' "$here/tools_test.sh"
+    awk 'prev == "" && $0 == "" && NR > 1 { n++; print "line " NR } { prev = $0 } END { print n + 0 }' "$here/tools_test.sh"
 }
 
 SLICE_OPR_FROM='^# -+ open_pr[.]sh$'
@@ -2133,12 +2147,12 @@ group_header_wrap_76() {
   check "header-wrap-76: no header line of gates.sh runs past 76 columns" 0 '^none$' long_in "$here/gates.sh" 1 '^[^#]' 76
   check "header-wrap-76: no line of the comment above SKILLS runs past 76 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^SKILLS=' 76
   check "header-wrap-76: no line of the comment above field() runs past 76 columns" 0 '^none$' long_before "$here/agent_guard.sh" '^field[(][)]' 76
-  check "header-wrap-76: usage still prints the files and the exits" 2 'bad range, else 0[.]$' sh "$here/scan_text.sh" --nope
+  check "header-wrap-76: usage still prints the files and the exits" 2 'else 0[.]$' sh "$here/scan_text.sh" --nope
 }
 
 group_scan_header_wrap() {
   check "scan-header-wrap: no header line of scan_text.sh runs past 76 columns" 0 '^none$' long_in "$here/scan_text.sh" 1 '^set -u'
-  check "scan-header-wrap: usage prints the whole Exits sentence" 2 'bad range, else 0[.]$' sh "$here/scan_text.sh" --nope
+  check "scan-header-wrap: usage prints the whole Exits sentence" 2 'else 0[.]$' sh "$here/scan_text.sh" --nope
   check "scan-header-wrap: usage prints no set line" 0 '^0$' sh -c 'sh "$1/scan_text.sh" --nope 2>&1 | grep -c "^set -u"; true' _ "$here"
   check "scan-header-wrap: the header's Exits line names a missing file" 0 'missing file' sed -n '/^# Exits/p' "$here/scan_text.sh"
 }
@@ -2167,7 +2181,7 @@ check_help_line() {
 }
 
 group_check_help_stage() {
-  check "check-help-stage: the check help lists generators-check right after test-run" 0 'test-run, generators-check, diagnose' check_help_line
+  check "check-help-stage: the check help lists generators-check right after test-run" 0 'test-run, generators-check, no-cruby' check_help_line
 }
 
 # spec_package_run VALUE: spec_npx_run over a Makefile whose OPENSPEC_PACKAGE

@@ -1,4 +1,5 @@
 require_relative "../domain/completion_request"
+require_relative "../domain/buffer"
 
 module Carat
   module Ports
@@ -10,16 +11,14 @@ module Carat
     class CompletionPort
       # Answers whether the source can give candidates for the buffer;
       # false lets a typed key cost nothing more.
-      # @rbs buffer: Domain::Buffer
+      #: (Domain::Buffer) -> bool
       def ready?(buffer)
         raise NotImplementedError, "CompletionPort#ready?"
       end
 
       # Answers the Domain::CompletionList of candidates the source holds
       # for the word that starts at col on row of the buffer.
-      # @rbs buffer: Domain::Buffer
-      # @rbs row: Integer
-      # @rbs col: Integer
+      #: (Domain::Buffer, Integer, Integer) -> Domain::CompletionList
       def candidates(buffer, row, col)
         raise NotImplementedError, "CompletionPort#candidates"
       end
@@ -29,8 +28,7 @@ module Carat
       # holds none yet; a source that asks a server records the candidate
       # as picked, for the services to resolve once the pick settles. The
       # text is untrusted markdown.
-      # @rbs list: Domain::CompletionList
-      # @rbs index: Integer
+      #: (Domain::CompletionList, Integer) -> String
       def documentation(list, index)
         raise NotImplementedError, "CompletionPort#documentation"
       end
@@ -38,13 +36,9 @@ module Carat
       # Answers the Domain::CompletionRequest the source shares with the
       # language services, which send its wanted word and keep the answer;
       # a source that answers at once holds one nobody fills.
-      # The base answers a request nobody fills rather than raising: at
-      # Spinel f34005bf a versioned entry joins a raising base's nil into
-      # the overrides' return, and the calls on the result go unresolved
-      # (spinel-notes, Known miscompilations).
-      # @rbs skip
+      #: () -> Domain::CompletionRequest
       def shared_request
-        Domain::CompletionRequest.new
+        raise NotImplementedError, "CompletionPort#shared_request"
       end
     end
   end

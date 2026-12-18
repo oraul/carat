@@ -16,6 +16,7 @@ module DriversReadingRebuildTest
   LABEL = "rebuild reading view"
 
   # A source of READING_RAW_LIMIT bytes and more, paragraphs of 61 bytes.
+  #: () -> String
   def self.big_source
     out = []
     size = 0
@@ -32,6 +33,7 @@ module DriversReadingRebuildTest
 
   # An editor over the runner given, on notes.md holding text, its reading
   # view shown in a window of 80 columns.
+  #: (String, Carat::Drivers::FiberRunner) -> Carat::Adapters::EditorAssembly
   def self.session(text, runner)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", text)
@@ -48,6 +50,7 @@ module DriversReadingRebuildTest
   end
 
   # Whether the runner holds a rebuild of the reading view.
+  #: (Carat::Drivers::FiberRunner) -> bool
   def self.rebuilding?(runner)
     list = runner.running
     i = 0
@@ -59,6 +62,7 @@ module DriversReadingRebuildTest
   end
 
   # The source buffer of notes.md, not its reading view.
+  #: (Carat::Adapters::EditorAssembly) -> Carat::Domain::Buffer
   def self.source_of(assembly)
     list = assembly.buffers
     i = 0
@@ -72,12 +76,14 @@ module DriversReadingRebuildTest
 
   # Edits the first line of the source and writes it, so the next frame
   # starts a rebuild.
+  #: (Carat::Adapters::EditorAssembly) -> Carat::UseCases::Outcome
   def self.write_source(assembly)
     source = source_of(assembly)
     source.set_lines(0, 1, ["# Changed"])
     assembly.save_file.call(source, "")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_reading_rebuild")
     j = Carat::Domain::KeyNotation.parse("j", "").codes[0]
@@ -151,6 +157,10 @@ module DriversReadingRebuildTest
     runner.tick(0.0)
     runner.tick(0.0)
     t.assert_equal([false, "notes.md"], [runner.take_applied, state.buffer.path.to_s], "and nothing is applied")
+
+    # The task goes to the port as its own kind: the private submit that
+    # handed it over as the base task is gone at the pinned Spinel.
+    t.assert_equal(false, Carat::Adapters::ReadingRebuild.private_method_defined?(:submit), "no private submit hands the task to the port as its base")
 
     t.finish
   end

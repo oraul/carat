@@ -8,7 +8,7 @@ The user, on the containers panel, 2026-12-09: "My issue here it's that I need t
 
 The sprint file `docs/sprints/sprint.20261209T091140Z.md` has six tasks, delivered in its order, each a theme of `tasks.md`:
 
-- The logs open in a buffer tab named after the container, focused, with a head row of its own (the name, the state, following or paused, the keys), and the host's log keys; `plugin.containers.logs` is `tab` (the default) or `split`, a full-height right edge slot; the plugin API goes to 2.26 and `follow_container_logs(id, place)` takes the place.
+- The logs open in a buffer tab named after the container, focused, with a head row of its own (the name, the state, following or paused, the keys), and the host's log keys; `plugin.containers.logs` is `tab` (the default) or `split`, a full-height right edge slot; the plugin API goes to 2.27 and `follow_container_logs(id, place)` takes the place.
 - Every log line wraps at the last text cell with the faint `↪`, as a page the host builds, so no character is ever cut.
 - The view follows the tail anchored to the bottom, pauses on any motion up (`paused · N new`), and `G` resumes; `<C-d>` and `<C-u>` page half the rows.
 - A line's level (ERROR, WARN, INFO, DEBUG) gets its mark and tone, and `/` and `n` draw the `[n/N]` count in the log view.
@@ -29,5 +29,5 @@ The sprint's own list stands: K on a JSON line in a float, `:Logs since`, an err
 
 ## Impact
 
-- `carat/plugin_api.rb` (2.26), `carat/use_cases/plugins/` (container requests, the log view, window requests), `carat/plugins/containers/plugin.rb`, `carat/domain/` (buffer, buffer list, tab list, layout), `carat/adapters/` (tab bar, frame presenter, status bar), `config`, `docs/plugins.md`, `docs/actions.md`, `docs/design.md`, `docs/codebase-map.md`, `bench/keys.rb`, the `Makefile` budgets, and `test/`.
+- `carat/plugin_api.rb` (2.27), `carat/use_cases/plugins/` (container requests, the log view, window requests), `carat/plugins/containers/plugin.rb`, `carat/domain/` (buffer, buffer list, tab list, layout), `carat/adapters/` (tab bar, frame presenter, status bar), `config`, `docs/plugins.md`, `docs/actions.md`, `docs/design.md`, `docs/codebase-map.md`, `bench/keys.rb`, the `Makefile` budgets, and `test/`.
 - Delta specs: containers, plugin-host, buffer-tabs, search, key-hints.

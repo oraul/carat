@@ -22,6 +22,7 @@ module LintThreadsTest
 
   # The problems of every line of the library and the executables, joined
   # with a bar.
+  #: () -> String
   def self.real
     found = []
     LintTest.source_files.each do |path|
@@ -36,6 +37,7 @@ module LintThreadsTest
     found.join("|")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_threads")
     thread = "Thread.new { pump(handle, output) }"

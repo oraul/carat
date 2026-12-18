@@ -1,7 +1,7 @@
 export const meta = {
   name: 'deliver',
-  description: 'The workflow: plan every sprint file, or deliver one: the OpenSpec loop, a security and a code review of the diff, verify, package, merge',
-  whenToUse: 'The user names a sprint file to deliver ({ change, branch, sprint }), or asks for the sprints to be planned ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding; add reviews, the review rounds the user granted for this one run (10 to 30), whenever the user grants more than 10',
+  description: 'The workflow: plan every request, or deliver one planned change: the OpenSpec loop, a security and a code review of the diff, verify, package, merge',
+  whenToUse: 'The user names a planned change to deliver ({ change, branch }), or asks for the plans to be written ({ change, branch, plan }); add decided, a list of the finding titles the user decided (12 characters or more each), whenever the user has answered a stopped question about a review finding; add reviews, the review rounds the user granted for this one run (10 to 30), whenever the user grants more than 10',
   phases: [
     { title: 'Prepare', detail: 'the worktree and the preflight' },
     { title: 'Build', detail: 'the OpenSpec loop: explore, propose, apply, one theme a start' },
@@ -12,7 +12,7 @@ export const meta = {
 }
 
 // The workflow (docs/workflow.md). Agents do judgment work: the planner
-// writes the sprint files, the contributor edits, the reviewer reads. Every
+// writes the plans, the contributor edits, the reviewer reads. Every
 // mechanical step is a command of tools/workflow.sh or git that the runner
 // agent runs and returns as { exit, output }; this script decides from the
 // exit code alone.
@@ -26,6 +26,15 @@ const MAX_SHIPS = 3
 // seconds, under the runner's ten-minute command limit, 14 of them two hours
 const MAX_TDD_WAITS = 14
 const TDD_WAIT_SECONDS = 540
+// a check stage: the same waits of at most 540 seconds, at most 4, and a ceiling
+// of 800 seconds a stage (the user's figure for tools-test), never raised
+const STAGE_WAIT_SECONDS = 540
+const MAX_STAGE_WAITS = 4
+const STAGE_CEILING = 800
+// a stage that passes at 450 seconds or more, three quarters of the runner's
+// 600 second command limit, is flagged in the report; it is a warning only, it
+// never fails or skips a stage and never raises the ceiling
+const STAGE_FLAG = 450
 // norm: a title as lowercase words, every run of other characters one space.
 const norm = (x) => String(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 const MIN_TITLE = 12
@@ -56,6 +65,39 @@ function runnerResult(r) {
   return { ok: exit === 0 && !contradiction, exit, contradiction, output }
 }
 
+// The shell text the detached tdd proof and the detached check stages share,
+// each run's log ending in its own run-exit line.
+// GROUP_ALIVE: succeeds while a process of the group $p lives, a zombie not.
+const GROUP_ALIVE = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
+// RUN_DONE: succeeds when the log $f holds the run-exit line.
+const RUN_DONE = `grep -q '^run-exit=' "$f" 2>/dev/null`
+// RUN_EXIT: the exit status the log $f holds.
+const RUN_EXIT = `(exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)")`
+
+// endGroup: the commands that end the process group recorded in PIDF (TERM,
+// then KILL after GRACE seconds) when its leader is the group's own, the
+// group is not the running shell's own, and the leader's command line holds
+// MARKER.
+function endGroup(marker, pidf, grace) {
+  return `p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "${marker}"; then kill -TERM -"$p" 2>/dev/null; for s in $(seq 1 ${grace}); do ${GROUP_ALIVE} || break; sleep 1; done; ! ${GROUP_ALIVE} || kill -KILL -"$p" 2>/dev/null; fi ;; esac`
+}
+
+// runEnded: succeeds when a run ended without its run-exit line: its group in
+// PIDF gone, or no group recorded while the log $f exists or after the first
+// 10 seconds of the loop's $s.
+function runEnded(pidf) {
+  return `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) test -e "$f" || test "$s" -gt 10 ;; *) ! ${GROUP_ALIVE} ;; esac; } && ! ${RUN_DONE}`
+}
+
+// detachedStart: the command that first ends an earlier detached run (the
+// group in PIDF whose leader's command line holds MARKER, TERM, then KILL
+// after 10 seconds), drops the FILES it left, then runs the shell SCRIPT
+// detached, in a session of its own with no input, and prints "started" at
+// once.
+function detachedStart(marker, files, pidf, script) {
+  return `{ ${endGroup(marker, pidf, 10)}; true; } && rm -f ${files} && { setsid nohup sh -c '${script}' > /dev/null 2>&1 < /dev/null & } && echo started`
+}
+
 // tddStart: the command that first ends an earlier detached run of the
 // change, the process group recorded in PIDF when its leader is a tdd run
 // of CHANGE and the group is not the starting shell's own (TERM, then KILL
@@ -64,9 +106,7 @@ function runnerResult(r) {
 // group recorded in PIDF and dropped when it ends on its own, and prints
 // "started" at once.
 function tddStart(tool, change, logf, pidf) {
-  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
-  const end = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) ;; *) if test "$(ps -o pgid= -p "$p" | tr -d " ")" = "$p" && test "$p" != "$(ps -o pgid= -p $$ | tr -d " ")" && ps -ww -o args= -p "$p" | grep -q -F "tdd ${change} >"; then kill -TERM -"$p" 2>/dev/null; for s in $(seq 1 10); do ${alive} || break; sleep 1; done; ! ${alive} || kill -KILL -"$p" 2>/dev/null; fi ;; esac; true; }`
-  return `${end} && rm -f ${logf} ${pidf} && { setsid nohup sh -c 'echo $$ > ${pidf}; ${tool} tdd ${change} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}' > /dev/null 2>&1 < /dev/null & } && echo started`
+  return detachedStart(`tdd ${change} >`, `${logf} ${pidf}`, pidf, `echo $$ > ${pidf}; ${tool} tdd ${change} > ${logf} 2>&1; echo "run-exit=$?" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}`)
 }
 
 // tddWait: the command that waits at most SECONDS for that log, at the head
@@ -77,10 +117,35 @@ function tddStart(tool, change, logf, pidf) {
 // once; an unfinished one prints "still running" and exits 75. A run that
 // ends on its own writes run-exit before it drops PIDF, so the log decides.
 function tddWait(h, logf, seconds, pidf) {
-  const done = `grep -q '^run-exit=' "$f" 2>/dev/null`
-  const alive = `ps -eo pgid=,stat= | awk -v p="$p" '$1 == p && $2 !~ /^Z/ { f = 1 } END { exit !f }'`
-  const ended = `{ p=$(cat ${pidf} 2>/dev/null); case "$p" in ""|*[!0-9]*) test -e "$f" || test "$s" -gt 10 ;; *) ! ${alive} ;; esac; } && ! ${done}`
-  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${done} && break; ${ended} && break; sleep 1; done && if ${done}; then sed '$d' "$f"; (exit "$(sed -n 's/^run-exit=//p' "$f" | tail -n 1)"); elif ${ended}; then echo "the tdd run ended without its run-exit line"; (exit 1); else echo "still running"; (exit 75); fi`
+  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${RUN_DONE} && break; ${runEnded(pidf)} && break; sleep 1; done && if ${RUN_DONE}; then sed '$d' "$f"; ${RUN_EXIT}; elif ${runEnded(pidf)}; then echo "the tdd run ended without its run-exit line"; (exit 1); else echo "still running"; (exit 75); fi`
+}
+
+// stageStart: the command that first ends an earlier detached run of the
+// same step (its group recorded in PIDF, when its leader runs COMMAND and the
+// group is not the starting shell's own: TERM, then KILL after 10 seconds),
+// then runs COMMAND detached, into the log LOGF, its group recorded in PIDF
+// and its start, in seconds of the clock, in PIDF.start, the group dropped
+// when the run ends on its own, and prints "started" at once. Where the run
+// ends it measures its seconds: a "stage-seconds=N" line of the log, then a
+// line "LABEL N EXIT" appended to RECF, then the run's own exit as the log's
+// last line.
+function stageStart(command, logf, pidf, recf = '/dev/null', label = 'stage') {
+  return detachedStart(`${command} >`, `${logf} ${pidf} ${pidf}.start`, pidf, `echo $$ > ${pidf}; date +%s > ${pidf}.start; ${command} > ${logf} 2>&1; x=$?; n=$(( $(date +%s) - $(cat ${pidf}.start) )); echo "stage-seconds=$n" >> ${logf}; echo "${label} $n $x" >> ${recf}; echo "run-exit=$x" >> ${logf}; test "$(cat ${pidf} 2>/dev/null)" != $$ || rm -f ${pidf}`)
+}
+
+// stageWait: the command that waits at most SECONDS for the log LOGF of a
+// stage at the head H, its group in PIDF: a wait at another head fails; a
+// finished log is printed, its last 60 lines without its run-exit line, and
+// exits with its code; a run that ended without that line (its group gone, or
+// no group recorded while the log exists or after the first 10 seconds)
+// prints a reason and exits 1 at once; a run still going CEILING seconds after
+// its start (PIDF.start) has its group ended (TERM, then KILL after GRACE
+// seconds), and prints the tail of its log and its seconds and the ceiling,
+// exit 1; any other unfinished one prints "still running" and exits 75.
+function stageWait(h, logf, seconds, pidf, ceiling, grace = 10) {
+  const since = `$(( $(date +%s) - $(cat ${pidf}.start 2>/dev/null || date +%s) ))`
+  const over = `test "${since}" -ge ${ceiling}`
+  return `test "$(git rev-parse HEAD)" = ${h} && f=${logf} && for s in $(seq 1 ${seconds}); do ${RUN_DONE} && break; ${runEnded(pidf)} && break; ${over} && break; sleep 1; done && if ${RUN_DONE}; then tail -n 60 "$f" | sed '$d'; ${RUN_EXIT}; elif ${runEnded(pidf)}; then echo "the stage ended without its run-exit line"; (exit 1); elif ${over}; then ${endGroup(logf, pidf, grace)}; tail -n 60 "$f"; echo "the stage was still running at ${since} s, over the ceiling of ${ceiling} s, and its group was ended"; (exit 1); else echo "still running"; (exit 75); fi`
 }
 
 // refreshTools: the command, run from the worktree, that archives origin
@@ -106,7 +171,17 @@ function syncBody(pr, state) {
 // line); the semicolon before the closing parenthesis keeps the push form
 // the runner's guard admits, which a ; or && or the end must follow.
 function wrap(command, attempt) {
-  return attempt === 1 ? `{ ${command}; }; echo "run-exit=$?"` : `( ${command}; ); echo "run-exit=$?"`
+  // every command of the runner starts by pointing git's global and system
+  // configuration at nothing, so a hooks path or an insteadOf that code of
+  // the branch wrote there acts on none of its git commands; the push still
+  // authenticates, since its credentials come from the repository's own
+  // configuration and the environment, which stay; the identity of the
+  // runner's own two commits (the merge of main, the outcome) is the
+  // trailer's, since the global one is gone
+  const who = TRAILER.replace(/^Co-Authored-By: /, '').replace(/ <.*$/, '')
+  const mail = TRAILER.replace(/^.*</, '').replace(/>.*$/, '')
+  const env = `export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_NOSYSTEM=1 GIT_AUTHOR_NAME=${who} GIT_AUTHOR_EMAIL=${mail} GIT_COMMITTER_NAME=${who} GIT_COMMITTER_EMAIL=${mail}`
+  return attempt === 1 ? `{ ${env}; ${command}; }; echo "run-exit=$?"` : `( ${env}; ${command}; ); echo "run-exit=$?"`
 }
 
 const RUN = {
@@ -167,10 +242,10 @@ const MERGED = {
 
 const CHANGE_RE = /^[a-z0-9][a-z0-9-]*$/
 const BRANCH_RE = /^(feature|bugfix|hotfix|release|chore)\/[a-z0-9]+(-[a-z0-9]+)*$/
-const SPRINT_RE = /^docs\/sprints\/sprint\.[0-9]{8}T[0-9]{6}Z\.md$/
+// the args a run takes
+const ARGS = ['change', 'branch', 'plan', 'decided', 'ceiling', 'reviews']
 const change = String((args && args.change) || '')
 const branch = String((args && args.branch) || '')
-const sprint = String((args && args.sprint) || '')
 const plan = String((args && args.plan) || '')
 // decided: finding titles the user decided, given by the orchestrating
 // session in args, which the contributor cannot write; the Decided by the
@@ -195,11 +270,11 @@ function stop(why) {
   return { change, branch, stopped: why, report }
 }
 
-if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || (sprint && !SPRINT_RE.test(sprint)) || (!sprint && !plan) || (sprint && plan)
+if (!CHANGE_RE.test(change) || !BRANCH_RE.test(branch) || !Object.keys(args || {}).every((k) => ARGS.includes(k))
   || !Number.isInteger(ceiling) || ceiling < 1 || ceiling > MAX_STARTS
   || !Array.isArray(decided) || !decided.every((x) => typeof x === 'string' && norm(x).length >= MIN_TITLE)
   || !Number.isInteger(maxReviews) || maxReviews < MAX_REVIEWS || maxReviews > MAX_GRANTED_REVIEWS) {
-  return stop(`invalid args: change is kebab-case, branch type/kebab-case, sprint docs/sprints/sprint.YYYYMMDDTHHMMSSZ.md or plan given, ceiling 1 to ${MAX_STARTS}, decided a list of finding titles of 12 characters or more, reviews an integer from ${MAX_REVIEWS} to ${MAX_GRANTED_REVIEWS}`)
+  return stop(`invalid args: change is kebab-case, branch type/kebab-case, no arg but change, branch, plan, ceiling, decided, and reviews, ceiling 1 to ${MAX_STARTS}, decided a list of finding titles of 12 characters or more, reviews an integer from ${MAX_REVIEWS} to ${MAX_GRANTED_REVIEWS}`)
 }
 if (args && args.reviews !== undefined) say(`the user granted ${maxReviews} review rounds`)
 
@@ -253,7 +328,7 @@ async function start(prompt, opts) {
 // counts the open tasks again and goes on or stops as for any partial start;
 // a failure, which no further start repairs, is a stopped start.
 async function contributor(task, label) {
-  const w = await start(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${sprint ? `Sprint file: ${sprint}.` : ''} Follow .claude/agents/contributor.md.`,
+  const w = await start(`${task}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Base: origin/main. ${plan ? '' : `Plan: openspec/changes/${change}/plan.md.`} Follow .claude/agents/contributor.md.`,
     { agentType: 'contributor', schema: WORK, label })
   if (w && w.failed) return { status: 'stopped', summary: w.why, question: w.why }
   return w && w.missed ? { status: 'partial', summary: w.why } : w
@@ -282,7 +357,7 @@ async function loop(firstTask, nextTask, label) {
     const next = nextLoop({ open: c.open, closed, starts, ceiling })
     say(`start ${starts}: ${c.open} task(s) open`)
     if (next === 'done') return null
-    if (next === 'stop-ceiling') return `${c.open} task(s) still open after ${starts} starts, the ceiling; raise it or split the sprint`
+    if (next === 'stop-ceiling') return `${c.open} task(s) still open after ${starts} starts, the ceiling; raise it or split the plan`
     if (next === 'stop-no-progress') return `a start closed no task (${c.open} open): ${(w && w.summary) || ''}`
   }
 }
@@ -316,10 +391,12 @@ async function head() {
 // find as `missing N`, N the title's position in t and never its text, so a
 // title of any length leaves the runner's 4000-character output cap a short
 // verdict, then
-// a last line proving the program ran to its end, since a crash that printed
-// nothing must not read as every title found.
+// a last line proving the program ran to its end and counting the `missing`
+// lines it printed (`settled check end M`), since a crash that printed
+// nothing must not read as every title found, and a tail of the output that
+// cut early `missing` lines must not read as titles found.
 const hex = (x) => [...x].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('')
-const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s } function dec(h, s, i, x) { s = ""; x = "0123456789abcdef"; for (i = 1; i < length(h); i += 2) s = s sprintf("%c", (index(x, substr(h, i, 1)) - 1) * 16 + index(x, substr(h, i + 1, 1)) - 1); return s } function last(s, u, r, o, p) { r = 0; o = 0; while ((p = index(substr(s, o + 1), u)) > 0) { r = o + p; o = r } return r } BEGIN { n = split(t, w, " ") } /^- \[x\] [0-9]+\.[0-9]+ / { l = $0; sub(/^- \[x\] /, "", l); id = l; sub(/ .*/, "", id); sub(/^[0-9]+\.[0-9]+ /, "", l); p = 0; kind = ""; a = last(l, " (test: "); if (a > p) { p = a; kind = "test" } a = last(l, " (gone: "); if (a > p) { p = a; kind = "gone" } a = last(l, " (dup-of: "); if (a > p) { p = a; kind = "dup" } if (p == 0 || l !~ /\)$/) next; x = substr(l, p); l = substr(l, 1, p - 1); if (kind == "test") ok[id] = 1; if (kind == "dup") { sub(/^ \(dup-of: /, "", x); sub(/\)$/, "", x); dup[id] = x } if (!sub(/ \[review\]$/, "", l)) next; k = index(l, " (finding: "); y = ""; if (k) { y = substr(l, k + 11); sub(/\)$/, "", y); l = substr(l, 1, k - 1) } c++; tid[c] = id; t1[c] = norm(l); t2[c] = norm(y) } END { for (i = 1; i <= c; i++) { g = tid[i]; if (ok[g] || (g in dup && ok[dup[g]])) { f[t1[i]] = 1; if (t2[i] != "") f[t2[i]] = 1 } } for (i = 1; i <= n; i++) { s = dec(w[i]); if (!(s in f)) print "missing " i } print "settled check end" }`
+const SETTLED_AWK = String.raw`function norm(s) { s = tolower(s); gsub(/[^a-z0-9]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s } function dec(h, s, i, x) { s = ""; x = "0123456789abcdef"; for (i = 1; i < length(h); i += 2) s = s sprintf("%c", (index(x, substr(h, i, 1)) - 1) * 16 + index(x, substr(h, i + 1, 1)) - 1); return s } function last(s, u, r, o, p) { r = 0; o = 0; while ((p = index(substr(s, o + 1), u)) > 0) { r = o + p; o = r } return r } BEGIN { n = split(t, w, " ") } /^- \[x\] [0-9]+\.[0-9]+ / { l = $0; sub(/^- \[x\] /, "", l); id = l; sub(/ .*/, "", id); sub(/^[0-9]+\.[0-9]+ /, "", l); p = 0; kind = ""; a = last(l, " (test: "); if (a > p) { p = a; kind = "test" } a = last(l, " (gone: "); if (a > p) { p = a; kind = "gone" } a = last(l, " (dup-of: "); if (a > p) { p = a; kind = "dup" } if (p == 0 || l !~ /\)$/) next; x = substr(l, p); l = substr(l, 1, p - 1); if (kind == "test") ok[id] = 1; if (kind == "dup") { sub(/^ \(dup-of: /, "", x); sub(/\)$/, "", x); dup[id] = x } if (!sub(/ \[review\]$/, "", l)) next; k = index(l, " (finding: "); y = ""; if (k) { y = substr(l, k + 11); sub(/\)$/, "", y); l = substr(l, 1, k - 1) } c++; tid[c] = id; t1[c] = norm(l); t2[c] = norm(y) } END { for (i = 1; i <= c; i++) { g = tid[i]; if (ok[g] || (g in dup && ok[dup[g]])) { f[t1[i]] = 1; if (t2[i] != "") f[t2[i]] = 1 } } m = 0; for (i = 1; i <= n; i++) { s = dec(w[i]); if (!(s in f)) { print "missing " i; m++ } } print "settled check end " m }`
 
 let round = 0
 async function reviews(knownHead) {
@@ -368,7 +445,13 @@ async function reviews(knownHead) {
       if (long.length > 0) {
         const t = await run(`awk -v t='${long.map(hex).join(' ')}' '${SETTLED_AWK}' $(ls openspec/changes/${change}/tasks.md openspec/changes/archive/????-??-??-${change}/tasks.md 2>/dev/null) < /dev/null; true`, 'runner: settled')
         const lines = t.output.split('\n').map((l) => l.trim()).filter(Boolean)
-        missing = t.ok && lines.includes('settled check end') ? new Set(lines.filter((l) => /^missing [0-9]+$/.test(l)).map((l) => long[Number(l.slice(8)) - 1])) : new Set(long)
+        // the runner returns only the last 4000 characters of the output, so a
+        // list padded with many missing titles cuts the early `missing` lines
+        // while the end line stays: the end line carries the count M, and
+        // every title is missing unless exactly M `missing` lines were read
+        const end = lines.find((l) => /^settled check end [0-9]+$/.test(l))
+        const found = lines.filter((l) => /^missing [0-9]+$/.test(l))
+        missing = t.ok && end !== undefined && found.length === Number(end.slice(18)) ? new Set(found.map((l) => long[Number(l.slice(8)) - 1])) : new Set(long)
       }
       const bare = closed.filter((f, i) => titles[i].length < MIN_TITLE || (!trusted.has(titles[i]) && missing.has(titles[i])))
       if (bare.length > 0) return { why: `settled finding(s) with no ticked [review] task proved by a test and no title in args.decided: ${bare.map((f) => f.title).join('; ').slice(0, 1000)}` }
@@ -418,18 +501,18 @@ phase('Prepare')
 const links = 'tmp/.spinel tmp/.toolchain build/spinel-cache'
 const made = await shell(`git fetch -q origin main && rm -rf .git/workflow/${change} && mkdir -p .git/workflow/${change} && git archive FETCH_HEAD tools | tar -x -C .git/workflow/${change} && { test -d ${tree} || if git show-ref -q --verify refs/heads/${branch}; then git worktree add -q ${tree} ${branch}; else git worktree add -q -b ${branch} ${tree} origin/main; fi; } && test "$(git -C ${tree} rev-parse --abbrev-ref HEAD)" = ${branch} && mkdir -p ${tree}/${state} && for p in ${links}; do test -e "$p" || continue; mkdir -p "${tree}/$(dirname "$p")"; test -e "${tree}/$p" || ln -s "$PWD/$p" "${tree}/$p" || exit 1; done`, 'runner: worktree')
 if (!made.ok) return stop(`the worktree could not be made: ${made.output}`)
-const pre = await run(sprint ? `${TOOL} preflight contributor ${sprint}` : `${TOOL} preflight check`, 'runner: preflight')
+const pre = await run(plan ? `${TOOL} preflight check` : `${TOOL} preflight contributor ${change}`, 'runner: preflight')
 if (!pre.ok) return stop(`preflight: ${pre.output}`)
 
 phase('Build')
 if (plan) {
-  const p = await start(`Plan every sprint at once for this request of the user:\n\n${plan}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Follow .claude/agents/planner.md: write each sprint file under docs/sprints/, move each item out of its backlog file or queue, run the OpenSpec loop for the change, and commit.`,
+  const p = await start(`Plan everything at once for this request of the user:\n\n${plan}\n\nChange: ${change}. Worktree: ${tree} (work only there). Branch: ${branch}. Follow .claude/agents/planner.md: write each plan as openspec/changes/NAME/plan.md, NAME the change that delivers it, with its .openspec.yaml and a short proposal.md beside it, move each item out of its backlog file or queue, run the OpenSpec loop for the change, and commit.`,
     { agentType: 'planner', schema: WORK, label: 'planner' })
   if (p && p.missed) return stop(p.why)
   if (!p || p.status !== 'done') return stop(`planner: ${(p && (p.question || p.summary)) || 'no result'}`)
   say(`planned: ${p.summary}`)
 } else {
-  const why = await loop('Explore the code every task of the sprint file touches, then propose the OpenSpec change: tasks.md with one task per sprint task (more when one needs it), each "- [ ] ID TITLE [sprint N] (test: COMMAND)", grouped into themes; then apply the first theme, test first.',
+  const why = await loop('Explore the code every task of the plan.md of the change touches, then propose the OpenSpec change: tasks.md with one task per plan task (more when one needs it), each "- [ ] ID TITLE [sprint N] (test: COMMAND)", grouped into themes; then apply the first theme, test first.',
     'Apply the next theme of open tasks in tasks.md, test first: for each task a test(tID) commit holding only its failing test, then its fix commit; tick each task when its test passes.',
     (n) => n === 0 ? 'contributor: propose' : `contributor: apply ${n}`)
   if (why) return stop(why)
@@ -457,11 +540,42 @@ async function tddProof(h) {
   return { ok: false, exit: null, contradiction: false, output: 'the tdd proof did not finish within two hours' }
 }
 
+// stageSeconds: the seconds a finished stage's output reports in its
+// "stage-seconds=N" line, or null when it holds none.
+function stageSeconds(output) {
+  const m = String(output).match(/(?:^|\n)stage-seconds=([0-9]+)[ \t]*(?:\n|$)/)
+  return m ? Number(m[1]) : null
+}
+
+// stageRun: the check stage S at the head H, run detached into a log of the
+// state directory named after the stage and the head, then waited on by later
+// runner starts, each at most STAGE_WAIT_SECONDS, at most MAX_STAGE_WAITS: a
+// wait whose output ends in "still running" is followed by another wait,
+// whatever its exit, never a second run of the stage.
+async function stageRun(s, h) {
+  const logf = `${state}/stage-${s}-${h.slice(0, 12)}.log`
+  const pidf = `${state}/stage-${s}.pgid`
+  const st = await run(at(h, stageStart(s === 'build' ? 'make build' : `make check-stage S=${s}`, logf, pidf, `${state}/stage-seconds.log`, `${s} ${h.slice(0, 12)}`)), `runner: ${s} start`)
+  if (!st.ok) return st
+  for (let i = 1; i <= MAX_STAGE_WAITS; i++) {
+    const w = await run(at(h, stageWait(h, logf, STAGE_WAIT_SECONDS, pidf, STAGE_CEILING)), `runner: ${s} wait ${i}`)
+    if (/(^|\n)still running\s*$/.test(w.output)) continue
+    return w
+  }
+  return { ok: false, exit: null, contradiction: false, output: `the stage ${s} did not finish within ${MAX_STAGE_WAITS} waits` }
+}
+
 // verify: each check step the diff needs, then the proof of every done
 // task in one detached tdd run (it empties the confirmed file itself).
+// The stage that failed the last pass runs first at the new head, then every
+// other stage in the list's order: a fix that fails again gets its verdict
+// before the stages it did not touch run, and a pass counts only when every
+// stage of the list passed at its one head (the stage that passed first is
+// its run at that head, one that passed at an older head runs again).
 // Returns null on a pass, the failure for a contributor to fix, or
 // { stop } when a runner start missed, which no contributor can fix.
 let verifiedHead = null
+let failedStage = null
 async function verify() {
   const h = await head()
   if (!h) return 'the head could not be read as a commit id'
@@ -472,17 +586,31 @@ async function verify() {
   if (st.missed) return { stop: st.output }
   if (!st.ok) return st.output.trim() ? st.output : `the stages step failed with no output (exit ${st.exit === null ? 'none' : st.exit})`
   const steps = st.output.trim().split('\n').filter((l) => !/^run-exit=/.test(l)).join(' ').split(/\s+/).filter(Boolean)
-  for (const s of steps) {
+  const order = failedStage !== null && steps.includes(failedStage) ? [failedStage, ...steps.filter((x) => x !== failedStage)] : steps
+  for (const s of order) {
     if (!/^[a-z-]+$/.test(s)) return `unknown stage ${s}`
-    const r = await run(at(h, s === 'build' ? 'make build' : `make check-stage S=${s}`), `runner: ${s}`)
+    const r = await stageRun(s, h)
     if (r.missed) return { stop: r.output }
-    if (!r.ok) return `${s}: ${r.output.slice(-3000)}`
+    if (!r.ok) {
+      failedStage = s
+      return `${s} failed with exit ${r.exit === null ? 'none' : r.exit}: ${r.output.trim() ? r.output.slice(-3000) : 'no output, the head may have moved'}`
+    }
+    // a stage that passed is flagged when its seconds reach the warning line: a
+    // line of the report only, the stage is neither failed nor skipped
+    const seconds = stageSeconds(r.output)
+    if (seconds !== null && seconds >= STAGE_FLAG) say(`warning: ${s} took ${seconds} s, at or over the warning line of ${STAGE_FLAG} s`)
   }
+  failedStage = null
   if (plan) {
-    const r = await run(at(h, `for f in docs/sprints/sprint.*.md; do ${TOOL} sprint-check "$f" || exit 1; done`), 'runner: sprint-check')
+    const r = await run(at(h, `bad=0; for f in openspec/changes/*/plan.md; do c="\${f#openspec/changes/}"; ${TOOL} plan-check "\${c%/plan.md}" || bad=1; done; test "$bad" = 0`), 'runner: plan-check')
     if (r.missed) return { stop: r.output }
     return r.ok ? null : r.output.slice(-3000)
   }
+  // The proof runs after the last stage, never beside the compile stages:
+  // starting it with the first stage was measured at the pin and moved two
+  // timed upstream probes toward their bounds (the design of verify-speed,
+  // Overlap figures), so the report says where it runs.
+  say('the tdd proof runs after the last stage, its overlap with the compile stages having been measured and dropped')
   const t = await tddProof(h)
   if (t.missed) return { stop: t.output }
   if (!t.ok) {
@@ -558,8 +686,8 @@ for (let attempt = 1; ; attempt++) {
 }
 
 phase('Ship')
-if (sprint) {
-  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} ${sprint} && git add docs/sprints && { git diff --cached --quiet || git commit -q -m "docs(sprints): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
+if (!plan) {
+  const o = await run(at(verifiedHead, `${TOOL} outcome ${change} && git add docs/deferred.md && { git diff --cached --quiet || git commit -q -m "docs(deferred): defer the unfinished tasks" -m "${TRAILER}"; }`), 'runner: outcome')
   if (!o.ok) return stop(`outcome: ${o.output}`)
   say(o.output.trim())
 }
@@ -591,7 +719,7 @@ const pushed = await shipPush({
 if (pushed) return stop(pushed)
 
 for (let ship = 1; ; ship++) {
-  const m = await start(`Merge the pull request of the branch ${branch} once CI is green on its head, with the squash message, in two calls, each from the main checkout, your starting directory: first write it to the file ${tree}/${state}/message with \`cd ${tree} && ${TOOL} message ${change} > ${state}/message\` as a Bash call of its own, then merge in a later Bash call with no cd, holding only \`gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title='TITLE (#NUMBER)' -F commit_message=@${tree}/${state}/message\`, the file's path relative to the main checkout. Worktree: ${tree}. Change: ${change}. Follow .claude/agents/merger.md.`,
+  const m = await start(`Merge the pull request of the branch ${branch} once CI is green on its head, found with \`gh api -X GET repos/OWNER/NAME/pulls -f state=open -f head=OWNER:${branch}\` (head=OWNER:${branch}, the full branch name, its type/ prefix included, never the change name alone), with the squash message, in two calls, each from the main checkout, your starting directory: first write it to the file ${tree}/${state}/message with \`cd ${tree} && ${TOOL} message ${change} > ${state}/message\` as a Bash call of its own, then merge in a later Bash call with no cd, holding only \`gh api -X PUT repos/OWNER/NAME/pulls/NUMBER/merge -f merge_method=squash -f sha=SHA -f commit_title='TITLE (#NUMBER)' -F commit_message=@${tree}/${state}/message\`, the file's path relative to the main checkout. Worktree: ${tree}. Change: ${change}. Follow .claude/agents/merger.md.`,
     { agentType: 'merger', schema: MERGED, label: `merger ${ship}` })
   if (m && m.missed) return stop(m.why)
   if (m && m.status === 'merged') { say(`merged: ${m.sha || ''}`); break }
@@ -607,6 +735,13 @@ for (let ship = 1; ; ship++) {
     const mm = await run(`git merge -q --no-ff --no-commit origin/main && git commit -q -m "chore: merge main into the branch" -m "${TRAILER}"`, 'runner: merge main')
     if (mm.missed) return stop(`merge of main: ${mm.output}`)
     if (!mm.ok) {
+      // a merge with nothing to commit fails its commit, and the conflict
+      // the merger reported is none when origin/main is already part of the
+      // branch: asking a contributor to resolve it, or pushing the same head
+      // into the same conflict, would only loop to the ship limit
+      const merged = await run(at(conflictHead, 'git merge-base --is-ancestor origin/main HEAD'), 'runner: main merged')
+      if (merged.missed) return stop(`merge of main: ${merged.output}`)
+      if (merged.ok) return stop(`merge of main: origin/main is already merged into the branch, so the conflict the merger reported is none a merge of main can resolve; read its answer on the pull request: ${mm.output.slice(-1000)}`)
       const w = await contributor(`Merging origin/main into ${branch} conflicts. Resolve every conflict keeping both sides' behavior, and commit the merge with the message "chore: merge main into the branch" and the trailer:\n\n${mm.output.slice(-2000)}`, 'contributor: conflict')
       if (w && w.status === 'stopped') return stop(`contributor: ${w.question || w.summary}`)
     }

@@ -1,0 +1,43 @@
+ok   At 120 by 36 the frame spans columns 1 to 117 with the joint on 40
+ok   At 120 by 36 the rows are 2 to 31, 27 list rows, the step on 118 and row 32
+ok   At 160 by 48 the frame spans columns 1 to 157 with the joint on 72
+ok   At 160 by 48 the rows are 2 to 43, 39 list rows, the step on 158 and row 44
+ok   At 200 by 50 the frame spans columns 1 to 197 with the joint on 98
+ok   At 200 by 50 the rows are 2 to 45, 41 list rows, the step on 198 and row 46
+ok   With a 50-cell path the joint stays on 40 at 120
+ok   With a 50-cell path the joint is on 56 at 160 and the preview's text runs 60 to 155
+ok   With a 50-cell path the joint is on 56 at 200 and the preview's text runs 60 to 195
+ok   With a 20-cell path the joint is on 40 at 120
+ok   With a 20-cell path the joint is on 40 at 160 and the preview's text runs 44 to 155
+ok   With a 20-cell path the joint is on 40 at 200 and the preview's text runs 44 to 195
+ok   At 100 by 30 the joint is on 40 and the preview's text runs 44 to 95
+ok   At 80 by 24 the list is alone, 15 rows, the step on 78 and row 20
+ok   At 16 colors the frame ends on column 158 and the joint stays on 72
+ok   Under NO_COLOR the frame ends on column 158 and the joint stays on 72
+ok   <Space>fgneedle has the finder's boxes at 120
+ok   <Space>fgneedle has its joint at 160
+ok   <Space>fgneedle has its joint at 200
+ok   <Space>fb has the finder's boxes at 120
+ok   <Space>fb has its joint at 160
+ok   <Space>fb has its joint at 200
+ok   typing a leaves the boxes as they were
+ok   typing l leaves the boxes as they were
+ok   typing p leaves the boxes as they were
+ok   typing <BS><BS><BS> leaves the boxes as they were
+ok   typing z leaves the boxes as they were
+ok   typing z leaves the boxes as they were
+ok   typing z leaves the boxes as they were
+ok   typing <BS><BS><BS> leaves the boxes as they were
+ok   typing q leaves the boxes as they were
+ok   typing q leaves the boxes as they were
+ok   typing <BS><BS> leaves the boxes as they were
+ok   typing n in grep leaves the boxes as they were
+ok   typing e in grep leaves the boxes as they were
+ok   typing e in grep leaves the boxes as they were
+ok   typing d in grep leaves the boxes as they were
+ok   typing z in grep leaves the boxes as they were
+ok   A resize from 160 to 200 moves the joint from 72 to 98
+ok   At 120 the path is cut from the left on 5 to 38
+ok   At 160 the path is cut from the left on 5 to 70
+ok   At 200 the 92-cell path shows whole on 5 to 96
+editor_finder_wide: 42 passed, 0 failed

@@ -9,6 +9,9 @@ module Carat
     # of bindings the user's or a project's configuration made times out.
     # A Data value: equal by value and frozen.
     class KeymapMatch < Data.define(:kind, :value, :builtin)
+      # @rbs @kind: Symbol
+      # @rbs @value: String
+      # @rbs @builtin: bool
     end
   end
 end

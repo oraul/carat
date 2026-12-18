@@ -14,6 +14,7 @@ require_relative "dispatcher"
 require_relative "insert_text"
 require_relative "paste_text"
 require_relative "completion/show_completion"
+require_relative "completion/close_completion"
 require_relative "edit_command_line"
 require_relative "plugins/plugin_host"
 require_relative "arrange_view"
@@ -90,39 +91,39 @@ module Carat
       MAX_REPLAYS = 100
       private_constant :MAX_REPLAYS
 
-      attr_reader :keymap #: Domain::Keymap
-      attr_reader :input #: Domain::InputState
-      attr_reader :completion #: Domain::CompletionMenu
-      attr_reader :show_completion #: ShowCompletion
-      attr_reader :plugins #: PluginHost
-      attr_reader :arrange_view #: ArrangeView
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :open_search_prompt #: OpenSearchPrompt
-      attr_reader :follow_hover #: FollowHover
-      attr_reader :hover #: Domain::HoverRequest
-      attr_reader :definition #: Domain::DefinitionRequest
-      attr_reader :follow_definition #: FollowDefinition
-      attr_reader :request_signature #: RequestSignature
-      attr_reader :follow_signature #: FollowSignature
-      attr_reader :signature #: Domain::SignatureRequest
-      attr_reader :actions #: ActionTable
-      attr_reader :dispatcher #: Dispatcher
-      attr_reader :insert_text #: InsertText
-      attr_reader :command_line #: EditCommandLine
-      attr_reader :hide_key_hints #: HideKeyHints
-      attr_reader :palette #: Domain::Palette
-      attr_reader :follow_palette #: FollowPalette
-      attr_reader :cmdline_menu #: Domain::CmdlineMenu
-      attr_reader :close_cmdline_menu #: CloseCmdlineMenu
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :paste_text #: PasteText
-
+      # @rbs @keymap: Domain::Keymap
+      # @rbs @input: Domain::InputState
+      # @rbs @completion: Domain::CompletionMenu
+      # @rbs @show_completion: ShowCompletion
+      # @rbs @plugins: PluginHost
+      # @rbs @arrange_view: ArrangeView
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @open_search_prompt: OpenSearchPrompt
+      # @rbs @follow_hover: FollowHover
+      # @rbs @hover: Domain::HoverRequest
+      # @rbs @definition: Domain::DefinitionRequest
+      # @rbs @follow_definition: FollowDefinition
+      # @rbs @request_signature: RequestSignature
+      # @rbs @follow_signature: FollowSignature
+      # @rbs @signature: Domain::SignatureRequest
+      # @rbs @actions: ActionTable
+      # @rbs @dispatcher: Dispatcher
+      # @rbs @insert_text: InsertText
+      # @rbs @command_line: EditCommandLine
+      # @rbs @hide_key_hints: HideKeyHints
+      # @rbs @palette: Domain::Palette
+      # @rbs @follow_palette: FollowPalette
+      # @rbs @cmdline_menu: Domain::CmdlineMenu
+      # @rbs @close_cmdline_menu: CloseCmdlineMenu
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @paste_text: PasteText
+      # @rbs @close_completion: CloseCompletion
       # @rbs @replays: Integer
       # @rbs @refreshed: bool
       # @rbs @pasted: String
 
-      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi, paste_text: PasteText) -> void
-      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:, paste_text:)
+      #: (keymap: Domain::Keymap, input: Domain::InputState, actions: ActionTable, dispatcher: Dispatcher, insert_text: InsertText, command_line: EditCommandLine, completion: Domain::CompletionMenu, show_completion: ShowCompletion, close_completion: CloseCompletion, plugins: PluginHost, arrange_view: ArrangeView, search_prompt: Domain::SearchPrompt, open_search_prompt: OpenSearchPrompt, follow_hover: FollowHover, hover: Domain::HoverRequest, definition: Domain::DefinitionRequest, follow_definition: FollowDefinition, request_signature: RequestSignature, follow_signature: FollowSignature, signature: Domain::SignatureRequest, hide_key_hints: HideKeyHints, palette: Domain::Palette, follow_palette: FollowPalette, cmdline_menu: Domain::CmdlineMenu, close_cmdline_menu: CloseCmdlineMenu, plugin_ui: Domain::PluginUi, paste_text: PasteText) -> void
+      def initialize(keymap:, input:, actions:, dispatcher:, insert_text:, command_line:, completion:, show_completion:, close_completion:, plugins:, arrange_view:, search_prompt:, open_search_prompt:, follow_hover:, hover:, definition:, follow_definition:, request_signature:, follow_signature:, signature:, hide_key_hints:, palette:, follow_palette:, cmdline_menu:, close_cmdline_menu:, plugin_ui:, paste_text:)
         @hide_key_hints = hide_key_hints
         @palette = palette
         @follow_palette = follow_palette
@@ -142,6 +143,7 @@ module Carat
         @command_line = command_line
         @completion = completion
         @show_completion = show_completion
+        @close_completion = close_completion
         @plugins = plugins
         @arrange_view = arrange_view
         @search_prompt = search_prompt
@@ -187,14 +189,20 @@ module Carat
       private
 
       # The end of the pasted characters one read held: the text they
-      # gathered in normal mode is put once, so a paste is one undo step.
+      # gathered in normal mode is put once, so a paste is one undo step,
+      # and the text gathered in the command line is inserted once, so a
+      # paste is one search or one prompt update, not one per character.
       # With none gathered, one comparison.
       #: (Domain::EditorState) -> Symbol
       def end_paste(state)
         return :handled if @pasted.empty?
         text = @pasted
         @pasted = +""
-        @paste_text.call(state, text)
+        if state.mode == Domain::Mode::CMDLINE
+          @command_line.call(state, text)
+        else
+          @paste_text.call(state, text)
+        end
         follow(state)
         :handled
       end
@@ -204,10 +212,10 @@ module Carat
       # (the popup is closed first, and no <CR> binding applies), and in
       # the command line, where a newline is dropped so a paste never runs
       # the command; the completion popup is not asked for each character.
-      # In normal and the visual modes the character joins the text end_paste
-      # puts; no other mode does anything with it. Keys the keymap still
-      # waits on when the paste begins are resolved first, as timeoutlen
-      # would, so the text does not come before them.
+      # In the command line, normal, and the visual modes the character joins
+      # the text end_paste puts; no other mode does anything with it. Keys
+      # the keymap still waits on when the paste begins are resolved first,
+      # as timeoutlen would, so the text does not come before them.
       #: (Domain::EditorState, Integer) -> Symbol
       def paste(state, code)
         timeout(state) if @input.pending?
@@ -215,15 +223,14 @@ module Carat
         mode = state.mode
         if mode == Domain::Mode::INSERT
           if key == Domain::Key::CR
-            @show_completion.close_completion.call(state) if @completion.showing?
+            @close_completion.call(state) if @completion.showing?
             @dispatcher.call(state, Domain::Command.plain("insert.newline"))
           else
             @insert_text.call(state, key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
           end
           follow(state)
-        elsif mode == Domain::Mode::CMDLINE && Domain::Key.printable?(key)
-          @command_line.call(state, Domain::Key.char(key))
-          follow(state)
+        elsif mode == Domain::Mode::CMDLINE
+          @pasted << Domain::Key.char(key) if Domain::Key.printable?(key)
         elsif mode == Domain::Mode::NORMAL || Domain::Mode.visual?(mode)
           @pasted << (key == Domain::Key::CR ? "\n" : key == Domain::Key::TAB ? "\t" : Domain::Key.char(key))
         end
@@ -365,7 +372,7 @@ module Carat
         if n == 0
           cancel(state)
           insert_literal(state, keys)
-          return
+          return nil
         end
         i = keys.length - 1
         while i >= n
@@ -374,6 +381,7 @@ module Carat
         end
         head = keys[0, n]
         dispatch(state, lookup(state, head).value, head, queue)
+        nil
       end
 
       # The length of the longest proper prefix of the keys that is bound,
@@ -413,8 +421,11 @@ module Carat
       # method's appends to an empty literal are kept (docs/spinel-notes.md).
       #: (Domain::EditorState, String?, Array[Integer], Array[Integer]) -> void
       def dispatch(state, value, keys, queue)
-        return if value.nil?
-        return replay(state, value, queue) unless Domain::Keymap.action_name?(value)
+        return nil if value.nil?
+        unless Domain::Keymap.action_name?(value)
+          replay(state, value, queue)
+          return nil
+        end
         if Domain::Mode.visual?(state.mode)
           finish(state, @input.grammar.accept_visual(value, @actions.kind_of(value), keys))
         elsif grammar_mode?(state)
@@ -424,6 +435,7 @@ module Carat
           resume(state) if state.mode != Domain::Mode::CMDLINE && @input.grammar.wants_pattern?
           dispatch(state, @palette.take_chosen, [], queue) unless @palette.chosen.empty?
         end
+        nil
       end
 
       # The search prompt has closed: the text entered finishes the
@@ -437,10 +449,11 @@ module Carat
         prompt = @search_prompt
         unless prompt.entered
           grammar.reset
-          return
+          return nil
         end
         command = grammar.pattern(prompt.take_text)
         @dispatcher.call(state, command)
+        nil
       end
 
       # Acts on what the grammar said: an operator switches to
@@ -463,15 +476,17 @@ module Carat
         when :cancel
           state.mode = Domain::Mode::NORMAL unless visual
         end
+        nil
       end
 
       # An unbound key drops whatever command was being typed; a visual
       # mode stays.
       #: (Domain::EditorState) -> void
       def cancel(state)
-        return unless grammar_mode?(state)
+        return nil unless grammar_mode?(state)
         @input.grammar.reset
         state.mode = Domain::Mode::NORMAL unless Domain::Mode.visual?(state.mode)
+        nil
       end
 
       # Puts the sequence's keys at the front of the queue.

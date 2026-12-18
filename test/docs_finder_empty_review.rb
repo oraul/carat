@@ -10,6 +10,7 @@ require_relative "../carat/testing"
 # the palette's own `No match` stays.
 module DocsFinderEmptyReviewTest
   # The line of a text that starts with a prefix, or an empty string.
+  #: (String, String) -> String
   def self.line_starting(text, prefix)
     text.split("\n").each do |line|
       return line if line.start_with?(prefix)
@@ -17,6 +18,7 @@ module DocsFinderEmptyReviewTest
     ""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("docs_finder_empty_review")
     doc = File.read("docs/compatibility.md")

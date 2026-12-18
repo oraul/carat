@@ -22,8 +22,11 @@
 # Numeric, Range, Enumerator, Exception, and the class-side tables of
 # src/core_singleton_methods.inc and src/builtin_method_tables.inc) and
 # reads none from lib/sp_poly_cold.c but the Exception arm's if-chain.
-# A Spinel bump whose generator changes ports the change here in the
-# same pull request.
+# Checked at 26bc71e3: the generator of 26bc71e3, which is the one of 22c7b3d3, unchanged
+# (tools/gen_respond_to_tables.rb and tools/builtin_row_gen.rb of Spinel are
+# byte for byte the same), so nothing was ported and the header it writes is
+# the vendored one. A Spinel bump whose generator changes ports the change
+# here in the same pull request.
 module GenRespondToTables
   # The families the header holds an array for, in its order, after the
   # base families.
@@ -148,6 +151,43 @@ module GenRespondToTables
   QUOTED = /"((?:[^"\\]|\\.)*)"/
   GATED = /strcmp\(m, "([^"]+)"\)/
 
+  # The names of each family, by the family's name: a hash of arrays is typed
+  # untyped by Spinel, so the arrays are held by entries that name them.
+  class NameTable
+    # @rbs @entries: Array[NameEntry]
+
+    #: () -> void
+    def initialize
+      @entries = []
+    end
+
+    # Holds the names of the family, replacing none: a family is set once.
+    #: (String, Array[String]) -> void
+    def []=(family, names)
+      @entries << NameEntry.new(family: family, names: names)
+      nil
+    end
+
+    # The names of the family, which must have been set.
+    #: (String) -> Array[String]
+    def fetch(family)
+      @entries.each { |entry| return entry.names if entry.family == family }
+      raise "no family #{family}"
+    end
+  end
+
+  # A family and the names its array holds.
+  class NameEntry
+    attr_reader :family #: String
+    attr_reader :names #: Array[String]
+
+    #: (family: String, names: Array[String]) -> void
+    def initialize(family:, names:)
+      @family = family
+      @names = names
+    end
+  end
+
   # One bop_rows row: the kind of receiver and the method name.
   class Row
     attr_reader :kind #: String
@@ -170,7 +210,7 @@ module GenRespondToTables
     ccm = File.read(File.join(root, "src/core_class_methods.inc")).to_s
     own = core_methods(ccm, "CCM", ", 1)")
     undefined = core_methods(ccm, "CCU", ")")
-    base = {}
+    base = NameTable.new
     BASE_FAMILIES.each do |family|
       names = []
       family.classes.each { |klass| names.concat(names_of(own, klass)) }
@@ -178,7 +218,7 @@ module GenRespondToTables
     end
     uni = base.fetch("Object")
     arrays = { "uni" => uni }
-    core = {}
+    core = NameTable.new
     CORE_FAMILIES.each do |family|
       excluded = CORE_EXCLUDES.fetch(family.name, []) + names_of(undefined, family.classes[0].to_s)
       shared = []
@@ -359,12 +399,10 @@ module GenRespondToTables
   # names left out, each once.
   #: (Array[Row], Array[String]) -> Array[String]
   def self.family_names(rows, families)
-    names = []
-    rows.each do |row|
-      served = families.any? { |family| KINDS.fetch(family).include?(row.kind) }
-      names << row.name if served && !internal?(row.name)
+    served = rows.select do |row|
+      families.any? { |family| KINDS.fetch(family).include?(row.kind) } && !internal?(row.name)
     end
-    names.uniq
+    served.map { |row| row.name }.uniq
   end
 
   # builtin_row_gen.rb's INTERNAL_NAME, /\A__(?!.*__\z)/: a leading

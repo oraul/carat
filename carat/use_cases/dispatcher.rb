@@ -34,10 +34,10 @@ module Carat
     class Dispatcher
       include Reporting
 
-      attr_reader :last_change #: Domain::LastChange
-      attr_reader :clock #: Ports::ClockPort
-      attr_reader :feed #: Domain::BufferFeed
-      attr_reader :actions #: ActionTable
+      # @rbs @last_change: Domain::LastChange
+      # @rbs @clock: Ports::ClockPort
+      # @rbs @feed: Domain::BufferFeed
+      # @rbs @actions: ActionTable
 
       #: (actions: ActionTable, last_change: Domain::LastChange, clock: Ports::ClockPort, feed: Domain::BufferFeed) -> void
       def initialize(actions:, last_change:, clock:, feed:)
@@ -68,19 +68,25 @@ module Carat
         handler = @actions.find(name)
         if handler.nil?
           report(state, Outcome.success("Not implemented: #{name}"))
-          return
+          return nil
         end
         buffer = state.buffer
-        return refuse(state, buffer) if buffer.locked? && handler.edits?(command)
+        if buffer.locked? && handler.edits?(command)
+          refuse(state, buffer)
+          return nil
+        end
         before = state.cursor.position
         mode = state.mode
         if mode == Domain::Mode::INSERT
-          return split(state, handler, command) if handler.kind == :motion || handler.breaks_insert?
+          if handler.reads_as?(:motion) || handler.breaks_insert?
+            split(state, handler, command)
+            return nil
+          end
         elsif buffer.transaction_open? && state.normal_depth == 0
           buffer.commit_transaction(before)
         end
-        opened = handler.kind != :motion && buffer.begin_transaction(before)
-        change = handler.repeat && mode != Domain::Mode::INSERT && mode != Domain::Mode::CMDLINE
+        opened = !handler.reads_as?(:motion) && buffer.begin_transaction(before)
+        change = handler.repeats? && mode != Domain::Mode::INSERT && mode != Domain::Mode::CMDLINE
         edits = buffer.transaction_edits
         if change
           measure(state)
@@ -90,10 +96,11 @@ module Carat
         report(state, handler.call(state, command))
         refuse(state, buffer) if buffer.refused
         record(state, command, buffer, edits) if change
-        return unless opened
+        return nil unless opened
         same = state.buffer.equal?(buffer)
-        return if same && state.mode == Domain::Mode::INSERT
+        return nil if same && state.mode == Domain::Mode::INSERT
         buffer.commit_transaction(same ? state.cursor.position : before)
+        nil
       end
 
       private
@@ -123,6 +130,7 @@ module Carat
         @last_change.split
         report(state, handler.call(state, command))
         buffer.begin_transaction(state.cursor.position) if state.mode == Domain::Mode::INSERT && state.buffer.equal?(buffer)
+        nil
       end
 
       # The size of the selection a visual command acts on, for the dot

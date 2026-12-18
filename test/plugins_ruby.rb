@@ -1,4 +1,5 @@
-require_relative "../carat"
+require_relative "../carat/domain/manifest_check"
+require_relative "../carat/plugins/ruby/plugin"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -14,6 +15,7 @@ module PluginsRubyTest
   # The tokens of each line, tokenized in order from state 0, as
   # "Group:text" words, a line with no token as "". A table row's lines
   # are untyped, so each is converted before it reaches the tokenizer.
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.show(lines)
     out = []
     state = 0
@@ -32,12 +34,14 @@ module PluginsRubyTest
   end
 
   # The state after the lines, described.
+  #: (untyped) -> String # a table value is mixed
   def self.state_after(lines)
     state = 0
     lines.each { |line| state = TK.call(line.to_s, state, Array.new(0, 0)) }
     "mode=#{R::LineState.mode(state)} heredocs=#{R::LineState.heredoc_count(state)} frames=#{R::LineState.frame_count(state)}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_ruby")
 

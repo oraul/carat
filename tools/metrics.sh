@@ -1,14 +1,20 @@
 #!/bin/sh
 # The measurements a change is compared on, and the comparison. Allocations
-# per key and Spinel's re-narrowing rounds are the same on every machine for
-# the same sources, so more of either than the base fails; time depends on
-# the machine and the run, so time slower than the base by more than
+# per key, Spinel's re-narrowing rounds, its rounds in all, the slots its
+# pass an_settle_seed_boxes changed, and the calls of its pass
+# infer_write_types are the same on every machine for the same sources and
+# compiler, so more of any of them than the base fails; time depends on the
+# machine and the run, so time slower than the base by more than
 # TIME_TOLERANCE percent only warns.
 #
 # Usage: sh tools/metrics.sh measure OUT [SCENARIO...]
 #          write OUT, "name<TAB>value" lines: rounds.carat and
 #          analysis_ms.carat from make dev-build's report, rounds.runner and
-#          analysis_ms.runner from make test-build's, and allocs.S (objects
+#          analysis_ms.runner from make test-build's, total_rounds.R (the
+#          rounds of the fixpoint and of the re-narrowing together),
+#          settle_changed.R (the slots an_settle_seed_boxes changed), and
+#          write_calls.R (the calls of infer_write_types) for R carat and
+#          runner from the same reports, and allocs.S (objects
 #          per key) and us.S (microseconds per key, handling and rendering)
 #          for each scenario S, from bench/run.sh on make bench-budget's
 #          binary, the allocation runs of lh-float, finder, palette, and
@@ -18,9 +24,10 @@
 #        sh tools/metrics.sh compare BASE CURRENT
 #          print every name with both values; fail when an allocs.* or
 #          rounds.* value grew or was not measured, a name of BASE missing
-#          from CURRENT included; warn when a us.* or analysis_ms.* value
-#          grew by more than TIME_TOLERANCE percent; a missing BASE is a
-#          notice and passes
+#          from CURRENT included, and likewise for total_rounds.*,
+#          settle_changed.*, and write_calls.*; warn when a us.* or
+#          analysis_ms.* value grew by more than TIME_TOLERANCE percent; a
+#          missing BASE is a notice and passes
 #
 # Environment: CARAT_TIMING (build/dev/carat.timing), RUNNER_TIMING
 # (build/test/run_all.timing), BENCH_BIN (build/bench/keys-budget),
@@ -113,10 +120,19 @@ $best"
   # output file is opened, so a failure leaves no file.
   carat_fields=$(sh "$here/analysis_budget.sh" --fields "$carat") || die "the fields of $carat cannot be read"
   runner_fields=$(sh "$here/analysis_budget.sh" --fields "$runner") || die "the fields of $runner cannot be read"
+  # Each report's "TOTAL SETTLE WRITES", read the same way.
+  carat_counts=$(sh "$here/analysis_budget.sh" --counts "$carat") || die "the counts of $carat cannot be read"
+  runner_counts=$(sh "$here/analysis_budget.sh" --counts "$runner") || die "the counts of $runner cannot be read"
   mkdir -p "$(dirname "$out")"
   {
     printf 'rounds.carat\t%s\nanalysis_ms.carat\t%s\n' "${carat_fields#* }" "${carat_fields%% *}"
     printf 'rounds.runner\t%s\nanalysis_ms.runner\t%s\n' "${runner_fields#* }" "${runner_fields%% *}"
+    for root in carat runner; do
+      if [ "$root" = carat ]; then counts=$carat_counts; else counts=$runner_counts; fi
+      rest=${counts#* }
+      printf 'total_rounds.%s\t%s\nsettle_changed.%s\t%s\nwrite_calls.%s\t%s\n' \
+        "$root" "${counts%% *}" "$root" "${rest%% *}" "$root" "${rest#* }"
+    done
     # A bench line: "NAME lines=... total=   68.7us ... allocs=27.0 ...".
     printf '%s\n' "$lines" | awk '
       NF {
@@ -144,12 +160,13 @@ compare() {
     return 0
   fi
   awk -F'\t' -v tol="${TIME_TOLERANCE:-20}" -v gh="${GITHUB_ACTIONS:-}" '
+    BEGIN { split("allocs rounds total_rounds settle_changed write_calls", kinds, " "); for (i in kinds) exact[kinds[i]] = 1 }
     NR == FNR { base[$1] = $2; next }
     {
       name = $1; cur = $2
       seen[name] = 1
       kind = name; sub(/\..*/, "", kind)
-      strict = (kind == "allocs" || kind == "rounds")
+      strict = (kind in exact)
       if (cur == "") cur = "?"
       if (!(name in base)) { printf "new      %-22s %s\n", name, cur; next }
       was = base[name]
@@ -170,7 +187,7 @@ compare() {
       # A strict name of the base the run lacks was not measured.
       for (name in base) {
         kind = name; sub(/\..*/, "", kind)
-        if ((kind == "allocs" || kind == "rounds") && !(name in seen)) {
+        if ((kind in exact) && !(name in seen)) {
           printf "FAIL     %-22s %s -> ?: not measured\n", name, base[name]; failed = 1
         }
       }

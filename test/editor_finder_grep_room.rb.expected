@@ -10,7 +10,7 @@ ok   at 120 a four-digit number leaves the path 5-14, the number 17-20, the code
 ok   at 120 a five-digit number leaves the path 5-13, the number 16-20, the code 23-38
 ok   at 120 a five-digit number leaves the path 5-13, the number 16-20, the code 23-38: the gaps are blank
 ok   at 120 a five-digit number leaves the path 5-13, the number 16-20, the code 23-38: the cell after the code is padding
-ok   at 160 a three-digit number leaves the path 14-27, the number 30-32, the code 35-55
-ok   at 160 a three-digit number leaves the path 14-27, the number 30-32, the code 35-55: the gaps are blank
-ok   at 160 a three-digit number leaves the path 14-27, the number 30-32, the code 35-55: the cell after the code is padding
+ok   at 160 a three-digit number leaves the path 5-20, the number 23-25, the code 28-52
+ok   at 160 a three-digit number leaves the path 5-20, the number 23-25, the code 28-52: the gaps are blank
+ok   at 160 a three-digit number leaves the path 5-20, the number 23-25, the code 28-52: the cell after the code is padding
 editor_finder_grep_room: 15 passed, 0 failed

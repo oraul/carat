@@ -27,8 +27,8 @@ module Carat
     # and its windows show the next listed file buffer, or the one before
     # (BufferList#withdraw), side windows staying; :q! loses its changes.
     class Quit
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :tabs #: Domain::TabList
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @tabs: Domain::TabList
 
       #: (buffers: Domain::BufferList, tabs: Domain::TabList) -> void
       def initialize(buffers:, tabs:)

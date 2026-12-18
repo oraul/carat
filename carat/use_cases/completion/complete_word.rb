@@ -25,10 +25,10 @@ module Carat
       NOT_FOUND = "Pattern not found"
       private_constant :NOT_FOUND
 
-      attr_reader :menu #: Domain::CompletionMenu
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :open_popup #: OpenCompletionPopup
-      attr_reader :close_completion #: CloseCompletion
+      # @rbs @menu: Domain::CompletionMenu
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @open_popup: OpenCompletionPopup
+      # @rbs @close_completion: CloseCompletion
 
       #: (menu: Domain::CompletionMenu, buffers: Domain::BufferList, open_popup: OpenCompletionPopup, close_completion: CloseCompletion) -> void
       def initialize(menu:, buffers:, open_popup:, close_completion:)

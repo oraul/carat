@@ -28,9 +28,7 @@ module Carat
       # @rbs @refresh: bool
       # @rbs @last: String
       # @rbs @done: bool
-
-      # The id the port gave the job, set once it is submitted.
-      attr_accessor :job_id #: Integer
+      # @rbs @job_id: Integer
 
       #: (state: Domain::EditorState, router: PluginRouter, events: PluginEvents, owner: String, label: String, refresh: bool) -> void
       def initialize(state:, router:, events:, owner:, label:, refresh:)
@@ -51,10 +49,18 @@ module Carat
         @done
       end
 
-      # Whether the plugin of that name submitted the job.
-      #: (String) -> bool
-      def owned_by?(name)
-        @owner == name
+      # The job was submitted under the id the port gave it, given once.
+      #: (Integer) -> void
+      def numbered(id)
+        @job_id = id
+        nil
+      end
+
+      # Whether the job is the one of the id that the plugin of that name
+      # submitted, and still runs.
+      #: (Integer, String) -> bool
+      def runs?(id, name)
+        !@done && @job_id == id && @owner == name
       end
 
       # The job was cancelled: it ends here, and its listener hears nothing

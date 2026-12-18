@@ -17,6 +17,7 @@ module AdaptersHintGroupTest
 
   # An editor of the size on a.txt with the default configuration, Space
   # typed, and the delay passed.
+  #: (Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.dock(rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -28,6 +29,7 @@ module AdaptersHintGroupTest
   end
 
   # The 0-based column of the first match of the text on the row, -1 when none.
+  #: (Carat::Doubles::EditorHarness, Integer, String) -> Integer
   def self.column_of(h, r, text)
     at = h.row(r).index(text)
     return -1 if at.nil?
@@ -35,6 +37,7 @@ module AdaptersHintGroupTest
   end
 
   # The row of the dock that holds the text, -1 when none does.
+  #: (Carat::Doubles::EditorHarness, Integer, String) -> Integer
   def self.row_of(h, rows, text)
     r = 0
     while r < rows
@@ -46,12 +49,14 @@ module AdaptersHintGroupTest
 
   # The part of an SGR sequence before its colors: the reset and the
   # attributes, "\e[0" alone when the cell is regular.
+  #: (String) -> String
   def self.attributes(sequence)
     at = sequence.index(";38;")
     at = sequence.length - 1 if at.nil?
     sequence[0, at]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_hint_group")
     dark = D::Themes.find("carat-dark", "terminal", "")

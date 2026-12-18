@@ -41,11 +41,11 @@ module Carat
       Z = 999
       private_constant :WIDTH, :MIN_CELLS, :OWNER, :Z
 
-      attr_reader :menu #: Domain::CompletionMenu
-      attr_reader :source #: Ports::CompletionPort
-      attr_reader :open_float #: OpenFloat
-      attr_reader :close_float #: CloseFloat
-      attr_reader :format_docs #: FormatDocs
+      # @rbs @menu: Domain::CompletionMenu
+      # @rbs @source: Ports::CompletionPort
+      # @rbs @open_float: OpenFloat
+      # @rbs @close_float: CloseFloat
+      # @rbs @format_docs: FormatDocs
 
       #: (menu: Domain::CompletionMenu, source: Ports::CompletionPort, open_float: OpenFloat, close_float: CloseFloat, format_docs: FormatDocs) -> void
       def initialize(menu:, source:, open_float:, close_float:, format_docs:)
@@ -66,7 +66,7 @@ module Carat
           return
         end
         index = menu.chosen_index
-        text = @source.documentation(menu.origin, index)
+        text = @source.documentation(menu.origin, index).to_s
         if text.empty?
           close(state, menu)
           return

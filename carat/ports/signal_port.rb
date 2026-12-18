@@ -11,14 +11,14 @@ module Carat
       end
 
       # Returns whether a signal asked the editor to end.
-      # @rbs skip
+      #: () -> bool
       def terminated?
         raise NotImplementedError, "SignalPort#terminated?"
       end
 
       # Returns whether the terminal was resized since the last
       # acknowledge_resize.
-      # @rbs skip
+      #: () -> bool
       def resized?
         raise NotImplementedError, "SignalPort#resized?"
       end

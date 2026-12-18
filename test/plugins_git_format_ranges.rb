@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/plugins/explorer/git_state"
+require_relative "../carat/plugins/git/safe_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -32,6 +33,7 @@ module PluginsGitFormatRangesTest
     ["the musical symbol after the format controls", "\u{1D17B}", false]
   ]
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_format_ranges")
 

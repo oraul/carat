@@ -11,7 +11,7 @@ module Carat
     # with the one before or after at a line's edge; noted in the last
     # change.
     class EraseCharacter
-      attr_reader :last_change #: Domain::LastChange
+      # @rbs @last_change: Domain::LastChange
 
       #: (last_change: Domain::LastChange) -> void
       def initialize(last_change:)

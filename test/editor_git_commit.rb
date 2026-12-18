@@ -37,7 +37,7 @@ module EditorGitCommitTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "committer", version: "1.0.0", api_version: Carat::PluginApi::VERSION,
@@ -95,6 +95,7 @@ module EditorGitCommitTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_commit")
     t.assert_equal([2, true], [Carat::PluginApi::MAJOR, Carat::PluginApi::MINOR >= 20], "the plugin API has 2.20, the version that adds the push and pull request")

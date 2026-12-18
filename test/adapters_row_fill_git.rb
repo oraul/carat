@@ -20,6 +20,7 @@ module AdaptersRowFillGitTest
 
   # A trusted editor of the size over a.txt in a repository at /project with
   # the git plugin alone, the panel opened under the configuration lines.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, lines)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -35,6 +36,7 @@ module AdaptersRowFillGitTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_row_fill_git")
 

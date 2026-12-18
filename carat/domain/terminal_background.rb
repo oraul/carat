@@ -25,17 +25,23 @@ module Carat
       ESC = 27
       BACKSLASH = 92
       SLASH = 47
+      COLON = 58
+      LOWER_R = 114
+      LOWER_G = 103
 
       # The size of the answer at the start of text, which starts with
       # INTRODUCER: through its terminator (BEL or ESC \); up to an ESC
       # followed by another byte or a control byte, which begin the keys
-      # after an answer cut short; 0 when it has not ended and is shorter
-      # than LIMIT, so the caller holds it for the next read; else the
-      # whole text, an answer too long.
+      # after an answer cut short; when it has not ended and is shorter than
+      # LIMIT, up to the first byte that is none of an answer's characters
+      # (answer_byte?), a key typed while the start is held, and 0 when it
+      # holds only such characters, so the caller holds it for the next
+      # read; else the whole text, an answer too long.
       #: (String) -> Integer
       def self.reply_size(text)
         size = text.bytesize
         i = INTRODUCER.bytesize
+        stray = -1
         while i < size
           b = text.getbyte(i).to_i
           return i + 1 if b == BEL
@@ -45,10 +51,20 @@ module Carat
             return i
           end
           return i if b < 32 || b == 127
+          stray = i if stray < 0 && !answer_byte?(b)
           i += 1
         end
-        return 0 if size < LIMIT
+        return stray >= 0 ? stray : 0 if size < LIMIT
         size
+      end
+
+      # True when byte b may be inside the body of an answer: a hex digit,
+      # r, g, b, or a (b and a are hex digits), a colon, or a slash. A key
+      # typed while the start is held that is none of them is not part of it.
+      #: (Integer) -> bool
+      def self.answer_byte?(b)
+        return true if hex_value(b) >= 0
+        b == SLASH || b == COLON || b == LOWER_R || b == LOWER_G
       end
 
       # DARK or LIGHT for a whole answer ("rgb:" or "rgba:" and one to

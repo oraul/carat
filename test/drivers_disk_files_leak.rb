@@ -13,6 +13,7 @@ module DriversDiskFilesLeakTest
   DIR = "build/test-files/leak"
 
   # The number the next descriptor opened gets.
+  #: () -> Integer
   def self.next_descriptor
     probe = Dir.new(".")
     number = probe.fileno
@@ -21,6 +22,7 @@ module DriversDiskFilesLeakTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -29,6 +31,7 @@ module DriversDiskFilesLeakTest
 
   # Calls create_within on a parent that cannot be opened, and answers
   # whether the call raised, made nothing, or made the entry.
+  #: (Carat::Drivers::DiskFiles, String, untyped, bool) -> String # a table value is mixed
   def self.attempt(files, root, parent, directory)
     begin
       made = files.create_within(root, parent, "entry", directory)
@@ -38,6 +41,7 @@ module DriversDiskFilesLeakTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_disk_files_leak")
     make_dirs(DIR)

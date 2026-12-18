@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -18,7 +19,7 @@ module PluginsTasksTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "tasker", version: "1.0.0", api_version: "2.18",
@@ -51,6 +52,7 @@ module PluginsTasksTest
       when "plugin.tasker.many" then many(host)
       when "plugin.tasker.raise" then @raises = true
       end
+      nil
     end
 
     #: (Carat::PluginApi::TaskResult) -> void
@@ -59,6 +61,7 @@ module PluginsTasksTest
       host = @host
       return if host.nil?
       host.message("task #{result.id} #{result.ok ? "ok" : "failed"} #{result.text.inspect}", !result.ok)
+      nil
     end
 
     private
@@ -78,6 +81,7 @@ module PluginsTasksTest
         i += 1
       end
       host.message("accepted #{accepted}: #{last}", false)
+      nil
     end
 
     #: (Carat::PluginApi::Response) -> void
@@ -85,9 +89,11 @@ module PluginsTasksTest
       host = @host
       return if host.nil?
       host.message("#{response.ok ? "submitted" : "failed"} #{response.ok ? response.number : response.message}", !response.ok)
+      nil
     end
   end
 
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\n")
@@ -97,6 +103,7 @@ module PluginsTasksTest
     h
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_tasks")
 
@@ -130,6 +137,24 @@ module PluginsTasksTest
     h.type(" kr kg")
     h.wait
     t.assert_equal(["Plugin tasker disabled: boom", false], [h.message, h.plugins.enabled?("tasker")], "a plugin that raises when a result arrives is disabled")
+
+    # A task answers for its plugin and its id itself: it is owned by one
+    # plugin, matches its own id of that plugin alone, cancels itself on the
+    # port it is handed, and reports its result, or why it failed, to the
+    # plugin that submitted it.
+    h = editor
+    h.type(" kk")
+    job = Carat::UseCases::PluginTask.new(owner: "tasker", label: "mine", kind: "sleep", milliseconds: 5, argv: [], environment: {}, tasks: h.tasks, read: Carat::UseCases::ProgramRead.new(processes: h.processes, tasks: h.tasks), requests: h.assembly.task_requests)
+    job.numbered(7)
+    t.assert_equal([true, false], [job.owned_by?("tasker"), job.owned_by?("sweeper")], "a task is owned by the plugin that submitted it")
+    t.assert_equal([true, false, false], [job.matches?(7, "tasker"), job.matches?(7, "sweeper"), job.matches?(8, "tasker")], "a task matches its own id of its own plugin alone")
+    job.cancelled_on(h.tasks)
+    t.assert_equal([7], h.tasks.cancels, "a task cancels itself on the port under its id")
+    h.assembly.task_requests.deliver(job, "later")
+    t.assert_equal("task 7 ok \"later\"", h.message, "a task reports its text to its plugin under its id")
+    job.crashed
+    h.assembly.task_requests.deliver(job, "")
+    t.assert_equal("task 7 failed \"\"", h.message, "a task reports why it failed to its plugin under its id")
 
     t.finish
   end

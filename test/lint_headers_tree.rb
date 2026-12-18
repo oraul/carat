@@ -13,6 +13,7 @@ require_relative "lint"
 module LintHeadersTreeTest
   # The comment lines above the first line of a text that starts with the
   # given words, joined with a newline, or "" when the line has no comment.
+  #: (String, String) -> String
   def self.header_of(text, words)
     lines = text.lines
     at = 0
@@ -24,6 +25,7 @@ module LintHeadersTreeTest
   end
 
   # The run of comment lines that ends just above the line at the index.
+  #: (Array[String], Integer) -> String
   def self.header_above(lines, at)
     found = []
     i = at - 1
@@ -36,6 +38,7 @@ module LintHeadersTreeTest
 
   # The headerless classes of the tree, as path:line: class NAME ..., joined
   # with a bar.
+  #: () -> String
   def self.headerless
     found = []
     Dir.glob("carat/**/*.rb").sort.each do |path|
@@ -44,6 +47,7 @@ module LintHeadersTreeTest
     found.join("|")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("lint_headers_tree")
     t.assert_equal("", headerless, "every class under carat/ has a header comment")

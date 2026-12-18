@@ -16,8 +16,7 @@ module Carat
     # last line, stopping at the buffer's last line, as :d takes them. A
     # bad range reports what ExRange gives, a bang E477.
     class SubstituteCommandHandler < ExHandler
-      attr_reader :substitute_lines #: SubstituteLines
-
+      # @rbs @substitute_lines: SubstituteLines
       # @rbs @allow_pattern: bool
 
       #: (spec: String, substitute_lines: SubstituteLines, allow_pattern: bool) -> void
@@ -28,7 +27,7 @@ module Carat
       end
 
       # True: the range is the lines to substitute.
-      # @rbs skip
+      #: () -> bool
       def ranged?
         true
       end

@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -34,7 +35,7 @@ module UseCasesReadingGuardTest
     end
 
     # Returns the manifest.
-    # @rbs skip
+    #: () -> Carat::PluginApi::Manifest
     def manifest
       Carat::PluginApi::Manifest.new(
         name: "guardedit", version: "1.0.0", api_version: "2.0",
@@ -64,6 +65,7 @@ module UseCasesReadingGuardTest
 
   # A 24 by 80 editor on notes.md holding text, the reading view shown with
   # the cursor on the row that holds the word, no message left.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.reading_on(text, word)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", text)
@@ -75,6 +77,7 @@ module UseCasesReadingGuardTest
   end
 
   # The first row of the current buffer that holds the word, 0 for none.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.row_with(h, word)
     rows = h.lines
     i = 0
@@ -87,6 +90,7 @@ module UseCasesReadingGuardTest
 
   # What typing the keys in a reading view over DOC leaves: whether the
   # text is as it was, the mode, the message, and whether it is an error.
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.after_keys(keys)
     h = reading_on(DOC, "guide today")
     before = h.lines.join("|")
@@ -95,11 +99,13 @@ module UseCasesReadingGuardTest
   end
 
   # The same of an ex command line typed in a reading view over DOC.
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.after_ex(command)
     after_keys(":" + command + "<CR>")
   end
 
   # A document of many one-line paragraphs, for the keys that scroll.
+  #: () -> String
   def self.long_doc
     text = +"# Long\n\n"
     n = 0
@@ -112,6 +118,7 @@ module UseCasesReadingGuardTest
 
   # Types every key list in a fresh reading view over DOC and asserts it is
   # refused: the text as it was, normal mode, the dim message.
+  #: (Carat::Testing, Array[String], String, bool) -> void
   def self.assert_refused(t, list, label, ex)
     i = 0
     while i < list.length
@@ -122,6 +129,7 @@ module UseCasesReadingGuardTest
     end
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_guard")
 

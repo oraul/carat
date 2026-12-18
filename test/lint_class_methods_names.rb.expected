@@ -1,0 +1,9 @@
+ok   a name that only ends in Position
+ok   a scoped name that only ends in Position
+ok   a name with an underscore before Position
+ok   a call of Position.sure after a paren
+ok   a call of Position.sure after a space
+ok   a call of Domain::Position.sure
+ok   a call of Position.sure after another name
+ok   a call of Position.sure at the line start
+lint_class_methods_names: 8 passed, 0 failed

@@ -21,6 +21,7 @@ module AdaptersMessageEdgeTest
   P = Carat::Adapters::FramePresenter.new(input: INPUT, plugin_ui: UI, cache: CACHE, last_search: LAST, search_prompt: PROMPT, palette: D::Palette.new, start_screen: D::StartScreen.new, status_bar: Carat::Adapters::StatusBar.new(plugin_ui: UI, slots: SLOTS), tab_bar: Carat::Adapters::TabBar.new(buffers: LISTED), winbar: Carat::Adapters::Winbar.new(symbols: D::SymbolRequest.new), float_painter: Carat::Adapters::FloatPainter.new(cache: CACHE, notices: D::Notices.new(message_history: D::MessageHistory.new)))
 
   # Draws the state at a size as the editor does.
+  #: (Carat::Domain::EditorState, Integer, Integer) -> Carat::Domain::Frame
   def self.draw(state, rows, cols)
     state.resize(rows, cols)
     ARRANGE.call(state)
@@ -29,6 +30,7 @@ module AdaptersMessageEdgeTest
 
   # A state over one window showing the line "ab" of a.rb, whose first
   # line holds a diagnostic with the message; the cursor stands on it.
+  #: (String) -> Carat::Domain::EditorState
   def self.state_with(message)
     buffer = D::Buffer.new(lines: ["ab", "cd"], path: "a.rb", line_ending: "\n")
     options = D::Options.new
@@ -47,6 +49,7 @@ module AdaptersMessageEdgeTest
   end
 
   # The same with a 30-cell sidebar on the left, its code at col 37.
+  #: (String) -> Carat::Domain::EditorState
   def self.beside_sidebar(message)
     s = state_with(message)
     LISTED.add(s.buffer)
@@ -63,6 +66,7 @@ module AdaptersMessageEdgeTest
 
   # The code of the line starts at col 6 (the sign column, the numbers, and
   # 2 cells), the message 2 cells after "ab", so at col 10.
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_message_edge")
 

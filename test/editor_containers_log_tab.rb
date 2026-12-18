@@ -30,7 +30,7 @@ module EditorContainersLogTabTest
     # @rbs skip
     def manifest
       Carat::PluginApi::Manifest.new(
-        name: "follower", version: "1.0.0", api_version: "2.26",
+        name: "follower", version: "1.0.0", api_version: "2.27",
         actions: { "plugin.follower.go" => "Follow an unlisted container" },
         commands: {}, bindings: ["keymap.normal <leader>zu plugin.follower.go"],
         events: [], options: [], option_types: {}, filetypes: []

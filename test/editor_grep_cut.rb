@@ -22,6 +22,7 @@ module EditorGrepCutTest
 
   # A grep over lib/a.rb, a short line, and lib/b.rb holding the code on
   # its first line, at the size.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, code)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -34,27 +35,32 @@ module EditorGrepCutTest
   end
 
   # The width of the list window at the size.
+  #: (Integer, Integer) -> Integer
   def self.width(rows, cols)
     session(rows, cols, "needle").state.tab.floats.at(0).window.width
   end
 
   # The second list row, the line of lib/b.rb.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.second(h)
     h.state.tab.floats.at(0).window.buffer.lines[2].to_s
   end
 
   # The group, without its layer, of the cell of the list's row r (0 is the
   # query row) at the text column col.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group(h, r, col)
     window = h.state.tab.floats.at(0).window
     G.base(h.frame.hl_at(window.row + r, window.col + col))
   end
 
   # The code "needle" and filler letters, n characters long.
+  #: (Integer) -> String
   def self.code(n)
     "needle" + "a" * (n - 6)
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_grep_cut")
     sizes = [[24, 80], [36, 120], [48, 160]]

@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -15,6 +16,7 @@ module UseCasesReadingLinksTest
   # Ten links in two paragraphs, a heading that repeats, and a footnote.
   # Their texts start with the five letters the tests read the cursor by:
   # alpha, other, depth, textf, guide, upper, phone, gonef, nohea, again.
+  #: () -> String
   def self.notes
     ["# Notes", "",
      "Start [alpha](#second-part) then [other](other.md) then [depths](other.md#deep-end) end.", "",
@@ -25,6 +27,7 @@ module UseCasesReadingLinksTest
   end
 
   # Count paragraphs of filler, so a section is taller than a 24-row window.
+  #: (Integer) -> String
   def self.pad(count)
     out = ""
     i = 1
@@ -36,6 +39,7 @@ module UseCasesReadingLinksTest
   end
 
   # other.md: a heading far below its first rows, so a landing shows.
+  #: () -> String
   def self.other
     out = "# Other\n"
     i = 1
@@ -48,6 +52,7 @@ module UseCasesReadingLinksTest
 
   # A 24 by 80 editor on notes.md, its reading view shown with the cursor on
   # the first row, the other files in place.
+  #: (String) -> Carat::Doubles::EditorHarness
   def self.view_of(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", text)
@@ -62,6 +67,7 @@ module UseCasesReadingLinksTest
   end
 
   # The view of the notes with the cursor on the link of that number, 1 to 10.
+  #: (Integer) -> Carat::Doubles::EditorHarness
   def self.on_link(number)
     h = view_of(notes)
     h.type("#{number}]l")
@@ -69,23 +75,27 @@ module UseCasesReadingLinksTest
   end
 
   # The window the view shows in.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::Window
   def self.window_of(h)
     h.state.tab.layout_window
   end
 
   # The five cells of the cursor's row from the cursor.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.under(h)
     window = window_of(h)
     window.buffer.line(window.cursor.row).slice(window.cursor.col, 5).to_s
   end
 
   # The text of the cursor's row, its margin left out.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.cursor_text(h)
     window = window_of(h)
     window.buffer.line(window.cursor.row).strip
   end
 
   # The first row of the current buffer that holds the word, 0 for none.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.row_with(h, word)
     rows = h.lines
     i = 0
@@ -99,6 +109,7 @@ module UseCasesReadingLinksTest
   # What the keys leave after the link of that number: the buffer's name
   # (the title of a view, else the path), whether it is a reading view, and
   # the message.
+  #: (Integer, String) -> Array[untyped] # the rows read are mixed
   def self.after(number, keys)
     h = on_link(number)
     h.type(keys)
@@ -109,6 +120,7 @@ module UseCasesReadingLinksTest
 
   # How far the window's first row stands from the heading's row (the
   # view's first row holding it) and the text on the window's third row.
+  #: (Integer, String, String) -> Array[untyped] # the rows read are mixed
   def self.landing(number, keys, heading)
     h = on_link(number)
     h.type(keys)
@@ -116,6 +128,7 @@ module UseCasesReadingLinksTest
     [window.top - row_with(h, heading), h.row(window.row + 2).strip]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_links")
 

@@ -22,6 +22,7 @@ module AdaptersInputControllerBackgroundTest
     false
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_input_controller_background")
 
@@ -36,6 +37,10 @@ module AdaptersInputControllerBackgroundTest
     h.terminal.answer_background(Carat::Domain::TerminalBackground::LIGHT)
     t.assert_true(controller.pump(state), "an answer that arrives after the first frame makes the pump report a change")
     t.assert_true(settle(controller, state), "the same answer, seen again, changes nothing")
+
+    # The idle task goes to the port as its own kind: the private submit
+    # that handed it over as the base task is gone at the pinned Spinel.
+    t.assert_equal(false, Carat::Adapters::InputController.private_method_defined?(:submit), "no private submit hands the idle task to the port as its base")
 
     t.finish
   end

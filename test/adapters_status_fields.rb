@@ -21,6 +21,7 @@ module AdaptersStatusFieldsTest
   # A state over one ten-row window of count lines, with the unicode icons
   # and the reduced motion that holds the spinner on its first frame; the
   # slots and the plugins' segments start empty.
+  #: (String, Integer) -> Carat::Domain::EditorState
   def self.state_for(path, count)
     lines = []
     count.to_i.times { |i| lines << "line #{i + 1}" }
@@ -47,6 +48,7 @@ module AdaptersStatusFieldsTest
 
   # The row of the bar of a state, cols wide, as the frame's row text
   # shows it, its trailing blanks removed.
+  #: (Carat::Domain::EditorState, Integer) -> String
   def self.row(state, cols)
     frame = D::Frame.new(rows: 1, cols: cols.to_i)
     BAR.paint(frame, 0, cols.to_i, state)
@@ -54,6 +56,7 @@ module AdaptersStatusFieldsTest
   end
 
   # The frame of the bar of a state, cols wide.
+  #: (Carat::Domain::EditorState, Integer) -> Carat::Domain::Frame
   def self.frame_of(state, cols)
     frame = D::Frame.new(rows: 1, cols: cols.to_i)
     BAR.paint(frame, 0, cols.to_i, state)
@@ -62,6 +65,7 @@ module AdaptersStatusFieldsTest
 
   # A Ruby file of 300 lines with the cursor at (row, col) and the window's
   # top at top, the branch "main" and the server "ruby-lsp" set.
+  #: (Integer, Integer, Integer) -> Carat::Domain::EditorState
   def self.placed(row, col, top)
     s = state_for("lib/greet.rb", 300)
     s.window.top = top
@@ -72,6 +76,7 @@ module AdaptersStatusFieldsTest
   end
 
   # The state of a named case; the chains hold every segment that drops.
+  #: (String) -> Carat::Domain::EditorState
   def self.scenario(name)
     case name.to_s
     when "three counts"
@@ -113,6 +118,7 @@ module AdaptersStatusFieldsTest
   end
 
   # Whether the part of a chain's bar named what shows at cols columns.
+  #: (String, String, Integer) -> bool
   def self.shows?(chain, what, cols)
     text = row(scenario(chain), cols)
     case what.to_s
@@ -131,6 +137,7 @@ module AdaptersStatusFieldsTest
 
   # The widest bar at which the part is gone, scanning down from 160
   # columns: 0 when it never goes above 12.
+  #: (String, String) -> Integer
   def self.gone_at(chain, what)
     cols = 160
     while cols >= 12
@@ -141,10 +148,12 @@ module AdaptersStatusFieldsTest
   end
 
   # The column of the git mark in the bar of a state, cols wide.
+  #: (Carat::Domain::EditorState, Integer) -> Integer
   def self.mark(state, cols)
     row(state, cols).index("±").to_i
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_status_fields")
 

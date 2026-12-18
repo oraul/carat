@@ -1,4 +1,4 @@
-require_relative "../carat"
+require_relative "../carat/domain/key_notation"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -8,6 +8,7 @@ module DomainKeysTest
   K = Carat::Domain::Key
   N = Carat::Domain::KeyNotation
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_keys")
 

@@ -32,7 +32,7 @@ module EditorFinderGroupsTest
     end
 
     # Returns a TextResponse with the project's path.
-    # @rbs skip
+    #: () -> Carat::PluginApi::TextResponse
     def working_directory
       API::TextResponse.success("/p")
     end
@@ -44,36 +44,31 @@ module EditorFinderGroupsTest
     end
 
     # Returns a Response whose lines are three paths with no folder.
-    # @rbs root: String
-    # @rbs ignore: Array[String]
+    #: (String, Array[String]) -> Carat::PluginApi::Response
     def list_files(root, ignore)
       API::Response.listing(["guide.md", "alpha.rb", "beta.rb"])
     end
 
     # Returns a Response.
-    # @rbs id: String
-    # @rbs text: String
-    # @rbs initial: String
-    # @rbs bindings: Array[String]
+    #: (String, String, String, Array[String]) -> Carat::PluginApi::Response
     def live_prompt(id, text, initial, bindings)
       API::Response.success("", 0)
     end
 
     # Returns a Response.
-    # @rbs window: Integer
+    #: (Integer) -> Carat::PluginApi::Response
     def float_prompt(window)
       API::Response.success("", 0)
     end
 
     # Returns a Response.
-    # @rbs window: Integer
-    # @rbs text: String
+    #: (Integer, String) -> Carat::PluginApi::Response
     def set_float_footer(window, text)
       API::Response.success("", 0)
     end
 
     # Returns a FloatFrame.
-    # @rbs border: bool
+    #: (bool) -> Carat::PluginApi::FloatFrame
     def float_frame(border)
       API::FloatFrame.success(1, 1, 1, 1)
     end
@@ -86,22 +81,19 @@ module EditorFinderGroupsTest
     end
 
     # Returns a Response.
-    # @rbs window: Integer
-    # @rbs lines: Array[String]
-    # @rbs title: String
+    #: (Integer, Array[String], String) -> Carat::PluginApi::Response
     def set_float_lines(window, lines, title)
       API::Response.success("", 0)
     end
 
     # Returns a Response.
-    # @rbs window: Integer
+    #: (Integer) -> Carat::PluginApi::Response
     def close_float(window)
       API::Response.success("", 0)
     end
 
     # Returns a Response.
-    # @rbs text: String
-    # @rbs error: bool
+    #: (String, bool) -> Carat::PluginApi::Response
     def message(text, error)
       API::Response.success("", 0)
     end
@@ -118,9 +110,7 @@ module EditorFinderGroupsTest
 
     # Returns a Response, failed with "No float group 0" for a span in
     # group 0.
-    # @rbs window: Integer
-    # @rbs selected: Integer
-    # @rbs spans: Array[Integer]
+    #: (Integer, Integer, Array[Integer]) -> Carat::PluginApi::Response
     def style_float(window, selected, spans)
       @styles << "#{selected} #{spans.join(",")}"
       i = 3
@@ -136,11 +126,13 @@ module EditorFinderGroupsTest
   end
 
   # The context of an action: no buffer, nothing under the cursor.
+  #: () -> Carat::PluginApi::Context
   def self.context
     API::Context.new(count: 1, register: "", buffer: 1, window: 1, path: "", row: 0, col: 0)
   end
 
   # A finder over the double, opened and moved once with the next key.
+  #: (bool) -> EditorFinderGroupsTest::FakeHost
   def self.opened(refuse)
     host = FakeHost.new(refuse)
     plugin = Carat::Plugins::Finder::Plugin.new
@@ -150,6 +142,7 @@ module EditorFinderGroupsTest
     host
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_groups")
 

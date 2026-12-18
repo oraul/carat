@@ -1,6 +1,7 @@
 require_relative "../../plugin_api"
 require_relative "matcher"
 require_relative "safe_text"
+require_relative "wrap"
 
 module Carat
   module Plugins
@@ -36,6 +37,9 @@ module Carat
         READ_BUDGET = 16_777_216
         HIT_ROOM = 255
         LINE_BUDGET = 30_000
+        # The states a narrowing replaced that the search keeps, so a
+        # backspace takes the last few back.
+        PAST = 8
         SLICE_FILES = 32
         SLICE_BYTES = 1_048_576
         MAX_MATCHES = 8
@@ -60,6 +64,12 @@ module Carat
         # @rbs @texts: Array[String]
         # @rbs @found: Array[Integer]
         # @rbs @scanned: Integer
+        # @rbs @past_terms: Array[String]
+        # @rbs @past_term_ends: Array[Integer]
+        # @rbs @past_found: Array[Integer]
+        # @rbs @past_found_ends: Array[Integer]
+        # @rbs @past_scanned: Array[Integer]
+        # @rbs @checks: Integer
         # @rbs @hits: Array[Integer]
         # @rbs @terms: Array[String]
         # @rbs @capped: bool
@@ -85,6 +95,12 @@ module Carat
           @texts = Grep.no_strings
           @found = Grep.no_ints
           @scanned = 0
+          @past_terms = Grep.no_strings
+          @past_term_ends = Grep.no_ints
+          @past_found = Grep.no_ints
+          @past_found_ends = Grep.no_ints
+          @past_scanned = Grep.no_ints
+          @checks = 0
           @hits = Grep.no_ints
           @terms = Grep.no_strings
           @capped = false
@@ -101,9 +117,12 @@ module Carat
           @rows_digits = 0
         end
 
-        # Sets the files to read, paths relative to root, none read yet.
+        # Sets the files to read, paths relative to root, none read yet; the
+        # states a narrowing replaced, which a backspace takes back, are of the
+        # files as they were and are dropped.
         #: (String, Array[String]) -> void
         def start(root, paths)
+          forget
           @root = root
           @listed = paths
           @next_file = 0
@@ -112,10 +131,13 @@ module Carat
 
         # Stores the lines of a file read at the path, none of a binary file,
         # and at most MAX_LINES lines in all; load_slice adds each file it
-        # reads this way.
+        # reads this way. The states a narrowing replaced are dropped, since
+        # a file stored changes what they would find; one the store skips
+        # drops none.
         #: (String, Array[String]) -> void
         def add_file(path, lines)
           return if binary?(lines)
+          forget
           index = @files.length
           @files << path
           @starts << @texts.length
@@ -175,19 +197,38 @@ module Carat
         # since a search keeps no more) and continues where that search
         # stopped, with the budget the kept matches leave, so a key makes
         # at most twice LINE_BUDGET line checks; any other query starts at
-        # the first stored line.
+        # the first stored line. A search that narrows the last keeps the
+        # last one's terms, matches, and scanned count first, up to PAST of
+        # them, and a query whose terms are those of a kept one, as a
+        # backspace makes, takes the matches of the first LINE_BUDGET lines
+        # of that state back with no line checked, which is what the search
+        # from the first line would find, the states above it dropped; any
+        # other query drops them all.
         #: (String) -> void
         def search(query)
           terms = split_terms(query)
+          kept = kept_at(terms)
+          if kept >= 0
+            take_back(kept, terms)
+            rank
+            return
+          end
           narrow = narrows?(terms)
+          if narrow
+            keep_last unless same_terms?(@terms, terms)
+          else
+            forget
+          end
           @terms = terms
           found = Grep.no_ints
           i = 0
           stop = 0
+          rechecked = 0
           unless terms.empty?
             budget = LINE_BUDGET
             if narrow
               last = @found
+              rechecked = last.length
               k = 0
               while k < last.length
                 index = Matcher.index_of(last[k])
@@ -201,14 +242,24 @@ module Carat
             stop = i + budget
             stop = @texts.length if stop > @texts.length
           end
+          first = i
           while i < stop
             score = line_score(@texts[i])
             found << Matcher.key(score, @files[@file_of[i]].bytesize, i) if score >= 0
             i += 1
           end
+          @checks += rechecked + i - first
           @found = found
           @scanned = i
           rank
+        end
+
+        # The lines the searches of this index checked, the kept matches
+        # checked again and the lines scanned, which a test reads to say that
+        # a backspace checked none.
+        #: () -> Integer
+        def checks
+          @checks
         end
 
         # Whether no search has run, or the query held no term.
@@ -277,32 +328,45 @@ module Carat
         end
 
         # The row of the stored line i with the blank mark, in the columns
-        # of a list width cells wide.
+        # of a list width cells wide. It is built in place into one string:
+        # the path, the number's digits, and the text are appended whole and
+        # what a cut hides, the leading blanks of the text included, is taken
+        # out of it, so the cut of a path or of a line, which the narrow
+        # list makes of most rows, and the number allocate no string of
+        # their own.
         #: (Integer, Integer) -> String
         def build_row(i, width)
           file = SafeText.of(@files[@file_of[i]])
           room = path_room(width)
           cut_path = file.length > room
-          file = file[file.length - room + 1, room - 1].to_s if cut_path
+          lost = cut_path ? file.length - room + 1 : 0
           text = SafeText.of(@texts[i])
           lead = Grep.blanks(text)
           room = code_room(width)
           cut = text.length - lead > room
           shown = text.length - lead
           shown = Grep.kept(text, lead, room) if cut
-          text = text[lead, shown].to_s if lead > 0 || cut
+          hidden = text.length - lead - shown
           out = +""
           out << BLANK
-          out << ELLIPSIS if cut_path
-          out << file
-          blanks = path_room(width) - file.length - (cut_path ? 1 : 0) + GAP + @number_width - Grep.digits(@numbers[i])
+          if cut_path
+            out << ELLIPSIS
+            out << file
+            out[BLANK.length + ELLIPSIS.length, lost] = ""
+          else
+            out << file
+          end
+          blanks = path_room(width) - file.length + lost - (cut_path ? 1 : 0) + GAP + @number_width - Grep.digits(@numbers[i])
           while blanks > 0
             out << " "
             blanks -= 1
           end
-          out << @numbers[i].to_s
+          Grep.append_digits(out, @numbers[i])
           out << "  "
+          start = out.length
           out << text
+          out[start + lead + shown, hidden] = "" if hidden > 0
+          out[start, lead] = "" if lead > 0
           out << ELLIPSIS if cut
           out
         end
@@ -417,9 +481,12 @@ module Carat
           SafeText.of(path_at(row))
         end
 
-        # The preview of the row's file from the stored text: height
-        # lines, the row's line in the middle (line number minus height / 2
-        # first), the window moved to start at line 1 near the top and to
+        # The preview of the row's file from the stored text: lines enough
+        # to fill height rows of the wrapping preview float (Wrap: a line
+        # wider than room text cells takes more than one row), the row's
+        # line in the middle, its first row on row height / 2 where the
+        # lines before it fill exactly that many rows, else on the nearest
+        # row above, the window moved to start at line 1 near the top and to
         # end at the file's last line near the end (the last before the
         # store cap when it cut the file), and shorter when the file is. A
         # line the store skipped for being empty shows as an empty line,
@@ -429,9 +496,13 @@ module Carat
         # less the indent the lines share: the smallest number of leading
         # spaces of a line that is not blank, hidden after mark or other, so
         # the least indented line starts on the preview's text column and
-        # every other keeps its indent past it; no file is read.
-        #: (Integer, Integer, String, String) -> Array[String]
-        def preview(row, height, mark, other)
+        # every other keeps its indent past it; no file is read. The indent
+        # is taken over the window of height lines at the row's line less
+        # half of it, and again over the window the rows fit when that
+        # starts on another line; a room under 1 counts every line as one
+        # row.
+        #: (Integer, Integer, String, String, Integer) -> Array[String]
+        def preview(row, height, mark, other, room)
           at = @hits[row]
           @marked = -1
           file = @file_of[at]
@@ -442,24 +513,87 @@ module Carat
           top = wanted - height / 2
           top = last - height + 1 if top > last - height + 1
           top = 1 if top < 1
-          j = at
-          while j > first && @numbers[j - 1] >= top
-            j -= 1
+          indent = shared_indent(index_from(at, first, top), top, top + height, last, stop)
+          fitted = window_top(at, first, stop, height, last, indent, room)
+          if fitted != top
+            top = fitted
+            indent = shared_indent(index_from(at, first, top), top, top + height, last, stop)
           end
-          indent = shared_indent(j, top, top + height, last, stop)
+          j = index_from(at, first, top)
           out = Grep.no_strings
+          used = 0
           n = top
-          while n < top + height && n <= last
+          while n <= last && used < height
             if j < stop && @numbers[j] == n
               @marked = out.length if n == wanted
-              out << dedented(n == wanted ? mark : other, SafeText.of(@texts[j]), indent)
+              text = SafeText.of(@texts[j])
+              used += Wrap.rows(text, indent < text.length ? indent : text.length, room)
+              out << dedented(n == wanted ? mark : other, text, indent)
               j += 1
             else
+              used += 1
               out << ""
             end
             n += 1
           end
           out
+        end
+
+        # The index of the first stored line of the file, which starts at
+        # index first, numbered top or more, found from the row's index at.
+        #: (Integer, Integer, Integer) -> Integer
+        def index_from(at, first, top)
+          j = at
+          j -= 1 while j > first && @numbers[j - 1] >= top
+          j
+        end
+
+        # The first line of the preview window of height rows around the
+        # row's line (index at, last line of the file last): the lines
+        # before it as many as take at most half of height rows, then, when
+        # the lines from it to the file's end leave rows free, more lines
+        # above while they fit, so the window ends on the last line.
+        #: (Integer, Integer, Integer, Integer, Integer, Integer, Integer) -> Integer
+        def window_top(at, first, stop, height, last, indent, room)
+          wanted = @numbers[at]
+          half = height / 2
+          before = 0
+          top = wanted
+          while top > 1
+            used = line_rows(at, first, stop, top - 1, indent, room)
+            break if before + used > half
+            before += used
+            top -= 1
+          end
+          total = before + line_rows(at, first, stop, wanted, indent, room)
+          n = wanted + 1
+          while n <= last && total < height
+            total += line_rows(at, first, stop, n, indent, room)
+            n += 1
+          end
+          return top if n <= last || total >= height
+          while top > 1
+            used = line_rows(at, first, stop, top - 1, indent, room)
+            break if total + used > height
+            total += used
+            top -= 1
+          end
+          top
+        end
+
+        # The rows the line numbered n of the row's file takes in the
+        # preview, less the indent it hides: 1 for a line the store skipped.
+        #: (Integer, Integer, Integer, Integer, Integer, Integer) -> Integer
+        def line_rows(at, first, stop, n, indent, room)
+          k = at
+          if @numbers[at] > n
+            k -= 1 while k >= first && @numbers[k] > n
+          else
+            k += 1 while k < stop && @numbers[k] < n
+          end
+          return 1 if k < first || k >= stop || @numbers[k] != n
+          text = SafeText.of(@texts[k])
+          Wrap.rows(text, indent < text.length ? indent : text.length, room)
         end
 
         # The smallest number of leading spaces over the lines that are not
@@ -539,6 +673,27 @@ module Carat
           count
         end
 
+        # Appends the decimal digits of n, at least 0, to out in place: its
+        # digits as zeros, each then set to its value, with no String of
+        # n.to_s. setbyte counts bytes, as bytesize does, since out may hold
+        # the multi-byte cut mark of a path.
+        #: (String, Integer) -> void
+        def self.append_digits(out, n)
+          start = out.bytesize
+          count = Grep.digits(n)
+          at = 0
+          while at < count
+            out << "0"
+            at += 1
+          end
+          at = count - 1
+          while at >= 0
+            out.setbyte(start + at, 48 + n % 10)
+            n /= 10
+            at -= 1
+          end
+        end
+
         # The spaces a text starts with.
         #: (String) -> Integer
         def self.blanks(text)
@@ -569,6 +724,123 @@ module Carat
         end
 
         private
+
+        # Whether two lists of terms are the same terms in the same order.
+        #: (Array[String], Array[String]) -> bool
+        def same_terms?(a, b)
+          return false if a.length != b.length
+          t = 0
+          while t < a.length
+            return false if a[t] != b[t]
+            t += 1
+          end
+          true
+        end
+
+        # The index of the kept state whose terms are these, the latest
+        # first; -1 when none, and for no terms.
+        #: (Array[String]) -> Integer
+        def kept_at(terms)
+          return -1 if terms.empty?
+          k = @past_scanned.length - 1
+          while k >= 0
+            return k if kept_terms?(k, terms)
+            k -= 1
+          end
+          -1
+        end
+
+        # Whether the kept state k holds these terms. The kept states are
+        # flat: the terms of every state one after the other, @past_term_ends
+        # holding where each state's end, and the matches the same way, so
+        # no list of lists is kept (Spinel pins none of integers).
+        #: (Integer, Array[String]) -> bool
+        def kept_terms?(k, terms)
+          first = k == 0 ? 0 : @past_term_ends[k - 1]
+          return false if @past_term_ends[k] - first != terms.length
+          t = 0
+          while t < terms.length
+            return false if @past_terms[first + t] != terms[t]
+            t += 1
+          end
+          true
+        end
+
+        # Keeps the last search's terms, matches, and scanned count before a
+        # narrowing replaces them, the oldest dropped at PAST.
+        #: () -> void
+        def keep_last
+          drop_oldest if @past_scanned.length >= PAST
+          @past_terms.concat(@terms)
+          @past_term_ends << @past_terms.length
+          @past_found.concat(@found)
+          @past_found_ends << @past_found.length
+          @past_scanned << @scanned
+        end
+
+        # Drops the oldest kept state, the others' ends moved down.
+        #: () -> void
+        def drop_oldest
+          terms_off = @past_term_ends[0]
+          found_off = @past_found_ends[0]
+          @past_terms = @past_terms[terms_off, @past_terms.length - terms_off].to_a
+          @past_found = @past_found[found_off, @past_found.length - found_off].to_a
+          ends = Grep.no_ints
+          found_ends = Grep.no_ints
+          scanned = Grep.no_ints
+          k = 1
+          while k < @past_scanned.length
+            ends << @past_term_ends[k] - terms_off
+            found_ends << @past_found_ends[k] - found_off
+            scanned << @past_scanned[k]
+            k += 1
+          end
+          @past_term_ends = ends
+          @past_found_ends = found_ends
+          @past_scanned = scanned
+        end
+
+        # Makes the kept state k the last search's, its terms those given,
+        # which equal its own, and drops it with every state above it. A
+        # search that narrowed went on past the first LINE_BUDGET lines, and
+        # a search from nothing for the same terms stops there, so the
+        # matches taken back are those of the first lines a search from
+        # nothing checks, their order and their number what it finds (the
+        # matches of a state are in line order, all of the lines it
+        # scanned), and the scanned count cut to them. The matches are
+        # copied into one array and the kept lists cut in place, so a
+        # backspace makes the one array a search from nothing would.
+        #: (Integer, Array[String]) -> void
+        def take_back(k, terms)
+          terms_from = k == 0 ? 0 : @past_term_ends[k - 1]
+          found_from = k == 0 ? 0 : @past_found_ends[k - 1]
+          stop = @past_found_ends[k]
+          scanned = @past_scanned[k]
+          limit = LINE_BUDGET < @texts.length ? LINE_BUDGET : @texts.length
+          if scanned > limit
+            stop = found_from
+            stop += 1 while stop < @past_found_ends[k] && Matcher.index_of(@past_found[stop]) < limit
+            scanned = limit
+          end
+          @terms = terms
+          @found = @past_found[found_from, stop - found_from].to_a
+          @scanned = scanned
+          @past_terms.pop while @past_terms.length > terms_from
+          @past_found.pop while @past_found.length > found_from
+          @past_term_ends.pop while @past_term_ends.length > k
+          @past_found_ends.pop while @past_found_ends.length > k
+          @past_scanned.pop while @past_scanned.length > k
+        end
+
+        # Drops every kept state.
+        #: () -> void
+        def forget
+          @past_terms.clear
+          @past_term_ends.clear
+          @past_found.clear
+          @past_found_ends.clear
+          @past_scanned.clear
+        end
 
         # Takes the widest shown path and the widest line number of the
         # rows, once for each search.

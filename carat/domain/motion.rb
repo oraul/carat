@@ -7,6 +7,10 @@ module Carat
     # wanted column (:set for horizontal motions, :keep for vertical ones,
     # :end for "$"). A Data value.
     class Motion < Data.define(:target, :linewise, :inclusive, :want)
+      # @rbs @target: Position
+      # @rbs @linewise: bool
+      # @rbs @inclusive: bool
+      # @rbs @want: Symbol
     end
   end
 end

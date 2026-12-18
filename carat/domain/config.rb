@@ -115,7 +115,7 @@ module Carat
       # builtin element type (docs/spinel-notes.md), so the lines are read
       # through line_at, typed RcLine, and counted by count, never through
       # the member from another file.
-      # @rbs @settings: Array[untyped]
+      # @rbs @settings: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @problems: Array[String]
       # @rbs @orders: Array[Integer]
       # @rbs @files: Integer
@@ -326,10 +326,10 @@ module Carat
       # untrusted file's held_keys and the leader, empty for a trusted one.
       #: (String, Integer, Integer, RcParse, bool, Hash[String, String], String) -> void
       def add(source, file, number, parsed, trusted, held, leader)
-        return if parsed.blank?
+        return nil if parsed.blank?
         unless parsed.ok?
           note_at(RcLine.order_at(file, number), RcLine.problem_at(source, number, parsed.error))
-          return
+          return nil
         end
         line = RcLine.from_parse(source, file, number, parsed)
         # The scope goes through a local: on the pinned compiler,
@@ -337,7 +337,7 @@ module Carat
         scope = line.scope
         unless SCOPES.include?(scope)
           note(line, "unknown setting #{line.key}")
-          return
+          return nil
         end
         problem = ""
         problem = language_problem(line, trusted) if scope == "language"
@@ -348,6 +348,7 @@ module Carat
         else
           note(line, problem)
         end
+        nil
       end
 
       # Why a language line may not be kept, or "": it is kept from a

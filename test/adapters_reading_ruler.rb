@@ -27,6 +27,7 @@ module AdaptersReadingRulerTest
 
   # The reading view of PAGE in a 30-row window cols wide, the cursor line
   # on, the terminal showing colours colours, after the keys.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(cols, colours, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("page.md", PAGE)
@@ -40,6 +41,7 @@ module AdaptersReadingRulerTest
 
   # The screen rows whose last cell is on the cursor-line layer, joined
   # with " ".
+  #: (Carat::Doubles::EditorHarness, Integer) -> String
   def self.lit(h, cols)
     out = [0]
     out.clear
@@ -53,6 +55,7 @@ module AdaptersReadingRulerTest
   end
 
   # The first screen row holding text.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.found(h, text)
     rows = h.screen
     r = 0
@@ -64,6 +67,7 @@ module AdaptersReadingRulerTest
   end
 
   # The rows from row on to the next blank one, joined with " ".
+  #: (Carat::Doubles::EditorHarness, Integer) -> String
   def self.run(h, from)
     rows = h.screen
     out = [0]
@@ -76,6 +80,7 @@ module AdaptersReadingRulerTest
     out.join(" ")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_reading_ruler")
     truecolor = D::ColorDepth::COLORS_16 + 1

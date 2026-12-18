@@ -13,8 +13,8 @@ module Carat
     # column moved, the float staying until the new answer replaces it;
     # forgets a float another path closed.
     class FollowSignature
-      attr_reader :signature #: Domain::SignatureRequest
-      attr_reader :close_float #: CloseFloat
+      # @rbs @signature: Domain::SignatureRequest
+      # @rbs @close_float: CloseFloat
 
       #: (signature: Domain::SignatureRequest, close_float: CloseFloat) -> void
       def initialize(signature:, close_float:)

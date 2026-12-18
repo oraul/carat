@@ -2,6 +2,10 @@
 
 carat is a terminal IDE written in Ruby 4 and built only with Spinel, which compiles Ruby to a native binary. It brings Neovim's modal editing, language servers, and a plugin system to the terminal, and it needs no Ruby interpreter to build or to run.
 
+![carat opening, the file explorer, a Ruby file with a language server popup, and the file finder](docs/media/demo.gif)
+
+The demo opens carat on its own repository, opens the file explorer and a Ruby file, shows a popup of the language server, and finds a file with the file finder; the language server in the demo is the user's own ruby-lsp, recorded once, and carat itself runs no Ruby interpreter.
+
 ## Quick start
 
 You need a C compiler, `make`, `git`, `curl`, and `node`, which runs OpenSpec.
@@ -46,16 +50,16 @@ build/bin/carat FILE
 
 ## How carat is built with AI
 
-Claude agents write every change, from a feature to a one-line fix, through a test-first workflow, and a person decides what to build and reads the result. A planner writes sprint files, a contributor applies each task test first through OpenSpec, a reviewer reviews the diff in at most 10 rounds, and a merger squash-merges the pull request once CI is green. Scripts check the rules; see `docs/workflow.md`.
+Claude agents write every change, from a feature to a one-line fix, through a test-first workflow, and a person decides what to build and reads the result. A planner writes plans, a contributor applies each task test first through OpenSpec, a reviewer reviews the diff in at most 10 rounds, and a merger squash-merges the pull request once CI is green. Scripts check the rules; see `docs/workflow.md`.
 
 ```mermaid
 flowchart TD
-  U["Your request"] --> P["Planner: writes sprint files"]
+  U["Your request"] --> P["Planner: writes plans"]
   P --> C["Contributor: each task test first, through OpenSpec"]
   C --> R["Reviewer: a security and a code review"]
   R -->|"findings, test first"| C
   R -->|"no finding, at most 10 rounds"| A["Contributor: archive"]
-  R -.->|"what is left"| D["Deferred: docs/sprints/deferred.md"]
+  R -.->|"what is left"| D["Deferred: docs/deferred.md"]
   A --> V["Verify and the gates"]
   V --> PR["Pull request and CI"]
   PR --> M["Merger: guarded squash merge into main"]

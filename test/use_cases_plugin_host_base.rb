@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/plugin_api"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -9,6 +9,7 @@ require_relative "../carat/testing"
 # directory, as it does for an icon, instead of raising: the readers of
 # those answers stay resolved when several hosts override them.
 module UseCasesPluginHostBaseTest
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_plugin_host_base")
 

@@ -1,3 +1,9 @@
+require_relative "buffer"
+require_relative "float_layer"
+require_relative "layout"
+require_relative "slot"
+require_relative "window"
+
 module Carat
   module Domain
     # One tab page: a window layout, the id of its current window, the

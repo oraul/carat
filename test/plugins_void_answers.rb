@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/plugins/git/status_list"
+require_relative "../carat/plugins/git_signs/plugin"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -19,6 +20,7 @@ module PluginsVoidAnswersTest
     G::StatusEntry.new(staged: "", unstaged: "?", path: path, original: "")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_void_answers")
 

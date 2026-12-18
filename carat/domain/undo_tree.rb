@@ -32,7 +32,7 @@ module Carat
       # @rbs @depths: Array[Integer]
       # @rbs @saves: Array[Integer]
       # @rbs @times: Array[Float]
-      # @rbs @transactions: Array[untyped]
+      # @rbs @transactions: Array[untyped] # a list of program objects behind a typed reader
       # @rbs @root: Integer
       # @rbs @root_head: Integer
       # @rbs @root_children: Integer

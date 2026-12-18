@@ -1,0 +1,5 @@
+ok   a duration that rounds down to 999 ms stays in milliseconds
+ok   a duration of 999.6 ms rounds up to a second, not to 1000 ms
+ok   a duration of 999.9 ms rounds up to a second, not to 1000 ms
+ok   a duration of a second is a second
+drivers_fiber_runner_span_ms: 4 passed, 0 failed

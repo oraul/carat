@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/markdown_text"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -404,6 +404,7 @@ module DomainReadingTableRhythmTest
   # cells, the surface DocsSurface.reading gives. A typed helper: a table
   # value is untyped, and an untyped argument widens the library method it
   # reaches for every test (docs/spinel-notes.md).
+  #: (String, String, Integer) -> Array[String]
   def self.page(text, set, width)
     surface = D::DocsSurface.reading(width.to_i, true)
     raw = D::MarkdownText::READING_RAW_LIMIT
@@ -412,11 +413,13 @@ module DomainReadingTableRhythmTest
   end
 
   # The rows of a text, joined with newlines.
+  #: (String, String, Integer) -> String
   def self.drawn(text, set, width)
     page(text, set, width).join("\n")
   end
 
   # The first count rows of a text, joined with newlines.
+  #: (String, Integer, Integer) -> String
   def self.top(text, width, count)
     rows = page(text, "unicode", width)
     out = Array.new(0, "")
@@ -430,6 +433,7 @@ module DomainReadingTableRhythmTest
 
   # The rows of a text from the one that starts with head (past its
   # spaces) to the one that starts with last, at 80 columns, as a count.
+  #: (String, String, String) -> Integer
   def self.span_rows(text, head, last)
     rows = page(text, "unicode", 80)
     from = 0
@@ -441,6 +445,7 @@ module DomainReadingTableRhythmTest
 
   # How many blank rows stand between the row that starts with head and
   # the row that starts with last, at 80 columns.
+  #: (String, String, String) -> Integer
   def self.blank_rows(text, head, last)
     rows = page(text, "unicode", 80)
     from = 0
@@ -455,6 +460,7 @@ module DomainReadingTableRhythmTest
   end
 
   # A table of n body rows in one single-word column.
+  #: (Integer) -> String
   def self.numbered(n)
     out = +"| n |\n|---|"
     i = 1
@@ -465,6 +471,7 @@ module DomainReadingTableRhythmTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_reading_table_rhythm")
 

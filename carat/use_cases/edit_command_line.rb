@@ -11,7 +11,7 @@ module Carat
     # are EnterCommandLine, EraseCommandLine, CancelCommandLine, and
     # ExecuteCommandLine.
     class EditCommandLine
-      attr_reader :preview_search #: PreviewSearch
+      # @rbs @preview_search: PreviewSearch
 
       #: (preview_search: PreviewSearch) -> void
       def initialize(preview_search:)

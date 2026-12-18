@@ -11,11 +11,13 @@ module EditorTabsTest
 
   # A 24 by 80 editor on "a.txt" (three lines) with "b.txt" and "c.txt" on
   # disk, after typing keys.
+  #: (untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session(keys)
     session_with("", keys)
   end
 
   # The same editor with the project configuration lines given.
+  #: (String, untyped) -> Carat::Doubles::EditorHarness # a table value is mixed
   def self.session_with(project, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -29,6 +31,7 @@ module EditorTabsTest
 
   # The same editor with "e.txt" holding text opened in its window, after
   # typing keys.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.session_on(text, keys)
     h = session("")
     h.files.put("e.txt", text)
@@ -39,6 +42,7 @@ module EditorTabsTest
 
   # An editor started on no file, as `carat .` starts, with the project
   # configuration lines given and "alpha.txt" on disk, after typing keys.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.started(project, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("alpha.txt", "al\n")
@@ -48,6 +52,7 @@ module EditorTabsTest
   end
 
   # The path each window of the current tab page shows, "" for none.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.window_paths(h)
     layout = h.state.tab.layout
     out = []
@@ -59,12 +64,14 @@ module EditorTabsTest
   end
 
   # The path of the current window's buffer, "" for none.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.current_path(h)
     path = h.buffer.path
     path.nil? ? "" : path
   end
 
   # The path shown by the current window of every tab page.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.tab_paths(h)
     s = h.assembly.tabs
     out = []
@@ -77,10 +84,12 @@ module EditorTabsTest
     out
   end
 
+  #: (String) -> String
   def self.unsaved(name)
     "E37: No write since last change\nE162: No write since last change for buffer \"#{name}\""
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_tabs")
 

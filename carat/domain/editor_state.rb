@@ -4,6 +4,7 @@ require_relative "selection"
 require_relative "block_insert"
 require_relative "tab_list"
 require_relative "message_history"
+require_relative "cursor"
 
 module Carat
   module Domain

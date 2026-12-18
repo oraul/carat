@@ -21,27 +21,31 @@ module EditorGrepPathColumnTest
   ROOT = "/p"
   LONG = "alpha/beta/gamma/delta/epsilon/zeta.rb"
 
-  # The shown tail of LONG for a path column of 23, 11, and 14 cells (the
-  # third of the text at 80, 120, and 160 columns).
-  CUT = { "80" => "…/delta/epsilon/zeta.rb", "120" => "…on/zeta.rb", "160" => "…silon/zeta.rb" }
+  # The shown tail of LONG for a path column of 23, 11, and 12 cells (the
+  # third of the text at 80 columns, of 36 at 120, and of 40 at 160, where
+  # the list is as wide as LONG, 38 cells, and its mark).
+  CUT = { "80" => "…/delta/epsilon/zeta.rb", "120" => "…on/zeta.rb", "160" => "…lon/zeta.rb" }
 
-  # The three rows of the widest-path scenario: at 120 the list is a third
-  # of the frame, so the 14-cell path is cut to 11 cells.
+  # The three rows of the widest-path scenario: at 120 and 160 the list is
+  # 36 wide, the floor, so the 14-cell path is cut to 11 cells.
+  #: (Integer) -> Array[String]
   def self.widest_rows(cols)
-    return ["▎ lib/a.rb     1  needle one", "  docs/ide.md  1  needle two", "  …gridlib.rb  1  needle three"] if cols == 120
+    return ["▎ lib/a.rb     1  needle one", "  docs/ide.md  1  needle two", "  …gridlib.rb  1  needle three"] if cols >= 120
     ["▎ lib/a.rb        1  needle one", "  docs/ide.md     1  needle two", "  src/gridlib.rb  1  needle three"]
   end
 
   # The two rows of the scrolling scenario: the path column is the widest
-  # path's, 14 cells, at 120 the third of the list, 11.
+  # path's, 14 cells, at 120 and 160 the third of the list, 11.
+  #: (Integer) -> Array[String]
   def self.scrolled_rows(cols)
-    return ["▎ a/01.rb      1  needle", "  a/02.rb      1  needle"] if cols == 120
+    return ["▎ a/01.rb      1  needle", "  a/02.rb      1  needle"] if cols >= 120
     ["▎ a/01.rb         1  needle", "  a/02.rb         1  needle"]
   end
 
   # /p with needle in lib/a.rb, docs/ide.md, and src/gridlib.rb (14 cells),
   # and in LONG when with_long, and in eighteen short files named a/01.rb
   # to a/18.rb when many.
+  #: (bool, bool) -> Carat::Doubles::MemoryFiles
   def self.disk(with_long, many)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -60,6 +64,7 @@ module EditorGrepPathColumnTest
   end
 
   # A grep over the disk for needle at the size.
+  #: (Integer, Integer, bool, bool) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, with_long, many)
     h = Carat::Doubles::EditorHarness.new(files: disk(with_long, many), config: Carat::Doubles::FixedConfig.with(""), rows: rows.to_i, cols: cols.to_i, plugins: [Carat::Plugins::Finder::Plugin.new])
     h.open("lib/a.rb")
@@ -68,12 +73,14 @@ module EditorGrepPathColumnTest
   end
 
   # The list rows, under the query row.
+  #: (Carat::Doubles::EditorHarness) -> Array[String]
   def self.lines(h)
     all = h.state.tab.floats.at(0).window.buffer.lines
     all[1, all.length - 1].to_a
   end
 
   # The row that holds the text, "".
+  #: (Carat::Doubles::EditorHarness, String) -> String
   def self.row_with(h, text)
     found = ""
     lines(h).each { |line| found = line.to_s if line.to_s.include?(text) }
@@ -82,11 +89,13 @@ module EditorGrepPathColumnTest
 
   # The group, without its layer, of the cell of the list's row r (0 is the
   # query row) at the text column col.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> Integer
   def self.group(h, r, col)
     window = h.state.tab.floats.at(0).window
     H.base(h.frame.hl_at(window.row + r, window.col + col))
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_grep_path_column")
     sizes = [[24, 80], [36, 120], [48, 160]]

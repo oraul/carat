@@ -1,3 +1,5 @@
+require_relative "../../plugin_api"
+require_relative "../../ports/async_port"
 require_relative "../../domain/buffer"
 require_relative "../../domain/container_listener"
 require_relative "plugin_events"
@@ -46,9 +48,7 @@ module Carat
       # @rbs @failure: String
       # @rbs @armed: bool
       # @rbs @done: bool
-
-      # The id the port gave the job, set once it is submitted.
-      attr_reader :job_id #: Integer
+      # @rbs @job_id: Integer
 
       #: (events: PluginEvents, owner: String, container: String, names: ContainerNames) -> void
       def initialize(events:, owner:, container:, names:)
@@ -123,6 +123,27 @@ module Carat
       #: () -> Domain::Buffer
       def buffer
         @buffer
+      end
+
+      # Whether the job is the one of the id that the plugin of that name
+      # follows, and is still in flight.
+      #: (Integer, String) -> bool
+      def runs?(id, name)
+        !@done && @job_id == id && @owner == name
+      end
+
+      # The response of a follow that finds this view running: its job's id
+      # and its buffer's.
+      #: () -> PluginApi::LogsResponse
+      def logs_response
+        PluginApi::LogsResponse.success(@job_id, @buffer.id)
+      end
+
+      # Cancels the job on the port, under the id it was given.
+      #: (Ports::AsyncPort) -> void
+      def cancel_on(tasks)
+        tasks.cancel(@job_id)
+        nil
       end
 
       # The job was cancelled: it ends here and tells nothing.

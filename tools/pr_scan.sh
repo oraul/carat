@@ -15,12 +15,17 @@
 # Environment: PR_TITLE and PR_BODY, the pull request's text; BASE_SHA and
 #   HEAD_SHA, its base and head commits (7 to 40 hexadecimal digits), both
 #   in the local repository.
-# Exits 1 when anything matched, 2 on a missing or unknown commit.
+# Exits 1 when anything matched, 2 on a missing or unknown commit or when
+#   the scanner itself failed, so a crash of it is never read as a hit. Its
+#   own tr, sort, and grep read bytes in the C locale, as the scanner does.
 set -u
+LC_ALL=C
+export LC_ALL
 
 here=$(cd "$(dirname "$0")" && pwd)
 scan="$here/scan_text.sh"
 failed=0
+broken=
 
 for sha in "${BASE_SHA:-}" "${HEAD_SHA:-}"; do
   printf '%s' "$sha" | grep -q -x -E '[0-9a-f]{7,40}' &&
@@ -30,11 +35,15 @@ for sha in "${BASE_SHA:-}" "${HEAD_SHA:-}"; do
   }
 done
 
-# shown OUTPUT STATUS: prints the scanner's OUTPUT, and fails on a STATUS
-# other than 0.
+# shown OUTPUT STATUS: prints the scanner's OUTPUT; a STATUS of 1 is a hit,
+# any other status but 0 a failure of the scanner (the first one is kept).
 shown() {
   [ -z "$1" ] || printf '%s\n' "$1"
-  [ "$2" -eq 0 ] || failed=1
+  case $2 in
+    0) ;;
+    1) failed=1 ;;
+    *) [ -n "$broken" ] || broken=$2 ;;
+  esac
 }
 
 out=$(printf '%s\n' "${PR_TITLE:-}" | tr -d '\r' | sh "$scan" --where title)
@@ -50,6 +59,10 @@ out=$(sh "$scan" --log "$BASE_SHA..$HEAD_SHA")
 status=$?
 shown "$(printf '%s\n' "$out" | sort -u | grep .)" "$status"
 
+if [ -n "$broken" ]; then
+  echo "FAIL scan: tools/scan_text.sh failed (status $broken), so the title, the body, a commit message, or the added lines were not all read"
+  exit 2
+fi
 if [ "$failed" -ne 0 ]; then
   echo "FAIL scan: the pull request holds text CLAUDE.md forbids; remove each hit above (an edited title or body reruns this check)"
   exit 1

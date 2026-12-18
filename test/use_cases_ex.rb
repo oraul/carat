@@ -1,4 +1,9 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/fake_containers"
+require_relative "../carat/doubles/fake_language_services"
+require_relative "../carat/doubles/fake_processes"
+require_relative "../carat/doubles/manual_async"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -25,8 +30,7 @@ module UseCasesExTest
     end
 
     # Raises for RACED and reads the others.
-    # @rbs path: String
-    # @rbs limit: Integer
+    #: (String, Integer) -> String
     def read(path, limit)
       raise ArgumentError, "No such file or directory" if path == RACED
       super(path, limit)
@@ -37,8 +41,13 @@ module UseCasesExTest
   # list and tab list, and the ex use case wired over them with a plugin
   # host with no plugins.
   class World < Struct.new(:state, :buffers, :tabs, :ex, keyword_init: true)
+    # @rbs @state: Carat::Domain::EditorState
+    # @rbs @buffers: Carat::Domain::BufferList
+    # @rbs @tabs: Carat::Domain::TabList
+    # @rbs @ex: Carat::UseCases::ExecuteEx
   end
 
+  #: (untyped, Array[String], String) -> UseCasesExTest::World # a table value is mixed
   def self.world(files, lines, path)
     buffer = D::Buffer.new(lines: lines, path: path, line_ending: "\n")
     tabs = D::TabList.new(window: D::Window.new(buffer: buffer))
@@ -53,8 +62,22 @@ module UseCasesExTest
     split_window = U::SplitWindow.new(open_file: open_file, buffers: buffers, tabs: tabs)
     open_side_window = U::OpenSideWindow.new(buffers: buffers, tabs: tabs)
     open_tab = U::OpenTab.new(open_file: open_file, buffers: buffers, tabs: tabs)
+    resolve_inside = U::ResolveInside.new(files: files)
+    make_path = U::MakePath.new(files: files, probe_path: probe_path, resolve_inside: resolve_inside)
+    rename_path = U::RenamePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
+    delete_path = U::DeletePath.new(files: files, buffers: buffers, probe_path: probe_path, resolve_inside: resolve_inside)
     async = Carat::Doubles::ManualAsync.new
-    plugins = U::PluginHost.new(state: state, buffers: buffers, tabs: tabs, input: D::InputState.new, plugin_ui: D::PluginUi.new, files: files, processes: Carat::Doubles::FakeProcesses.new, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), open_file: open_file, probe_path: probe_path, split_window: split_window, open_side_window: open_side_window, open_float: U::OpenFloat.new(tabs: tabs), close_float: U::CloseFloat.new(tabs: tabs), open_tab: open_tab, keymap: D::Keymap.new, logs_keymap: D::Keymap.new, leader: " ", runner: ex)
+    plugin_ui = D::PluginUi.new
+    running = U::PluginTasks.new(port: async)
+    registry = U::PluginRegistry.new(state: state, buffers: buffers, tabs: tabs, plugin_ui: plugin_ui, keymap: D::Keymap.new, leader: " ", running: running)
+    router = U::PluginRouter.new(state: state, registry: registry, plugin_ui: plugin_ui)
+    events = U::PluginEvents.new(state: state, buffers: buffers, tabs: tabs, registry: registry)
+    processes = Carat::Doubles::FakeProcesses.new
+    file_requests = U::FileRequests.new(files: files, processes: processes, probe_path: probe_path, make_path: make_path, rename_path: rename_path, delete_path: delete_path, list_tree: U::ListTree.new(files: files))
+    window_requests = U::WindowRequests.new(state: state, buffers: buffers, tabs: tabs, registry: registry, open_file: open_file, split_window: split_window, open_tab: open_tab, open_side_window: open_side_window, open_float: U::OpenFloat.new(tabs: tabs), close_float: U::CloseFloat.new(tabs: tabs), files: files)
+    container_requests = U::ContainerRequests.new(router: router, events: events, tasks: async, containers: Carat::Doubles::FakeContainers.new(tasks: async), windows: window_requests, buffers: buffers, logs_keymap: D::Keymap.new)
+    registry.hold_work(container_requests)
+    plugins = U::PluginHost.new(plugin_ui: plugin_ui, files: files, registry: registry, router: router, events: events, buffer_requests: U::BufferRequests.new(state: state, buffers: buffers, registry: registry, files: files), window_requests: window_requests, file_requests: file_requests, ui_requests: U::UiRequests.new(state: state, registry: registry, files: files, plugin_ui: plugin_ui, input: D::InputState.new, runner: ex), task_requests: U::TaskRequests.new(router: router, running: running, tasks: async, events: events, programs: file_requests, processes: processes), git_requests: U::GitRequests.new(state: state, router: router, events: events, buffers: buffers, tasks: async, processes: processes, files: files, programs: file_requests), container_requests: container_requests)
     save_file = U::SaveFile.new(files: files, plugins: plugins, services: Carat::Doubles::FakeLanguageServices.new)
     save_all = U::SaveAll.new(save_file: save_file, buffers: buffers)
     quit = U::Quit.new(buffers: buffers, tabs: tabs)
@@ -71,6 +94,7 @@ module UseCasesExTest
   # [ok, message, quit, text of a.txt on disk, modified]. The kind is :clean,
   # :modified, :unnamed (modified, no path), or :unwritable (modified, a.txt
   # refuses writes).
+  #: (untyped, untyped) -> Array[untyped] # a table value is mixed
   def self.run_ex(text, kind)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "old\n")
@@ -96,6 +120,7 @@ module UseCasesExTest
   # is given. through is :lines for SubstituteLines called with rows
   # first to last and the count in its arguments, :handler for the ex
   # command with the range text and the argument.
+  #: (untyped, String, String, Integer, Integer, Integer) -> String # a table value is mixed
   def self.counted_substitute(through, range, argument, first, last, count)
     s_w = world(Carat::Doubles::MemoryFiles.new, ["a", "a", "a"], "a.txt")
     s = s_w.state
@@ -114,6 +139,7 @@ module UseCasesExTest
   # 80: rows are [label, command line, [ok, message, windows, tab pages]].
   E36 = "E36: Not enough room"
 
+  #: (untyped) -> Array[untyped] # a table value is mixed
   def self.run_window(text)
     files = Carat::Doubles::MemoryFiles.new
     files.put("b.txt", "zz\n")
@@ -128,6 +154,7 @@ module UseCasesExTest
   # the Ex commands table of docs/compatibility.md is registered with that
   # name, and every spelling from its abbreviation to its full name runs it;
   # every registered name is documented.
+  #: (String) -> Array[String]
   def self.documented_ex(text)
     specs = []
     inside = false
@@ -151,6 +178,7 @@ module UseCasesExTest
     specs
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_ex")
 
@@ -528,8 +556,8 @@ module UseCasesExTest
         len = name.short.length
         while len <= name.full.length
           typed = name.full[0, len]
-          handler = table.find(typed)
-          found = handler.nil? ? "nothing" : handler.name.full
+          full = table.full_name(typed)
+          found = full.empty? ? "nothing" : full
           wrong << "#{spec}: #{typed} runs #{found}" unless found == name.full
           len += 1
         end
@@ -580,9 +608,9 @@ module UseCasesExTest
       ["p is print", "p", "print"],
       ["prin is print", "prin", "print"]
     ]) do |typed|
-      handler = table.find(typed)
-      handler.nil? ? "" : handler.name.full
+      table.full_name(typed.to_s)
     end
+    t.assert_equal(["", "", "write"], [table.full_name(""), table.full_name("nope"), table.full_name("wri")], "the table answers no full name for an empty or unknown typed name")
 
     # The count of :s is read by its handler, which counts the rows from
     # the range's last row as :d does. Rows are [label, [through, range,

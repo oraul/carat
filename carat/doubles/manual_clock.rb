@@ -12,7 +12,7 @@ module Carat
       end
 
       # Returns the current time in seconds.
-      # @rbs skip
+      #: () -> Float
       def now
         @now
       end
@@ -20,11 +20,13 @@ module Carat
       #: (Float) -> void
       def advance(seconds)
         @now += seconds
+        nil
       end
 
       #: (Float) -> void
       def sleep(seconds)
         advance(seconds)
+        nil
       end
     end
   end

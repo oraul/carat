@@ -26,12 +26,12 @@ module Carat
       MAX_ROUNDS = 8
       private_constant :MAX_ROUNDS
 
-      attr_reader :state #: Domain::EditorState
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :tabs #: Domain::TabList
-
+      # @rbs @state: Domain::EditorState
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @tabs: Domain::TabList
       # @rbs @registry: PluginRegistry
-      # @rbs @queue: Array[untyped]
+      # @rbs @queue: Array[untyped] # a list of program objects behind a typed reader
+      # @rbs @round: Array[untyped] # the round being delivered, behind a typed reader
       # @rbs @announced: Hash[String, String]
       # @rbs @flushing: bool
       # @rbs @last_buffer: Integer
@@ -53,6 +53,7 @@ module Carat
         @tabs = tabs
         @registry = registry
         @queue = []
+        @round = []
         @announced = {}
         @flushing = false
         @last_buffer = 0
@@ -72,7 +73,7 @@ module Carat
       # in progress: the outermost call delivers.
       #: () -> void
       def flush
-        return if @flushing || @registry.busy?
+        return nil if @flushing || @registry.busy?
         @flushing = true
         rounds = 0
         while true
@@ -84,16 +85,18 @@ module Carat
             @state.show("Plugin events dropped after #{MAX_ROUNDS} rounds", true)
             break
           end
-          batch = @queue
+          n = @queue.length
+          @round = @queue
           @queue = []
           i = 0
-          while i < batch.length
-            deliver(pending_at(batch, i))
+          while i < n
+            deliver(round_at(i))
             i += 1
           end
           rounds += 1
         end
         @flushing = false
+        nil
       end
 
       # Delivers the buffer events of the key, then compares the state
@@ -131,6 +134,7 @@ module Carat
           col = @state.cursor.col
         end
         queue("buffer_save", buffer, row, col, "", @registry.cause)
+        nil
       end
 
       # A job of the host's git requests ended, the push or the pull, which
@@ -142,16 +146,18 @@ module Carat
       def repository_changed
         collect
         queue("git_change", @state.buffer, @state.cursor.row, @state.cursor.col, "", "")
+        nil
       end
 
       # The editor was drawn at a size: queues resize when it changed.
       #: (Integer, Integer) -> void
       def resized(rows, cols)
         @registry.resized(rows, cols)
-        return if rows == @last_rows && cols == @last_cols
+        return nil if rows == @last_rows && cols == @last_cols
         @last_rows = rows
         @last_cols = cols
         @queue << PendingEvent.new(event: PluginApi::Event.new(name: "resize", buffer: 0, window: 0, path: "", row: rows, col: cols, detail: "", removed: 0, inserted: 0), cause: "")
+        nil
       end
 
       private
@@ -162,9 +168,11 @@ module Carat
         @registry
       end
 
-      #: (Array[untyped], Integer) -> PendingEvent
-      def pending_at(batch, i)
-        batch[i]
+      # The reader of the round being delivered: it takes only the index, so
+      # no list is handed to a method, which would widen it for every caller.
+      #: (Integer) -> PendingEvent
+      def round_at(i)
+        @round[i]
       end
 
       # Moves the feed's notices into the queue as events. A close is
@@ -207,15 +215,17 @@ module Carat
         end
         event = PluginApi::Event.new(name: name, buffer: notice.buffer_id, window: @state.window.id, path: notice.path.dup, row: row, col: col, detail: notice.detail.dup, removed: notice.removed, inserted: notice.inserted)
         @queue << PendingEvent.new(event: event, cause: notice.cause)
+        nil
       end
 
       # Queues an event of the editor's own unless no active plugin
       # subscribes to it, so a key builds no event nobody would receive.
       #: (String, Domain::Buffer, Integer, Integer, String, String) -> void
       def queue(name, buffer, row, col, detail, cause)
-        return unless wanted?(name)
+        return nil unless wanted?(name)
         event = PluginApi::Event.new(name: name, buffer: buffer.id, window: @state.window.id, path: buffer.path_text.dup, row: row, col: col, detail: detail, removed: 0, inserted: 0)
         @queue << PendingEvent.new(event: event, cause: cause)
+        nil
       end
 
       #: (String) -> bool

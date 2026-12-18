@@ -1,4 +1,4 @@
-require_relative "../carat/test_support"
+require_relative "../carat/plugins/git/status_reader"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -63,6 +63,7 @@ module PluginsGitStatusTest
     "#{whole} #{list.truncated} #{used <= bytes} #{list.entries.length > 1000}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("plugins_git_status")
 

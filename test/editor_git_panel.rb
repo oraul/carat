@@ -71,7 +71,7 @@ module EditorGitPanelTest
   end
 
   # Every window as [col, columns, name].
-  #: (Carat::Doubles::EditorHarness) -> Array[Array[untyped]]
+  #: (Carat::Doubles::EditorHarness) -> Array[Array[untyped]] # the rows read are mixed
   def self.shape(h)
     layout = h.state.tab.layout
     out = []
@@ -83,6 +83,7 @@ module EditorGitPanelTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_git_panel")
 

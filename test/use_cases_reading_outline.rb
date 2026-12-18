@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -15,6 +16,7 @@ module UseCasesReadingOutlineTest
 
   # Count paragraphs of filler text under a heading, each after a blank
   # line, so a section is taller than the window.
+  #: (Integer, String) -> String
   def self.pad(count, tag)
     out = ""
     i = 1
@@ -29,6 +31,7 @@ module UseCasesReadingOutlineTest
   # Beta (3), Deep dive (4), and Gamma (2), each section taller than a
   # 24-row window; "lead" a lead paragraph before its first heading; and
   # "plain" no heading.
+  #: (String) -> String
   def self.source(name)
     return "intro words here\n\n## One\n\nfirst text\n\n### Two\n\nsecond text\n" if name == "lead"
     return "just some words\n\nand some more\n" if name == "plain"
@@ -37,6 +40,7 @@ module UseCasesReadingOutlineTest
 
   # A 24 by 80 editor on notes.md holding the source, its reading view
   # shown with the cursor on the first row that holds the word.
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.view_of(name, word)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", source(name))
@@ -48,6 +52,7 @@ module UseCasesReadingOutlineTest
   end
 
   # The first row of the current buffer that holds the word, 0 for none.
+  #: (Carat::Doubles::EditorHarness, String) -> Integer
   def self.row_with(h, word)
     rows = h.lines
     i = 0
@@ -59,11 +64,13 @@ module UseCasesReadingOutlineTest
   end
 
   # The view's window, whatever float has the focus.
+  #: (Carat::Doubles::EditorHarness) -> Carat::Domain::Window
   def self.window_of(h)
     h.state.tab.layout_window
   end
 
   # The text of the view's cursor row, its margin left out.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.cursor_text(h)
     window = window_of(h)
     window.buffer.line(window.cursor.row).strip
@@ -71,6 +78,7 @@ module UseCasesReadingOutlineTest
 
   # What the keys leave in the main view typed from the row with the
   # word: the text of the cursor's row and the message.
+  #: (String, String) -> Array[String]
   def self.after(word, keys)
     h = view_of("main", word)
     h.type(keys)
@@ -80,6 +88,7 @@ module UseCasesReadingOutlineTest
   # How far the window's first row stands from the row of the heading
   # (the view's first row holding it) and the text on the window's third
   # row, after the keys.
+  #: (String, String, String) -> Array[untyped] # the rows read are mixed
   def self.landing(word, keys, heading)
     h = view_of("main", word)
     h.type(keys)
@@ -88,6 +97,7 @@ module UseCasesReadingOutlineTest
   end
 
   # The rows of the first float of the tab, joined with "|", "" for none.
+  #: (Carat::Doubles::EditorHarness) -> String
   def self.float_rows(h)
     floats = h.state.tab.floats
     return "" if floats.count == 0
@@ -103,6 +113,7 @@ module UseCasesReadingOutlineTest
   end
 
   # The row the first float's cursor is on, -1 for no float.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.float_cursor(h)
     floats = h.state.tab.floats
     return -1 if floats.count == 0
@@ -111,6 +122,7 @@ module UseCasesReadingOutlineTest
 
   # The highlight group of the first token of each row of the first float,
   # 0 for a row with none, and no row when no float shows.
+  #: (Carat::Doubles::EditorHarness) -> Array[Integer]
   def self.float_groups(h)
     out = [0]
     out.clear
@@ -127,12 +139,14 @@ module UseCasesReadingOutlineTest
 
   # The list gO opens in the source named from the cursor row of the word: the number of
   # floats, whether one has the focus, its rows, and its cursor row.
+  #: (String, String) -> Array[untyped] # the rows read are mixed
   def self.opened(name, word)
     h = view_of(name, word)
     h.type("gO")
     [h.state.tab.floats.count, h.state.tab.floats.focused?, float_rows(h), float_cursor(h)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_outline")
 

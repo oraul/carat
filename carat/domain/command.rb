@@ -10,6 +10,14 @@ module Carat
     # linewise, and the key codes that formed it, kept for the dot register.
     # A Data value: equal by value and frozen.
     class Command < Data.define(:register, :count, :operator, :action, :char, :linewise, :keys)
+      # @rbs @register: String
+      # @rbs @count: Integer
+      # @rbs @operator: String
+      # @rbs @action: String
+      # @rbs @char: String
+      # @rbs @linewise: bool
+      # @rbs @keys: Array[Integer]
+
       # A command for an action with no register, count, or operator, as
       # insert and command-line modes dispatch.
       #: (String) -> Command

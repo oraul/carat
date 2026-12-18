@@ -1,4 +1,6 @@
-require_relative "../carat"
+require_relative "../carat/domain/editor_state"
+require_relative "../carat/domain/json"
+require_relative "../carat/domain/notices"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -6,12 +8,12 @@ require_relative "../carat/testing"
 # the file is compiled on its own (make test-one).
 module DomainMessagesTest
   D = Carat::Domain
-  H = D::MessageHistory
 
   # A history after showing each text as EditorState#show does, an "E"
   # first meaning an error, read back as its text lines.
+  #: (untyped) -> Array[String] # a table value is mixed
   def self.kept(texts)
-    state = D::EditorState.new(message_history: H.new, tabs: D::TabList.new(window: D::Window.new(buffer: D::Buffer.from_text("", nil))), options: D::Options.new)
+    state = D::EditorState.new(message_history: D::MessageHistory.new, tabs: D::TabList.new(window: D::Window.new(buffer: D::Buffer.from_text("", nil))), options: D::Options.new)
     list = texts.to_a
     i = 0
     while i < list.length
@@ -31,8 +33,9 @@ module DomainMessagesTest
 
   # Notices added at time 0 with the levels given, then expired at each
   # time; answers the texts left after each.
+  #: (untyped, untyped) -> Array[String] # a table value is mixed
   def self.left(levels, times)
-    notices = D::Notices.new(message_history: H.new)
+    notices = D::Notices.new(message_history: D::MessageHistory.new)
     list = levels.to_a
     i = 0
     while i < list.length
@@ -50,6 +53,7 @@ module DomainMessagesTest
     out
   end
 
+  #: (Carat::Domain::Notices) -> String
   def self.texts_of(notices)
     words = []
     i = 0
@@ -60,6 +64,7 @@ module DomainMessagesTest
     words.join(",")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_messages")
 
@@ -75,7 +80,7 @@ module DomainMessagesTest
     end
 
     # Scenario: The oldest entry is dropped.
-    history = H.new
+    history = D::MessageHistory.new
     i = 0
     while i < 501
       history.add("m#{i}")
@@ -85,7 +90,7 @@ module DomainMessagesTest
     history.clear
     t.assert_equal([0, ""], [history.count, history.to_s], "clear empties the history")
 
-    state = D::EditorState.new(message_history: H.new, tabs: D::TabList.new(window: D::Window.new(buffer: D::Buffer.from_text("", nil))), options: D::Options.new)
+    state = D::EditorState.new(message_history: D::MessageHistory.new, tabs: D::TabList.new(window: D::Window.new(buffer: D::Buffer.from_text("", nil))), options: D::Options.new)
     state.show("E492: Not an editor command: foo", true)
     state.show_output("listing")
     state.show("info", false)
@@ -100,11 +105,11 @@ module DomainMessagesTest
       left(input[0], input[1])
     end
 
-    notices = D::Notices.new(message_history: H.new)
+    notices = D::Notices.new(message_history: D::MessageHistory.new)
     t.assert_equal(8.0, notices.wait(1.0), "with none shown the wait is the longest lifetime")
-    notices.add("w", H::WARNING, 1.0)
-    notices.add("i", H::INFO, 2.0)
-    notices.add("a\nb", H::INFO, 2.0)
+    notices.add("w", D::MessageHistory::WARNING, 1.0)
+    notices.add("i", D::MessageHistory::INFO, 2.0)
+    notices.add("a\nb", D::MessageHistory::INFO, 2.0)
     t.assert_equal([4.0, 0.0, "w\ni", [1, 2]], [notices.wait(1.0), notices.wait(9.0), notices.message_history.to_s, [notices.serial_at(0), notices.serial_at(1)]], "the wait to the next deadline, each notice kept in the history with a serial")
     t.assert_equal([true, false], [notices.expire(5.0), notices.expire(5.0)], "expire answers whether one went")
 

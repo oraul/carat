@@ -23,6 +23,7 @@ require_relative "../windows/open_float"
 require_relative "../windows/close_float"
 require_relative "boundary"
 require_relative "plugin_registry"
+require_relative "../../domain/cursor"
 
 module Carat
   module UseCases
@@ -37,17 +38,14 @@ module Carat
     # OpenSideWindow, files through OpenFile, SplitWindow, and OpenTab. The plugin link has checked that
     # the plugin is enabled.
     class WindowRequests
-      attr_reader :state #: Domain::EditorState
-      attr_reader :buffers #: Domain::BufferList
-      attr_reader :tabs #: Domain::TabList
-      attr_reader :registry #: PluginRegistry
-      attr_reader :split_window #: SplitWindow
-      attr_reader :open_tab #: OpenTab
-      attr_reader :open_side_window #: OpenSideWindow
-      attr_reader :files #: Ports::FilePort
-
-      # open_file, open_float, and close_float are also the names of
-      # requests, so they have no reader.
+      # @rbs @state: Domain::EditorState
+      # @rbs @buffers: Domain::BufferList
+      # @rbs @tabs: Domain::TabList
+      # @rbs @registry: PluginRegistry
+      # @rbs @split_window: SplitWindow
+      # @rbs @open_tab: OpenTab
+      # @rbs @open_side_window: OpenSideWindow
+      # @rbs @files: Ports::FilePort
       # @rbs @open_file: OpenFile
       # @rbs @open_float: OpenFloat
       # @rbs @close_float: CloseFloat
@@ -72,7 +70,7 @@ module Carat
       # one already shown there; one shown only in another tab page, or
       # kept by a hidden slot, is shown in the slot here too. A new buffer takes the syntax named after
       # the plugin when the plugin tokenizes that filetype.
-      #: (String, String, String, Integer, Array[String], untyped) -> PluginApi::WindowResponse
+      #: (String, String, String, Integer, Array[String], untyped) -> PluginApi::WindowResponse # keymap lines a plugin gives, checked as strings
       def open_scratch(name, title, side, width, lines, bindings)
         return PluginApi::WindowResponse.failure("No side #{side}: left, right, or bottom") unless PluginApi::SIDES.include?(side)
         state = @state
@@ -95,7 +93,7 @@ module Carat
       end
 
       # Opens the plugin's scratch buffer with that title as a tab (from
-      # 2.26, as a container's logs open): a buffer of the tab row, the
+      # 2.27, as a container's logs open): a buffer of the tab row, the
       # buffer's title its name, shown in the editing window under option.gt
       # buffers, or in a tab page of its own under tabpages or with no
       # editing window, and focused. The buffer the title names already has
@@ -295,6 +293,7 @@ module Carat
         buffer.title = title
         spec = Domain::FloatSpec.new(anchor: String.new(options.anchor.to_s), row: options.row.to_i, col: options.col.to_i, height: options.height.to_i, width: options.width.to_i, border: options.border == true, title: title, z: options.z.to_i)
         float = Domain::FloatWindow.new(window: Domain::Window.new(buffer: buffer), spec: spec)
+        float.wrap = options.wrap == true
         outcome = @open_float.call(@state, float, options.enter == true)
         return PluginApi::WindowResponse.failure(outcome.message) unless outcome.ok
         PluginApi::WindowResponse.success("", float.id)
@@ -343,7 +342,9 @@ module Carat
       # for that row's string, PmenuMatch on the selected row given as
       # PmenuMatchSel. Everything is checked before anything changes, so a
       # refused request leaves the previous style; the same float as
-      # set_float_lines is refused.
+      # set_float_lines is refused. A float opened with wrap paints no menu
+      # row, bar, or mark, so a selected row on it is refused (-1 and spans
+      # are kept).
       #: (String, Integer, Integer, Array[Integer]) -> PluginApi::Response
       def style_float(name, id, selected, spans)
         float = unlisted_float(name, id)
@@ -351,6 +352,7 @@ module Carat
         buffer = float.window.buffer
         why = style_refusal(buffer.line_count, selected, spans)
         return PluginApi::Response.failure(why) unless why.empty?
+        return PluginApi::Response.failure("A wrapping float takes no selected row: -1 for none") if float.wrap && selected >= 0
         float.selected = selected
         float.style_count += 1
         buffer.styles = spans.empty? ? Domain::SyntaxLines::NONE : row_styles(buffer, selected, spans)
@@ -597,7 +599,7 @@ module Carat
       # Runs the block with the leaf of that tab page standing as the
       # current window, a focused float left for it, then puts the
       # current tab page, window, and float focus back.
-      # @rbs skip
+      #: (Integer, Integer) { () -> Outcome } -> Outcome
       def in_window(tab_index, leaf)
         state = @state
         tab = @tabs.tab_at(tab_index)

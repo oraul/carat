@@ -25,10 +25,10 @@ module Carat
       TITLE = "Outline"
       private_constant :NOT_READING, :NO_HEADINGS, :TITLE
 
-      attr_reader :definition #: Domain::DefinitionRequest
-      attr_reader :close_float #: CloseFloat
-      attr_reader :open_definition_float #: OpenDefinitionFloat
-      attr_reader :pick_keymap #: Domain::Keymap
+      # @rbs @definition: Domain::DefinitionRequest
+      # @rbs @close_float: CloseFloat
+      # @rbs @open_definition_float: OpenDefinitionFloat
+      # @rbs @pick_keymap: Domain::Keymap
 
       #: (definition: Domain::DefinitionRequest, close_float: CloseFloat, open_definition_float: OpenDefinitionFloat, pick_keymap: Domain::Keymap) -> void
       def initialize(definition:, close_float:, open_definition_float:, pick_keymap:)

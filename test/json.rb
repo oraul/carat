@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module JsonTest
   J = Carat::Json
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("json")
 
@@ -78,6 +79,7 @@ module JsonTest
   end
 
   # How deep the first elements of nested arrays go.
+  #: (untyped) -> Integer # a table value is mixed
   def self.depth_of(value)
     depth = 0
     while value.is_a?(Array)

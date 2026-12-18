@@ -17,6 +17,7 @@ module AdaptersNoticeFrameTest
   D = Carat::Domain
 
   # An editor of the size with a tab row on a.txt.
+  #: (Integer, Integer) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\n")
@@ -26,27 +27,32 @@ module AdaptersNoticeFrameTest
     h
   end
 
+  #: (Carat::Doubles::EditorHarness, String, Integer) -> Array[Integer]
   def self.notify(h, text, level)
     h.assembly.notices.add(text.to_s, level.to_i, h.clock.now)
   end
 
   # The cells of a frame row from a column, a count of them.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.cells(h, row, from, count)
     h.row(row)[from.to_i, count.to_i].to_s
   end
 
   # A border row: the left corner, a blank, the glyph, a blank, the edge
   # up to the right corner, width cells in all.
+  #: (String, String, String, Integer) -> String
   def self.rule(left, glyph, right, width)
     left + " " + glyph + " " + "─" * (width - 5) + right
   end
 
   # A text row: the side, a blank, the text padded to width - 4 cells, a
   # blank, the side.
+  #: (String, Integer) -> String
   def self.line(text, width)
     "│ " + text + " " * (width - 4 - text.length) + " │"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_notice_frame")
 

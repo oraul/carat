@@ -5,7 +5,7 @@ require_relative "../carat/testing"
 # with every other test in one program; the guard at the end runs it when
 # the file is compiled on its own (make test-one).
 #
-# The place of a container's logs, API 2.26: follow_container_logs takes a
+# The place of a container's logs, API 2.27: follow_container_logs takes a
 # place, "tab" or "split", which the containers plugin reads from
 # plugin.containers.logs (a string option, tab by default); the 2.25 form
 # with an id alone keeps its meaning, the right slot; any other word is
@@ -34,7 +34,7 @@ module PluginsContainerLogPlaceTest
     # @rbs skip
     def manifest
       Carat::PluginApi::Manifest.new(
-        name: "placer", version: "1.0.0", api_version: "2.26",
+        name: "placer", version: "1.0.0", api_version: "2.27",
         actions: { "plugin.placer.place" => "Follow with a place", "plugin.placer.old" => "Follow with the id alone" },
         commands: {}, bindings: ["keymap.normal <leader>zp plugin.placer.place", "keymap.normal <leader>zo plugin.placer.old"],
         events: [], options: [], option_types: {}, filetypes: []
@@ -83,9 +83,9 @@ module PluginsContainerLogPlaceTest
   def self.main
     t = Carat::Testing.new("plugins_container_log_place")
 
-    # Scenario "The plugin API is 2.26": the version that gives
+    # Scenario "The plugin API is 2.27": the version that gives
     # follow_container_logs a place.
-    t.assert_equal("2.26", Carat::PluginApi::VERSION, "the plugin API is 2.26")
+    t.assert_equal("2.27", Carat::PluginApi::VERSION, "the plugin API is 2.27")
 
     # Scenario "A follow takes a place": a place of tab and of split is
     # taken, any other word, an empty one too, is refused with the reason.

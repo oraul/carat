@@ -1,4 +1,5 @@
 require_relative "../../domain/editor_state"
+require_relative "../../domain/input_state"
 require_relative "../../domain/key"
 require_relative "../../domain/mode"
 require_relative "../outcome"
@@ -34,19 +35,20 @@ module Carat
       MAX_ESCAPES = 3
       private_constant :MAX_DEPTH, :ARGUMENT_REQUIRED, :TOO_DEEP, :MAX_ESCAPES
 
-      attr_reader :handle_key #: HandleKey
-
+      # @rbs @handle_key: HandleKey
+      # @rbs @input: Domain::InputState
       # @rbs @stopping: bool
 
-      #: (spec: String, handle_key: HandleKey) -> void
-      def initialize(spec:, handle_key:)
+      #: (spec: String, handle_key: HandleKey, input: Domain::InputState) -> void
+      def initialize(spec:, handle_key:, input:)
         super(spec: spec)
         @handle_key = handle_key
+        @input = input
         @stopping = false
       end
 
       # True: the bang is accepted and changes nothing.
-      # @rbs skip
+      #: () -> bool
       def bang?
         true
       end
@@ -86,9 +88,9 @@ module Carat
       # Registers :normal after :> and :<, in the order of
       # docs/compatibility.md, which is its precedence; no core command
       # shares its abbreviation.
-      #: (ExTable, handle_key: HandleKey) -> void
-      def self.register(table, handle_key:)
-        table.register(NormalCommandHandler.new(spec: "norm[al]", handle_key: handle_key), "Run normal mode keys")
+      #: (ExTable, handle_key: HandleKey, input: Domain::InputState) -> void
+      def self.register(table, handle_key:, input:)
+        table.register(NormalCommandHandler.new(spec: "norm[al]", handle_key: handle_key, input: input), "Run normal mode keys")
       end
 
       private
@@ -111,7 +113,7 @@ module Carat
           keys.call(state, codes[i].to_i)
           i += 1
         end
-        input = keys.input
+        input = @input
         keys.call(state, Domain::Key::TIMEOUT) if input.pending?
         escapes = 0
         while escapes < MAX_ESCAPES && (state.mode != Domain::Mode::NORMAL || input.pending? || input.grammar.pending?)

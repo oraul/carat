@@ -5,6 +5,8 @@ require_relative "../domain/options"
 require_relative "../domain/border_style"
 require_relative "../domain/line_cache"
 require_relative "../domain/buffer_list"
+require_relative "../domain/float_layer"
+require_relative "../domain/layout"
 
 module Carat
   module UseCases
@@ -42,8 +44,8 @@ module Carat
       READING_SCROLLOFF = 2
       private_constant :READING_SCROLLOFF
 
-      attr_reader :cache #: Domain::LineCache
-      attr_reader :buffers #: Domain::BufferList
+      # @rbs @cache: Domain::LineCache
+      # @rbs @buffers: Domain::BufferList
 
       #: (cache: Domain::LineCache, buffers: Domain::BufferList) -> void
       def initialize(cache:, buffers:)

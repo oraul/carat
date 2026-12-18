@@ -15,6 +15,7 @@ module EditorCompletionDetailTest
 
   # An editor of the size on a.txt holding eight spaces, the ascii icons,
   # and the three candidates, "fi" typed after the spaces, then the keys.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "        \n")
@@ -29,11 +30,13 @@ module EditorCompletionDetailTest
   end
 
   # The screen column of the typed word's first character.
+  #: (Carat::Doubles::EditorHarness) -> Integer
   def self.word_col(h)
     window = h.state.tab.layout_window
     window.col + window.gutter_width(h.state.options) + window.cursor.col - window.left - 2
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_completion_detail")
 

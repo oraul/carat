@@ -13,6 +13,7 @@ module EditorSideWidthTest
 
   # An editor on a.txt of the size, with configuration lines over the
   # defaults.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, lines)
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "one\ntwo\nthree\n")
@@ -24,11 +25,13 @@ module EditorSideWidthTest
   end
 
   # The answer of side_width for the side as [ok, number, message].
+  #: (Carat::Doubles::EditorHarness, String) -> Array[untyped] # the rows read are mixed
   def self.asked(h, side)
-    answer = h.plugins.window_requests.side_width("test", side)
+    answer = h.assembly.window_requests.side_width("test", side)
     [answer.ok, answer.number, answer.message]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_side_width")
 
@@ -56,8 +59,8 @@ module EditorSideWidthTest
     base = API::Host.new.side_width("left")
     t.assert_equal(false, base.ok, "the base host answers a failure")
 
-    # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.26 now).
-    t.assert_equal("2.26", API::VERSION, "the plugin API is 2.26")
+    # Scenario: The plugin API is 2.21 (the scenario's name; it reads 2.27 now).
+    t.assert_equal("2.27", API::VERSION, "the plugin API is 2.27")
     t.assert_equal(26, API::MINOR, "the plugin API's minor is 26")
 
     t.finish

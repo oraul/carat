@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: A plugin follows a container's logs by an id
-API 2.26 SHALL give a plugin `follow_container_logs(id, place)`, `place` being `"tab"` or `"split"`, and keep the 2.25 form `follow_container_logs(id)` with its 2.25 meaning, the right slot. The host SHALL call the port's logs, which refuses an id that is not 12 to 64 hexadecimal digits, and show the job's lines, cleaned as untrusted text, in a read-only buffer of the plugin, named after the container in the tab place. The response SHALL carry the task's id and the buffer's id, a refused request SHALL fail at once and open no buffer, any other place SHALL fail with `No place W: tab or split`, and `cancel_task` SHALL cancel the job.
+API 2.27 SHALL give a plugin `follow_container_logs(id, place)`, `place` being `"tab"` or `"split"`, and keep the 2.25 form `follow_container_logs(id)` with its 2.25 meaning, the right slot. The host SHALL call the port's logs, which refuses an id that is not 12 to 64 hexadecimal digits, and show the job's lines, cleaned as untrusted text, in a read-only buffer of the plugin, named after the container in the tab place. The response SHALL carry the task's id and the buffer's id, a refused request SHALL fail at once and open no buffer, any other place SHALL fail with `No place W: tab or split`, and `cancel_task` SHALL cancel the job.
 
 #### Scenario: A follow answers the task and the buffer
 - **WHEN** a plugin follows a container's logs over a double
@@ -22,7 +22,7 @@ API 2.26 SHALL give a plugin `follow_container_logs(id, place)`, `place` being `
 ## ADDED Requirements
 
 ### Requirement: A plugin gives its scratch buffer a head row
-API 2.26 SHALL give a plugin `set_scratch_head(title, count, hints)`, which gives its scratch buffer with that title a head row: the slot's header row SHALL read the title at col 1, the count dim two cells after it, and the hints right-aligned to the last text cell, a hint a key and its label split at the first space, the key in the text colour and the label dim, one cell between them and two between hints; narrower, whole hints SHALL drop from the right and the last SHALL stay. The request SHALL fail, changing nothing, for an unknown title, more than 8 hints, a hint of more than 40 bytes or with a control character, and a count of more than 12 bytes or with one; an empty list SHALL take the head away. The head SHALL be painted when the header row changes, never per key.
+API 2.27 SHALL give a plugin `set_scratch_head(title, count, hints)`, which gives its scratch buffer with that title a head row: the slot's header row SHALL read the title at col 1, the count dim two cells after it, and the hints right-aligned to the last text cell, a hint a key and its label split at the first space, the key in the text colour and the label dim, one cell between them and two between hints; narrower, whole hints SHALL drop from the right and the last SHALL stay. The request SHALL fail, changing nothing, for an unknown title, more than 8 hints, a hint of more than 40 bytes or with a control character, and a count of more than 12 bytes or with one; an empty list SHALL take the head away. The head SHALL be painted when the header row changes, never per key.
 
 #### Scenario: A head names the count and the hints
 - **WHEN** a plugin sets the head of its panel to the count `8` and five hints
@@ -33,7 +33,7 @@ API 2.26 SHALL give a plugin `set_scratch_head(title, count, hints)`, which give
 - **THEN** the response fails with the reason and the header row stays as it was
 
 ### Requirement: A tokenizer's token may carry a panel row's tones
-API 2.26 SHALL let `syntax_group` resolve `MsgDim`, `WarningMsg`, and `NonText`, the dim, yellow, and faint groups, as a successful response whose number is the group's id, and a tokenizer's token in any of them SHALL be kept, a float span in them failing with "No float group N" as before; any other UI group's name SHALL still fail with `No highlight group named <name>`.
+API 2.27 SHALL let `syntax_group` resolve `MsgDim`, `WarningMsg`, and `NonText`, the dim, yellow, and faint groups, as a successful response whose number is the group's id, and a tokenizer's token in any of them SHALL be kept, a float span in them failing with "No float group N" as before; any other UI group's name SHALL still fail with `No highlight group named <name>`.
 
 #### Scenario: A token in a tone group is kept
 - **WHEN** a tokenizer resolves `MsgDim`, `WarningMsg`, and `NonText` with `syntax_group` and returns a token in each

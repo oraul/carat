@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/domain/search"
+require_relative "../carat/domain/vim_pattern"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -18,6 +19,7 @@ module DomainSearchPadRowsTest
   PAD = " " * 78
 
   # A reading view of the lines, whose rows are not figures.
+  #: (Array[String]) -> Carat::Domain::Buffer
   def self.view(lines)
     buffer = D::Buffer.new(lines: lines, path: nil, line_ending: "\n")
     buffer.owner = D::Buffer::READING_OWNER
@@ -27,6 +29,7 @@ module DomainSearchPadRowsTest
   # A search for a space in the lines from (row, col), forward or not,
   # under a budget of units, as "row,col" or the status when none is
   # found. Typed: a table value is untyped (docs/spinel-notes.md).
+  #: (Array[String], Integer, Integer, bool, Integer) -> String
   def self.search(lines, row, col, forward, units)
     buffer = view(lines)
     compiled = D::VimPattern.compile(" ", false, false)
@@ -36,6 +39,7 @@ module DomainSearchPadRowsTest
     "#{hit.row},#{hit.col}"
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("domain_search_pad_rows")
 

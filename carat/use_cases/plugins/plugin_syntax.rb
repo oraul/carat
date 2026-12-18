@@ -20,10 +20,9 @@ module Carat
     class PluginSyntax
       include Guarded
 
-      attr_reader :registry #: PluginRegistry
-      attr_reader :tokens #: Array[Integer]
-
+      # @rbs @registry: PluginRegistry
       # @rbs @text: String
+      # @rbs @tokens: Array[Integer]
       # @rbs @end_state: Integer
 
       #: (registry: PluginRegistry) -> void
@@ -63,7 +62,11 @@ module Carat
         plugin = entry.plugin
         text = @text
         tokens = @tokens
-        ok = guarded(entry) { @end_state = state_of(plugin.tokenize(syntax, text, start, tokens)) }
+        ok = guarded(entry) do
+          returned = plugin.tokenize(syntax, text, start, tokens)
+          @end_state = returned.is_a?(Integer) ? returned.to_i : 0
+          @end_state = 0 if @end_state < 0
+        end
         ok ? @end_state : Domain::SyntaxLine::FAILED
       end
 
@@ -91,13 +94,10 @@ module Carat
 
       private
 
-      # A returned state as the host keeps it: a non-negative integer, 0
-      # for anything else.
-      #: (untyped) -> Integer
-      def state_of(value)
-        return 0 unless value.is_a?(Integer)
-        state = value.to_i
-        state < 0 ? 0 : state
+      # The concern's reader.
+      #: () -> PluginRegistry
+      def registry
+        @registry
       end
     end
   end

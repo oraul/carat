@@ -23,6 +23,7 @@ module EditorFinderLeftCutWideTest
   FOLDER = TEN + "甲乙丙丁戊"
   ACCENTED = "résumé_naïve_café.md"
 
+  #: (String, String) -> Carat::Doubles::EditorHarness
   def self.picker(path, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to(ROOT)
@@ -36,6 +37,7 @@ module EditorFinderLeftCutWideTest
 
   # The characters of the cells from col from to col to, wide characters
   # once.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer, Integer) -> String
   def self.span(h, row, from, to)
     out = +""
     c = from
@@ -46,6 +48,7 @@ module EditorFinderLeftCutWideTest
     out
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_finder_left_cut_wide")
 

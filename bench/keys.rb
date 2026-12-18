@@ -56,7 +56,7 @@ class NullTerminal < Carat::Ports::TerminalPort
     [@rows, @cols]
   end
 
-  # @rbs timeout: Float
+  #: (Float) -> String?
   def read_key(timeout)
     if @queue.empty?
       @clock.advance(timeout)
@@ -162,6 +162,7 @@ SCENARIOS = [
   ["palette", "e<BS>", 2_000, 1_000, "NG<F1>", "code", "none"],
   ["cmdline-tab", "<Tab><S-Tab>", 2_000, 1_000, "NG:e <Tab>", "code", "none"],
   ["grep", "count<BS><BS><BS><BS><BS>", 100, 1_000, " fg", "code", "grep"],
+  ["grep-paste", "paste:Report12<C-w>", 100, 1_000, " fg", "code", "grep"],
   ["reading", "j", 3_000, 3_000, " dr:set cursorline<CR>", "reading", "none"],
   ["logs", "jk/ERROR<CR>n", 3_000, 10_000, "/ERROR<CR>", "code", "logs"]
 ]
@@ -218,6 +219,7 @@ READING_BLOCK_LINES = 10
 HEREDOC_ROW = 8
 STRING_ROW = 11
 
+#: () -> Float
 def now
   Process.clock_gettime(Process::CLOCK_MONOTONIC)
 end
@@ -225,6 +227,7 @@ end
 # The text of the file: lines of code, the same with accented letters
 # and Japanese comments, or short lines with one line of 10,000
 # characters in the middle, ASCII or starting with one accented letter.
+#: (Integer, String) -> String
 def file_text(lines, kind)
   out = []
   i = 0
@@ -249,9 +252,22 @@ def file_text(lines, kind)
   out.join("\n") + "\n"
 end
 
+# The bytes of a notation, one string a key. A notation that starts with
+# paste:TEXT first writes TEXT as one bracketed paste (the terminal's marks
+# round the whole text, which the codes of one key cannot do, since the
+# decoder's encode wraps each pasted code in marks of its own); TEXT runs to the
+# first < or the end, and the keys after it are the notation as usual.
+#: (String) -> Array[String]
 def encode(notation)
-  codes = Carat::Domain::KeyNotation.parse(notation, "").codes
   out = []
+  rest = notation
+  if notation.start_with?("paste:")
+    stop = 6
+    stop += 1 while stop < notation.length && notation[stop] != "<"
+    out << "\e[200~" + notation[6, stop - 6].to_s + "\e[201~"
+    rest = notation[stop, notation.length - stop].to_s
+  end
+  codes = Carat::Domain::KeyNotation.parse(rest, "").codes
   i = 0
   while i < codes.length
     out << Carat::Adapters::KeyDecoder.encode(codes[i])
@@ -260,12 +276,14 @@ def encode(notation)
   out
 end
 
+#: (Carat::Adapters::EditorAssembly, NullTerminal, String) -> void
 def press(assembly, terminal, bytes)
   terminal.push(bytes)
   assembly.controller.pump(assembly.state)
   assembly.controller.pump(assembly.state) while assembly.controller.decoder.pending?
 end
 
+#: (untyped, Integer, Integer) -> void # a scenario row mixes names, counts, and notations
 def run(scenario, count, size)
   name = scenario[0].to_s
   keys = scenario[1].to_s
@@ -390,7 +408,7 @@ def run(scenario, count, size)
     GC.start
     live_before = GC.stat("bytes")
   end
-  tokenized_before = assembly.highlight_view.tokenized
+  tokenized_before = assembly.row_count.tokenized
   handle = 0.0
   render = 0.0
   worst = 0.0
@@ -414,7 +432,7 @@ def run(scenario, count, size)
     done += 1
   end
   wall = now - started
-  tokenized = assembly.highlight_view.tokenized - tokenized_before
+  tokenized = assembly.row_count.tokenized - tokenized_before
   gc = (GC.total_time - gc_before) / 1_000_000_000.0
   runs = GC.stat("cycle") - runs_before
   retained = 0

@@ -10,11 +10,13 @@ module Carat
     # by level after it came, and a serial that tells a new notice from an
     # old one at the same place. Each of one line is also kept in the message history.
     # A Struct record: mutable, with a reader and a writer per member.
-    class Notices < Struct.new(:message_history, :texts, :levels, :deadlines, :serials, :serial, keyword_init: true)
+    class Notices < Struct.new(:message_history, :texts, :levels, :deadlines, :serials, :serial, :failure_tasks, :failure_text, keyword_init: true)
       LIMIT = 3
       # The most rows a notice's text takes in its frame.
       ROWS = 3
       LIFETIMES = [3.0, 5.0, 8.0]
+      # The most failed tasks remembered as told until the tasks are opened.
+      FAILURE_TASKS = 16
 
       # @rbs @message_history: MessageHistory
       # @rbs @texts: Array[String]
@@ -22,6 +24,8 @@ module Carat
       # @rbs @deadlines: Array[Float]
       # @rbs @serials: Array[Integer]
       # @rbs @serial: Integer
+      # @rbs @failure_tasks: Array[String]
+      # @rbs @failure_text: String
 
       #: (message_history: MessageHistory) -> void
       def initialize(message_history:)
@@ -32,6 +36,32 @@ module Carat
         self.deadlines = []
         self.serials = []
         self.serial = 0
+        self.failure_tasks = []
+        self.failure_text = ""
+      end
+
+      # Whether the notification of a failed task may be raised for the
+      # text: not for a task (the text up to " failed: ") already told since
+      # the tasks were opened, and never the text just raised twice.
+      # Remembers the task and the text when it may; at most FAILURE_TASKS
+      # tasks are remembered, the oldest forgotten first.
+      #: (String) -> bool
+      def admit_failure?(text)
+        return false if text == failure_text
+        stop = text.index(" failed: ")
+        task = stop.nil? ? text : text[0, stop].to_s
+        return false if failure_tasks.include?(task)
+        failure_tasks.shift if failure_tasks.length >= FAILURE_TASKS
+        failure_tasks << task
+        self.failure_text = text
+        true
+      end
+
+      # The tasks were opened (:tasks): each task may be told again.
+      #: () -> void
+      def reopen_failures
+        failure_tasks.clear
+        nil
       end
 
       # Shows a text at a level from the clock time now, replacing the

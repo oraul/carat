@@ -7,6 +7,7 @@ require_relative "../carat/testing"
 module EditorCmdlineScratchTest
   # An editor whose one window shows a plugin's scratch buffer after an
   # edit, over a.txt and b.txt.
+  #: () -> Carat::Doubles::EditorHarness
   def self.editor
     files = Carat::Doubles::MemoryFiles.new
     files.put("a.txt", "alpha\n")
@@ -23,6 +24,7 @@ module EditorCmdlineScratchTest
 
   # The path the window shows, whether the editor ended, and whether a.txt
   # on disk is as it was, after the command.
+  #: (String) -> Array[untyped] # the rows read are mixed
   def self.after(command)
     h = editor
     h.type(command)
@@ -30,6 +32,7 @@ module EditorCmdlineScratchTest
     [path.nil? ? "" : path, h.quit?, h.files.get("a.txt") == "alpha\n"]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("editor_cmdline_scratch")
 

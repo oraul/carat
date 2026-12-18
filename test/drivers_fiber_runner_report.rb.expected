@@ -1,0 +1,13 @@
+ok   a runner that ran nothing has an empty report
+ok   a step under the limit and a task that ended list nothing
+ok   the failure, the running task, and the slowest step are rows of one listing
+ok   a report changes nothing, so a second one is the same
+ok   a block that raised is a background task, a tab in the reason is a space, and the other sections are left out
+ok   an idle read starts the idle task, which runs, and a task lists unless it says not
+ok   the idle work is never listed
+ok   another task of the editor is listed beside the idle work, which is not
+ok   clearing forgets the failures and the slowest step, and the running task stays listed
+ok   a double that was told nothing reports nothing
+ok   the double reports the text a test set
+ok   clearing empties the double's report and is counted
+drivers_fiber_runner_report: 12 passed, 0 failed

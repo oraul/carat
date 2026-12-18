@@ -25,21 +25,19 @@ module DriversProgramJobLongTest
       @ended = []
     end
 
-    # @rbs argv: Array[String]
-    # @rbs environment: Hash[String, String]
+    #: (Array[String], Hash[String, String]) -> IO?
     def begin_job(argv, environment)
       path = "#{DIR}/out.txt"
       File.write(path, @text)
       File.open(path, "r")
     end
 
-    # @rbs output: IO
+    #: (IO) -> Integer
     def job_status(output)
       0
     end
 
-    # @rbs output: IO
-    # @rbs cancel: bool
+    #: (IO, bool) -> void
     def end_job(output, cancel)
       output.close
       @ended << cancel
@@ -74,6 +72,7 @@ module DriversProgramJobLongTest
   end
 
   # Makes a directory and those above it.
+  #: (String) -> Integer
   def self.make_dirs(path)
     return if File.directory?(path)
     make_dirs(File.dirname(path))
@@ -87,7 +86,7 @@ module DriversProgramJobLongTest
     runner = Carat::Drivers::FiberRunner.new(clock: clock)
     listener = Sizes.new
     job = Carat::UseCases::ProgramJob.new(processes: Filed.new(output), tasks: runner, listener: listener, argv: ["git", "log"], environment: {})
-    runner.submit(job)
+    runner.submit(as_task(job))
     i = 0
     while runner.running.length > 0 && i < 200
       runner.tick(0.0)
@@ -96,6 +95,15 @@ module DriversProgramJobLongTest
     listener
   end
 
+  # The task as the port takes it, typed as the base class: a subclass
+  # handed whole to submit meets the other kinds of task and widens the
+  # parameter of every submit (docs/spinel-notes.md).
+  #: (Carat::Domain::AsyncTask) -> Carat::Domain::AsyncTask
+  def self.as_task(job)
+    job
+  end
+
+  #: () -> void
   def self.main
     t = Carat::Testing.new("drivers_program_job_long")
     make_dirs(DIR)

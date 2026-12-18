@@ -465,9 +465,9 @@ module Carat
 
       #: (SentenceStarts, Position?) -> void
       def self.add_start(starts, pos)
-        return if pos.nil?
-        sure = Position.sure(pos)
-        starts.add(sure.row, sure.col)
+        return nil if pos.nil?
+        starts.add(pos.row, pos.col)
+        nil
       end
 
       # The first non-blank character at or after (row, col), crossing

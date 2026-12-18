@@ -18,6 +18,7 @@ module AdaptersModalBackdropTest
   # An editor on a file of 60 lines, the cursor on line 1, a sign of each
   # kind on rows 2 to 4, and a line of 120 characters on line 6 whose tail
   # reaches the last column beside a full-width float.
+  #: (Integer, Integer, String) -> Carat::Doubles::EditorHarness
   def self.session(rows, cols, keys)
     files = Carat::Doubles::MemoryFiles.new
     files.move_to("/p")
@@ -39,6 +40,7 @@ module AdaptersModalBackdropTest
   end
 
   # Whether a box of the tab page's floats covers the cell.
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> bool
   def self.covered?(h, r, c)
     layer = h.state.tab.floats
     i = 0
@@ -55,6 +57,7 @@ module AdaptersModalBackdropTest
   # one under the tab bar to the one above the message row, the floats'
   # boxes left out and the depth step (the SHADOW group) too. "none" when
   # there are none, else the first three as "row,col:group".
+  #: (Carat::Doubles::EditorHarness, Integer, Integer) -> String
   def self.loud(h, rows, cols)
     found = []
     r = 1
@@ -77,6 +80,7 @@ module AdaptersModalBackdropTest
   # The frame of the float painter alone over a cursor line of a number
   # in CursorLineNr, a sign in SignColumn, a diagnostic sign, and a blank
   # on the cursor line, the float modal or not, plain or not.
+  #: (bool, bool) -> Carat::Domain::Frame
   def self.painted(modal, plain)
     notices = D::Notices.new(message_history: D::MessageHistory.new)
     painter = Carat::Adapters::FloatPainter.new(cache: D::LineCache.new, notices: notices)
@@ -105,11 +109,13 @@ module AdaptersModalBackdropTest
   # The groups of the cells of painted: the sign and the bold number on
   # the cursor line, its text and its blank, a sign on another row, a fifth
   # number, and a changed sign.
+  #: (bool, bool) -> Array[Integer]
   def self.groups(modal, plain)
     f = painted(modal, plain)
     [f.hl_at(1, 0), f.hl_at(1, 1), f.hl_at(1, 3), f.hl_at(1, 7), f.hl_at(2, 0), f.hl_at(2, 1), f.hl_at(3, 0)]
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("adapters_modal_backdrop")
 

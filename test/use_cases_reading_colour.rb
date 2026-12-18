@@ -1,4 +1,5 @@
-require_relative "../carat/test_support"
+require_relative "../carat/doubles/editor_harness"
+require_relative "../carat/doubles/memory_files"
 require_relative "../carat/testing"
 
 # The test is this module's main. test/runner/run_all.rb runs it by name
@@ -15,6 +16,7 @@ module UseCasesReadingColourTest
 
   # A 24 by cols editor on notes.md holding text, the terminal showing
   # colours colours (and no colour at all when plain).
+  #: (String, Integer, Integer, bool) -> Carat::Doubles::EditorHarness
   def self.session(text, cols, colours, plain)
     files = Carat::Doubles::MemoryFiles.new
     files.put("notes.md", text)
@@ -27,15 +29,18 @@ module UseCasesReadingColourTest
   end
 
   # The spans of a row of the view as (start, length, group) triples.
+  #: (Carat::Doubles::EditorHarness, Integer) -> Array[Integer]
   def self.tokens(h, row)
     h.buffer.style_at(row, h.buffer.line(row)).tokens
   end
 
   # Whether any row of the lines holds the mark of a wrapped row.
+  #: (Array[String]) -> bool
   def self.marked?(lines)
     lines.join("|").include?("↪")
   end
 
+  #: () -> void
   def self.main
     t = Carat::Testing.new("use_cases_reading_colour")
 

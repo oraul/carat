@@ -75,3 +75,8 @@ module Carat
     end
   end
 end
+
+# Motions names Walker and Walker names Motions, so Motions is required after
+# the class Walker is complete: required first, Spinel makes a versioned
+# initializer entry for Walker whose C does not compile.
+require_relative "motions"

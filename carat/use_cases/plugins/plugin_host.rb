@@ -15,7 +15,6 @@ require_relative "../../ports/async_port"
 require_relative "../outcome"
 require_relative "../files/open_file"
 require_relative "../files/probe_path"
-require_relative "../files/resolve_inside"
 require_relative "../files/make_path"
 require_relative "../files/rename_path"
 require_relative "../files/delete_path"
@@ -47,7 +46,7 @@ module Carat
     # an ex command, a buffer of its filetype, or, for a plugin with none
     # of those, the first idle after the first frame), routes plugin actions, ex commands,
     # and prompt answers to them, and delivers events, through the
-    # registry, the router, and the events it is built from; each plugin
+    # registry, the router, and the events it is given; each plugin
     # gets a PluginLink over the five request families, and the plugins
     # that tokenize are called through the syntax part. Events caused
     # during a plugin call are delivered after the outermost call, so
@@ -55,55 +54,41 @@ module Carat
     # no plugin call is in progress any more. The ex command runner is
     # given already built: the plugin command handler, which routes
     # plugin commands here, is registered in its table after the host is
-    # made, so nothing is attached later.
+    # made, so nothing is attached later. The assembly builds the parts and
+    # gives them to the host by keyword.
     class PluginHost
-      attr_reader :state #: Domain::EditorState
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :registry #: PluginRegistry
-      attr_reader :events #: PluginEvents
-      attr_reader :probe_path #: ProbePath
-      attr_reader :make_path #: MakePath
-      attr_reader :rename_path #: RenamePath
-      attr_reader :delete_path #: DeletePath
-      attr_reader :buffer_requests #: BufferRequests
-      attr_reader :window_requests #: WindowRequests
-      attr_reader :file_requests #: FileRequests
-      attr_reader :ui_requests #: UiRequests
-      attr_reader :task_requests #: TaskRequests
-      attr_reader :git_requests #: GitRequests
-      attr_reader :container_requests #: ContainerRequests
-      attr_reader :syntax #: PluginSyntax
-
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @files: Ports::FilePort
+      # @rbs @registry: PluginRegistry
       # @rbs @router: PluginRouter
+      # @rbs @events: PluginEvents
+      # @rbs @buffer_requests: BufferRequests
+      # @rbs @window_requests: WindowRequests
+      # @rbs @file_requests: FileRequests
+      # @rbs @ui_requests: UiRequests
+      # @rbs @task_requests: TaskRequests
+      # @rbs @git_requests: GitRequests
+      # @rbs @container_requests: ContainerRequests
       # @rbs @drawn: bool
       # @rbs @woken: bool
 
-      # The records, the window use cases, the path probe, and the runner
-      # are the editor's own, built once by the assembly; the registry, the
-      # router, the events, the other path use cases, and the request
-      # families are the host's parts and built here from them.
-      #: (state: Domain::EditorState, buffers: Domain::BufferList, tabs: Domain::TabList, input: Domain::InputState, plugin_ui: Domain::PluginUi, files: Ports::FilePort, processes: Ports::ProcessPort, tasks: Ports::AsyncPort, containers: Ports::ContainerPort, open_file: OpenFile, probe_path: ProbePath, split_window: SplitWindow, open_side_window: OpenSideWindow, open_float: OpenFloat, close_float: CloseFloat, open_tab: OpenTab, keymap: Domain::Keymap, logs_keymap: Domain::Keymap, leader: String, runner: CommandRunner) -> void
-      def initialize(state:, buffers:, tabs:, input:, plugin_ui:, files:, processes:, tasks:, containers:, open_file:, probe_path:, split_window:, open_side_window:, open_float:, close_float:, open_tab:, keymap:, logs_keymap:, leader:, runner:)
-        @state = state
+      # The parts are the editor's own, built once by the assembly, which
+      # keeps each in a reader of its own; the host holds them to route
+      # and deliver through them.
+      #: (plugin_ui: Domain::PluginUi, files: Ports::FilePort, registry: PluginRegistry, router: PluginRouter, events: PluginEvents, buffer_requests: BufferRequests, window_requests: WindowRequests, file_requests: FileRequests, ui_requests: UiRequests, task_requests: TaskRequests, git_requests: GitRequests, container_requests: ContainerRequests) -> void
+      def initialize(plugin_ui:, files:, registry:, router:, events:, buffer_requests:, window_requests:, file_requests:, ui_requests:, task_requests:, git_requests:, container_requests:)
         @plugin_ui = plugin_ui
-        @probe_path = probe_path
-        resolve_inside = ResolveInside.new(files: files)
-        @make_path = MakePath.new(files: files, probe_path: @probe_path, resolve_inside: resolve_inside)
-        @rename_path = RenamePath.new(files: files, buffers: buffers, probe_path: @probe_path, resolve_inside: resolve_inside)
-        @delete_path = DeletePath.new(files: files, buffers: buffers, probe_path: @probe_path, resolve_inside: resolve_inside)
-        running = PluginTasks.new(port: tasks)
-        @registry = PluginRegistry.new(state: state, buffers: buffers, tabs: tabs, plugin_ui: plugin_ui, keymap: keymap, leader: leader, running: running)
-        @router = PluginRouter.new(state: state, registry: @registry, plugin_ui: plugin_ui)
-        @events = PluginEvents.new(state: state, buffers: buffers, tabs: tabs, registry: @registry)
-        @buffer_requests = BufferRequests.new(state: state, buffers: buffers, registry: @registry, files: files)
-        @window_requests = WindowRequests.new(state: state, buffers: buffers, tabs: tabs, registry: @registry, open_file: open_file, split_window: split_window, open_tab: open_tab, open_side_window: open_side_window, open_float: open_float, close_float: close_float, files: files)
-        @file_requests = FileRequests.new(files: files, processes: processes, probe_path: @probe_path, make_path: @make_path, rename_path: @rename_path, delete_path: @delete_path, list_tree: ListTree.new(files: files))
-        @ui_requests = UiRequests.new(state: state, registry: @registry, files: files, plugin_ui: plugin_ui, input: input, runner: runner)
-        @task_requests = TaskRequests.new(router: @router, running: running, tasks: tasks, events: @events, programs: @file_requests, processes: processes)
-        @git_requests = GitRequests.new(state: state, router: @router, events: @events, tasks: tasks, processes: processes, programs: @file_requests)
-        @container_requests = ContainerRequests.new(router: @router, events: @events, tasks: tasks, containers: containers, windows: @window_requests, buffers: buffers, logs_keymap: logs_keymap)
-        @registry.hold_work(@container_requests)
-        @syntax = PluginSyntax.new(registry: @registry)
+        @files = files
+        @registry = registry
+        @router = router
+        @events = events
+        @buffer_requests = buffer_requests
+        @window_requests = window_requests
+        @file_requests = file_requests
+        @ui_requests = ui_requests
+        @task_requests = task_requests
+        @git_requests = git_requests
+        @container_requests = container_requests
         @drawn = false
         @woken = false
       end
@@ -114,7 +99,7 @@ module Carat
       #: (PluginApi::Plugin) -> void
       def register(plugin)
         registered = @registry.register(plugin)
-        registered.attach(PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests))
+        registered.link = PluginLink.new(name: registered.name, registry: @registry, buffer_requests: @buffer_requests, window_requests: @window_requests, file_requests: @file_requests, ui_requests: @ui_requests, task_requests: @task_requests, git_requests: @git_requests, container_requests: @container_requests)
         flush
       end
 
@@ -124,8 +109,7 @@ module Carat
       # root of language.trusted_roots.
       #: (Domain::Config) -> void
       def prepare_all(config)
-        files = @file_requests.files
-        @file_requests.trusted = Domain::TrustedRoots.cover?(config, files.cwd, files.home)
+        @file_requests.trusted = Domain::TrustedRoots.cover?(config, @files.cwd, @files.home)
         @file_requests.roots = config
         @registry.prepare_all(config)
         flush
