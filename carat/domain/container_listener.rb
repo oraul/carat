@@ -179,20 +179,7 @@ module Carat
         # request id or `client.rb:88` whole, never its brackets or quotes.
         #: (String, Integer) -> String
         def self.token_at(text, col)
-          length = text.length
-          return "" if col < 0 || col >= length || !token_char?(text[col].to_s)
-          from = col
-          from -= 1 while from > 0 && token_char?(text[from - 1].to_s)
-          upto = col
-          upto += 1 while upto + 1 < length && token_char?(text[upto + 1].to_s)
-          text[from, upto - from + 1].to_s
-        end
-
-        # Whether the character is one byte of a token.
-        #: (String) -> bool
-        def self.token_char?(char)
-          return false if char.bytesize != 1
-          token_byte?(char.getbyte(0).to_i)
+          LogToken.find(text, col).text
         end
 
         # Whether the byte is one of a token: an ASCII letter or digit, or
@@ -346,6 +333,45 @@ module Carat
             i += 1
           end
           letter
+        end
+      end
+
+      # The token the log's token search reads: the run of token bytes (LogFilter:
+      # an ASCII letter or digit, or one of . : / _ -) the cell under the cursor
+      # stands in, in the source line, so brackets and quotes are no part of it
+      # and a request id or `client.rb:88:in` is one token; a cell that is no
+      # token cell names none (text "" and from -1). from is the code point
+      # column of its first cell. Walked by bytes. A Struct record: mutable,
+      # with a reader and a writer per member.
+      class LogToken < Struct.new(:text, :from, keyword_init: true)
+        # @rbs @text: String
+        # @rbs @from: Integer
+
+        #: (text: String, from: Integer) -> void
+        def initialize(text:, from:)
+          super()
+          self.text = text
+          self.from = from
+        end
+
+        # Whether the cell names a token.
+        #: () -> bool
+        def found?
+          from >= 0
+        end
+
+        # The token the cell at code point col of the text stands in.
+        #: (String, Integer) -> LogToken
+        def self.find(text, col)
+          return LogToken.new(text: "", from: -1) if col < 0 || col >= text.length
+          at = text[0, col].to_s.bytesize
+          return LogToken.new(text: "", from: -1) unless LogFilter.token_byte?(text.getbyte(at).to_i)
+          size = text.bytesize
+          from = at
+          from -= 1 while from > 0 && LogFilter.token_byte?(text.getbyte(from - 1).to_i)
+          upto = at
+          upto += 1 while upto < size && LogFilter.token_byte?(text.getbyte(upto).to_i)
+          LogToken.new(text: text.byteslice(from, upto - from).to_s, from: text.byteslice(0, from).to_s.length)
         end
       end
 
