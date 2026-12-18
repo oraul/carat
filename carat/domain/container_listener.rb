@@ -789,6 +789,30 @@ module Carat
           source >= 0 && source < shows.length && shows[source]
         end
 
+        # The first source of the count-th shown record of the level after
+        # the source (forward), or before the source's own record (back), -1
+        # when there is none. A record of a level is one whose first line
+        # holds that level word, the lines after it with none part of it, so
+        # a stack trace is skipped whole; a count past the last record lands
+        # on it. A source past the page is scanned from its end. An integer
+        # scan over the kept levels and flags, nothing allocated.
+        #: (Integer, Integer, bool, Integer) -> Integer
+        def jump(source, level, forward, count)
+          last = texts.length - 1
+          source = last if source > last
+          want = count < 1 ? 1 : count
+          found = -1
+          i = forward ? source + 1 : record_of(source) - 1
+          while i >= 0 && i <= last && want > 0
+            if heads[i] == i && ranks[i] == level && shows[i]
+              found = i
+              want -= 1
+            end
+            i += forward ? 1 : -1
+          end
+          found
+        end
+
         # The sources the page shows.
         #: () -> Integer
         def shown_count
