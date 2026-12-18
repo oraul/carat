@@ -352,6 +352,12 @@ module EditorKeyHintsTest
     plugin_groups.remove_owner("probe")
     t.assert_equal([["extras", "mine"], ["", "mine"]], [before, [plugin_groups.group_of(:normal, prefix_x), plugin_groups.group_of(:normal, prefix_y)]], "removing a plugin drops the group names it gave and keeps the configuration's")
 
+    # The action that opens the dock over the window's own keys is the
+    # HintsHandler nested in the palette's handler, the other discovery
+    # handler, so no file is new.
+    h = session("", 24, "", 0)
+    t.assert_equal(true, h.assembly.actions.find("hints.window").is_a?(Carat::UseCases::PaletteHandler::HintsHandler), "hints.window is the HintsHandler nested in PaletteHandler")
+
     t.finish
   end
 end

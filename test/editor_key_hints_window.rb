@@ -231,6 +231,10 @@ module EditorKeyHintsWindowTest
     t.assert_equal(false, showing?(h), "a file buffer opens no dock")
     t.assert_equal("No keys of its own here", h.message, "the message says it has no keys")
 
+    # The action's handler is HintsHandler, nested in the palette's handler,
+    # the other discovery handler, so no file is new.
+    t.assert_equal(true, h.assembly.actions.find("hints.window").is_a?(Carat::UseCases::PaletteHandler::HintsHandler), "hints.window is the HintsHandler nested in PaletteHandler")
+
     t.finish
   end
 end
