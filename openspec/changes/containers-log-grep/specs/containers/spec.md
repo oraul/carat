@@ -148,3 +148,10 @@ The host SHALL bind `*` and `#` in a container's log tab (`keymap.logs`, the act
 #### Scenario: Outside the log tab the star keeps its word
 - **WHEN** `*` is pressed in a file
 - **THEN** the next match of the word under the cursor is found as before
+
+### Requirement: The dock lists the token keys
+The key hints dock `?` opens over a container's log tab SHALL list `*` and `#` with the labels Search token and Search token back, none cut at 80, 120, or 160 columns, and the rows of `search.token_forward` and `search.token_backward` in docs/actions.md SHALL name the keys and what a cell with no token says.
+
+#### Scenario: The dock lists the token keys
+- **WHEN** `?` is pressed in the log tab at 80x24, 120x36, or 160x48
+- **THEN** the dock shows `*  Search token` and `#  Search token back`, none of its labels cut
