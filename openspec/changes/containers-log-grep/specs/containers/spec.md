@@ -19,6 +19,10 @@ The host SHALL keep, on a container's log page, a record filter: a record is a l
 - **WHEN** a filter text is long and the lines are many
 - **THEN** the task stops with E363 and the page stays as it was
 
+#### Scenario: A stopped filter leaves the last search at the shown filter
+- **WHEN** a filter text the budget cannot pay for is asked over a filter the page shows, or over none
+- **THEN** the last search is the filter the page shows, its matches shown, or hidden when the page shows none
+
 ### Requirement: The & prompt filters the log live
 The host SHALL bind `&` in a container's log tab (`keymap.logs`, the action `logs.filter`) to a live prompt on the command line: the prompt `&` dim at col 1, a bar cursor, and the token under the cursor, the run of ASCII letters, digits, and `. : / _ -`, as a dim placeholder while no text is typed, read from the cursor's source line, so a token a wrap split over rows is whole. Enter with no text SHALL accept the placeholder and typing SHALL replace it; each change of the text SHALL ask the page's filter, and the text typed, or the placeholder accepted, SHALL stay the filter when the prompt ends. Escape SHALL end the prompt and put back the filter that stood when it opened. Outside the log tab `&` SHALL keep its global meaning.
 
