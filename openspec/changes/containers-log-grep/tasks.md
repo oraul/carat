@@ -20,7 +20,7 @@
 
 ## 3. Jumps between errors and warnings (sprint task 2)
 
-- [ ] 3.1 Scan the kept levels for the next and previous record of a level without allocating [sprint 2] (test: make test-one T=test/domain_log_jump.rb)
+- [x] 3.1 Scan the kept levels for the next and previous record of a level without allocating [sprint 2] (test: make test-one T=test/domain_log_jump.rb)
 - [ ] 3.2 Bind ]e [e ]w [w in the log tab, pausing the follow and saying no more errors at an end [sprint 2] (test: make test-one T=test/editor_containers_log_jumps.rb)
 - [ ] 3.3 Add the jumps to the dock, the docs rows, and the head strip [sprint 2] (test: make test-one T=test/editor_containers_log_jumps_dock.rb)
 
