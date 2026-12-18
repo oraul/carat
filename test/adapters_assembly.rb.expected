@@ -23,7 +23,7 @@ ok   the input controller holds the one ShowDefinition and the key handler the o
 ok   ShowDefinition holds the one pick list keymap
 ok   ToggleReading holds the one reading keymap and FormatReading, and EditReadingSource the one ToggleReading and LastChange
 ok   ReadingRebuild holds the one state, the one async port, and the one FormatReading
-ok   LogRebuild holds the one state and the one async port
+ok   LogRebuild, nested in ReadingRebuild, holds the one state and the one async port
 ok   JumpHeading and ChooseDefinition hold the one LandOnHeading and ShowOutline the one request, float opener, and pick list keymap
 ok   FollowLink holds the one buffer list, file port, path probe, file opener, root check, reading toggle, and heading lander
 ok   the one target visitor
