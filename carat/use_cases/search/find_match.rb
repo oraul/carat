@@ -148,6 +148,7 @@ module Carat
         buffer = state.buffer
         return word(state, forward, true, count) unless buffer.logged
         page = @logs.page_of(buffer.id)
+        return refuse(state, Domain::Search::NO_TOKEN) if page.shown_count == 0
         cursor = state.cursor
         source = page.source_at(cursor.row)
         found = Domain::ContainerListener::LogToken.find(page.texts[source].to_s, page.source_col(source, cursor.row, cursor.col))

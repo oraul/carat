@@ -267,7 +267,7 @@ module Carat
                 if window.buffer.equal?(@view)
                   row = window.cursor.row
                   windows << window
-                  tails << (row >= @view.line_count - 1)
+                  tails << (row >= @view.line_count - 1 && page.shown_count > 0)
                   offsets << row - window.top
                   sources << page.source_at(row)
                 end
@@ -282,6 +282,7 @@ module Carat
           head = @logs.head_of(@view.id)
           head.read(page.filter, page.shown_count, page.source_count) if head.shown?
           gone = held - page.source_count
+          page.keep(sources[0] - gone) if page.shown_count == 0 && sources.length > 0
           i = 0
           while i < windows.length
             source = sources[i] - gone

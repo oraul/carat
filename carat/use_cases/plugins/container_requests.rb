@@ -724,6 +724,7 @@ module Carat
           register = command.register
           return Outcome.failure(Domain::Messages.read_only_register(register)) if Domain::Registers.read_only?(register)
           page = @logs.page_of(buffer.id)
+          return Outcome.none if page.shown_count == 0
           first = page.record_of(page.source_at(state.cursor.row))
           last = first
           last += 1 while last + 1 < page.source_count && page.record_of(last + 1) == first
@@ -794,7 +795,7 @@ module Carat
           cursor = state.cursor
           page = @logs.page_of(buffer.id)
           source = page.source_at(cursor.row)
-          hint = Domain::ContainerListener::LogFilter.token_at(page.texts[source].to_s, page.source_col(source, cursor.row, cursor.col))
+          hint = page.shown_count == 0 ? "" : Domain::ContainerListener::LogFilter.token_at(page.texts[source].to_s, page.source_col(source, cursor.row, cursor.col))
           opened = @ui.log_prompt(buffer.owner, buffer.id, hint, page.filter)
           opened.ok ? Outcome.none : Outcome.failure(opened.message)
         end
@@ -882,6 +883,7 @@ module Carat
           buffer = state.buffer
           return Outcome.none unless buffer.logged
           page = @logs.page_of(buffer.id)
+          return Outcome.failure(NO_PLACE) if page.shown_count == 0
           cursor = state.cursor
           source = page.source_at(cursor.row)
           place = Domain::ContainerListener::LogPlace.find(page.texts[source].to_s, page.source_col(source, cursor.row, cursor.col))

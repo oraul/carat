@@ -812,7 +812,7 @@ module Carat
       # before it, and a request id, SyntaxLine::NONE for a row with none), so
       # a frame only reads them. A Struct record: mutable, with a reader and a writer
       # per member.
-      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, :heads, :shows, :plan, :filter, :folded, :visible, :wanted, keyword_init: true)
+      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, :heads, :shows, :plan, :filter, :folded, :visible, :wanted, :anchor, keyword_init: true)
         LIMIT = 10_000
         TRIM = 1000
         ROW_LIMIT = 40_000
@@ -831,6 +831,7 @@ module Carat
         # @rbs @folded: bool
         # @rbs @visible: Integer
         # @rbs @wanted: String
+        # @rbs @anchor: Integer
 
         # Every member is stored through its writer after super(), so an
         # empty list takes its pinned type (docs/spinel-notes.md, Records).
@@ -854,6 +855,7 @@ module Carat
           self.folded = true
           self.visible = 0
           self.wanted = ""
+          self.anchor = 0
         end
 
         # Keeps the text a plugin asked the page to filter by, which the
@@ -903,13 +905,24 @@ module Carat
           ranks[row_source[row]]
         end
 
-        # The source line of the row: the last one for a row past the page, 0
-        # for a page with none.
+        # The source line of the row: the last one for a row past the page.
+        # A page that shows no row (no line yet, or a filter no record
+        # holds) answers the source its cursor stood on when it emptied
+        # (keep), 0 when none: a source no row shows, which no key may read
+        # as the line under the cursor (shown_count says so).
         #: (Integer) -> Integer
         def source_at(row)
-          return 0 if row_source.empty?
+          return (anchor < texts.length ? anchor : 0) if row_source.empty?
           return row_source[row_source.length - 1] if row >= row_source.length
           row < 0 ? row_source[0] : row_source[row]
+        end
+
+        # Notes the source the cursor stood on when the page showed no row,
+        # so the page that shows rows again puts it back there.
+        #: (Integer) -> void
+        def keep(source)
+          self.anchor = source < 0 ? 0 : source
+          nil
         end
 
         # The first row of the source line: past the last row for a source
@@ -1210,6 +1223,7 @@ module Carat
         #: (Integer) -> Integer
         def drop(count)
           rows = rows_before(count)
+          self.anchor = anchor > count ? anchor - count : 0
           self.texts = texts[count, texts.length - count]
           self.ranks = ranks[count, ranks.length - count]
           self.shows = shows[count, shows.length - count]
