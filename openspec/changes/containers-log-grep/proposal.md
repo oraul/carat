@@ -20,7 +20,11 @@ The plan's list stands: K on a JSON line in a float, `:Logs since`, an error cou
 
 ## Docs left unchanged
 
-- docs/compatibility.md, CLAUDE.md, docs/conventions.md, docs/workflow.md: unchanged, no Neovim behavior, hard rule, make target, or workflow step changes; the keys belong to the log tab, documented in docs/actions.md, docs/plugins.md, and docs/design.md.
+- docs/compatibility.md: unchanged, it lists Neovim's behavior and the shipped configuration, and no key or option of those changes: the keys belong to the containers log tab, documented in docs/actions.md, docs/plugins.md, and docs/design.md.
+- docs/architecture.md: unchanged, no layer, port, scope, or rule changes: the new classes are nested in existing files of their layers and the `keymap.logs` scope already stands.
+- CLAUDE.md: unchanged, no hard rule, workflow step, or command changes.
+- docs/conventions.md: unchanged, no make target is added or removed.
+- docs/workflow.md: unchanged, the workflow's steps are not touched.
 
 ## Impact
 
