@@ -1,0 +1,6 @@
+ok   the line of the id wraps
+ok   the wrap splits the request id
+ok   the placeholder read from the second row is the whole request id
+ok   enter accepts the whole id, the two records that hold it
+ok   the placeholder read from the first row is the whole request id
+editor_containers_log_prompt_wrapped: 5 passed, 0 failed
