@@ -12,7 +12,7 @@ module Carat
     # records the position left in the window's jump list. f, F, t, and T
     # are remembered in the last find, which ";" and "," repeat.
     class Move
-      attr_reader :last_find #: Domain::LastFind
+      # @rbs @last_find: Domain::LastFind
 
       #: (last_find: Domain::LastFind) -> void
       def initialize(last_find:)

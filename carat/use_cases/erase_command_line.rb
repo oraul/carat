@@ -10,8 +10,8 @@ module Carat
     # with text nothing happens, and on an empty line it cancels the
     # command line, as Vim does.
     class EraseCommandLine
-      attr_reader :cancel_command_line #: CancelCommandLine
-      attr_reader :preview_search #: PreviewSearch
+      # @rbs @cancel_command_line: CancelCommandLine
+      # @rbs @preview_search: PreviewSearch
 
       #: (cancel_command_line: CancelCommandLine, preview_search: PreviewSearch) -> void
       def initialize(cancel_command_line:, preview_search:)

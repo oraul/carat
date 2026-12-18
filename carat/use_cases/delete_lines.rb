@@ -12,7 +12,7 @@ module Carat
     # last row when none did. Inside the dispatcher's transaction, so one
     # undo state.
     class DeleteLines
-      attr_reader :registers #: Domain::Registers
+      # @rbs @registers: Domain::Registers
 
       #: (registers: Domain::Registers) -> void
       def initialize(registers:)

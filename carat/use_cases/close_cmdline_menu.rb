@@ -10,8 +10,8 @@ module Carat
     # while the menu shows, and Escape runs it before it would discard
     # the line.
     class CloseCmdlineMenu
-      attr_reader :menu #: Domain::CmdlineMenu
-      attr_reader :close_float #: CloseFloat
+      # @rbs @menu: Domain::CmdlineMenu
+      # @rbs @close_float: CloseFloat
 
       #: (menu: Domain::CmdlineMenu, close_float: CloseFloat) -> void
       def initialize(menu:, close_float:)

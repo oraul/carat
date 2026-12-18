@@ -16,7 +16,7 @@ One small file per common kind, already in the tree, that follows every rule the
 
 ## Use case
 
-`JoinLines` has no collaborators: `call(state, command)` returns an `Outcome`. `SplitWindow` takes its collaborators as required keywords and its own arguments in `call`; its directory is in `READERLESS_DIRS` (`test/lint.rb`), so it keeps them in typed instance variables with no reader, and its construction in `EditorAssembly` is followed by one `@wiring.record` per shared keyword, which the shared-instance test reads with `held`. A use case outside those directories keeps a reader for each shared collaborator instead, which the test reads. One public method, `call`; everything else private, constants in `private_constant`.
+`JoinLines` has no collaborators: `call(state, command)` returns an `Outcome`. `SplitWindow` takes its collaborators as required keywords and its own arguments in `call`; a use case is in `READERLESS_DIRS` (`test/lint.rb`), so it keeps them in typed instance variables (`# @rbs @name: Type`) with no `attr_reader` or `attr_accessor`, public or private, and its construction in `EditorAssembly` is followed by one `@wiring.record` per shared keyword, which the shared-instance test reads with `held`. The concerns under `carat/use_cases/concerns/` keep their own rules. One public method, `call`; everything else private, constants in `private_constant`.
 
 Wiring: the file with a signed `call` (generator); its `require_relative` in `carat.rb` (generator); its entry in the map group (generator); its construction in `EditorAssembly`, the only place that wires the core, and the handler that calls it (by hand); its test.
 

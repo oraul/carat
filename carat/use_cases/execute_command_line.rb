@@ -26,15 +26,15 @@ module Carat
     # the history), an action left in the palette for HandleKey to
     # dispatch; with nothing selected the palette only closes.
     class ExecuteCommandLine
-      attr_reader :runner #: CommandRunner
-      attr_reader :plugins #: PluginHost
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :registers #: Domain::Registers
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :last_search #: Domain::LastSearch
-      attr_reader :command_history #: Domain::History
-      attr_reader :search_history #: Domain::History
-      attr_reader :palette #: Domain::Palette
+      # @rbs @runner: CommandRunner
+      # @rbs @plugins: PluginHost
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @registers: Domain::Registers
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @last_search: Domain::LastSearch
+      # @rbs @command_history: Domain::History
+      # @rbs @search_history: Domain::History
+      # @rbs @palette: Domain::Palette
 
       #: (runner: CommandRunner, plugins: PluginHost, plugin_ui: Domain::PluginUi, registers: Domain::Registers, search_prompt: Domain::SearchPrompt, last_search: Domain::LastSearch, command_history: Domain::History, search_history: Domain::History, palette: Domain::Palette) -> void
       def initialize(runner:, plugins:, plugin_ui:, registers:, search_prompt:, last_search:, command_history:, search_history:, palette:)

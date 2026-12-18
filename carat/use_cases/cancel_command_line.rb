@@ -14,10 +14,10 @@ module Carat
     # where it opened, ends its preview, and returns to the mode it came
     # from; HandleKey then drops the search command.
     class CancelCommandLine
-      attr_reader :plugins #: PluginHost
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :last_search #: Domain::LastSearch
+      # @rbs @plugins: PluginHost
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @last_search: Domain::LastSearch
 
       #: (plugins: PluginHost, plugin_ui: Domain::PluginUi, search_prompt: Domain::SearchPrompt, last_search: Domain::LastSearch) -> void
       def initialize(plugins:, plugin_ui:, search_prompt:, last_search:)

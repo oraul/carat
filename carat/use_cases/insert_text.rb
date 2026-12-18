@@ -10,7 +10,7 @@ module Carat
     # Backspace, Delete, and Tab are BreakLine, EraseCharacter, and
     # InsertTab.
     class InsertText
-      attr_reader :last_change #: Domain::LastChange
+      # @rbs @last_change: Domain::LastChange
 
       #: (last_change: Domain::LastChange) -> void
       def initialize(last_change:)

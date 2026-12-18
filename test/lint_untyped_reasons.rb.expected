@@ -17,4 +17,5 @@ ok   a prose comment naming untyped is no signature
 ok   a code line naming untyped is no signature
 ok   a name that only holds the word is no untyped
 ok   a skip needs no reason
-lint_untyped_reasons: 19 passed, 0 failed
+ok   the programs hold no more reasoned untyped than the budget
+lint_untyped_reasons: 20 passed, 0 failed

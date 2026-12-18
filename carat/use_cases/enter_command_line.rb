@@ -14,9 +14,9 @@ module Carat
     # ".,.+2", 1: is "."); a plugin's prompt or a search prompt that was
     # open is closed, and a recall of the command history starts again.
     class EnterCommandLine
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :command_history #: Domain::History
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @command_history: Domain::History
 
       #: (plugin_ui: Domain::PluginUi, search_prompt: Domain::SearchPrompt, command_history: Domain::History) -> void
       def initialize(plugin_ui:, search_prompt:, command_history:)

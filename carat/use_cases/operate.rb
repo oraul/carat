@@ -35,9 +35,9 @@ module Carat
     # gu, and gU change the case of the range and write no register; gc
     # toggles the comment of the whole rows the range touches.
     class Operate
-      attr_reader :registers #: Domain::Registers
-      attr_reader :last_find #: Domain::LastFind
-      attr_reader :find_match #: FindMatch
+      # @rbs @registers: Domain::Registers
+      # @rbs @last_find: Domain::LastFind
+      # @rbs @find_match: FindMatch
 
       # @rbs @notice: Outcome
 

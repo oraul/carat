@@ -719,8 +719,9 @@ module LintTest
   # ------------------------------------------------------- use cases
   #
   # A use case exposes one public instance method, call, besides
-  # initialize and the readers the shared-instance test needs; every other
-  # method is private. The rule leaves out what is not a use case: the
+  # initialize; it keeps its collaborators in instance variables with no
+  # reader (reader_problems), which the shared-instance test reads from the
+  # wiring ledger; every other method is private. The rule leaves out what is not a use case: the
   # handlers and their bases (input ports with call and a register
   # function), the two tables, the CommandRunner interface, Outcome,
   # records, concerns, and the plugin host under use_cases/plugins/, whose
@@ -735,28 +736,34 @@ module LintTest
     "carat/use_cases/outcome.rb"
   ]
 
-  # The use-case directories whose use cases have no reader, public or
-  # private: they read their collaborators as instance variables, and the
-  # assembly test reads what they were handed in the wiring ledger. Each
-  # part of the use-case surface change adds its area.
-  READERLESS_DIRS = ["carat/use_cases/docs/", "carat/use_cases/syntax/", "carat/use_cases/completion/", "carat/use_cases/definitions/", "carat/use_cases/discovery/", "carat/use_cases/windows/", "carat/use_cases/search/", "carat/use_cases/actions/", "carat/use_cases/buffers/", "carat/use_cases/ex/", "carat/use_cases/files/", "carat/use_cases/history/", "carat/use_cases/visual/", "carat/use_cases/plugins/"]
+  # The use-case paths whose use cases have no reader, public or private:
+  # they keep their collaborators in instance variables, and the assembly
+  # test reads what they were handed in the wiring ledger. Every use case
+  # under carat/use_cases/ is one, the concerns apart (readerless?).
+  READERLESS_DIRS = ["carat/use_cases/"]
 
-  # The attr_readers and attr_accessors of a use case of a readerless
-  # directory, each as a problem, whether public or after private.
+  # The concerns, which keep their own rules: Guarded reads its registry
+  # from the including class.
+  READER_EXEMPT_DIRS = ["carat/use_cases/concerns/"]
+
+  # The attr_readers and attr_accessors of a use case, each as a problem,
+  # whether public or after private.
   #: (Array[String]) -> Array[String]
   def self.reader_problems(lines)
     problems = []
     lines.each do |line|
       stripped = line.to_s.strip
       next unless stripped.start_with?("attr_reader ") || stripped.start_with?("attr_accessor ")
-      problems << "a use case of a readerless directory has no reader (#{stripped.split(" ")[1]})"
+      problems << "a use case has no reader (#{stripped.split(" ")[1]})"
     end
     problems
   end
 
-  # Whether the path is in a directory of READERLESS_DIRS.
+  # Whether the path is a use case with no reader: in READERLESS_DIRS and
+  # outside the concerns.
   #: (String) -> bool
   def self.readerless?(path)
+    READER_EXEMPT_DIRS.each { |dir| return false if path.start_with?(dir) }
     READERLESS_DIRS.each { |dir| return true if path.start_with?(dir) }
     false
   end
@@ -772,8 +779,8 @@ module LintTest
   end
 
   # The public instance methods of a use case other than initialize and
-  # call, and its public writers, each as a problem; a class method and
-  # an attr_reader are allowed.
+  # call, and its public writers, each as a problem; a class method is
+  # allowed, and a reader is refused by reader_problems.
   #: (Array[String]) -> Array[String]
   def self.one_call_problems(lines)
     problems = []
@@ -1810,7 +1817,7 @@ module LintTest
     problems
   end
 
-  # The keyword pass of a holder under READERLESS_DIRS, read from its
+  # The keyword pass of a readerless holder, read from its
   # initialize signature alone: one line per keyword of def initialize
   # the one-line #: signature does not type, and per keyword it types
   # shared that the holder does not store as @keyword = keyword or that
@@ -2698,7 +2705,7 @@ module LintTest
       holder_problems("follow", "class F\n  #: (open_float: ^(Integer) -> void, close_float: CloseFloat) -> void\n  def initialize(open_float:, close_float:)\n    @open_float = open_float\n    @close_float = close_float\n", floats, float_named, wired, true),
       holder_problems("follow", "class F\n  #: () -> void\n  def initialize()\n", floats, float_named, wired, true)
     ], "a readerless holder reports a keyword of def initialize its one-line signature does not type")
-    t.assert_equal([["a use case of a readerless directory has no reader (:tabs)", "a use case of a readerless directory has no reader (:size)", "a use case of a readerless directory has no reader (:kept)", "a use case of a readerless directory has no reader (:kept_size)"], true, false], [reader_problems(["class X\n", "attr_reader :tabs #: Domain::TabList\n", "attr_accessor :size #: Integer\n", "attr_writer :depth #: Integer\n", "def call(state)\n", "private\n", "attr_reader :kept #: Integer\n", "attr_accessor :kept_size #: Integer\n"]), readerless?("carat/use_cases/discovery/open_palette.rb"), readerless?("carat/use_cases/concerns/guarded.rb")], "the readerless directory rule refuses a public or private reader or accessor")
+    t.assert_equal([["a use case has no reader (:tabs)", "a use case has no reader (:size)", "a use case has no reader (:kept)", "a use case has no reader (:kept_size)"], true, true, true, false, false], [reader_problems(["class X\n", "attr_reader :tabs #: Domain::TabList\n", "attr_accessor :size #: Integer\n", "attr_writer :depth #: Integer\n", "def call(state)\n", "private\n", "attr_reader :kept #: Integer\n", "attr_accessor :kept_size #: Integer\n"]), readerless?("carat/use_cases/discovery/open_palette.rb"), readerless?("carat/use_cases/brand_new.rb"), readerless?("carat/use_cases/brand_new_area/brand_new.rb"), readerless?("carat/use_cases/concerns/guarded.rb"), readerless?("carat/domain/buffer.rb")], "the readerless rule refuses a public or private reader or accessor in any use case, a top-level one and one of a new subdirectory among them, and leaves the concerns and other layers out")
     t.assert_equal(["", "only carat/doubles/ and carat/test_support.rb may require a test double", "only carat/doubles/ and carat/test_support.rb may require a test double", "", "", ""], [double_require_problem("carat/doubles/editor_harness.rb", "carat/doubles/fake_terminal.rb"), double_require_problem("carat.rb", "carat/doubles/fake_terminal.rb"), double_require_problem("bin/carat.rb", "carat/doubles/memory_files.rb"), double_require_problem("carat/test_support.rb", "carat/doubles/manual_signals.rb"), double_require_problem("carat/adapters/editor_assembly.rb", "carat/use_cases/move.rb"), double_require_problem("test/editor_normal.rb", "carat/doubles/fake_terminal.rb")], "the double require rule")
     t.assert_equal(false, File.read("carat.rb").include?("doubles/"), "the production require graph names no double")
     t.assert_equal(["", "a Struct record is declared with keyword_init: true", ""], [struct_problem("class Cursor < Struct.new(:row, :col, keyword_init: true)"), struct_problem("class Cursor < Struct.new(:row, :col)"), struct_problem("class Position < Data.define(:row, :col)")], "the keyword_init rule")

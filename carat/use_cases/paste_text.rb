@@ -19,9 +19,9 @@ module Carat
     # it as it refuses an edit. HandleKey gathers the
     # text of the pasted characters one read held and puts it here once.
     class PasteText
-      attr_reader :replace_selection #: ReplaceSelection
-      attr_reader :clock #: Ports::ClockPort
-      attr_reader :feed #: Domain::BufferFeed
+      # @rbs @replace_selection: ReplaceSelection
+      # @rbs @clock: Ports::ClockPort
+      # @rbs @feed: Domain::BufferFeed
 
       #: (replace_selection: ReplaceSelection, clock: Ports::ClockPort, feed: Domain::BufferFeed) -> void
       def initialize(replace_selection:, clock:, feed:)

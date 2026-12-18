@@ -91,33 +91,32 @@ module Carat
       MAX_REPLAYS = 100
       private_constant :MAX_REPLAYS
 
-      attr_reader :keymap #: Domain::Keymap
-      attr_reader :input #: Domain::InputState
-      attr_reader :completion #: Domain::CompletionMenu
-      attr_reader :show_completion #: ShowCompletion
-      attr_reader :plugins #: PluginHost
-      attr_reader :arrange_view #: ArrangeView
-      attr_reader :search_prompt #: Domain::SearchPrompt
-      attr_reader :open_search_prompt #: OpenSearchPrompt
-      attr_reader :follow_hover #: FollowHover
-      attr_reader :hover #: Domain::HoverRequest
-      attr_reader :definition #: Domain::DefinitionRequest
-      attr_reader :follow_definition #: FollowDefinition
-      attr_reader :request_signature #: RequestSignature
-      attr_reader :follow_signature #: FollowSignature
-      attr_reader :signature #: Domain::SignatureRequest
-      attr_reader :actions #: ActionTable
-      attr_reader :dispatcher #: Dispatcher
-      attr_reader :insert_text #: InsertText
-      attr_reader :command_line #: EditCommandLine
-      attr_reader :hide_key_hints #: HideKeyHints
-      attr_reader :palette #: Domain::Palette
-      attr_reader :follow_palette #: FollowPalette
-      attr_reader :cmdline_menu #: Domain::CmdlineMenu
-      attr_reader :close_cmdline_menu #: CloseCmdlineMenu
-      attr_reader :plugin_ui #: Domain::PluginUi
-      attr_reader :paste_text #: PasteText
-
+      # @rbs @keymap: Domain::Keymap
+      # @rbs @input: Domain::InputState
+      # @rbs @completion: Domain::CompletionMenu
+      # @rbs @show_completion: ShowCompletion
+      # @rbs @plugins: PluginHost
+      # @rbs @arrange_view: ArrangeView
+      # @rbs @search_prompt: Domain::SearchPrompt
+      # @rbs @open_search_prompt: OpenSearchPrompt
+      # @rbs @follow_hover: FollowHover
+      # @rbs @hover: Domain::HoverRequest
+      # @rbs @definition: Domain::DefinitionRequest
+      # @rbs @follow_definition: FollowDefinition
+      # @rbs @request_signature: RequestSignature
+      # @rbs @follow_signature: FollowSignature
+      # @rbs @signature: Domain::SignatureRequest
+      # @rbs @actions: ActionTable
+      # @rbs @dispatcher: Dispatcher
+      # @rbs @insert_text: InsertText
+      # @rbs @command_line: EditCommandLine
+      # @rbs @hide_key_hints: HideKeyHints
+      # @rbs @palette: Domain::Palette
+      # @rbs @follow_palette: FollowPalette
+      # @rbs @cmdline_menu: Domain::CmdlineMenu
+      # @rbs @close_cmdline_menu: CloseCmdlineMenu
+      # @rbs @plugin_ui: Domain::PluginUi
+      # @rbs @paste_text: PasteText
       # @rbs @close_completion: CloseCompletion
       # @rbs @replays: Integer
       # @rbs @refreshed: bool
