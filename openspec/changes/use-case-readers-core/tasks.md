@@ -14,4 +14,4 @@
 ## 3. Review findings
 
 - [x] 3.1 The assembly test holds the one EraseCommandLine in the deleting of command line text by identity (finding: the deleting of command line text row checks only that the erase use case is held, not that it is the one) [review] (test: make test-one T=test/adapters_assembly.rb)
-- [ ] 3.2 The sharing helper adds a reasoned untyped and takes the programs past PROGRAM_UNTYPED_REASONS (finding: The sharing helper adds a reasoned untyped and takes the programs past PROGRAM_UNTYPED_REASONS) [review] (test: make test-one T=test/lint_untyped_reasons.rb)
+- [x] 3.2 The sharing helper adds a reasoned untyped and takes the programs past PROGRAM_UNTYPED_REASONS (finding: The sharing helper adds a reasoned untyped and takes the programs past PROGRAM_UNTYPED_REASONS) [review] (test: make test-one T=test/lint_untyped_reasons.rb)
