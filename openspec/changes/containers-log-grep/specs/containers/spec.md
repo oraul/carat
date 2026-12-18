@@ -170,3 +170,18 @@ The host SHALL bind `r` in a container's log tab (`keymap.logs`, the action `log
 #### Scenario: Outside the log tab r keeps its meaning
 - **WHEN** `r` is pressed in a file
 - **THEN** no container is restarted
+
+### Requirement: A restart follows the logs again once the follow ended
+When a restart asked from the log tab goes well and the tab's follow job has ended (the head row reads ended), the host SHALL follow the container's logs again into the same tab, as the plugin's follow does in the tab's place: the buffer of the earlier job is shown again with a new head and page, the page holding the lines of the new job alone, since the tool replays the history, the cursor on the last row and the head row reading following. A restart that fails, and a restart that finds the follow still running, SHALL start no logs job.
+
+#### Scenario: A restart after the follow ended follows again into the same tab
+- **WHEN** the follow ended with the container and `r` restarts it
+- **THEN** the port is asked for the logs again, the same buffer and tab show the lines of the new job alone, the cursor on the last row, the head row following
+
+#### Scenario: A failed restart starts no job
+- **WHEN** the restart of an ended log fails
+- **THEN** the page and the ended state stay and the port is asked for no logs
+
+#### Scenario: A restart while the follow runs starts no job
+- **WHEN** `r` restarts a container whose follow still runs
+- **THEN** the port is asked for no new logs and the page keeps its lines

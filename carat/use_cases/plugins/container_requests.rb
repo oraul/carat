@@ -190,6 +190,23 @@ module Carat
         ""
       end
 
+      # Follows the logs of the container again into the log tab of the buffer
+      # when its follow ended (the head reads ended), once its restart went
+      # well: the same call as the plugin's follow in the place the buffer is
+      # in, a tab or a split, so the buffer of the earlier job is shown again,
+      # emptied, with a new head and page, and the tool's replay of the
+      # history fills it, no line twice. A follow that still runs is left to
+      # run, and a log whose buffer is closed is not opened again.
+      #: (String, Integer, String) -> void
+      def refollow_log(name, buffer, container)
+        head = @logs.head_of(buffer)
+        return unless head.shown? && head.follow == Domain::ContainerListener::LogHead::ENDED
+        target = @buffers.with_id(buffer)
+        return if target.nil?
+        follow_container_logs_in(name, container, target.tabbed ? "tab" : "split")
+        nil
+      end
+
       # Reads the container list for the restart that went well, so the
       # head row reads the state the list gives; the restart is armed again
       # under the list's task.
@@ -640,6 +657,7 @@ module Carat
             @ui.message(@owner, "containers: restart #{name}: done", false)
             @listing = true
             @armed = false
+            @requests.refollow_log(@owner, @buffer, @container)
             @requests.relist(self)
           else
             @ui.message(@owner, "containers: restart #{name}: #{ContainerLogView::ContainerText.clean(failure, MESSAGE_BYTES)}", true)
