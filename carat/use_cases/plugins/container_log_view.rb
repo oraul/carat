@@ -208,12 +208,15 @@ module Carat
 
       # The rows of the line at the end of the buffer, the first line's
       # replacing its empty row, then the oldest rows past the page's
-      # limits dropped.
+      # limits dropped. A line a filter hides holds no rows and makes no
+      # change of the buffer; a revealed record's rows are one splice.
       #: (Domain::ContainerListener::LogPage, String) -> void
       def append_rows(page, text)
         empty = page.row_count == 0
         rows = page.add(text)
-        if empty
+        if rows.empty?
+          nil
+        elsif empty
           @buffer.set_lines(0, 1, rows)
         else
           count = @buffer.line_count
