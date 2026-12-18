@@ -4,7 +4,7 @@
 
 - [x] 1.1 Find a literal in a line by ASCII smartcase and charge the scan to the search budget [sprint 1] (test: make test-one T=test/domain_log_filter.rb)
 - [x] 1.2 Group the page's sources into records and hide the sources a filter drops, with no rows [sprint 1] (test: make test-one T=test/domain_log_records.rb)
-- [ ] 1.3 Raise the API to 2.28 and give filter_container_logs, which stores the pattern and fails for a buffer that is no log [sprint 1] (test: make test-one T=test/plugins_container_log_filter.rb)
+- [x] 1.3 Raise the API to 2.28 and give filter_container_logs, which stores the pattern and fails for a buffer that is no log [sprint 1] (test: make test-one T=test/plugins_container_log_filter.rb)
 - [ ] 1.4 Rebuild the filtered page as one paced task, the pattern becoming the last search [sprint 1] (test: make test-one T=test/editor_containers_log_filter.rb)
 - [ ] 1.5 Test an arriving line against the filter and append a matching record whole [sprint 1] (test: make test-one T=test/editor_containers_log_filter_follow.rb)
 - [ ] 1.6 Stop a pathological pattern at the budget with E363 and keep the page [sprint 1] (test: make test-one T=test/editor_containers_log_filter_budget.rb)
