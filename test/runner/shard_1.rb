@@ -26,6 +26,7 @@ require_relative "../adapters_selected_row"
 require_relative "../adapters_status_fields"
 require_relative "../adapters_winbar_reading"
 require_relative "../config_sync"
+require_relative "../docs_log_grep_keys_review"
 require_relative "../docs_pr_text_review"
 require_relative "../domain_buffer_unsaved"
 require_relative "../domain_command_line_text"
@@ -159,6 +160,7 @@ module RunnerShard1
     when "adapters_status_fields" then AdaptersStatusFieldsTest.main
     when "adapters_winbar_reading" then AdaptersWinbarReadingTest.main
     when "config_sync" then ConfigSyncTest.main
+    when "docs_log_grep_keys_review" then DocsLogGrepKeysReviewTest.main
     when "docs_pr_text_review" then DocsPrTextReviewTest.main
     when "domain_buffer_unsaved" then DomainBufferUnsavedTest.main
     when "domain_command_line_text" then DomainCommandLineTextTest.main

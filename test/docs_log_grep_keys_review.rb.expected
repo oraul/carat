@@ -1,0 +1,4 @@
+ok   the configuration binds the keys of the log tab
+ok   the row names every key of the keymap.logs lines
+ok   the row points to the lines of the configuration
+docs_log_grep_keys_review: 3 passed, 0 failed
