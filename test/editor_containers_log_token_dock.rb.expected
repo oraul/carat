@@ -1,0 +1,8 @@
+ok   the dock of the log tab lists * and # at 80 columns
+ok   no label of the dock is cut at 80 columns
+ok   the dock of the log tab lists * and # at 120 columns
+ok   no label of the dock is cut at 120 columns
+ok   the dock of the log tab lists * and # at 160 columns
+ok   no label of the dock is cut at 160 columns
+ok   the rows of the token searches name their keys and the refusal
+editor_containers_log_token_dock: 7 passed, 0 failed

@@ -77,6 +77,7 @@ require_relative "../editor_containers_log_open_refused"
 require_relative "../editor_containers_log_prompt"
 require_relative "../editor_containers_log_rebuild"
 require_relative "../editor_containers_log_tally"
+require_relative "../editor_containers_log_token_dock"
 require_relative "../editor_containers_paging"
 require_relative "../editor_containers_slow"
 require_relative "../editor_cut_palette"
@@ -207,6 +208,7 @@ module RunnerShard3
     when "editor_containers_log_prompt" then EditorContainersLogPromptTest.main
     when "editor_containers_log_rebuild" then EditorContainersLogRebuildTest.main
     when "editor_containers_log_tally" then EditorContainersLogTallyTest.main
+    when "editor_containers_log_token_dock" then EditorContainersLogTokenDockTest.main
     when "editor_containers_paging" then EditorContainersPagingTest.main
     when "editor_containers_slow" then EditorContainersSlowTest.main
     when "editor_cut_palette" then EditorCutPaletteTest.main
