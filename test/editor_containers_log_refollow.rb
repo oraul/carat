@@ -54,10 +54,10 @@ module EditorContainersLogRefollowTest
   def self.main
     t = Carat::Testing.new("editor_containers_log_refollow")
 
-    # Scenario "A restart after the follow ended follows again into the
-    # same tab": the job ended with the container, r restarts it, the tool
-    # replays the history and goes on, and the page holds those lines alone,
-    # the cursor on the last row, the head row following.
+    # Scenario "A restart after the follow ended follows again into the same tab"
+    # (the job ended with the container, r restarts it, the tool replays the
+    # history and goes on, and the page holds those lines alone, the cursor on
+    # the last row, the head row following).
     [[24, 80], [36, 120], [48, 160]].each do |size|
       h = opened(size[0].to_i, size[1].to_i)
       h.containers.finish_logs(ID, 0)
