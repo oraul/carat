@@ -45,11 +45,13 @@ module EditorContainersLogAllocTest
 
   # The bytes one key allocated on average over typing every key of KEYS
   # again and again for count keys, from a run during which no collection
-  # ran; -1 when none of five runs was free of one.
+  # ran, each run started on a heap just collected; -1 when none of five
+  # runs was free of one.
   #: (Carat::Doubles::EditorHarness, Integer) -> Integer
   def self.bytes_per_key(h, count)
     tries = 0
     while tries < 5
+      GC.start
       cycles = GC.stat("cycle")
       before = GC.stat("bytes")
       done = 0
