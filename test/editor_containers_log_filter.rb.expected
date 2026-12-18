@@ -1,0 +1,19 @@
+ok   a request starts one task and leaves the rows as they were
+ok   the rows hold the whole records that hold the text
+ok   the task ended with one reload and the buffer is unmodified
+ok   the page shows 5 of its 7 kept lines
+ok   the text became the last search, its matches shown
+ok   the matches of a row are tinted with the search group
+ok   n finds the first match and counts it
+ok   n goes to the second match, in the filtered page
+ok   a newer text cancels the older task
+ok   the rows are those of the newer text
+ok   a text back to the shown one cancels the pending task
+ok   the cursor stays on its source line
+ok   an empty text shows the whole log with the cursor on the same line
+ok   a lowercase text finds the upper case level word
+ok   a capital text is case-sensitive and finds no record
+ok   a text with a dot is a literal
+ok   a dot in the text is no wildcard
+ok   a page of 2507 lines is scanned in slices of at most 1000 lines
+editor_containers_log_filter: 18 passed, 0 failed

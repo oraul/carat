@@ -1595,6 +1595,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/domain_log_filter.rb`
 - `test/domain_log_records.rb`
 - `test/plugins_container_log_filter.rb`
+- `test/editor_containers_log_filter.rb`
 
 ### Lint smoke and runner
 
