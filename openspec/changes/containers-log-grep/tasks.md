@@ -28,7 +28,7 @@
 
 - [x] 4.1 Read the path and the line of a path:line in a source line, the token under the cursor first [sprint 3] (test: make test-one T=test/domain_log_path.rb)
 - [x] 4.2 Open the file at that line in a new tab with enter and gF, the log tab staying [sprint 3] (test: make test-one T=test/editor_containers_log_open.rb)
-- [ ] 4.3 Refuse a line with no path, a path outside the project, and a path that does not exist [sprint 3] (test: make test-one T=test/editor_containers_log_open_refused.rb)
+- [x] 4.3 Refuse a line with no path, a path outside the project, and a path that does not exist [sprint 3] (test: make test-one T=test/editor_containers_log_open_refused.rb)
 - [ ] 4.4 Add the open keys to the dock and the docs rows [sprint 3] (test: make test-one T=test/editor_containers_log_open_dock.rb)
 
 ## 5. Search the whole token (sprint task 4)
