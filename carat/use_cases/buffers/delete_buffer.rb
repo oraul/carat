@@ -20,7 +20,8 @@ module Carat
     # number of no listed file buffer, or a scratch buffer other than a
     # container's logs, deletes nothing: E516 with the command as typed. A
     # container's logs in a tab are deleted like a file's, their tab
-    # closing; in a split their window closes whatever option.gt says.
+    # closing; in a split their window closes whatever option.gt says, from
+    # whichever window :bd runs.
     class DeleteBuffer
       # @rbs @buffers: Domain::BufferList
       # @rbs @tabs: Domain::TabList
@@ -52,13 +53,25 @@ module Carat
 
       private
 
-      # The window of a log in a split closes while it is the current one
-      # and shows target, whatever option.gt says, as a side window closes
-      # with :q.
+      # Every window of a log in a split in the current tab page closes,
+      # whichever is current and whatever option.gt says, as a side window
+      # closes with :q; the walk starts over after each close, and the last
+      # window never closes.
       #: (Domain::Buffer) -> void
       def close_log_window(target)
-        while @tabs.window.buffer.equal?(target) && @tabs.total_windows > 1
-          @buffers.close_window(@tabs.tab_index, @tabs.tab.current)
+        closed = true
+        while closed && @tabs.total_windows > 1
+          closed = false
+          layout = @tabs.tab.layout
+          ids = layout.leaves
+          i = 0
+          while i < ids.length && !closed
+            if layout.window_at(ids[i]).buffer.equal?(target)
+              @buffers.close_window(@tabs.tab_index, ids[i])
+              closed = true
+            end
+            i += 1
+          end
         end
       end
 
