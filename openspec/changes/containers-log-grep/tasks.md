@@ -43,3 +43,9 @@
 - [x] 6.2 Follow again into the same tab once a restart succeeds after the follow ended [sprint 5] (test: make test-one T=test/editor_containers_log_refollow.rb)
 - [x] 6.3 Copy the cursor's record whole into the unnamed register with y [sprint 5] (test: make test-one T=test/editor_containers_log_yank.rb)
 - [x] 6.4 Add r and y to the dock and the docs rows [sprint 5] (test: make test-one T=test/editor_containers_log_act_dock.rb)
+
+## 7. Review round 1.1
+
+- [ ] 7.1 plan_slice splits a record when its later lines arrive after the plan passed its head (finding: plan_slice splits a record when its later lines arrive after the plan passed its head) [review] (test: make test-one T=test/domain_log_records_continued.rb)
+- [ ] 7.2 The & placeholder reads the wrapped row, not the source line the token search reads (finding: The & placeholder reads the wrapped row, not the source line the token search reads) [review] (test: make test-one T=test/editor_containers_log_prompt_wrapped.rb)
+- [ ] 7.3 A filter text over 256 bytes is dropped without a message (finding: A filter text over 256 bytes is dropped without a message) [review] (test: make test-one T=test/editor_containers_log_prompt_long.rb)

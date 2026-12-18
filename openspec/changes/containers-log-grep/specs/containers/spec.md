@@ -20,7 +20,7 @@ The host SHALL keep, on a container's log page, a record filter: a record is a l
 - **THEN** the task stops with E363 and the page stays as it was
 
 ### Requirement: The & prompt filters the log live
-The host SHALL bind `&` in a container's log tab (`keymap.logs`, the action `logs.filter`) to a live prompt on the command line: the prompt `&` dim at col 1, a bar cursor, and the token under the cursor, the run of ASCII letters, digits, and `. : / _ -`, as a dim placeholder while no text is typed. Enter with no text SHALL accept the placeholder and typing SHALL replace it; each change of the text SHALL ask the page's filter, and the text typed, or the placeholder accepted, SHALL stay the filter when the prompt ends. Escape SHALL end the prompt and put back the filter that stood when it opened. Outside the log tab `&` SHALL keep its global meaning.
+The host SHALL bind `&` in a container's log tab (`keymap.logs`, the action `logs.filter`) to a live prompt on the command line: the prompt `&` dim at col 1, a bar cursor, and the token under the cursor, the run of ASCII letters, digits, and `. : / _ -`, as a dim placeholder while no text is typed, read from the cursor's source line, so a token a wrap split over rows is whole. Enter with no text SHALL accept the placeholder and typing SHALL replace it; each change of the text SHALL ask the page's filter, and the text typed, or the placeholder accepted, SHALL stay the filter when the prompt ends. Escape SHALL end the prompt and put back the filter that stood when it opened. Outside the log tab `&` SHALL keep its global meaning.
 
 #### Scenario: The & prompt opens with the token as its placeholder
 - **WHEN** `&` is pressed with the cursor on a request id in the log tab
@@ -30,9 +30,17 @@ The host SHALL bind `&` in a container's log tab (`keymap.logs`, the action `log
 - **WHEN** enter is pressed with no text typed, or a text is typed first
 - **THEN** the placeholder, or the text, is the filter and the records that hold it are shown
 
+#### Scenario: A placeholder split by a wrap is whole
+- **WHEN** `&` is pressed with the cursor on the second row of a request id that a wrap split over two rows
+- **THEN** the placeholder is the whole request id
+
 #### Scenario: Escape leaves the filter as it was
 - **WHEN** a text is typed and escape is pressed
 - **THEN** the page holds the filter that stood when the prompt opened, none when none stood
+
+#### Scenario: A text over the limit says so when the prompt ends
+- **WHEN** a text of more than 256 bytes is typed and enter is pressed
+- **THEN** the message row says `The filter is at most 256 bytes` as an error
 
 ### Requirement: The & prompt shows the count of the matches
 While the `&` prompt is open and the page is filtered by the text typed, the host SHALL show the place of the cursor's match among the matches of the text as a dim `[n/N]` at the right of the command line, its last cell one cell before the edge, as a search's count; no count SHALL show for an empty text, a text no line holds, or a text that would run into it. The count SHALL stay at the cursor's cell after enter, and `n` and `N` SHALL go on from it.
