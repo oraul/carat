@@ -54,3 +54,10 @@ While a filter is on, the head row of the log tab SHALL show after the container
 #### Scenario: Escape clears the filter and keeps the line
 - **WHEN** a filter is on, the cursor is on a source line it shows, and `Esc` is pressed
 - **THEN** the whole log is shown again, the cursor on the same source line, and the readout and the highlight are gone
+
+### Requirement: The dock lists the filter keys
+The key hints dock `?` opens over a container's log tab SHALL list `&` with the label Filter and `Esc` with the label Clear beside the other log keys, none cut at 80, 120, or 160 columns, each key with its row in docs/actions.md; and the rows text of docs/design.md SHALL name the filter readout of the head row.
+
+#### Scenario: The dock lists the filter keys
+- **WHEN** `?` is pressed in the log tab at 80x24, 120x36, or 160x48
+- **THEN** the dock shows `&  Filter` and `<Esc>  Clear`, none of its labels cut
