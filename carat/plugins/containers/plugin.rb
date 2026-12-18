@@ -204,7 +204,10 @@ module Carat
           return unless result.id == @task
           @task = 0
           if result.ok
-            show(host, result.text)
+            # Kept here, from the result, and not by show from its parameter:
+            # that write cost the analysis two more sweeps at 26bc71e3.
+            @text = result.text
+            show(host, @text)
           else
             note(host, result.message)
           end
@@ -356,7 +359,6 @@ module Carat
         # Opens or refreshes the panel with a row a container of the text.
         #: (Carat::PluginApi::Host, String) -> void
         def show(host, text)
-          @text = text
           names = [""]
           names.clear
           images = [""]
