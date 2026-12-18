@@ -193,6 +193,20 @@ module Carat
         # Whether the task filters the page by its text.
         attr_reader :filtering #: bool
 
+        # Makes the text of a filter the last search, its matches shown, or
+        # hides the last search when the text is empty (a log that shows no
+        # filter has none to tint).
+        #: (Domain::LastSearch, String) -> void
+        def self.search(last_search, text)
+          if text.empty?
+            last_search.hide
+          else
+            last_search.remember(Domain::VimPattern.compile_search(Domain::VimPattern.escape(text), true, true, "", false), true)
+          end
+          last_search.clear_tally
+          nil
+        end
+
         #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews, last_search: Domain::LastSearch, view: Domain::Buffer, width: Integer, delay: Float, text: String, filtering: bool) -> void
         def initialize(state:, tasks:, logs:, last_search:, view:, width:, delay:, text:, filtering:)
           @state = state
@@ -328,6 +342,7 @@ module Carat
           end
           return true if result != STOPPED && left >= 0
           page.want(page.filter)
+          LogTask.search(@last_search, page.filter)
           @state.show(Domain::Search::STOPPED, true)
           false
         end
@@ -490,12 +505,7 @@ module Carat
         #: (Domain::Buffer, Domain::ContainerListener::LogPage) -> void
         def ask(view, page)
           text = page.wanted
-          if text.empty?
-            @last_search.hide
-          else
-            @last_search.remember(Domain::VimPattern.compile_search(Domain::VimPattern.escape(text), true, true, "", false), true)
-            @last_search.clear_tally
-          end
+          LogTask.search(@last_search, text)
           task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, last_search: @last_search, view: view, width: page.width, delay: 0.0, text: text, filtering: true)
           @ids.push(@tasks.submit(task))
           @jobs.push(task)
