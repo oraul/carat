@@ -79,6 +79,7 @@ require_relative "../editor_containers_log_pause"
 require_relative "../editor_containers_log_readout"
 require_relative "../editor_containers_log_token"
 require_relative "../editor_containers_log_wrap"
+require_relative "../editor_containers_log_yank"
 require_relative "../editor_containers_logs"
 require_relative "../editor_cut_explorer"
 require_relative "../editor_dockerfile"
@@ -210,6 +211,7 @@ module RunnerShard2
     when "editor_containers_log_readout" then EditorContainersLogReadoutTest.main
     when "editor_containers_log_token" then EditorContainersLogTokenTest.main
     when "editor_containers_log_wrap" then EditorContainersLogWrapTest.main
+    when "editor_containers_log_yank" then EditorContainersLogYankTest.main
     when "editor_containers_logs" then EditorContainersLogsTest.main
     when "editor_cut_explorer" then EditorCutExplorerTest.main
     when "editor_dockerfile" then EditorDockerfileTest.main

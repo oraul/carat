@@ -146,6 +146,7 @@ test/editor_containers_log_tally.rb 480
 test/editor_containers_log_titles.rb 480
 test/editor_containers_log_token.rb 421
 test/editor_containers_log_token_dock.rb 421
+test/editor_containers_log_yank.rb 421
 test/editor_grep_memo.rb 480
 test/editor_grep_memo_files.rb 480
 test/editor_motions.rb 480
