@@ -13,4 +13,4 @@
 
 ## 3. Review findings
 
-- [ ] 3.1 The assembly test holds the one EraseCommandLine in the deleting of command line text by identity (finding: the deleting of command line text row checks only that the erase use case is held, not that it is the one) [review] (test: make test-one T=test/adapters_assembly.rb)
+- [x] 3.1 The assembly test holds the one EraseCommandLine in the deleting of command line text by identity (finding: the deleting of command line text row checks only that the erase use case is held, not that it is the one) [review] (test: make test-one T=test/adapters_assembly.rb)
