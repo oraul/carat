@@ -67,6 +67,7 @@ require_relative "../editor_containers_columns"
 require_relative "../editor_containers_head"
 require_relative "../editor_containers_log_cells"
 require_relative "../editor_containers_log_filter"
+require_relative "../editor_containers_log_filter_alloc"
 require_relative "../editor_containers_log_filter_dock"
 require_relative "../editor_containers_log_head"
 require_relative "../editor_containers_log_marks"
@@ -195,6 +196,7 @@ module RunnerShard4
     when "editor_containers_head" then EditorContainersHeadTest.main
     when "editor_containers_log_cells" then EditorContainersLogCellsTest.main
     when "editor_containers_log_filter" then EditorContainersLogFilterTest.main
+    when "editor_containers_log_filter_alloc" then EditorContainersLogFilterAllocTest.main
     when "editor_containers_log_filter_dock" then EditorContainersLogFilterDockTest.main
     when "editor_containers_log_head" then EditorContainersLogHeadTest.main
     when "editor_containers_log_marks" then EditorContainersLogMarksTest.main
