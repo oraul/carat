@@ -472,7 +472,9 @@ module Carat
         end
 
         # Starts a rebuild of the view when its width asks for one the
-        # running task does not already cover.
+        # running task does not already cover. A filter task still running
+        # for a text the page no longer wants is cancelled, and the last
+        # search is the filter the page shows again.
         #: (Domain::Buffer, Integer) -> void
         def look(view, width)
           at = job_of(view)
@@ -485,6 +487,7 @@ module Carat
           end
           if at >= 0 && job_at(at).filtering
             drop(at)
+            LogTask.search(@last_search, page.filter)
             at = -1
           end
           if page.width == width
