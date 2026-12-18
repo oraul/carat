@@ -59,3 +59,7 @@
 - [x] 8.8 Narrow the requires of the place test to the files it names, and give it its row [sprint 6] (test: sh tools/narrow_loads_test.sh rest)
 - [x] 8.9 Read the planner's proposal rows for a change with delta specs by its own proposal and no skip_specs [sprint 6] (test: sh tools/workflow_test.sh plans-into-proposals)
 - [x] 8.10 Read the matches a screen highlights as spans written into one reused hit, so the logs scenario holds its budget on main's match record [sprint 6] (test: make test-one T=test/domain_search.rb)
+
+## 9. Findings of the review
+
+- [x] 9.1 Log tab title is the container name, so two logs or the panel can share one scratch buffer (finding: Log tab title is the container name, so two logs or the panel can share one scratch buffer) [review] (test: make test-one T=test/editor_containers_log_titles.rb)
