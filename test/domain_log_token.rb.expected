@@ -1,0 +1,25 @@
+ok   a request id is one token from its first cell
+ok   a request id is one token from its middle
+ok   a request id is one token from its last cell
+ok   the opening bracket names no token
+ok   the closing bracket names no token
+ok   the blank after the id names no token
+ok   a frame is the path and the line in one
+ok   the first cell of a frame
+ok   the last cell of a frame
+ok   the quote after a frame names no token
+ok   a name inside quotes is read without them
+ok   a quoted token loses its quotes
+ok   a parenthesised token loses its parentheses
+ok   a token with an underscore and a dash
+ok   a token that is the whole line
+ok   a one cell token
+ok   a blank names no token
+ok   a column past the line names no token
+ok   a negative column names no token
+ok   an empty line names no token
+ok   a cell after a wide character counts code points
+ok   a wide character names no token
+ok   a token after a wide character starts at its code point
+ok   a token at the end of a long line is found
+domain_log_token: 24 passed, 0 failed

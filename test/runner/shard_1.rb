@@ -43,6 +43,7 @@ require_relative "../domain_log_jump"
 require_relative "../domain_log_level"
 require_relative "../domain_log_path"
 require_relative "../domain_log_scan"
+require_relative "../domain_log_token"
 require_relative "../domain_log_wrap"
 require_relative "../domain_messages"
 require_relative "../domain_reading_band_ground"
@@ -173,6 +174,7 @@ module RunnerShard1
     when "domain_log_level" then DomainLogLevelTest.main
     when "domain_log_path" then DomainLogPathTest.main
     when "domain_log_scan" then DomainLogScanTest.main
+    when "domain_log_token" then DomainLogTokenTest.main
     when "domain_log_wrap" then DomainLogWrapTest.main
     when "domain_messages" then DomainMessagesTest.main
     when "domain_reading_band_ground" then DomainReadingBandGroundTest.main
