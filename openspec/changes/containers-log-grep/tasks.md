@@ -35,7 +35,7 @@
 
 - [x] 5.1 Read the token under the cursor, the run of letters, digits, and . : / _ - with brackets and quotes stripped [sprint 4] (test: make test-one T=test/domain_log_token.rb)
 - [x] 5.2 Bind * and # in the log tab to the literal whole-token search, counted and pausing the follow [sprint 4] (test: make test-one T=test/editor_containers_log_token.rb)
-- [ ] 5.3 Add the token keys to the dock and the docs rows [sprint 4] (test: make test-one T=test/editor_containers_log_token_dock.rb)
+- [x] 5.3 Add the token keys to the dock and the docs rows [sprint 4] (test: make test-one T=test/editor_containers_log_token_dock.rb)
 
 ## 6. Restart and copy from the log (sprint task 5)
 
