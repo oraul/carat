@@ -1628,6 +1628,7 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_log_stopped_search.rb`
 - `test/editor_containers_log_dropped_search.rb`
 - `test/editor_containers_log_empty_view.rb`
+- `test/domain_log_arrival_cost.rb`
 
 ### Lint smoke and runner
 
