@@ -66,3 +66,7 @@
 
 - [x] 10.1 A dropped filter task leaves its text as the last search when the wanted text returns to the shown filter (finding: A dropped filter task leaves its text as the last search when the wanted text returns to the shown filter) [review] (test: make test-one T=test/editor_containers_log_dropped_search.rb)
 - [x] 10.2 source_at answers source 0, a hidden source, for a filtered page that shows no rows (finding: source_at answers source 0, a hidden source, for a filtered page that shows no rows) [review] (test: make test-one T=test/editor_containers_log_empty_view.rb)
+
+## 11. Review round 2.1
+
+- [ ] 11.1 A line arriving under a filter is scanned with no charge to the search budget (finding: A line arriving under a filter is scanned with no charge to the search budget) [review] (test: make test-one T=test/domain_log_arrival_cost.rb)

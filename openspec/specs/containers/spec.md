@@ -182,7 +182,7 @@ The containers panel's head row SHALL read `containers` at col 1, the count dim,
 - **THEN** its state reads `restarting…` until the task ends
 
 ### Requirement: The record filter keeps whole records of the log
-The host SHALL keep, on a container's log page, a record filter: a record is a line with a level plus the lines after it with none, and a line before any level line is a record of its own. A filter text is one literal, ASCII smartcase (an ASCII capital makes it case-sensitive); the page SHALL show every record in which any line holds the text, whole, and no other line. The filter SHALL be built as one task under the search budget, a newer text cancelling the older task, and its end SHALL reload the rows once; the text SHALL become the last search, so its matches are tinted and `n` and `N` walk them inside the filtered page. A line that arrives while a filter is on SHALL be tested as it comes, a matching record appended and the others kept and hidden; a record whose later line matches SHALL be shown whole. A pattern the budget cannot pay for SHALL stop at it with E363 and leave the page as it was.
+The host SHALL keep, on a container's log page, a record filter: a record is a line with a level plus the lines after it with none, and a line before any level line is a record of its own. A filter text is one literal, ASCII smartcase (an ASCII capital makes it case-sensitive); the page SHALL show every record in which any line holds the text, whole, and no other line. The filter SHALL be built as one task under the search budget, a newer text cancelling the older task, and its end SHALL reload the rows once; the text SHALL become the last search, so its matches are tinted and `n` and `N` walk them inside the filtered page. A line that arrives while a filter is on SHALL be tested as it comes, a matching record appended and the others kept and hidden; a record whose later line matches SHALL be shown whole; a line whose scan would cost more than 65536 units (its bytes times the text's) SHALL be shown unscanned, so no arriving line stalls the frame loop. A pattern the budget cannot pay for SHALL stop at it with E363 and leave the page as it was.
 
 #### Scenario: A filter keeps whole records
 - **WHEN** the filter text is `ERROR` over a page holding an INFO line, an error with its stack trace, and a WARN line
@@ -207,6 +207,10 @@ The host SHALL keep, on a container's log page, a record filter: a record is a l
 #### Scenario: A dropped filter task leaves the last search at the shown filter
 - **WHEN** the text the page wants returns to the filter it shows before the task asked for another text ended
 - **THEN** the task is cancelled and the last search is the filter the page shows, its matches shown, or hidden when the page shows none
+
+#### Scenario: A line too costly to scan arrives shown unscanned
+- **WHEN** a line arrives while a filter is on and the scan of the line for the text would cost more than 65536 units, the line's bytes times the text's
+- **THEN** the line is not scanned and is appended with the rest of its record, so no line is lost and the frame loop is not stalled
 
 #### Scenario: A filter no record holds leaves no key a hidden line
 - **WHEN** a filter matches no record, so the view shows no row
