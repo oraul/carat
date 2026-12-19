@@ -7,7 +7,8 @@ module Carat
     # Closes the key hints float, which the next key does before it is
     # handled, as does a binding resolved by timeoutlen. The check is its
     # own: HandleKey calls it for every key and it returns at once while no
-    # hints show, as ShowKeyHints finds when it calls it.
+    # hints show, as ShowKeyHints finds when it calls it; it notes whether it
+    # closed them for the key being handled (KeyHints#closed).
     class HideKeyHints
       # @rbs @hints: Domain::KeyHints
       # @rbs @close_float: CloseFloat
@@ -21,9 +22,14 @@ module Carat
       #: (Domain::EditorState) -> void
       def call(state)
         hints = @hints
-        return unless hints.showing?
-        @close_float.call(state, hints.float_id)
-        hints.float_id = 0
+        if hints.showing?
+          @close_float.call(state, hints.float_id)
+          hints.float_id = 0
+          hints.closed = true
+        else
+          hints.closed = false
+        end
+        nil
       end
     end
   end

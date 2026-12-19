@@ -294,8 +294,13 @@ module Carat
       # keymap.logs <keys> <action> binds in normal mode of a container's log
       # buffer, a tab or a split, and in no editor mode: G goes to the last row
       # and follows, /, n, and N search, <C-d> and <C-u> page, q closes the log
-      # and ends the follow, and ? opens the dock of these keys, so backward
-      # search is not bound there (/ then N still searches up).
+      # and ends the follow, & filters the log by record, <Esc> closes a float or
+      # clears the filter and the highlight, ]e [e ]w [w jump to the next and
+      # previous error and warning record, <CR> and gF open the file and line a log
+      # line names in a new tab, * and # search the whole token under the cursor
+      # forward and back, r restarts the container of the log, y copies the cursor's
+      # record, and ? opens the dock of these keys, so ? does not search backward
+      # there (/ then N still searches up).
       keymap.logs G cursor.buffer_end
       keymap.logs / search.forward
       keymap.logs n search.next
@@ -303,6 +308,18 @@ module Carat
       keymap.logs <C-d> scroll.half_page_down
       keymap.logs <C-u> scroll.half_page_up
       keymap.logs q buffer.delete
+      keymap.logs & logs.filter
+      keymap.logs <Esc> logs.clear
+      keymap.logs ]e logs.next_error
+      keymap.logs [e logs.previous_error
+      keymap.logs ]w logs.next_warning
+      keymap.logs [w logs.previous_warning
+      keymap.logs <CR> logs.open
+      keymap.logs gF logs.open
+      keymap.logs * search.token_forward
+      keymap.logs "#" search.token_backward
+      keymap.logs r logs.restart
+      keymap.logs y logs.yank
       keymap.logs ? hints.window
       keymap.normal <leader>ls layout.toggle_sidebar
       keymap.normal <leader>lr layout.toggle_right_sidebar

@@ -1,0 +1,11 @@
+ok   80x24 drops the first two hints
+ok   120x36 holds the four hints
+ok   160x48 holds the four hints
+ok   the readout stands at cols 22, 24, and 34, the follow state at 41, and the keys at 83
+ok   the & is dim, the text in the text colour, the counts dim
+ok   a key of the filter is in the text colour and its label dim
+ok   a line shown and a line hidden are counted
+ok   80x24
+ok   120x36
+ok   160x48
+editor_containers_log_readout: 10 passed, 0 failed

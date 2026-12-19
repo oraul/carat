@@ -26,6 +26,7 @@ require_relative "../adapters_task_failure_notice"
 require_relative "../adapters_task_failure_pertask"
 require_relative "../adapters_visual_calm"
 require_relative "../docs_action_kinds_path_review"
+require_relative "../docs_log_grep_map_review"
 require_relative "../docs_pr_counts_review"
 require_relative "../docs_start_screen_review"
 require_relative "../domain_buffer_feed_void"
@@ -40,6 +41,8 @@ require_relative "../domain_float_window_pieces"
 require_relative "../domain_frame"
 require_relative "../domain_keymap_scopes"
 require_relative "../domain_line_cache"
+require_relative "../domain_log_arrival_cost"
+require_relative "../domain_log_filter"
 require_relative "../domain_reading_diagram"
 require_relative "../domain_reading_edges"
 require_relative "../domain_reading_headings"
@@ -67,11 +70,17 @@ require_relative "../editor_cmdline"
 require_relative "../editor_colorscheme"
 require_relative "../editor_completion_docs"
 require_relative "../editor_containers_empty"
+require_relative "../editor_containers_log_act_dock"
 require_relative "../editor_containers_log_alloc"
+require_relative "../editor_containers_log_clear"
 require_relative "../editor_containers_log_follow"
+require_relative "../editor_containers_log_jumps_dock"
 require_relative "../editor_containers_log_levels"
+require_relative "../editor_containers_log_open_refused"
+require_relative "../editor_containers_log_prompt"
 require_relative "../editor_containers_log_rebuild"
 require_relative "../editor_containers_log_tally"
+require_relative "../editor_containers_log_token_dock"
 require_relative "../editor_containers_paging"
 require_relative "../editor_containers_slow"
 require_relative "../editor_cut_palette"
@@ -112,6 +121,7 @@ require_relative "../lint_class_methods"
 require_relative "../lint_map"
 require_relative "../lint_one_line_record"
 require_relative "../lint_untyped_reasons"
+require_relative "../plugins_container_log_filter"
 require_relative "../plugins_explorer_git"
 require_relative "../plugins_git_invisible"
 require_relative "../plugins_syntax_activate"
@@ -150,6 +160,7 @@ module RunnerShard3
     when "adapters_task_failure_pertask" then AdaptersTaskFailurePertaskTest.main
     when "adapters_visual_calm" then AdaptersVisualCalmTest.main
     when "docs_action_kinds_path_review" then DocsActionKindsPathReviewTest.main
+    when "docs_log_grep_map_review" then DocsLogGrepMapReviewTest.main
     when "docs_pr_counts_review" then DocsPrCountsReviewTest.main
     when "docs_start_screen_review" then DocsStartScreenReviewTest.main
     when "domain_buffer_feed_void" then DomainBufferFeedVoidTest.main
@@ -164,6 +175,8 @@ module RunnerShard3
     when "domain_frame" then DomainFrameTest.main
     when "domain_keymap_scopes" then DomainKeymapScopesTest.main
     when "domain_line_cache" then DomainLineCacheTest.main
+    when "domain_log_arrival_cost" then DomainLogArrivalCostTest.main
+    when "domain_log_filter" then DomainLogFilterTest.main
     when "domain_reading_diagram" then DomainReadingDiagramTest.main
     when "domain_reading_edges" then DomainReadingEdgesTest.main
     when "domain_reading_headings" then DomainReadingHeadingsTest.main
@@ -191,11 +204,17 @@ module RunnerShard3
     when "editor_colorscheme" then EditorColorschemeTest.main
     when "editor_completion_docs" then EditorCompletionDocsTest.main
     when "editor_containers_empty" then EditorContainersEmptyTest.main
+    when "editor_containers_log_act_dock" then EditorContainersLogActDockTest.main
     when "editor_containers_log_alloc" then EditorContainersLogAllocTest.main
+    when "editor_containers_log_clear" then EditorContainersLogClearTest.main
     when "editor_containers_log_follow" then EditorContainersLogFollowTest.main
+    when "editor_containers_log_jumps_dock" then EditorContainersLogJumpsDockTest.main
     when "editor_containers_log_levels" then EditorContainersLogLevelsTest.main
+    when "editor_containers_log_open_refused" then EditorContainersLogOpenRefusedTest.main
+    when "editor_containers_log_prompt" then EditorContainersLogPromptTest.main
     when "editor_containers_log_rebuild" then EditorContainersLogRebuildTest.main
     when "editor_containers_log_tally" then EditorContainersLogTallyTest.main
+    when "editor_containers_log_token_dock" then EditorContainersLogTokenDockTest.main
     when "editor_containers_paging" then EditorContainersPagingTest.main
     when "editor_containers_slow" then EditorContainersSlowTest.main
     when "editor_cut_palette" then EditorCutPaletteTest.main
@@ -236,6 +255,7 @@ module RunnerShard3
     when "lint_map" then LintMapTest.main
     when "lint_one_line_record" then LintOneLineRecordTest.main
     when "lint_untyped_reasons" then LintUntypedReasonsTest.main
+    when "plugins_container_log_filter" then PluginsContainerLogFilterTest.main
     when "plugins_explorer_git" then PluginsExplorerGitTest.main
     when "plugins_git_invisible" then PluginsGitInvisibleTest.main
     when "plugins_syntax_activate" then PluginsSyntaxActivateTest.main

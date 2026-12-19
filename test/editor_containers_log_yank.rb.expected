@@ -1,0 +1,15 @@
+ok   y on the ERROR line copies its record at 80 columns
+ok   the message row says 8 lines copied at 80 columns
+ok   y inside a trace copies the whole record, never rows at 80 columns
+ok   y on the ERROR line copies its record at 120 columns
+ok   the message row says 8 lines copied at 120 columns
+ok   y inside a trace copies the whole record, never rows at 120 columns
+ok   y on the ERROR line copies its record at 160 columns
+ok   the message row says 8 lines copied at 160 columns
+ok   y inside a trace copies the whole record, never rows at 160 columns
+ok   y on a lone WARN line copies it and says 1 line copied
+ok   y leaves the cursor on its row
+ok   y inside a filter copies the whole record
+ok   visual y yanks the selected rows as today
+ok   yy in a file copies its line
+editor_containers_log_yank: 14 passed, 0 failed

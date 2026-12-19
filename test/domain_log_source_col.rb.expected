@@ -1,0 +1,9 @@
+ok   a cell of the first row is its own column
+ok   a cell of the second row adds the first row
+ok   a cell of the third row adds two rows
+ok   a line that fits is its own row
+ok   wide characters count code points, not cells
+ok   a row that ends after a space adds its characters
+ok   a source after a wrapped one starts at its own first row
+ok   a source the filter moved to the top reads its own rows
+domain_log_source_col: 8 passed, 0 failed

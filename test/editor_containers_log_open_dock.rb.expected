@@ -1,0 +1,14 @@
+ok   the dock of the log tab lists enter and gF at 80 columns
+ok   no label is cut and no prefix stands for gF at 80 columns
+ok   the dock of the log tab lists enter and gF at 120 columns
+ok   no label is cut and no prefix stands for gF at 120 columns
+ok   the dock of the log tab lists enter and gF at 160 columns
+ok   no label is cut and no prefix stands for gF at 160 columns
+ok   the row of logs.open names its keys and its refusals
+ok   the head row's keys name enter open at 80 columns
+ok   the filter's keys name enter open at 80 columns
+ok   the head row's keys name enter open at 120 columns
+ok   the filter's keys name enter open at 120 columns
+ok   the head row's keys name enter open at 160 columns
+ok   the filter's keys name enter open at 160 columns
+editor_containers_log_open_dock: 13 passed, 0 failed

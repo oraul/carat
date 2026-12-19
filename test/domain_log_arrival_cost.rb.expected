@@ -1,0 +1,10 @@
+ok   a line whose scan costs the whole allowance is scanned and hidden
+ok   the scanned line is kept and hidden
+ok   a line whose scan costs more than the allowance is shown unscanned
+ok   the unscanned line is shown
+ok   a long text over a long line is not scanned and the line is shown
+ok   a line the allowance pays for is scanned and hidden when it does not hold the text
+ok   the head of a record that does not hold the text is hidden
+ok   an unscanned later line shows the record whole
+ok   the next record is scanned on its own and hidden
+domain_log_arrival_cost: 9 passed, 0 failed

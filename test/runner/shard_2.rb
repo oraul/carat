@@ -39,6 +39,7 @@ require_relative "../domain_keymap"
 require_relative "../domain_keymap_alt_lt"
 require_relative "../domain_keymap_values"
 require_relative "../domain_keys"
+require_relative "../domain_log_source_col"
 require_relative "../domain_plugin_manifest"
 require_relative "../domain_reading_footnotes"
 require_relative "../domain_reading_inline"
@@ -72,8 +73,15 @@ require_relative "../editor_breadcrumbs"
 require_relative "../editor_cmdline_complete"
 require_relative "../editor_comments"
 require_relative "../editor_completion_frame"
+require_relative "../editor_containers_log_filter_follow"
+require_relative "../editor_containers_log_jumps"
+require_relative "../editor_containers_log_open"
 require_relative "../editor_containers_log_pause"
+require_relative "../editor_containers_log_prompt_long"
+require_relative "../editor_containers_log_readout"
+require_relative "../editor_containers_log_token"
 require_relative "../editor_containers_log_wrap"
+require_relative "../editor_containers_log_yank"
 require_relative "../editor_containers_logs"
 require_relative "../editor_cut_explorer"
 require_relative "../editor_dockerfile"
@@ -165,6 +173,7 @@ module RunnerShard2
     when "domain_keymap_alt_lt" then DomainKeymapAltLtTest.main
     when "domain_keymap_values" then DomainKeymapValuesTest.main
     when "domain_keys" then DomainKeysTest.main
+    when "domain_log_source_col" then DomainLogSourceColTest.main
     when "domain_plugin_manifest" then DomainPluginManifestTest.main
     when "domain_reading_footnotes" then DomainReadingFootnotesTest.main
     when "domain_reading_inline" then DomainReadingInlineTest.main
@@ -198,8 +207,15 @@ module RunnerShard2
     when "editor_cmdline_complete" then EditorCmdlineCompleteTest.main
     when "editor_comments" then EditorCommentsTest.main
     when "editor_completion_frame" then EditorCompletionFrameTest.main
+    when "editor_containers_log_filter_follow" then EditorContainersLogFilterFollowTest.main
+    when "editor_containers_log_jumps" then EditorContainersLogJumpsTest.main
+    when "editor_containers_log_open" then EditorContainersLogOpenTest.main
     when "editor_containers_log_pause" then EditorContainersLogPauseTest.main
+    when "editor_containers_log_prompt_long" then EditorContainersLogPromptLongTest.main
+    when "editor_containers_log_readout" then EditorContainersLogReadoutTest.main
+    when "editor_containers_log_token" then EditorContainersLogTokenTest.main
     when "editor_containers_log_wrap" then EditorContainersLogWrapTest.main
+    when "editor_containers_log_yank" then EditorContainersLogYankTest.main
     when "editor_containers_logs" then EditorContainersLogsTest.main
     when "editor_cut_explorer" then EditorCutExplorerTest.main
     when "editor_dockerfile" then EditorDockerfileTest.main

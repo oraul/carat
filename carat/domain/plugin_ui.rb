@@ -11,11 +11,15 @@ module Carat
     # a live prompt also holds the text last reported to its plugin and
     # its own command-line keymap, which a plain prompt leaves nil, and
     # prompt_float, the id of the plugin's float whose first row shows the
-    # typed text in place of the command line, 0 for none.
+    # typed text in place of the command line, 0 for none. The prompt of a
+    # container's log filter is the host's own: it holds the id of the log
+    # buffer (prompt_buffer, 0 for a plugin's prompt), the placeholder drawn
+    # dim while no text is typed (prompt_hint) and the filter that stood
+    # when it opened (prompt_before).
     # The presenter draws it; the command line hands an answer to the
     # owner. A Struct record: mutable, with a reader and a writer per
     # member.
-    class PluginUi < Struct.new(:segments, :owners, :priorities, :prompt, :prompt_owner, :prompt_id, :prompt_live, :prompt_seen, :prompt_keymap, :prompt_float, keyword_init: true)
+    class PluginUi < Struct.new(:segments, :owners, :priorities, :prompt, :prompt_owner, :prompt_id, :prompt_live, :prompt_seen, :prompt_keymap, :prompt_float, :prompt_hint, :prompt_buffer, :prompt_before, keyword_init: true)
       # @rbs @segments: Hash[String, String]
       # @rbs @owners: Array[String]
       # @rbs @priorities: Array[Integer]
@@ -26,6 +30,9 @@ module Carat
       # @rbs @prompt_seen: String
       # @rbs @prompt_keymap: Keymap?
       # @rbs @prompt_float: Integer
+      # @rbs @prompt_hint: String
+      # @rbs @prompt_buffer: Integer
+      # @rbs @prompt_before: String
 
       # The empty segments are stored through the writer, so they take the
       # pinned type.
@@ -42,6 +49,9 @@ module Carat
         self.prompt_seen = ""
         self.prompt_keymap = nil
         self.prompt_float = 0
+        self.prompt_hint = ""
+        self.prompt_buffer = 0
+        self.prompt_before = ""
       end
 
       # Whether a plugin's prompt holds the command line.
@@ -55,6 +65,17 @@ module Carat
         self.prompt = text
         self.prompt_owner = owner
         self.prompt_id = id
+      end
+
+      # Makes the open prompt the host's filter of a container's log, the
+      # buffer's id: hint is the placeholder drawn dim while no text is
+      # typed, which enter accepts, and before the filter that stood, which
+      # escape puts back.
+      #: (Integer, String, String) -> void
+      def host_filter(buffer, hint, before)
+        self.prompt_buffer = buffer
+        self.prompt_hint = hint
+        self.prompt_before = before
       end
 
       # Makes the open prompt live: its text so far, reported later only
@@ -75,6 +96,9 @@ module Carat
         self.prompt_seen = ""
         self.prompt_keymap = nil
         self.prompt_float = 0
+        self.prompt_hint = ""
+        self.prompt_buffer = 0
+        self.prompt_before = ""
       end
 
       # Sets the plugin's status segment with its priority; empty text

@@ -1,0 +1,18 @@
+ok   the follow ended and the page holds the end at 80 columns
+ok   the logs are asked again once the restart went well at 80 columns
+ok   the same buffer and tab show the new job at 80 columns
+ok   the page holds the new job's lines alone, the head row following at 80 columns
+ok   the cursor is on the last row at 80 columns
+ok   the follow ended and the page holds the end at 120 columns
+ok   the logs are asked again once the restart went well at 120 columns
+ok   the same buffer and tab show the new job at 120 columns
+ok   the page holds the new job's lines alone, the head row following at 120 columns
+ok   the cursor is on the last row at 120 columns
+ok   the follow ended and the page holds the end at 160 columns
+ok   the logs are asked again once the restart went well at 160 columns
+ok   the same buffer and tab show the new job at 160 columns
+ok   the page holds the new job's lines alone, the head row following at 160 columns
+ok   the cursor is on the last row at 160 columns
+ok   a failed restart leaves the page and the end and asks no logs
+ok   a restart finding the follow running asks the port for no new logs
+editor_containers_log_refollow: 17 passed, 0 failed

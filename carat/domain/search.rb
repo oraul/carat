@@ -30,15 +30,16 @@ module Carat
       # searches that complete at once; both are motions under an
       # operator.
       PROMPT_NAMES = ["search.forward", "search.backward"]
-      MOTION_NAMES = ["search.next", "search.previous", "search.word_forward", "search.word_backward", "search.partial_word_forward", "search.partial_word_backward"]
+      MOTION_NAMES = ["search.next", "search.previous", "search.word_forward", "search.word_backward", "search.partial_word_forward", "search.partial_word_backward", "search.token_forward", "search.token_backward"]
       # The short descriptions of both, in the same order, for the key hints.
       PROMPT_DESCRIPTIONS = ["Search forward", "Search backward"]
-      MOTION_DESCRIPTIONS = ["Next match", "Previous match", "Word under cursor forward", "Word under cursor backward", "Partial word forward", "Partial word backward"]
+      MOTION_DESCRIPTIONS = ["Next match", "Previous match", "Word under cursor forward", "Word under cursor backward", "Partial word forward", "Partial word backward", "Token forward", "Token backward"]
 
       BOTTOM = "search hit BOTTOM, continuing at TOP"
       TOP = "search hit TOP, continuing at BOTTOM"
       NO_PREVIOUS = "E35: No previous regular expression"
       NO_STRING = "E348: No string under cursor"
+      NO_TOKEN = "no token under the cursor"
       STOPPED = "E363: search stopped, pattern too costly here"
 
       # Whether an action is a search.

@@ -1,0 +1,14 @@
+ok   the filter shows 5 rows of the 7 lines
+ok   a record that starts with the text is appended
+ok   a line of the record shown joins it
+ok   a record that does not hold the text is kept and hidden
+ok   a later line that holds the text shows its record whole
+ok   the line after it joins the record, the page keeping every line
+ok   a hidden line makes no change of the buffer
+ok   a hidden line moves nothing and the cursor stays on the last row
+ok   a line shown is one change, whatever its rows
+ok   a line shown is followed
+ok   a line arriving while the task waits is shown by the filter shown, none
+ok   the task's end shows only the records that hold the text
+ok   the page keeps every line
+editor_containers_log_filter_follow: 13 passed, 0 failed

@@ -326,7 +326,7 @@ Rules: `docs/architecture.md`, Entities; `docs/architecture.md`, Concurrency; do
 
 - `carat/domain/async_task.rb`: `AsyncTask`
 - `carat/domain/container.rb`: `Container`
-- `carat/domain/container_listener.rb`: `ContainerListener`, `ContainerListener::LogWrap`, `ContainerListener::LogLevel`, `ContainerListener::LogHead`, `ContainerListener::PanelHead`, `ContainerListener::LogPage`, `ContainerListener::LogViews`
+- `carat/domain/container_listener.rb`: `ContainerListener`, `ContainerListener::LogWrap`, `ContainerListener::LogFilter`, `ContainerListener::LogPlace`, `ContainerListener::LogToken`, `ContainerListener::LogLevel`, `ContainerListener::LogHead`, `ContainerListener::PanelHead`, `ContainerListener::LogPage`, `ContainerListener::LogViews`
 - `carat/domain/control_text.rb`: `ControlText`
 - `carat/domain/job_listener.rb`: `JobListener`
 - `carat/domain/json.rb`: `Error`, `Parser`, `Writer`
@@ -414,7 +414,7 @@ Belongs: motions as cursor moves, search with its preview, jumping to a match, a
 
 Stays out: the definition of a motion or pattern (entities).
 
-Uses: Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Outcome and concerns, Visual selection
+Uses: Async and JSON, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Outcome and concerns, Visual selection
 
 Rules: `docs/architecture.md`, Use cases.
 
@@ -647,7 +647,7 @@ Belongs: registering plugins, routing actions, ex commands, and prompt answers t
 
 Stays out: the code of any plugin and the plugin API's own file.
 
-Uses: Async and JSON, Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Windows and layout, Windows tabs and buffers
+Uses: Async and JSON, Buffer and edits, Configuration records, Dispatch and key handling, Editor state and messages, Ex commands and files, Ex grammar and substitution, Frame and display, Grammar and keymap, Motions and search, Operators and registers, Outcome and concerns, Plugin contract, Plugin records, Port interfaces, Syntax and options, Syntax and themes, Windows and layout, Windows tabs and buffers
 
 Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 
@@ -658,7 +658,7 @@ Rules: `docs/architecture.md`, Plugins; `docs/architecture.md`, Use cases.
 - `carat/use_cases/plugins/commit_listener.rb`: `CommitListener`
 - `carat/use_cases/plugins/container_answer.rb`: `ContainerAnswer`
 - `carat/use_cases/plugins/container_log_view.rb`: `ContainerLogView`, `ContainerLogView::ContainerText`, `ContainerLogView::ContainerNames`
-- `carat/use_cases/plugins/container_requests.rb`: `ContainerRequests`
+- `carat/use_cases/plugins/container_requests.rb`: `ContainerRequests`, `ContainerRequests::LogRestart`, `ContainerRequests::ActHandler`, `ContainerRequests::LogHandler`, `ContainerRequests::OpenHandler`
 - `carat/use_cases/plugins/file_requests.rb`: `FileRequests`
 - `carat/use_cases/plugins/git_requests.rb`: `GitRequests`
 - `carat/use_cases/plugins/pending_event.rb`: `PendingEvent`
@@ -737,7 +737,7 @@ Belongs: decoding terminal bytes into keys, the input controller, and the idle t
 
 Stays out: the keymap and the grammar (entities).
 
-Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Plugin host, Port interfaces, Windows and layout
+Uses: Async and JSON, Buffer and edits, Definitions and docs, Dispatch and key handling, Editor state and messages, Frame and display, Grammar and keymap, Inserting and completing, Language service records, Motions and search, Plugin host, Port interfaces, Windows and layout
 
 Rules: `docs/architecture.md`, Adapters.
 
@@ -1071,6 +1071,10 @@ Rules: docs/conventions.md Testing.
 - `test/docs_action_kinds_path_review.rb`
 - `test/docs_keymap_scopes_review.rb`
 - `test/docs_log_proposal_review.rb`
+- `test/docs_log_grep_map_review.rb`
+- `test/docs_log_grep_design_review.rb`
+- `test/docs_log_grep_keys_review.rb`
+- `test/docs_log_grep_plugins_review.rb`
 
 ### Grammar motion and operator tests
 
@@ -1119,6 +1123,7 @@ Rules: docs/conventions.md Testing.
 - `test/domain_keymap_leader.rb`
 - `test/domain_keymap_walk.rb`
 - `test/editor_key_hints_panel.rb`
+- `test/domain_log_source_col.rb`
 
 ### Edit undo and visual tests
 
@@ -1592,6 +1597,38 @@ Rules: docs/conventions.md Testing; `docs/architecture.md`, Concurrency.
 - `test/editor_containers_log_titles.rb`
 - `test/editor_containers_log_delete.rb`
 - `test/editor_containers_log_forget.rb`
+- `test/domain_log_filter.rb`
+- `test/domain_log_records.rb`
+- `test/plugins_container_log_filter.rb`
+- `test/editor_containers_log_filter.rb`
+- `test/editor_containers_log_filter_follow.rb`
+- `test/editor_containers_log_prompt.rb`
+- `test/editor_containers_log_prompt_count.rb`
+- `test/editor_containers_log_readout.rb`
+- `test/editor_containers_log_clear.rb`
+- `test/editor_containers_log_filter_dock.rb`
+- `test/editor_containers_log_filter_alloc.rb`
+- `test/domain_log_jump.rb`
+- `test/editor_containers_log_jumps.rb`
+- `test/editor_containers_log_jumps_dock.rb`
+- `test/domain_log_path.rb`
+- `test/editor_containers_log_open.rb`
+- `test/editor_containers_log_open_refused.rb`
+- `test/editor_containers_log_open_dock.rb`
+- `test/domain_log_token.rb`
+- `test/editor_containers_log_token.rb`
+- `test/editor_containers_log_token_dock.rb`
+- `test/editor_containers_log_restart.rb`
+- `test/editor_containers_log_refollow.rb`
+- `test/editor_containers_log_yank.rb`
+- `test/editor_containers_log_act_dock.rb`
+- `test/domain_log_records_continued.rb`
+- `test/editor_containers_log_prompt_wrapped.rb`
+- `test/editor_containers_log_prompt_long.rb`
+- `test/editor_containers_log_stopped_search.rb`
+- `test/editor_containers_log_dropped_search.rb`
+- `test/editor_containers_log_empty_view.rb`
+- `test/domain_log_arrival_cost.rb`
 
 ### Lint smoke and runner
 

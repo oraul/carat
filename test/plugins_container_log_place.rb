@@ -88,9 +88,9 @@ module PluginsContainerLogPlaceTest
   def self.main
     t = Carat::Testing.new("plugins_container_log_place")
 
-    # Scenario "The plugin API is 2.27": the version that gives
+    # Scenario "The plugin API is 2.27": the version that gave
     # follow_container_logs a place.
-    t.assert_equal("2.27", Carat::PluginApi::VERSION, "the plugin API is 2.27")
+    t.assert_equal(["2.28", true], [Carat::PluginApi::VERSION, Carat::PluginApi::MINOR >= 27], "the plugin API is 2.27 or newer, now 2.28")
 
     # Scenario "A follow takes a place": a place of tab and of split is
     # taken, any other word, an empty one too, is refused with the reason.

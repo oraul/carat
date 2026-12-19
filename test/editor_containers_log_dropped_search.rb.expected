@@ -1,0 +1,7 @@
+ok   a filter taken is the last search
+ok   a text asked over the filter has its task running
+ok   the shown filter is the last search once the task is dropped
+ok   the page keeps the filter and the last search stays with it
+ok   a text asked is the last search
+ok   no filter shown, no search shown once the task is dropped
+editor_containers_log_dropped_search: 6 passed, 0 failed

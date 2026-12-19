@@ -26,6 +26,8 @@ require_relative "../adapters_selected_row"
 require_relative "../adapters_status_fields"
 require_relative "../adapters_winbar_reading"
 require_relative "../config_sync"
+require_relative "../docs_log_grep_keys_review"
+require_relative "../docs_log_grep_plugins_review"
 require_relative "../docs_pr_text_review"
 require_relative "../domain_buffer_unsaved"
 require_relative "../domain_command_line_text"
@@ -39,8 +41,11 @@ require_relative "../domain_last_change_void"
 require_relative "../domain_layout"
 require_relative "../domain_line_delta"
 require_relative "../domain_link_target_close"
+require_relative "../domain_log_jump"
 require_relative "../domain_log_level"
+require_relative "../domain_log_path"
 require_relative "../domain_log_scan"
+require_relative "../domain_log_token"
 require_relative "../domain_log_wrap"
 require_relative "../domain_messages"
 require_relative "../domain_reading_band_ground"
@@ -74,6 +79,8 @@ require_relative "../editor_containers_log_delete"
 require_relative "../editor_containers_log_forget"
 require_relative "../editor_containers_log_keys"
 require_relative "../editor_containers_log_paging"
+require_relative "../editor_containers_log_prompt_wrapped"
+require_relative "../editor_containers_log_refollow"
 require_relative "../editor_containers_log_tab"
 require_relative "../editor_containers_log_titles"
 require_relative "../editor_containers_panel"
@@ -154,6 +161,8 @@ module RunnerShard1
     when "adapters_status_fields" then AdaptersStatusFieldsTest.main
     when "adapters_winbar_reading" then AdaptersWinbarReadingTest.main
     when "config_sync" then ConfigSyncTest.main
+    when "docs_log_grep_keys_review" then DocsLogGrepKeysReviewTest.main
+    when "docs_log_grep_plugins_review" then DocsLogGrepPluginsReviewTest.main
     when "docs_pr_text_review" then DocsPrTextReviewTest.main
     when "domain_buffer_unsaved" then DomainBufferUnsavedTest.main
     when "domain_command_line_text" then DomainCommandLineTextTest.main
@@ -167,8 +176,11 @@ module RunnerShard1
     when "domain_layout" then DomainLayoutTest.main
     when "domain_line_delta" then DomainLineDeltaTest.main
     when "domain_link_target_close" then DomainLinkTargetCloseTest.main
+    when "domain_log_jump" then DomainLogJumpTest.main
     when "domain_log_level" then DomainLogLevelTest.main
+    when "domain_log_path" then DomainLogPathTest.main
     when "domain_log_scan" then DomainLogScanTest.main
+    when "domain_log_token" then DomainLogTokenTest.main
     when "domain_log_wrap" then DomainLogWrapTest.main
     when "domain_messages" then DomainMessagesTest.main
     when "domain_reading_band_ground" then DomainReadingBandGroundTest.main
@@ -202,6 +214,8 @@ module RunnerShard1
     when "editor_containers_log_forget" then EditorContainersLogForgetTest.main
     when "editor_containers_log_keys" then EditorContainersLogKeysTest.main
     when "editor_containers_log_paging" then EditorContainersLogPagingTest.main
+    when "editor_containers_log_prompt_wrapped" then EditorContainersLogPromptWrappedTest.main
+    when "editor_containers_log_refollow" then EditorContainersLogRefollowTest.main
     when "editor_containers_log_tab" then EditorContainersLogTabTest.main
     when "editor_containers_log_titles" then EditorContainersLogTitlesTest.main
     when "editor_containers_panel" then EditorContainersPanelTest.main

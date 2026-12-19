@@ -44,10 +44,11 @@ module EditorContainersLogPagingTest
     h.wait
   end
 
-  # The follow state of the head row, trailing blanks cut.
+  # The follow state of the head row, up to the blanks that part it from
+  # the keys at the right.
   #: (Carat::Doubles::EditorHarness) -> String
   def self.follow_text(h)
-    h.row(1)[22, 20].strip
+    h.row(1)[22, 20].split("  ")[0].to_s.strip
   end
 
   # The screen row of the cursor in the log tab.

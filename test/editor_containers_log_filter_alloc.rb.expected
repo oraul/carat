@@ -1,0 +1,5 @@
+ok   the page holds 10000 source lines and shows the records of ERROR
+ok   a key on the filtered page allocates under 38000 bytes
+ok   the keys change no buffer, submit no task, and rebuild no rows
+ok   the logs scenario of the benchmark filters the page and types & and Esc
+editor_containers_log_filter_alloc: 4 passed, 0 failed

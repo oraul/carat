@@ -1,0 +1,19 @@
+ok   r asks the port to restart the container of the tab at 80 columns
+ok   the head row reads restarting… at 80 columns
+ok   the list is read again when the restart ends at 80 columns
+ok   the head row reads the listed state and the message row the result at 80 columns
+ok   r asks the port to restart the container of the tab at 120 columns
+ok   the head row reads restarting… at 120 columns
+ok   the list is read again when the restart ends at 120 columns
+ok   the head row reads the listed state and the message row the result at 120 columns
+ok   r asks the port to restart the container of the tab at 160 columns
+ok   the head row reads restarting… at 160 columns
+ok   the list is read again when the restart ends at 160 columns
+ok   the head row reads the listed state and the message row the result at 160 columns
+ok   restarting is yellow, its ellipsis dim, the gap after it plain
+ok   a line arriving keeps the word and joins the page
+ok   r while the restart runs asks the port nothing more
+ok   a failed restart shows the tool's reason and leaves the page and the follow
+ok   a refused restart leaves the head row as it was and says why
+ok   r in a file does not restart a container
+editor_containers_log_restart: 18 passed, 0 failed

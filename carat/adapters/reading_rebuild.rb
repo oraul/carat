@@ -6,6 +6,10 @@ require_relative "reading_task"
 require_relative "../domain/layout"
 require_relative "../domain/async_task"
 require_relative "../domain/container_listener"
+require_relative "../domain/search"
+require_relative "../domain/search_budget"
+require_relative "../domain/last_search"
+require_relative "../domain/vim_pattern"
 
 module Carat
   module Adapters
@@ -152,13 +156,30 @@ module Carat
       # when no window shows the view any more. The sources are gathered when
       # the task applies, so a line that arrived during the pause is in the
       # rows.
+      #
+      # The same task filters the page by record when it is made with a text
+      # (the 2.28 request filter_container_logs, which the page keeps as the
+      # text it wants): run plans the records in slices of SLICE sources,
+      # parking between them, under a search budget of its own, and apply
+      # finishes the plan for the lines that arrived since, then swaps the
+      # rows of the records that hold the text in and puts the windows on
+      # their source lines in the same way; a plan the budget could not pay
+      # for ends with E363 and leaves the page as it was.
       class LogTask < Domain::AsyncTask
+        SLICE = 1000
+        STOPPED = "stopped"
+        private_constant :SLICE, :STOPPED
+
         # @rbs @state: Domain::EditorState
         # @rbs @tasks: Ports::AsyncPort
         # @rbs @logs: Domain::ContainerListener::LogViews
+        # @rbs @last_search: Domain::LastSearch
         # @rbs @view: Domain::Buffer
         # @rbs @width: Integer
         # @rbs @delay: Float
+        # @rbs @text: String
+        # @rbs @filtering: bool
+        # @rbs @left: Integer
         # @rbs @done: bool
 
         # The log buffer the task rebuilds.
@@ -167,15 +188,37 @@ module Carat
         attr_reader :width #: Integer
         # Whether the task ended and its result was applied or dropped.
         attr_reader :done #: bool
+        # The text the task filters by, "" for a task of a width.
+        attr_reader :text #: String
+        # Whether the task filters the page by its text.
+        attr_reader :filtering #: bool
 
-        #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews, view: Domain::Buffer, width: Integer, delay: Float) -> void
-        def initialize(state:, tasks:, logs:, view:, width:, delay:)
+        # Makes the text of a filter the last search, its matches shown, or
+        # hides the last search when the text is empty (a log that shows no
+        # filter has none to tint).
+        #: (Domain::LastSearch, String) -> void
+        def self.search(last_search, text)
+          if text.empty?
+            last_search.hide
+          else
+            last_search.remember(Domain::VimPattern.compile_search(Domain::VimPattern.escape(text), true, true, "", false), true)
+          end
+          last_search.clear_tally
+          nil
+        end
+
+        #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews, last_search: Domain::LastSearch, view: Domain::Buffer, width: Integer, delay: Float, text: String, filtering: bool) -> void
+        def initialize(state:, tasks:, logs:, last_search:, view:, width:, delay:, text:, filtering:)
           @state = state
           @tasks = tasks
           @logs = logs
+          @last_search = last_search
           @view = view
           @width = width
           @delay = delay
+          @text = text
+          @filtering = filtering
+          @left = Domain::SearchBudget::SEARCH
           @done = false
         end
 
@@ -186,12 +229,14 @@ module Carat
 
         #: () -> String
         def label
-          "rebuild log view"
+          @filtering ? "filter log view" : "rebuild log view"
         end
 
-        # Waits out the pause of a resize.
+        # Waits out the pause of a resize, or plans the records of a filter
+        # in slices, parking between them.
         #: () -> String
         def run
+          return plan_records if @filtering
           @tasks.sleep(@delay) if @delay > 0.0
           ""
         end
@@ -203,6 +248,7 @@ module Carat
           tabs = @state.tabs
           return unless tabs.shown?(@view)
           page = @logs.page_of(@view.id)
+          return if @filtering && !filtered?(page, result)
           windows = [@state.window]
           windows.clear
           offsets = [0]
@@ -221,7 +267,7 @@ module Carat
                 if window.buffer.equal?(@view)
                   row = window.cursor.row
                   windows << window
-                  tails << (row >= @view.line_count - 1)
+                  tails << (row >= @view.line_count - 1 && page.shown_count > 0)
                   offsets << row - window.top
                   sources << page.source_at(row)
                 end
@@ -231,9 +277,12 @@ module Carat
             t += 1
           end
           held = page.source_count
-          @view.show_rows(page.rebuild(@width))
+          @view.show_rows(@filtering ? page.refilter(page.width, @text) : page.rebuild(@width))
           @view.styles = page.tones
+          head = @logs.head_of(@view.id)
+          head.read(page.filter, page.shown_count, page.source_count) if head.shown?
           gone = held - page.source_count
+          page.keep(sources[0] - gone) if page.shown_count == 0 && sources.length > 0
           i = 0
           while i < windows.length
             source = sources[i] - gone
@@ -244,6 +293,59 @@ module Carat
             windows[i].scroll_top_to(row - offsets[i], @view.line_count)
             i += 1
           end
+          count_matches if @filtering
+        end
+
+        private
+
+        # Counts the matches of the filter's text in the rows shown, under a
+        # search budget of its own, and notes the place of the cursor's among
+        # them for the command line to show (LastSearch#tallied), or notes
+        # none: for the empty text, a window of another buffer, and a count
+        # the budget stops.
+        #: () -> void
+        def count_matches
+          last = @last_search
+          last.clear_tally
+          return if @text.empty?
+          window = @state.window
+          return unless window.buffer.equal?(@view)
+          cursor = window.cursor
+          budget = Domain::SearchBudget.new(left: Domain::SearchBudget::SEARCH)
+          placed = Domain::Search.tally(@view, last.compiled, cursor.row, cursor.col, budget)
+          last.tallied(cursor.row, cursor.col, placed[0], placed[1]) if placed[1] > 0
+          nil
+        end
+
+        # Plans the records of the page for the text, slice by slice.
+        #: () -> String
+        def plan_records
+          page = @logs.page_of(@view.id)
+          page.plan_start
+          while page.planned < page.source_count
+            @left = page.plan_slice(@text, SLICE, @left)
+            return STOPPED if @left < 0
+            @tasks.pass
+          end
+          ""
+        end
+
+        # Whether the page may show the plan: the text is still the one it
+        # wants and the plan, finished for the lines that arrived since, was
+        # paid for; else the page stays as it was, and a plan the budget
+        # stopped says E363 and gives the wanted text up.
+        #: (Domain::ContainerListener::LogPage, String) -> bool
+        def filtered?(page, result)
+          return false unless page.wanted == @text
+          left = @left
+          if result != STOPPED && left >= 0 && page.planned < page.source_count
+            left = page.plan_slice(@text, page.source_count, left)
+          end
+          return true if result != STOPPED && left >= 0
+          page.want(page.filter)
+          LogTask.search(@last_search, page.filter)
+          @state.show(Domain::Search::STOPPED, true)
+          false
         end
       end
 
@@ -265,18 +367,21 @@ module Carat
         # @rbs @state: Domain::EditorState
         # @rbs @tasks: Ports::AsyncPort
         # @rbs @logs: Domain::ContainerListener::LogViews
+        # @rbs @last_search: Domain::LastSearch
         # @rbs @jobs: Array[LogTask]
         # @rbs @ids: Array[Integer]
 
         attr_reader :state #: Domain::EditorState
         attr_reader :tasks #: Ports::AsyncPort
         attr_reader :logs #: Domain::ContainerListener::LogViews
+        attr_reader :last_search #: Domain::LastSearch
 
-        #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews) -> void
-        def initialize(state:, tasks:, logs:)
+        #: (state: Domain::EditorState, tasks: Ports::AsyncPort, logs: Domain::ContainerListener::LogViews, last_search: Domain::LastSearch) -> void
+        def initialize(state:, tasks:, logs:, last_search:)
           @state = state
           @tasks = tasks
           @logs = logs
+          @last_search = last_search
           @jobs = []
           @ids = []
         end
@@ -368,17 +473,44 @@ module Carat
         end
 
         # Starts a rebuild of the view when its width asks for one the
-        # running task does not already cover.
+        # running task does not already cover. A filter task still running
+        # for a text the page no longer wants is cancelled, and the last
+        # search is the filter the page shows again.
         #: (Domain::Buffer, Integer) -> void
         def look(view, width)
           at = job_of(view)
-          if @logs.page_of(view.id).width == width
+          page = @logs.page_of(view.id)
+          if page.asked?
+            return if at >= 0 && job_at(at).filtering && job_at(at).text == page.wanted
+            drop(at) if at >= 0
+            ask(view, page)
+            return
+          end
+          if at >= 0 && job_at(at).filtering
+            drop(at)
+            LogTask.search(@last_search, page.filter)
+            at = -1
+          end
+          if page.width == width
             drop(at) if at >= 0
             return
           end
           return if at >= 0 && job_at(at).width == width
           drop(at) if at >= 0
-          task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, view: view, width: width, delay: RESIZE_SECONDS)
+          task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, last_search: @last_search, view: view, width: width, delay: RESIZE_SECONDS, text: "", filtering: false)
+          @ids.push(@tasks.submit(task))
+          @jobs.push(task)
+          nil
+        end
+
+        # Starts the filter of the view for the text its page wants, which
+        # becomes the last search (its matches shown, none when the text is
+        # empty), the older task of the view already cancelled.
+        #: (Domain::Buffer, Domain::ContainerListener::LogPage) -> void
+        def ask(view, page)
+          text = page.wanted
+          LogTask.search(@last_search, text)
+          task = LogTask.new(state: @state, tasks: @tasks, logs: @logs, last_search: @last_search, view: view, width: page.width, delay: 0.0, text: text, filtering: true)
           @ids.push(@tasks.submit(task))
           @jobs.push(task)
           nil

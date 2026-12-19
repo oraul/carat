@@ -66,6 +66,19 @@ module Carat
           out
         end
 
+        # The code points of the bytes from from to upto, exclusive: the bytes
+        # that are no continuation of a character.
+        #: (String, Integer, Integer) -> Integer
+        def self.chars(text, from, upto)
+          n = 0
+          i = from
+          while i < upto
+            n += 1 if (text.getbyte(i).to_i & 0xC0) != 0x80
+            i += 1
+          end
+          n
+        end
+
         # The byte where the row that starts at byte from ends, exclusive:
         # the text's size when what is left fits, else after the break the
         # rule gives, at least one character on.
@@ -102,6 +115,270 @@ module Carat
           return space if space >= 0
           return mark if mark >= 0
           i
+        end
+      end
+
+      # The text of a log filter: one literal, ASCII smartcase, which a line
+      # holds when it holds the text's bytes (an ASCII capital in the text makes
+      # the scan case-sensitive, else an ASCII capital of the line matches its
+      # lowercase letter; no other byte is folded). The scan of a line is charged
+      # its bytes times the text's length to a search budget (cost), so a text a
+      # budget cannot pay for stops the filter before it runs. Walked by bytes,
+      # allocating nothing.
+      module LogFilter
+        CAPITAL_FIRST = 65
+        CAPITAL_LAST = 90
+        CASE_GAP = 32
+
+        # Whether the text has no ASCII capital, so the scan folds the case.
+        #: (String) -> bool
+        def self.folded?(pattern)
+          i = 0
+          size = pattern.bytesize
+          while i < size
+            code = pattern.getbyte(i).to_i
+            return false if code >= CAPITAL_FIRST && code <= CAPITAL_LAST
+            i += 1
+          end
+          true
+        end
+
+        # Whether the line holds the text, its case folded when folded says
+        # so; the empty text is held by every line.
+        #: (String, String, bool) -> bool
+        def self.found?(line, pattern, folded)
+          size = pattern.bytesize
+          return true if size == 0
+          last = line.bytesize - size
+          return false if last < 0
+          first = fold(pattern.getbyte(0).to_i, folded)
+          i = 0
+          while i <= last
+            return true if fold(line.getbyte(i).to_i, folded) == first && same_at?(line, i, pattern, folded)
+            i += 1
+          end
+          false
+        end
+
+        # The units a scan of the line for the text is charged: the line's
+        # bytes times the text's, a unit a byte for the empty text.
+        #: (String, String) -> Integer
+        def self.cost(line, pattern)
+          size = pattern.bytesize
+          line.bytesize * (size == 0 ? 1 : size)
+        end
+
+        # Whether the text's bytes after its first are the line's from at + 1.
+        #: (String, Integer, String, bool) -> bool
+        def self.same_at?(line, at, pattern, folded)
+          size = pattern.bytesize
+          k = 1
+          while k < size
+            return false if fold(line.getbyte(at + k).to_i, folded) != fold(pattern.getbyte(k).to_i, folded)
+            k += 1
+          end
+          true
+        end
+
+        # The byte, an ASCII capital as its lowercase letter when folded.
+        #: (Integer, bool) -> Integer
+        def self.fold(code, folded)
+          folded && code >= CAPITAL_FIRST && code <= CAPITAL_LAST ? code + CASE_GAP : code
+        end
+
+        # The run of token characters (an ASCII letter or digit, or one of
+        # . : / _ -) that the cell at code point col of the text stands in,
+        # "" when the cell is none: the placeholder of the filter prompt, a
+        # request id or `client.rb:88` whole, never its brackets or quotes.
+        #: (String, Integer) -> String
+        def self.token_at(text, col)
+          LogToken.find(text, col).text
+        end
+
+        # Whether the byte is one of a token: an ASCII letter or digit, or
+        # one of . : / _ -.
+        #: (Integer) -> bool
+        def self.token_byte?(code)
+          return true if code >= 48 && code <= 57
+          return true if code >= CAPITAL_FIRST && code <= CAPITAL_LAST
+          return true if code >= 97 && code <= 122
+          code == 46 || code == 58 || code == 47 || code == 95 || code == 45
+        end
+      end
+
+      # The place a log line names: the path and the line of a path:line in a
+      # source line (path "" and line 0 for none). The token under the cursor
+      # (LogToken) is read first, else the first token of
+      # the line that holds one. A token holds a place where a colon follows a
+      # path and precedes 1 to 9 digits (a line, at least 1) that no letter,
+      # underscore, or slash follows, so `client.rb:88:in` and `a.rb:3:5` read
+      # their path and line and a column or a name after them is left. A path
+      # is the run of token bytes without a colon before that colon, and is one
+      # when it holds a slash and a letter or digit, or its last name has an
+      # extension of at most EXT_BYTES letters, digits, or underscores with a
+      # letter in it, so `08:14:12` and `2.7.1:3` are none. Walked by bytes.
+      # A Struct record: mutable, with a reader and a writer per member.
+      class LogPlace < Struct.new(:path, :line, keyword_init: true)
+        LINE_DIGITS = 9
+        EXT_BYTES = 10
+
+        # @rbs @path: String
+        # @rbs @line: Integer
+
+        #: (path: String, line: Integer) -> void
+        def initialize(path:, line:)
+          super()
+          self.path = path
+          self.line = line
+        end
+
+        # Whether the place names a path and a line.
+        #: () -> bool
+        def found?
+          line > 0
+        end
+
+        # The place at the cell at code point col of the text: the token
+        # under it, else the first place of the text.
+        #: (String, Integer) -> LogPlace
+        def self.find(text, col)
+          size = text.bytesize
+          under = LogToken.find(text, col)
+          if under.found?
+            place = in_token(under.text, 0, under.text.bytesize)
+            return place if place.found?
+          end
+          i = 0
+          while i < size
+            if LogFilter.token_byte?(text.getbyte(i).to_i)
+              stop = i
+              stop += 1 while stop < size && LogFilter.token_byte?(text.getbyte(stop).to_i)
+              first = in_token(text, i, stop)
+              return first if first.found?
+              i = stop
+            else
+              i += 1
+            end
+          end
+          LogPlace.new(path: "", line: 0)
+        end
+
+        # The first place of the token that runs from byte from to byte upto,
+        # exclusive.
+        #: (String, Integer, Integer) -> LogPlace
+        def self.in_token(text, from, upto)
+          segment = from
+          i = from
+          while i < upto
+            if text.getbyte(i).to_i == 58
+              line = line_after(text, i + 1, upto)
+              return LogPlace.new(path: text.byteslice(segment, i - segment).to_s, line: line) if line > 0 && path?(text, segment, i)
+              segment = i + 1
+            end
+            i += 1
+          end
+          LogPlace.new(path: "", line: 0)
+        end
+
+        # The line the digits from byte from name, 0 when there are none, more
+        # than LINE_DIGITS, none above zero, or a letter, underscore, or slash
+        # follows them before byte upto.
+        #: (String, Integer, Integer) -> Integer
+        def self.line_after(text, from, upto)
+          i = from
+          number = 0
+          while i < upto && text.getbyte(i).to_i >= 48 && text.getbyte(i).to_i <= 57
+            number = number * 10 + text.getbyte(i).to_i - 48
+            i += 1
+          end
+          return 0 if i == from || i - from > LINE_DIGITS
+          if i < upto
+            code = text.getbyte(i).to_i
+            return 0 if code == 95 || code == 47 || (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+          end
+          number
+        end
+
+        # Whether the bytes from from to upto, exclusive, are a path: one with
+        # a slash and a letter or digit, or whose last name has an extension
+        # with a letter in it.
+        #: (String, Integer, Integer) -> bool
+        def self.path?(text, from, upto)
+          slash = false
+          alnum = false
+          dot = -1
+          i = from
+          while i < upto
+            code = text.getbyte(i).to_i
+            if code == 47
+              slash = true
+              dot = -1
+            elsif code == 46
+              dot = i
+            elsif code != 45
+              alnum = true
+            end
+            i += 1
+          end
+          return false unless alnum
+          return true if slash
+          extension?(text, dot, upto)
+        end
+
+        # Whether the bytes after the dot at byte dot, up to byte upto, are
+        # an extension: 1 to EXT_BYTES letters, digits, or underscores, a
+        # letter among them.
+        #: (String, Integer, Integer) -> bool
+        def self.extension?(text, dot, upto)
+          return false if dot < 0 || upto - dot - 1 < 1 || upto - dot - 1 > EXT_BYTES
+          letter = false
+          i = dot + 1
+          while i < upto
+            code = text.getbyte(i).to_i
+            return false if code == 45
+            letter = true if (code >= 65 && code <= 90) || (code >= 97 && code <= 122)
+            i += 1
+          end
+          letter
+        end
+      end
+
+      # The token the log's token search reads: the run of token bytes (LogFilter:
+      # an ASCII letter or digit, or one of . : / _ -) the cell under the cursor
+      # stands in, in the source line, so brackets and quotes are no part of it
+      # and a request id or `client.rb:88:in` is one token; a cell that is no
+      # token cell names none (text "" and from -1). from is the code point
+      # column of its first cell. Walked by bytes. A Struct record: mutable,
+      # with a reader and a writer per member.
+      class LogToken < Struct.new(:text, :from, keyword_init: true)
+        # @rbs @text: String
+        # @rbs @from: Integer
+
+        #: (text: String, from: Integer) -> void
+        def initialize(text:, from:)
+          super()
+          self.text = text
+          self.from = from
+        end
+
+        # Whether the cell names a token.
+        #: () -> bool
+        def found?
+          from >= 0
+        end
+
+        # The token the cell at code point col of the text stands in.
+        #: (String, Integer) -> LogToken
+        def self.find(text, col)
+          return LogToken.new(text: "", from: -1) if col < 0 || col >= text.length
+          at = text[0, col].to_s.bytesize
+          return LogToken.new(text: "", from: -1) unless LogFilter.token_byte?(text.getbyte(at).to_i)
+          size = text.bytesize
+          from = at
+          from -= 1 while from > 0 && LogFilter.token_byte?(text.getbyte(from - 1).to_i)
+          upto = at
+          upto += 1 while upto < size && LogFilter.token_byte?(text.getbyte(upto).to_i)
+          LogToken.new(text: text.byteslice(from, upto - from).to_s, from: text.byteslice(0, from).to_s.length)
         end
       end
 
@@ -327,13 +604,18 @@ module Carat
       # the view's follow state: FOLLOWING while the cursor is on the last
       # row, PAUSED when a motion left it, ENDED once the job ended; fresh,
       # the source lines that arrived since the pause, and news, its text
-      # (`3 new`, "" for none). ArrangeView settles the state after every key
+      # (`3 new`, "" for none); the filter readout, filter, the text of the
+      # page's filter, and counts, the sources shown over the sources kept
+      # (`11/38`), both "" when no filter is on; container, the id of the
+      # container the log follows, and working, whether a restart asked from
+      # the log runs (the state then reads restarting and a dim … follows it).
+      # ArrangeView settles the state after every key
       # (settle), the log view counts a line arriving (arrived), and both set
       # the strings only when the state or the count changes, so painting the
       # head allocates nothing. A buffer that is no log has the shared
       # LogViews::NO_HEAD, which is never changed. A Struct record: mutable,
       # with a reader and a writer per member.
-      class LogHead < Struct.new(:kind, :state, :follow, :fresh, :news, keyword_init: true)
+      class LogHead < Struct.new(:kind, :state, :follow, :fresh, :news, :filter, :counts, :container, :working, keyword_init: true)
         FOLLOWING = "following"
         PAUSED = "paused"
         ENDED = "ended"
@@ -344,6 +626,10 @@ module Carat
         # @rbs @follow: String
         # @rbs @fresh: Integer
         # @rbs @news: String
+        # @rbs @filter: String
+        # @rbs @counts: String
+        # @rbs @container: String
+        # @rbs @working: bool
 
         #: (kind: String, state: String, follow: String) -> void
         def initialize(kind:, state:, follow:)
@@ -353,6 +639,26 @@ module Carat
           self.follow = follow
           self.fresh = 0
           self.news = NO_NEWS
+          self.filter = ""
+          self.counts = ""
+          self.container = ""
+          self.working = false
+        end
+
+        # Sets the filter readout from the page: its text, and the sources it
+        # shows over the sources it keeps (`11/38`), both empty when no
+        # filter is on. The strings are made here, when the page changes,
+        # never when the head is painted.
+        #: (String, Integer, Integer) -> void
+        def read(text, shown, kept)
+          self.filter = text.dup
+          self.counts = text.empty? ? "" : "#{shown}/#{kept}"
+        end
+
+        # Whether the head row shows a filter readout.
+        #: () -> bool
+        def filtering?
+          !filter.empty?
         end
 
         # The follow state after a key or a change: following when the cursor
@@ -506,11 +812,12 @@ module Carat
       # before it, and a request id, SyntaxLine::NONE for a row with none), so
       # a frame only reads them. A Struct record: mutable, with a reader and a writer
       # per member.
-      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, keyword_init: true)
+      class LogPage < Struct.new(:texts, :row_source, :starts, :width, :ranks, :tones, :heads, :shows, :plan, :filter, :folded, :visible, :wanted, :anchor, keyword_init: true)
         LIMIT = 10_000
         TRIM = 1000
         ROW_LIMIT = 40_000
         ROW_SLACK = 4000
+        ARRIVAL = 65_536
 
         # @rbs @texts: Array[String]
         # @rbs @row_source: Array[Integer]
@@ -518,6 +825,14 @@ module Carat
         # @rbs @width: Integer
         # @rbs @ranks: Array[Integer]
         # @rbs @tones: SyntaxLines
+        # @rbs @heads: Array[Integer]
+        # @rbs @shows: Array[bool]
+        # @rbs @plan: Array[bool]
+        # @rbs @filter: String
+        # @rbs @folded: bool
+        # @rbs @visible: Integer
+        # @rbs @wanted: String
+        # @rbs @anchor: Integer
 
         # Every member is stored through its writer after super(), so an
         # empty list takes its pinned type (docs/spinel-notes.md, Records).
@@ -531,6 +846,31 @@ module Carat
           self.width = width
           self.ranks = []
           self.tones = SyntaxLines.new
+          self.heads = [0]
+          heads.clear
+          self.shows = [true]
+          shows.clear
+          self.plan = [true]
+          plan.clear
+          self.filter = ""
+          self.folded = true
+          self.visible = 0
+          self.wanted = ""
+          self.anchor = 0
+        end
+
+        # Keeps the text a plugin asked the page to filter by, which the
+        # frame's task shows (a text other than the filter the page shows).
+        #: (String) -> void
+        def want(text)
+          self.wanted = text
+          nil
+        end
+
+        # Whether the text asked for is not the filter the page shows.
+        #: () -> bool
+        def asked?
+          wanted != filter
         end
 
         # Whether the buffer holds a page: its window's text width is known.
@@ -566,13 +906,24 @@ module Carat
           ranks[row_source[row]]
         end
 
-        # The source line of the row: the last one for a row past the page, 0
-        # for a page with none.
+        # The source line of the row: the last one for a row past the page.
+        # A page that shows no row (no line yet, or a filter no record
+        # holds) answers the source its cursor stood on when it emptied
+        # (keep), 0 when none: a source no row shows, which no key may read
+        # as the line under the cursor (shown_count says so).
         #: (Integer) -> Integer
         def source_at(row)
-          return 0 if row_source.empty?
+          return (anchor < texts.length ? anchor : 0) if row_source.empty?
           return row_source[row_source.length - 1] if row >= row_source.length
           row < 0 ? row_source[0] : row_source[row]
+        end
+
+        # Notes the source the cursor stood on when the page showed no row,
+        # so the page that shows rows again puts it back there.
+        #: (Integer) -> void
+        def keep(source)
+          self.anchor = source < 0 ? 0 : source
+          nil
         end
 
         # The first row of the source line: past the last row for a source
@@ -583,23 +934,188 @@ module Carat
           source < 0 ? 0 : starts[source]
         end
 
+        # The column of the cell at row and col in its source line, in code
+        # points: col and the characters of the rows of the source before row,
+        # counted by the wrap rule, so a token a wrap split over rows is read
+        # whole. Allocates nothing.
+        #: (Integer, Integer, Integer) -> Integer
+        def source_col(source, row, col)
+          return col if source < 0 || source >= texts.length
+          text = texts[source]
+          room = width < 1 ? 1 : width
+          bytes = text.bytesize
+          total = col
+          at = row_of(source)
+          from = 0
+          while at < row && from < bytes
+            stop = LogWrap.row_end(text, from, room)
+            total += LogWrap.chars(text, from, stop)
+            from = stop
+            at += 1
+          end
+          total
+        end
+
         # Adds the cleaned source line and answers its rows, which the caller
-        # splices in at the end of the buffer and does not change.
+        # splices in at the end of the buffer and does not change. Under a
+        # filter the line is tested as it comes: the first line of a record
+        # shows the record when it holds the text, a later line of a record
+        # shown joins it, and a later line of a record hidden that holds the
+        # text shows the record whole, the rows of the hidden lines before it
+        # coming first; any other line holds no rows. A line is scanned no
+        # more than ARRIVAL units (LogFilter.cost) are worth, as no search
+        # budget is paid here, in the frame loop: a costlier line is not
+        # scanned and counts as a hit, so it is never lost and no burst of
+        # long lines stalls a key or a frame.
         #: (String) -> Array[String]
         def add(text)
-          rows = LogWrap.rows(text, width)
           source = texts.length
-          starts << row_source.length
+          before = ranks.empty? ? LogLevel::NONE : ranks[ranks.length - 1]
+          head = (LogLevel.word_start(text) >= 0 || before == LogLevel::NONE) ? source : heads[source - 1]
+          first = source
+          show = true
+          unless filter.empty?
+            paid = LogFilter.cost(text, filter) <= ARRIVAL
+            if head == source
+              show = !paid || LogFilter.found?(text, filter, folded)
+            elsif !shows[source - 1]
+              show = !paid || LogFilter.found?(text, filter, folded)
+              first = head if show
+            end
+          end
           texts << text
-          level = LogLevel.of(text, ranks.empty? ? LogLevel::NONE : ranks[ranks.length - 1])
-          ranks << level
-          tone(text, rows, level)
-          k = 0
-          while k < rows.length
-            row_source << source
+          ranks << LogLevel.of(text, before)
+          heads << head
+          shows << show
+          starts << row_source.length
+          return put(source) if show && first == source
+          rows = [""]
+          rows.clear
+          return rows unless show
+          k = first
+          while k <= source
+            shows[k] = true
+            starts[k] = row_source.length
+            each = put(k)
+            j = 0
+            while j < each.length
+              rows << each[j]
+              j += 1
+            end
             k += 1
           end
           rows
+        end
+
+        # The source's record: the first source of the record it is in.
+        #: (Integer) -> Integer
+        def record_of(source)
+          source < 0 || source >= heads.length ? source : heads[source]
+        end
+
+        # Whether the source holds rows: a filter shows its record.
+        #: (Integer) -> bool
+        def source_shown?(source)
+          source >= 0 && source < shows.length && shows[source]
+        end
+
+        # The first source of the count-th shown record of the level after
+        # the source (forward), or before the source's own record (back), -1
+        # when there is none. A record of a level is one whose first line
+        # holds that level word, the lines after it with none part of it, so
+        # a stack trace is skipped whole; a count past the last record lands
+        # on it. A source past the page is scanned from its end. An integer
+        # scan over the kept levels and flags, nothing allocated.
+        #: (Integer, Integer, bool, Integer) -> Integer
+        def jump(source, level, forward, count)
+          last = texts.length - 1
+          source = last if source > last
+          want = count < 1 ? 1 : count
+          found = -1
+          i = forward ? source + 1 : record_of(source) - 1
+          while i >= 0 && i <= last && want > 0
+            if heads[i] == i && ranks[i] == level && shows[i]
+              found = i
+              want -= 1
+            end
+            i += forward ? 1 : -1
+          end
+          found
+        end
+
+        # The sources the page shows.
+        #: () -> Integer
+        def shown_count
+          visible
+        end
+
+        # The sources the plan has decided.
+        #: () -> Integer
+        def planned
+          plan.length
+        end
+
+        # Starts a plan of a filter: no source is decided.
+        #: () -> void
+        def plan_start
+          self.plan = [true]
+          plan.clear
+          nil
+        end
+
+        # Decides the next records of the plan for the text, about count
+        # sources of them whole, each record shown when a line of it holds the
+        # text; a line is charged its bytes times the text's from left, the
+        # units still to spend, until a hit ends the record's scan. A plan
+        # that stands inside a record, the lines that arrived after a slice
+        # decided its head, goes on with the record: a head that was shown is
+        # not scanned again, and a new line that hits flips the lines of the
+        # record decided before it to shown. Answers the units left, -1 when
+        # a scan could not be paid for and the plan stopped there.
+        #: (String, Integer, Integer) -> Integer
+        def plan_slice(text, count, left)
+          fold = LogFilter.folded?(text)
+          stop = plan.length + count
+          while plan.length < texts.length && plan.length < stop
+            start = plan.length
+            first = heads[start]
+            last = start
+            last += 1 while last + 1 < texts.length && heads[last + 1] == first
+            hit = first < start && plan[first]
+            k = start
+            while k <= last && !hit
+              units = LogFilter.cost(texts[k], text)
+              return -1 if units > left
+              left -= units
+              hit = LogFilter.found?(texts[k], text, fold)
+              k += 1
+            end
+            k = first
+            while k < start && hit
+              plan[k] = true
+              k += 1
+            end
+            k = start
+            while k <= last
+              plan << hit
+              k += 1
+            end
+          end
+          left
+        end
+
+        # Shows the sources the finished plan decided and the filter's text,
+        # and answers the rows for a window of room text cells, as rebuild
+        # does.
+        #: (Integer, String) -> Array[String]
+        def refilter(room, text)
+          self.filter = text
+          self.folded = LogFilter.folded?(text)
+          self.shows = plan
+          self.plan = [true]
+          plan.clear
+          count_shown
+          rebuild(room)
         end
 
         # Drops the oldest sources the limits ask for and answers the rows
@@ -634,12 +1150,14 @@ module Carat
           firsts.clear
           owners = [0]
           owners.clear
+          none = [""]
+          none.clear
           self.tones = SyntaxLines.new
           i = 0
           while i < texts.length
             firsts << rows.length
-            each = LogWrap.rows(texts[i], room)
-            tone(texts[i], each, ranks[i])
+            each = shows[i] ? LogWrap.rows(texts[i], room) : none
+            tone(texts[i], each, ranks[i]) if shows[i]
             j = 0
             while j < each.length
               rows << each[j]
@@ -657,6 +1175,33 @@ module Carat
         end
 
         private
+
+        # The rows of the source, wrapped for the page's width, put at the end
+        # of the page: its rows' owners, and their tones.
+        #: (Integer) -> Array[String]
+        def put(source)
+          each = LogWrap.rows(texts[source], width)
+          tone(texts[source], each, ranks[source])
+          j = 0
+          while j < each.length
+            row_source << source
+            j += 1
+          end
+          self.visible = visible + 1
+          each
+        end
+
+        # Counts the sources the page shows.
+        #: () -> void
+        def count_shown
+          n = 0
+          i = 0
+          while i < shows.length
+            n += 1 if shows[i]
+            i += 1
+          end
+          self.visible = n
+        end
 
         # Adds the tones of the rows of a source of the level, one entry a
         # row, each row's bytes counted from the source's start.
@@ -684,8 +1229,26 @@ module Carat
         #: (Integer) -> Integer
         def drop(count)
           rows = rows_before(count)
+          self.anchor = anchor > count ? anchor - count : 0
           self.texts = texts[count, texts.length - count]
           self.ranks = ranks[count, ranks.length - count]
+          self.shows = shows[count, shows.length - count]
+          if plan.length > count
+            self.plan = plan[count, plan.length - count]
+          else
+            self.plan = [true]
+            plan.clear
+          end
+          moved = [0]
+          moved.clear
+          i = count
+          while i < heads.length
+            first = heads[i] - count
+            moved << (first < 0 ? 0 : first)
+            i += 1
+          end
+          self.heads = moved
+          count_shown
           kept = SyntaxLines.new
           i = rows
           while i < tones.count

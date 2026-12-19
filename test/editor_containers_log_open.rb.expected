@@ -1,0 +1,31 @@
+ok   the cursor is on row 0 of the frame's source line
+ok   the second row of the frame's line continues it
+ok   <CR> on row 0 of the frame opens line 88 in a new tab
+ok   gT comes back to the log tab after <CR> on row 0
+ok   the cursor is on row 1 of the frame's source line
+ok   the second row of the frame's line continues it
+ok   <CR> on row 1 of the frame opens line 88 in a new tab
+ok   gT comes back to the log tab after <CR> on row 1
+ok   the cursor is on row 0 of the frame's source line
+ok   the second row of the frame's line continues it
+ok   gF on row 0 of the frame opens line 88 in a new tab
+ok   gT comes back to the log tab after gF on row 0
+ok   the cursor is on row 1 of the frame's source line
+ok   the second row of the frame's line continues it
+ok   gF on row 1 of the frame opens line 88 in a new tab
+ok   gT comes back to the log tab after gF on row 1
+ok   the second place is on the first row of its line
+ok   <CR> on the second place opens it
+ok   <CR> on a cell that is no place opens the first place of the line
+ok   <CR> on the next frame opens its own line 41
+ok   the second place is on the first row of its line
+ok   gF on the second place opens it
+ok   gF on a cell that is no place opens the first place of the line
+ok   gF on the next frame opens its own line 41
+ok   the log goes on while the file shows
+ok   the log is the second tab page under option.gt tabpages
+ok   enter opens line 88 in a tab page of its own
+ok   gT comes back to the log tab page
+ok   enter opens line 88 at 120 columns
+ok   enter opens line 88 at 160 columns
+editor_containers_log_open: 30 passed, 0 failed

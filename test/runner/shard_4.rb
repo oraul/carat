@@ -24,6 +24,7 @@ require_relative "../adapters_row_fill_explorer"
 require_relative "../adapters_server_completions"
 require_relative "../adapters_tab_bar"
 require_relative "../docs_finder_empty_review"
+require_relative "../docs_log_grep_design_review"
 require_relative "../docs_readme_progress_review"
 require_relative "../domain_buffer_list"
 require_relative "../domain_buffer_logged"
@@ -31,6 +32,8 @@ require_relative "../domain_completion_docs"
 require_relative "../domain_filetype"
 require_relative "../domain_global"
 require_relative "../domain_keymap_leader"
+require_relative "../domain_log_records"
+require_relative "../domain_log_records_continued"
 require_relative "../domain_markdown_text"
 require_relative "../domain_options_config"
 require_relative "../domain_rc_parser"
@@ -65,9 +68,18 @@ require_relative "../editor_containers_cells"
 require_relative "../editor_containers_columns"
 require_relative "../editor_containers_head"
 require_relative "../editor_containers_log_cells"
+require_relative "../editor_containers_log_dropped_search"
+require_relative "../editor_containers_log_empty_view"
+require_relative "../editor_containers_log_filter"
+require_relative "../editor_containers_log_filter_alloc"
+require_relative "../editor_containers_log_filter_dock"
 require_relative "../editor_containers_log_head"
 require_relative "../editor_containers_log_marks"
+require_relative "../editor_containers_log_open_dock"
+require_relative "../editor_containers_log_prompt_count"
+require_relative "../editor_containers_log_restart"
 require_relative "../editor_containers_log_split"
+require_relative "../editor_containers_log_stopped_search"
 require_relative "../editor_containers_port"
 require_relative "../editor_cut_git"
 require_relative "../editor_ex_marks"
@@ -148,6 +160,7 @@ module RunnerShard4
     when "adapters_server_completions" then AdaptersServerCompletionsTest.main
     when "adapters_tab_bar" then AdaptersTabBarTest.main
     when "docs_finder_empty_review" then DocsFinderEmptyReviewTest.main
+    when "docs_log_grep_design_review" then DocsLogGrepDesignReviewTest.main
     when "docs_readme_progress_review" then DocsReadmeProgressReviewTest.main
     when "domain_buffer_list" then DomainBufferListTest.main
     when "domain_buffer_logged" then DomainBufferLoggedTest.main
@@ -155,6 +168,8 @@ module RunnerShard4
     when "domain_filetype" then DomainFiletypeTest.main
     when "domain_global" then DomainGlobalTest.main
     when "domain_keymap_leader" then DomainKeymapLeaderTest.main
+    when "domain_log_records" then DomainLogRecordsTest.main
+    when "domain_log_records_continued" then DomainLogRecordsContinuedTest.main
     when "domain_markdown_text" then DomainMarkdownTextTest.main
     when "domain_options_config" then DomainOptionsConfigTest.main
     when "domain_rc_parser" then DomainRcParserTest.main
@@ -189,9 +204,18 @@ module RunnerShard4
     when "editor_containers_columns" then EditorContainersColumnsTest.main
     when "editor_containers_head" then EditorContainersHeadTest.main
     when "editor_containers_log_cells" then EditorContainersLogCellsTest.main
+    when "editor_containers_log_dropped_search" then EditorContainersLogDroppedSearchTest.main
+    when "editor_containers_log_empty_view" then EditorContainersLogEmptyViewTest.main
+    when "editor_containers_log_filter" then EditorContainersLogFilterTest.main
+    when "editor_containers_log_filter_alloc" then EditorContainersLogFilterAllocTest.main
+    when "editor_containers_log_filter_dock" then EditorContainersLogFilterDockTest.main
     when "editor_containers_log_head" then EditorContainersLogHeadTest.main
     when "editor_containers_log_marks" then EditorContainersLogMarksTest.main
+    when "editor_containers_log_open_dock" then EditorContainersLogOpenDockTest.main
+    when "editor_containers_log_prompt_count" then EditorContainersLogPromptCountTest.main
+    when "editor_containers_log_restart" then EditorContainersLogRestartTest.main
     when "editor_containers_log_split" then EditorContainersLogSplitTest.main
+    when "editor_containers_log_stopped_search" then EditorContainersLogStoppedSearchTest.main
     when "editor_containers_port" then EditorContainersPortTest.main
     when "editor_cut_git" then EditorCutGitTest.main
     when "editor_ex_marks" then EditorExMarksTest.main

@@ -1,0 +1,20 @@
+ok   <CR> on source 0 says no file:line on this line and opens nothing
+ok   gF on source 0 says no file:line on this line and opens nothing
+ok   <CR> on source 1 says not in this project: lib/active_record/connection_adapters/abstract/… and opens nothing
+ok   gF on source 1 says not in this project: lib/active_record/connection_adapters/abstract/… and opens nothing
+ok   <CR> on source 2 says not in this project: /usr/lib/ruby/gems/foo.rb:3 and opens nothing
+ok   gF on source 2 says not in this project: /usr/lib/ruby/gems/foo.rb:3 and opens nothing
+ok   <CR> on source 3 says not in this project: ../outside.rb:7 and opens nothing
+ok   gF on source 3 says not in this project: ../outside.rb:7 and opens nothing
+ok   <CR> on source 4 says not in this project: lib/out.rb:2 and opens nothing
+ok   gF on source 4 says not in this project: lib/out.rb:2 and opens nothing
+ok   <CR> on source 5 says "lib/dir.d" is a directory and opens nothing
+ok   gF on source 5 says "lib/dir.d" is a directory and opens nothing
+ok   <CR> on source 6 says not in this project: lib/missing.rb:4 and opens nothing
+ok   gF on source 6 says not in this project: lib/missing.rb:4 and opens nothing
+ok   an absolute path inside the project opens at its line
+ok   no file:line is said at 120 columns
+ok   a path of no project file is refused at 120 columns
+ok   no file:line is said at 160 columns
+ok   a path of no project file is refused at 160 columns
+editor_containers_log_open_refused: 19 passed, 0 failed

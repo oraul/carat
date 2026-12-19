@@ -1,0 +1,5 @@
+ok   the paragraph names the request of version 2.28
+ok   the paragraph does not say the containers plugin uses the request
+ok   the paragraph says the host's own & prompt makes the request
+ok   the paragraph says a plugin may call it for its own log buffers
+docs_log_grep_plugins_review: 4 passed, 0 failed
