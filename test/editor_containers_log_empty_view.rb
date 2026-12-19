@@ -82,7 +82,8 @@ module EditorContainersLogEmptyViewTest
   def self.main
     t = Carat::Testing.new("editor_containers_log_empty_view")
 
-    # The view is empty: the filter holds no record.
+    # Scenario "A filter no record holds leaves no key a hidden line":
+    # the view is empty, the filter holds no record.
     h = emptied
     t.assert_equal(["zzz", 0, 4, 1], [page(h).filter, page(h).shown_count, page(h).source_count, h.buffer.line_count], "a filter that matches nothing leaves the view empty")
     before = shown(h)

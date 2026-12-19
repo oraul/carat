@@ -65,8 +65,8 @@ module EditorContainersLogDroppedSearchTest
   def self.main
     t = Carat::Testing.new("editor_containers_log_dropped_search")
 
-    # Scenario "A dropped filter task leaves the shown filter the last
-    # search": the filter stands, a text asked over it gets its task in a
+    # Scenario "A dropped filter task leaves the last search at the shown filter":
+    # the filter stands, a text asked over it gets its task in a
     # frame, and the next frame finds the page wanting the shown filter again
     # before the task ended (the double ends a task at the next key, so the
     # frames are drawn with no key between).
