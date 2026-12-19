@@ -817,6 +817,7 @@ module Carat
         TRIM = 1000
         ROW_LIMIT = 40_000
         ROW_SLACK = 4000
+        ARRIVAL = 65_536
 
         # @rbs @texts: Array[String]
         # @rbs @row_source: Array[Integer]
@@ -961,7 +962,11 @@ module Carat
         # shows the record when it holds the text, a later line of a record
         # shown joins it, and a later line of a record hidden that holds the
         # text shows the record whole, the rows of the hidden lines before it
-        # coming first; any other line holds no rows.
+        # coming first; any other line holds no rows. A line is scanned no
+        # more than ARRIVAL units (LogFilter.cost) are worth, as no search
+        # budget is paid here, in the frame loop: a costlier line is not
+        # scanned and counts as a hit, so it is never lost and no burst of
+        # long lines stalls a key or a frame.
         #: (String) -> Array[String]
         def add(text)
           source = texts.length
@@ -970,10 +975,11 @@ module Carat
           first = source
           show = true
           unless filter.empty?
+            paid = LogFilter.cost(text, filter) <= ARRIVAL
             if head == source
-              show = LogFilter.found?(text, filter, folded)
+              show = !paid || LogFilter.found?(text, filter, folded)
             elsif !shows[source - 1]
-              show = LogFilter.found?(text, filter, folded)
+              show = !paid || LogFilter.found?(text, filter, folded)
               first = head if show
             end
           end
