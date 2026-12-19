@@ -69,4 +69,4 @@
 
 ## 11. Review round 2.1
 
-- [ ] 11.1 A line arriving under a filter is scanned with no charge to the search budget (finding: A line arriving under a filter is scanned with no charge to the search budget) [review] (test: make test-one T=test/domain_log_arrival_cost.rb)
+- [x] 11.1 A line arriving under a filter is scanned with no charge to the search budget (finding: A line arriving under a filter is scanned with no charge to the search budget) [review] (test: make test-one T=test/domain_log_arrival_cost.rb)
